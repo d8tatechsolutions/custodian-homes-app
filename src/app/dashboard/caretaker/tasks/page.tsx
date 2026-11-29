@@ -30,7 +30,6 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import type { TaskPriority, TaskStatus } from "@/data/dashboard";
-import { caretakers } from "@/data/properties";
 import { useAuth } from "@/hooks/use-auth";
 import { useCaretakerNav } from "@/hooks/use-caretaker-nav";
 import { useProperties } from "@/hooks/use-properties";
@@ -56,8 +55,7 @@ type Filter = "open" | "in-progress" | "done";
 const CaretakerTasksPage = () => {
   const nav = useCaretakerNav();
   const { user } = useAuth();
-  const caretaker = useMemo(() => caretakers.find((c) => c.email === user?.email), [user?.email]);
-  const caretakerName = caretaker?.name ?? user?.name ?? "Caretaker";
+  const caretakerName = user?.name ?? "Caretaker";
 
   const { properties } = useProperties();
   const { items, loading, error, refetch } = useTasks();
