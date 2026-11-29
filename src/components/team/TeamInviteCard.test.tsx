@@ -93,19 +93,21 @@ describe("TeamInviteCard", () => {
         ],
       }),
     });
-    mocks.inviteMember.mockResolvedValue({ linked: true });
+    mocks.inviteMember.mockResolvedValue({ requested: true });
     render(<TeamInviteCard allowedRoles={["caretaker"]} />);
 
     await user.type(screen.getByLabelText("Email"), "care@keja.co");
     await user.click(screen.getByRole("button", { name: /check account and continue/i }));
 
     expect(await screen.findByText("An existing caretaker account was found")).toBeInTheDocument();
-    expect(screen.getByText(/no duplicate account will be created/i)).toBeInTheDocument();
+    expect(screen.getByText(/send them a team request/i)).toBeInTheDocument();
     expect(mocks.inviteMember).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: /link existing account/i }));
+    await user.click(screen.getByRole("button", { name: /send team request/i }));
     await waitFor(() => expect(mocks.inviteMember).toHaveBeenCalledTimes(1));
-    expect(mocks.toast.success).toHaveBeenCalledWith("Team member linked");
+    expect(mocks.toast.success).toHaveBeenCalledWith("Team request sent", {
+      description: "They join your team once they accept it.",
+    });
   });
 
   it("does not invite a contact when the existing account cannot be linked", async () => {

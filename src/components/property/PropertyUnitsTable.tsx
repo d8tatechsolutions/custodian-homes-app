@@ -44,6 +44,7 @@ import {
 } from "@/lib/domain-enums";
 import { formatKES } from "@/lib/format";
 import { effectivePurpose, effectiveRent } from "@/lib/schemas/structure";
+import { statusLabel } from "@/lib/status-labels";
 
 interface Props {
   propertyId: string;
@@ -343,8 +344,8 @@ export function PropertyUnitsTable({
                           {unit.floorLabel || (unit.floorLevel === 0 ? "Ground" : unit.floorLevel)}
                         </TableCell>
                         <TableCell>
-                          <Badge variant={STATUS_VARIANT[unit.status]} className="capitalize">
-                            {unit.status}
+                          <Badge variant={STATUS_VARIANT[unit.status]}>
+                            {statusLabel(unit.status)}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right tabular-nums">{seat(unit.beds)}</TableCell>
@@ -507,8 +508,8 @@ export function PropertyUnitsTable({
                 </SelectTrigger>
                 <SelectContent>
                   {UNIT_STATUSES.map((s) => (
-                    <SelectItem key={s} value={s} className="capitalize">
-                      {s}
+                    <SelectItem key={s} value={s} className="">
+                      {statusLabel(s)}
                     </SelectItem>
                   ))}
                 </SelectContent>

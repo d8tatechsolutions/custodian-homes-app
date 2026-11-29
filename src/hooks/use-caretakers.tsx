@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { onTeamChange } from "@/lib/team-events";
 
 export interface CaretakerRow {
   id: string;
@@ -26,6 +27,8 @@ export interface CaretakerInviteInput {
 export interface CaretakerInviteResult {
   member: CaretakerRow;
   linked?: boolean;
+  /** A team request was sent to an existing account (it joins once accepted). */
+  requested?: boolean;
   /** One-time password for a phone-only account. */
   temporaryPassword?: string;
   emailSent?: boolean;
@@ -78,6 +81,8 @@ export function useCaretakers(ownerId?: string, enabled = true, forPropertyAssig
   }, [enabled, forPropertyAssignment, ownerId, reload]);
 
   const refetch = useCallback(() => setReload((n) => n + 1), []);
+  // New members (and accepted requests) show up without reloading the page.
+  useEffect(() => onTeamChange(refetch), [refetch]);
 
   return { caretakers, loading, error, refetch };
 }
@@ -107,6 +112,7 @@ export function useCaretakerMutations() {
       return {
         member: json.data as CaretakerRow,
         linked: json.linked === true,
+        requested: json.requested === true,
         temporaryPassword: typeof json.password === "string" ? json.password : undefined,
         emailSent: typeof json.emailSent === "boolean" ? json.emailSent : undefined,
         warning: typeof json.warning === "string" ? json.warning : undefined,

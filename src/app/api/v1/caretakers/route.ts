@@ -8,11 +8,17 @@ import { writeAuditEvent } from "@/lib/audit";
 import { authenticateSession } from "@/lib/auth-scope";
 import { sendInviteEmail } from "@/lib/email";
 import { hashLinkToken } from "@/lib/link-tokens";
-import { getManagedOwnerId, getStaffIdsForOwner } from "@/lib/managed-owner";
+import { getStaffIdsForOwner } from "@/lib/managed-owner";
 import { maskEmail } from "@/lib/mask-email";
 import { connectToDatabase } from "@/lib/mongoose";
 import { CARETAKER_PRIVILEGES, getAdminAssignmentScope } from "@/lib/permissions";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
+import {
+  addInvitedMember,
+  getTeamOwnerId,
+  sendTeamRequest,
+  TeamRequestError,
+} from "@/lib/team-membership";
 import { withUserCodeRetry } from "@/lib/user-code";
 import { createPhoneOnlyAccount, resolveUserByContact } from "@/lib/user-identity";
 import { ManagementAssignment } from "@/models/ManagementAssignment";
@@ -67,7 +73,7 @@ export async function GET(request: NextRequest) {
   if (user.role === "system-admin") {
     if (ownerIdParam) allowedOwnerIds = [ownerIdParam];
   } else if (user.role === "custodian") {
-    const managed = await getManagedOwnerId(String(user._id));
+    const managed = await getTeamOwnerId(String(user._id));
     if (ownerIdParam && ownerIdParam !== managed) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
@@ -162,7 +168,7 @@ export async function POST(request: NextRequest) {
 
   let boundOwnerId = "";
   if (actor.role === "custodian") {
-    boundOwnerId = (await getManagedOwnerId(String(actor._id))) ?? "";
+    boundOwnerId = await getTeamOwnerId(String(actor._id));
     if (!boundOwnerId) {
       return NextResponse.json({ error: "Custodian is not assigned to an owner" }, { status: 403 });
     }
@@ -235,11 +241,6 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
-    const boundOwner = (await getManagedOwnerId(String(existing._id))) ?? "";
-    if (boundOwner !== "" && boundOwner !== boundOwnerId) {
-      return NextResponse.json({ error: "Caretaker is bound to another owner" }, { status: 409 });
-    }
-
     const active = existing.isActive !== false && existing.isVerified !== false;
     if (!active && !email) {
       return NextResponse.json(
@@ -249,29 +250,44 @@ export async function POST(request: NextRequest) {
     }
 
     if (active) {
-      const update = {
-        privileges,
-        ...(parsed.data.name ? { name: parsed.data.name } : {}),
-        ...(phone && existing.phone !== phone ? { phone } : {}),
-      };
-      await User.updateOne({ _id: existing._id }, { $set: update });
-      await audit("caretaker.linked", String(existing._id), {
-        managedByOwnerId: boundOwnerId,
-        name: update.name ?? existing.name,
-        privileges,
-      });
-      return NextResponse.json({
-        linked: true,
-        data: {
-          id: String(existing._id),
-          name: update.name ?? existing.name,
-          email: existing.email ?? email,
-          phone: update.phone ?? existing.phone ?? phone,
-          managedByOwnerId: boundOwnerId,
+      // An existing account gets a team request: nothing on it changes until the
+      // person accepts (client decision 2026-11-29).
+      let request: { id: string; alreadyPending: boolean };
+      try {
+        request = await sendTeamRequest({
+          ownerId: boundOwnerId,
+          member: existing,
+          role: "caretaker",
           privileges,
-          userCode: readUserCode(existing),
+          invitedName: parsed.data.name,
+          invitedByUserId: String(actor._id),
+        });
+      } catch (error) {
+        if (error instanceof TeamRequestError) {
+          return NextResponse.json({ error: error.message }, { status: error.status });
+        }
+        throw error;
+      }
+      if (!request.alreadyPending) {
+        await audit("caretaker.team-requested", String(existing._id), {
+          managedByOwnerId: boundOwnerId,
+          teamMembershipId: request.id,
+          privileges,
+        });
+      }
+      return NextResponse.json(
+        {
+          requested: true,
+          alreadyPending: request.alreadyPending,
+          data: { requestId: request.id, id: String(existing._id), name: existing.name },
         },
-      });
+        { status: request.alreadyPending ? 200 : 201 },
+      );
+    }
+
+    const boundOwner = await getTeamOwnerId(String(existing._id));
+    if (boundOwner !== "" && boundOwner !== boundOwnerId) {
+      return NextResponse.json({ error: "Caretaker is bound to another owner" }, { status: 409 });
     }
 
     const verificationToken = crypto.randomUUID();
@@ -289,6 +305,13 @@ export async function POST(request: NextRequest) {
         },
       },
     );
+    await addInvitedMember({
+      ownerId: boundOwnerId,
+      memberUserId: String(existing._id),
+      role: "caretaker",
+      privileges,
+      invitedByUserId: String(actor._id),
+    });
     const emailSent = await sendInviteEmail(email, displayName, "caretaker", verificationToken);
     if (!emailSent) {
       console.error("[invite] Invitation email could not be sent", {
@@ -327,6 +350,13 @@ export async function POST(request: NextRequest) {
       name: displayName,
       phone,
       privileges,
+    });
+    await addInvitedMember({
+      ownerId: boundOwnerId,
+      memberUserId: String(created._id),
+      role: "caretaker",
+      privileges,
+      invitedByUserId: String(actor._id),
     });
     await audit("caretaker.created", String(created._id), {
       managedByOwnerId: boundOwnerId,
@@ -373,6 +403,13 @@ export async function POST(request: NextRequest) {
     }),
   );
 
+  await addInvitedMember({
+    ownerId: boundOwnerId,
+    memberUserId: String(created._id),
+    role: "caretaker",
+    privileges,
+    invitedByUserId: String(actor._id),
+  });
   const emailSent = await sendInviteEmail(email, created.name, "caretaker", verificationToken);
   if (!emailSent) {
     console.error("[invite] Invitation email could not be sent", {

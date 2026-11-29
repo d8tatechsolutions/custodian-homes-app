@@ -1,8 +1,8 @@
 "use client";
 
 import { Building2, TrendingUp, Users } from "lucide-react";
+import { SignupsChart } from "@/components/admin/SignupsChart";
 import { TitleCell } from "@/components/common/TitleCell";
-
 import { DashboardShell } from "@/components/DashboardShell";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
@@ -115,15 +115,7 @@ const SystemAdminDashboard = () => {
           <p className="text-xs uppercase tracking-widest text-primary-glow">Platform reach</p>
           <p className="mt-2 font-display text-4xl font-semibold">{caretakers.length}</p>
           <p className="mt-1 text-sm text-secondary-foreground/70">active caretakers</p>
-          <div className="mt-6 flex h-20 items-end gap-1.5">
-            {[40, 55, 48, 70, 62, 80, 72, 90, 78, 95, 88, 100].map((h, i) => (
-              <div
-                key={i}
-                className="flex-1 rounded-sm gradient-warm transition-all duration-700"
-                style={{ height: `${h}%` }}
-              />
-            ))}
-          </div>
+          <SignupsChart />
         </div>
       </div>
 

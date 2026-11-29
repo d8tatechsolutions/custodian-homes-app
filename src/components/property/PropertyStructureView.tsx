@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { DashboardShell } from "@/components/DashboardShell";
+import { PropertyStatusControl } from "@/components/property/PropertyStatusControl";
 import {
   PropertyStructureEditor,
   PropertyStructurePreview,
@@ -26,6 +27,7 @@ import { StatCard } from "@/components/StatCard";
 import { ServiceFeesManager } from "@/components/service-fees/ServiceFeesManager";
 import { Button } from "@/components/ui/button";
 import type { DashNavItem } from "@/config/dashboardNav";
+import { useAuth } from "@/hooks/use-auth";
 import {
   type BlockInputPayload,
   type Property,
@@ -56,9 +58,9 @@ const OCCUPANCY_LEGEND: {
   label: string;
   dot: string;
 }[] = [
-  { key: "occupied", label: "occupied", dot: "bg-muted-foreground" },
-  { key: "vacant", label: "vacant", dot: "bg-success" },
-  { key: "maintenance", label: "maintenance", dot: "bg-warning" },
+  { key: "occupied", label: "Occupied", dot: "bg-muted-foreground" },
+  { key: "vacant", label: "Vacant", dot: "bg-success" },
+  { key: "maintenance", label: "Under maintenance", dot: "bg-warning" },
 ];
 
 /**
@@ -76,6 +78,10 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
   const [counts, setCounts] = useState<UnitCounts | null>(null);
   const [editing, setEditing] = useState(false);
   const [unitsRefreshKey, setUnitsRefreshKey] = useState(0);
+  const { user } = useAuth();
+  // Caretakers and agents need the "Edit property" privilege; the server checks again.
+  const canSetStatus =
+    user?.role !== "caretaker" || (user.privileges ?? []).includes("edit_property");
 
   const loadCounts = useCallback(async () => {
     try {
@@ -202,14 +208,20 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
               </p>
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {OCCUPANCY_LEGEND.map(({ key, label, dot }) => (
-                  <span key={key} className="flex min-w-0 items-center gap-1.5">
-                    <span className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
-                    <span className="font-medium">{counts[key]}</span>
-                    <span className="truncate text-muted-foreground">{label}</span>
-                  </span>
+                  <div key={key} className="min-w-0">
+                    <p className="font-display text-xl font-semibold tabular-nums">{counts[key]}</p>
+                    <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                      <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${dot}`} />
+                      {label}
+                    </p>
+                  </div>
                 ))}
               </div>
             </div>
+          )}
+
+          {property && canSetStatus && (
+            <PropertyStatusControl property={property} onChange={setProperty} />
           )}
 
           <section className="space-y-3">

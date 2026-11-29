@@ -443,8 +443,63 @@ UI and wiring only. No rule about who may do what, or about money, changed.
   the property-card badge colours (occupied grey, vacant green, maintenance amber) so they no
   longer look alike.
 
+## Team requests, property status, money display and stale code (2026-11-29, client-approved)
+
+- **Team requests (new `TeamMembership` model, `lib/team-membership`).** Inviting an
+  existing, active caretaker, agent or custodian now sends a request (in-app notification,
+  email, and an Accept/Decline card at the top of their dashboard). Nothing on their account
+  changes until they accept; then the requested privileges apply and they appear on the
+  Team page and in property pickers. Accounts the invitation creates (email or phone) join at
+  once: activating the account is the acceptance. The owner's side sees "Waiting for an
+  answer" with Cancel. API: `GET /api/v1/team-requests?view=sent|received`,
+  `POST /api/v1/team-requests/[id]` (`accept`/`decline`), `DELETE` to cancel.
+  - Root cause of "the caretaker was silently absorbed": linking only rewrote the person's
+    privileges/name; team lists and pickers only showed staff already assigned to a
+    property, so a new member never appeared and could never be picked. It also let an
+    owner change another person's account without consent.
+  - **One owner at a time.** A request to someone on another owner's team is refused with a
+    clear message, and so is accepting while on another team. There is no "leave team"
+    action yet (see Still open).
+  - Team lists (`getStaffIdsForOwner`) include accepted members; the custodian and
+    caretaker privilege/title routes use `getTeamOwnerId` (membership, else assignments).
+  - **New rule:** a property may only be given staff on its owner's team (accepted request
+    or already working on one of the owner's properties). Staff already on the property stay.
+    Data scoping (what staff can see) is unchanged and still assignment-based.
+- **Property status:** a "Property status" control on the Structure page (Vacant / Occupied /
+  Under maintenance), for the owner, custodian, and caretakers/agents with "Edit property"
+  (server unchanged). Stored values stay `available`/`occupied`/`maintenance`; screens show
+  Vacant / Occupied / Under maintenance (`lib/status-labels`).
+- **Large sums:** stat cards step the value size down by length and wrap after "KES", so
+  amounts like KES 12,450,000 always fit a phone card in full, never abbreviated. Money is
+  stored as whole shillings (invoices) and cents (payments), safe far beyond these sums.
+- **UI:** landing buttons are equal full-width on phones and read "Manage Properties"; the
+  notifications panel no longer runs off the left edge on phones; the occupancy strip shows
+  numbers above labels so "Under maintenance" fits.
+- **Stale code removed:** PlaceholderPage, unused UI parts (progress, radio-group,
+  separator, old Radix toast/toaster), `use-local-store`, `use-mobile`, `TenantUnitsView`,
+  an unused test helper, packages `framer-motion`, `@radix-ui/react-radio-group`,
+  `@radix-ui/react-toast`; `@types/jsonwebtoken` moved to dev dependencies. The caretaker
+  Tasks page no longer looks the user up in the sample list.
+- **Bug found while removing stale code:** the property page, marketplace listing and
+  contact form used the old toast system, which was never mounted, so "Application
+  submitted", errors and "Message sent" never appeared. `hooks/use-toast` now shows them
+  through sonner.
+- **Platform reach** (platform admin home) shows real new accounts per month for 12 months
+  (`GET /api/v1/admin/signups`, Nairobi months) instead of made-up bars.
+- **Reports** (owner and caretaker) use exact totals from `GET /api/v1/tasks?summary=1` (same
+  scope as the list) instead of counting the first 100 tasks.
+
 ## Still open
 
+- **Server features with no screen (client to decide: build screens or remove):** property
+  claims (`/properties/[id]/claim`, `/admin/property-claims`), leads (`/leads`), broker
+  attribution disputes (`/admin/attributions`), ending a broker agreement
+  (`/brokers/agreements/[id]/terminate`), generic assignment invites (`/assignments`,
+  accept/revoke), the capabilities check (`/capabilities`) and user lookup by code
+  (`/users/lookup`).
+- **Leaving or being removed from a team** has no action yet. Removing a custodian still
+  deactivates the account (existing behaviour); a caretaker leaves a team only by losing
+  their property assignments. Decide with the client.
 - Private files need a paid UploadThing plan. Task photos and receipts rely on unguessable
   links that are only returned to people allowed to see the task.
 - The general rate limiter and the new per-IP ceiling are in memory per server instance.

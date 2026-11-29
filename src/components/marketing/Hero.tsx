@@ -28,15 +28,21 @@ export const Hero = () => {
             Discover rooms, apartments and entire buildings — and manage them with ease.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Button asChild size="lg" className="rounded-full px-6">
+          {/* Phones: two equal full-width buttons, stacked. Wider screens: side by side. */}
+          <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap sm:items-center">
+            <Button asChild size="lg" className="w-full rounded-full px-6 sm:w-auto">
               <Link href="/properties">
                 Find a Home <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>
-            <Button asChild variant="outline" size="lg" className="rounded-full px-6">
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+              className="w-full rounded-full px-6 sm:w-auto"
+            >
               {/* Everyone who runs homes: owners, custodians, caretakers, agents, brokers. */}
-              <Link href="/dashboard">Manage properties</Link>
+              <Link href="/dashboard">Manage Properties</Link>
             </Button>
           </div>
         </div>

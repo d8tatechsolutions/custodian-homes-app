@@ -4,6 +4,7 @@ import { buildRequest, signToken, withParams } from "@/test/utils/api-request";
 import { makeObjectId, makeProperty, makeUser } from "@/test/utils/factories";
 import { buildQuery, getModelStubs, resetModelStubs } from "@/test/utils/model-mocks";
 
+vi.mock("@/models/TeamMembership", () => ({ TeamMembership: getModelStubs().teamMembership }));
 vi.mock("@/lib/mongoose", () => ({
   connectToDatabase: vi.fn().mockResolvedValue(undefined),
 }));
@@ -17,7 +18,7 @@ vi.mock("@/models/ManagementAssignment", () => ({
 
 import { DELETE, GET, PATCH } from "@/app/api/v1/properties/[id]/route";
 
-const { user, property, tenant, unit, managementAssignment } = getModelStubs();
+const { user, property, tenant, unit, managementAssignment, teamMembership } = getModelStubs();
 
 const OWNER_ID = makeObjectId("admin");
 const CARETAKER_ID = makeObjectId("caretaker");
@@ -59,6 +60,11 @@ function managedProperty() {
 
 async function json(res: Response) {
   return (await res.json()) as Record<string, unknown>;
+}
+
+/** The person accepted a team request from the property owner. */
+function onTeam(memberUserId: string) {
+  teamMembership.find.mockReturnValue(buildQuery([{ memberUserId }]));
 }
 
 describe("GET /api/v1/properties/[id]", () => {
@@ -491,6 +497,7 @@ describe("PATCH /api/v1/properties/[id]", () => {
   });
 
   it("owner can update caretakerIds (full-control role)", async () => {
+    onTeam(CARETAKER_ID);
     user.findById.mockReturnValue(buildQuery(ownerDoc()));
     managementAssignment.find.mockReturnValue(
       buildQuery([
@@ -524,6 +531,7 @@ describe("PATCH /api/v1/properties/[id]", () => {
   });
 
   it("owner can assign a custodian to their property", async () => {
+    onTeam(CUSTODIAN_ID);
     user.findById.mockReturnValue(buildQuery(ownerDoc()));
     managementAssignment.find.mockReturnValue(
       buildQuery([
@@ -686,6 +694,7 @@ describe("PATCH /api/v1/properties/[id]", () => {
   });
 
   it("custodians can assign staff within their owner's portfolio", async () => {
+    onTeam(CARETAKER_ID);
     const custodian = makeUser({
       _id: CUSTODIAN_ID,
       role: "custodian",

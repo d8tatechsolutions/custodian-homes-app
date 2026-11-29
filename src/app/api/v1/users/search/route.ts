@@ -1,10 +1,10 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { authenticateSession } from "@/lib/auth-scope";
-import { getManagedOwnerId } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
 import { getAdminAssignmentScope } from "@/lib/permissions";
 import { rateLimit } from "@/lib/rate-limit";
+import { getTeamOwnerId } from "@/lib/team-membership";
 import { resolveUserByContact } from "@/lib/user-identity";
 import { Property } from "@/models/Property";
 import { User } from "@/models/User";
@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
   if (!minimalLookup) {
     const isOwnerOrAdmin = actor.role === "admin" || actor.role === "system-admin";
     const actorManagedOwnerId =
-      actor.role === "custodian" ? await getManagedOwnerId(String(actor._id)) : "";
+      actor.role === "custodian" ? await getTeamOwnerId(String(actor._id)) : "";
     const isCustodian = actor.role === "custodian" && Boolean(actorManagedOwnerId);
     const isCaretakerWithTenants =
       actor.role === "caretaker" && (actor.privileges ?? []).includes("manage_tenants");
@@ -133,7 +133,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ data });
   }
 
-  const foundManagedOwnerId = found ? await getManagedOwnerId(String(found._id)) : "";
+  const foundManagedOwnerId = found ? await getTeamOwnerId(String(found._id)) : "";
+  const foundActive = Boolean(found && found.isActive !== false && found.isVerified !== false);
 
   const data = found
     ? [
@@ -148,20 +149,24 @@ export async function GET(request: NextRequest) {
             ? {
                 canLink:
                   found.role === requestedRole &&
+                  // One owner's team at a time; already on this team needs no request
+                  // (an invitee who never activated can still get a fresh link).
                   (!portfolioOwnerId ||
                     !foundManagedOwnerId ||
-                    foundManagedOwnerId === portfolioOwnerId) &&
-                  ((found.isActive !== false && found.isVerified !== false) || Boolean(email)),
+                    (foundManagedOwnerId === portfolioOwnerId && !foundActive)) &&
+                  (foundActive || Boolean(email)),
                 linkReason:
                   found.role !== requestedRole
                     ? "This contact is already registered to a different role."
-                    : portfolioOwnerId &&
-                        foundManagedOwnerId &&
-                        foundManagedOwnerId !== portfolioOwnerId
-                      ? "This account cannot be linked to this portfolio."
-                      : (found.isActive === false || found.isVerified === false) && !email
-                        ? "An email address is required to reactivate this account."
-                        : undefined,
+                    : portfolioOwnerId && foundManagedOwnerId === portfolioOwnerId && foundActive
+                      ? "This person is already on your team."
+                      : portfolioOwnerId &&
+                          foundManagedOwnerId &&
+                          foundManagedOwnerId !== portfolioOwnerId
+                        ? "This person already works on another owner's team, so they can't join yours."
+                        : (found.isActive === false || found.isVerified === false) && !email
+                          ? "An email address is required to reactivate this account."
+                          : undefined,
               }
             : {}),
         },

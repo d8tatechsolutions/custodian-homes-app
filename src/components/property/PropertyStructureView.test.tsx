@@ -135,8 +135,10 @@ describe("PropertyStructureView", () => {
 
     // Saved occupancy strip (from /unit-counts)
     expect(await screen.findByText("Current occupancy")).toBeInTheDocument();
-    expect(screen.getByText("occupied")).toBeInTheDocument();
-    expect(screen.getByText("vacant")).toBeInTheDocument();
+    expect(screen.getByText("Occupied")).toBeInTheDocument();
+    // "Vacant" shows in the strip and as the property status.
+    expect(screen.getAllByText("Vacant").length).toBeGreaterThan(0);
+    expect(screen.getByRole("combobox", { name: "Property status" })).toBeInTheDocument();
   });
 
   it("starts read-only and reveals the editor only after clicking Edit", async () => {

@@ -97,6 +97,12 @@ re-implement them.
   **Agent** (`lib/role-labels`).
 - Task status moves follow `lib/maintenance/status.ts` (v2) or the existing buttons (v1).
   The drag-and-drop board (`components/tasks/DndTaskBoard`) only applies those rules.
+- Teams: inviting an existing account sends a team request (`lib/team-membership`); nothing
+  on that account changes until they accept. A person is on one owner's team at a time, and
+  only team members can be given a property (`lib/property-staff`). Use `getTeamOwnerId`
+  for "whose team is this person on"; data scoping stays assignment-based.
+- Statuses are stored as `available` / `occupied` / `maintenance` and shown as Vacant /
+  Occupied / Under maintenance (`lib/status-labels`).
 - An unassigned task on a property with no active caretaker, agent or custodian goes to the
   owner (`ownerFallbackAssignee`). Every task needs a property.
 - Tasks & Maintenance v2, broker bids and FX display are behind release flags
@@ -112,6 +118,10 @@ re-implement them.
   screen edge (`components/ui/select`).
 - Dashboard pages are added to `src/config/dashboardNav.ts` and guarded by
   `lib/role-routes.ts`. The server still enforces access on every API call.
+- Toasts: use `sonner` (`toast.success` / `toast.error`); it is the only toaster mounted.
+  `hooks/use-toast` is a thin wrapper over it for older call sites.
+- Money in stat cards: pass the full formatted amount; `StatCard` sizes it to fit. Never
+  abbreviate amounts.
 - Show list errors with `components/common/LoadError`: it turns the server's "not assigned
   yet" answer (`lib/not-assigned`) into a calm notice for staff with no property.
 - No sample data on real screens: `src/data` is for types and tests, not for what users see.

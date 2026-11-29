@@ -8,11 +8,17 @@ import { writeAuditEvent } from "@/lib/audit";
 import { authenticateSession } from "@/lib/auth-scope";
 import { sendInviteEmail } from "@/lib/email";
 import { hashLinkToken } from "@/lib/link-tokens";
-import { getManagedOwnerId, getStaffIdsForOwner } from "@/lib/managed-owner";
+import { getStaffIdsForOwner } from "@/lib/managed-owner";
 import { maskEmail } from "@/lib/mask-email";
 import { connectToDatabase } from "@/lib/mongoose";
 import { getAdminAssignmentScope } from "@/lib/permissions";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
+import {
+  addInvitedMember,
+  getTeamOwnerId,
+  sendTeamRequest,
+  TeamRequestError,
+} from "@/lib/team-membership";
 import { withUserCodeRetry } from "@/lib/user-code";
 import { createPhoneOnlyAccount, resolveUserByContact } from "@/lib/user-identity";
 import { Property } from "@/models/Property";
@@ -86,7 +92,7 @@ export async function GET(request: NextRequest) {
       allowedOwnerIds = allowedOwners;
     }
   } else if (user.role === "custodian") {
-    const managed = await getManagedOwnerId(String(user._id));
+    const managed = await getTeamOwnerId(String(user._id));
     if (ownerIdParam && ownerIdParam !== managed) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
@@ -232,31 +238,38 @@ export async function POST(request: NextRequest) {
 
     const active = existing.isActive !== false && existing.isVerified !== false;
     if (active) {
-      const boundOwner = (await getManagedOwnerId(String(existing._id))) ?? "";
-      if (boundOwner !== "" && boundOwner !== boundOwnerId) {
-        return NextResponse.json({ error: "Custodian is bound to another owner" }, { status: 409 });
+      // An existing account gets a team request: nothing on it changes until the
+      // person accepts (client decision 2026-11-29).
+      let teamRequest: { id: string; alreadyPending: boolean };
+      try {
+        teamRequest = await sendTeamRequest({
+          ownerId: boundOwnerId,
+          member: existing,
+          role: "custodian",
+          privileges: [],
+          invitedName: parsed.data.name,
+          invitedByUserId: callerId,
+        });
+      } catch (error) {
+        if (error instanceof TeamRequestError) {
+          return NextResponse.json({ error: error.message }, { status: error.status });
+        }
+        throw error;
       }
-      const update = {
-        ...(parsed.data.name ? { name: parsed.data.name } : {}),
-        ...(phone && existing.phone !== phone ? { phone } : {}),
-      };
-      await User.updateOne({ _id: existing._id }, { $set: update });
-      await audit("custodian.linked", String(existing._id), {
-        managedByOwnerId: boundOwnerId,
-        name: update.name ?? existing.name,
-      });
-      return NextResponse.json({
-        linked: true,
-        data: {
-          id: String(existing._id),
-          name: update.name ?? existing.name,
-          email: existing.email ?? email,
-          phone: update.phone ?? existing.phone ?? phone,
+      if (!teamRequest.alreadyPending) {
+        await audit("custodian.team-requested", String(existing._id), {
           managedByOwnerId: boundOwnerId,
-          privileges: existing.privileges ?? [],
-          userCode: readUserCode(existing),
+          teamMembershipId: teamRequest.id,
+        });
+      }
+      return NextResponse.json(
+        {
+          requested: true,
+          alreadyPending: teamRequest.alreadyPending,
+          data: { requestId: teamRequest.id, id: String(existing._id), name: existing.name },
         },
-      });
+        { status: teamRequest.alreadyPending ? 200 : 201 },
+      );
     }
 
     if (!email) {
@@ -264,6 +277,10 @@ export async function POST(request: NextRequest) {
         { error: "This phone belongs to an inactive account" },
         { status: 409 },
       );
+    }
+    const boundOwner = await getTeamOwnerId(String(existing._id));
+    if (boundOwner !== "" && boundOwner !== boundOwnerId) {
+      return NextResponse.json({ error: "Custodian is bound to another owner" }, { status: 409 });
     }
 
     const verificationToken = crypto.randomUUID();
@@ -280,6 +297,13 @@ export async function POST(request: NextRequest) {
         },
       },
     );
+    await addInvitedMember({
+      ownerId: boundOwnerId,
+      memberUserId: String(existing._id),
+      role: "custodian",
+      privileges: [],
+      invitedByUserId: callerId,
+    });
     const emailSent = await sendInviteEmail(email, displayName, "custodian", verificationToken);
     if (!emailSent) {
       console.error("[invite] Invitation email could not be sent", {
@@ -319,6 +343,13 @@ export async function POST(request: NextRequest) {
       role: "custodian",
       name: displayName,
       phone,
+    });
+    await addInvitedMember({
+      ownerId: boundOwnerId,
+      memberUserId: String(created._id),
+      role: "custodian",
+      privileges: [],
+      invitedByUserId: callerId,
     });
     await audit("custodian.created", String(created._id), {
       managedByOwnerId: boundOwnerId,
@@ -363,6 +394,13 @@ export async function POST(request: NextRequest) {
     }),
   );
 
+  await addInvitedMember({
+    ownerId: boundOwnerId,
+    memberUserId: String(created._id),
+    role: "custodian",
+    privileges: [],
+    invitedByUserId: callerId,
+  });
   const emailSent = await sendInviteEmail(email, created.name, "custodian", verificationToken);
   if (!emailSent) {
     console.error("[invite] Invitation email could not be sent", {

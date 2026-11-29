@@ -103,7 +103,8 @@ function renderManager(canManage = true) {
 
 function statValue(label: string): HTMLElement {
   const labelEl = screen.getByText(label);
-  return labelEl.parentElement as HTMLElement;
+  // The whole stat card: label, value and hint.
+  return labelEl.closest("div.rounded-2xl") as HTMLElement;
 }
 
 describe("InvoicesManager", () => {

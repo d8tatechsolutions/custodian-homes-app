@@ -59,6 +59,7 @@ import {
 } from "@/lib/domain-enums";
 import { effectivePurpose, effectiveRent } from "@/lib/schemas/structure";
 import { matchesQuery } from "@/lib/search";
+import { statusLabel } from "@/lib/status-labels";
 
 interface Props {
   nav: DashNavItem[];
@@ -349,8 +350,8 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
             <SelectContent>
               <SelectItem value="all">All statuses</SelectItem>
               {UNIT_STATUSES.map((s) => (
-                <SelectItem key={s} value={s} className="capitalize">
-                  {s}
+                <SelectItem key={s} value={s} className="">
+                  {statusLabel(s)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -448,8 +449,8 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                         </TableCell>
                         <TableCell>KES {baseRent(unit).toLocaleString()}</TableCell>
                         <TableCell>
-                          <Badge variant={STATUS_VARIANT[unit.status]} className="capitalize">
-                            {unit.status}
+                          <Badge variant={STATUS_VARIANT[unit.status]}>
+                            {statusLabel(unit.status)}
                           </Badge>
                         </TableCell>
                         {canManage && (
@@ -586,8 +587,8 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                 </SelectTrigger>
                 <SelectContent>
                   {UNIT_STATUSES.map((s) => (
-                    <SelectItem key={s} value={s} className="capitalize">
-                      {s}
+                    <SelectItem key={s} value={s} className="">
+                      {statusLabel(s)}
                     </SelectItem>
                   ))}
                 </SelectContent>

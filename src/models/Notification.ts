@@ -23,6 +23,9 @@ export const NOTIFICATION_TYPES = [
   "broker:bid",
   "broker:listing",
   "listing:flagged",
+  // Team requests
+  "team:request",
+  "team:request-decided",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

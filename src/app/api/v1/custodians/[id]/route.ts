@@ -5,9 +5,9 @@ import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { writeAuditEvent } from "@/lib/audit";
 import { authenticateSession } from "@/lib/auth-scope";
-import { getManagedOwnerId } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
 import { CUSTODIAN_PRIVILEGES, getAdminAssignmentScope } from "@/lib/permissions";
+import { getTeamOwnerId } from "@/lib/team-membership";
 import { Property } from "@/models/Property";
 import { User } from "@/models/User";
 
@@ -46,12 +46,12 @@ async function loadActorAndCustodian(request: NextRequest, id: string) {
           .lean()
       : [];
     const allowedOwners = new Set(assignedProperties.map((property) => String(property.ownerId)));
-    const custodianManaged = await getManagedOwnerId(String(custodian._id));
-    if (!allowedOwners.has(custodianManaged)) {
+    const custodianManaged = await getTeamOwnerId(String(custodian._id));
+    if (custodianManaged !== String(actor._id) && !allowedOwners.has(custodianManaged)) {
       return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
     }
   } else if (actor.role !== "system-admin") {
-    const custodianManaged = await getManagedOwnerId(String(custodian._id));
+    const custodianManaged = await getTeamOwnerId(String(custodian._id));
     if (custodianManaged !== String(actor._id)) {
       return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
     }
@@ -114,7 +114,7 @@ export async function PATCH(request: NextRequest, ctx: RouteContext) {
       name: custodian.name,
       email: custodian.email,
       phone: custodian.phone ?? "",
-      managedByOwnerId: await getManagedOwnerId(String(custodian._id)),
+      managedByOwnerId: await getTeamOwnerId(String(custodian._id)),
       privileges: custodian.privileges ?? [],
       userCode: custodian.userCode ?? "",
     },

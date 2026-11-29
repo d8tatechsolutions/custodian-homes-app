@@ -1,5 +1,6 @@
 import { isValidObjectId } from "mongoose";
 import { caretakerPrivilegeActions, roleMaximumActions } from "@/lib/authorization-policy";
+import { getStaffIdsForOwner } from "@/lib/managed-owner";
 import { ManagementAssignment } from "@/models/ManagementAssignment";
 import { User } from "@/models/User";
 
@@ -115,7 +116,7 @@ export async function syncCaretakerPrivilegeAssignments(
 }
 
 export async function validatePropertyStaffAssignments(
-  _ownerId: string,
+  ownerId: string,
   assignments: { caretakerIds?: string[]; custodianIds?: string[] },
   retainedAssignments: { caretakerIds?: string[]; custodianIds?: string[] } = {},
 ): Promise<string | null> {
@@ -164,6 +165,15 @@ export async function validatePropertyStaffAssignments(
     );
     if (ids.some((id) => !eligibleIds.has(id))) {
       return `${team.field} must reference active ${team.role}s assigned to this property owner`;
+    }
+    // Only people on the owner's team (an accepted request, or already working on
+    // one of the owner's properties) may be given a property.
+    const newIds = ids.filter((id) => !retainedIds.has(id));
+    if (ownerId && newIds.length > 0) {
+      const teamIds = new Set(await getStaffIdsForOwner(ownerId, team.role));
+      if (newIds.some((id) => !teamIds.has(id))) {
+        return `Only ${team.role}s on the owner's team can be assigned. Send them a team request first.`;
+      }
     }
   }
 

@@ -40,7 +40,8 @@ const stubs: Record<
   | "attribution"
   | "commissionAccrual"
   | "commissionPayout"
-  | "task",
+  | "task"
+  | "teamMembership",
   ModelStub
 > = {
   user: createModelStub(),
@@ -83,6 +84,7 @@ const stubs: Record<
   commissionAccrual: createModelStub(),
   commissionPayout: createModelStub(),
   task: createModelStub(),
+  teamMembership: createModelStub(),
 };
 
 /**
@@ -109,6 +111,9 @@ export function resetModelStubs() {
   // empty portfolio rather than `undefined` so unstubbed staff flows do not
   // crash on `.select()`.
   stubs.property.find.mockReturnValue(buildQuery([]));
+  // Nobody is on a team unless a test says so.
+  stubs.teamMembership.find.mockReturnValue(buildQuery([]));
+  stubs.teamMembership.findOne.mockReturnValue(buildQuery(null));
 }
 
 const ALL_ACTIONS = [
