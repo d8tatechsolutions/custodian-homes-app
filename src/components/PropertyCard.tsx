@@ -6,6 +6,7 @@ import { PropertyCover } from "@/components/property/PropertyCover";
 import { PropertyFavoriteButton } from "@/components/property/PropertyFavoriteButton";
 import { Badge } from "@/components/ui/badge";
 import type { Property } from "@/data/properties";
+import { statusLabel } from "@/lib/status-labels";
 import { cn } from "@/lib/utils";
 
 const statusStyles: Record<Property["status"], string> = {
@@ -52,11 +53,11 @@ export const PropertyCard = ({
             <Badge
               variant="outline"
               className={cn(
-                "rounded-full border bg-background/90 backdrop-blur capitalize",
+                "rounded-full border bg-background/90 backdrop-blur",
                 statusStyles[property.status],
               )}
             >
-              {property.status}
+              {statusLabel(property.status)}
             </Badge>
             {!property.published && (
               <Badge

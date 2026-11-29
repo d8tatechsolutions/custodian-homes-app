@@ -48,6 +48,7 @@ import {
 } from "@/lib/domain-enums";
 import { mergeImageUrls } from "@/lib/images";
 import { propertyTypeLabel } from "@/lib/property-types";
+import { statusLabel } from "@/lib/status-labels";
 import { useUploadThing } from "@/lib/uploadthing";
 import { cn } from "@/lib/utils";
 
@@ -520,8 +521,8 @@ export const PropertyDialog = ({
                 </SelectTrigger>
                 <SelectContent>
                   {statuses.map((s) => (
-                    <SelectItem key={s} value={s} className="capitalize">
-                      {s}
+                    <SelectItem key={s} value={s} className="">
+                      {statusLabel(s)}
                     </SelectItem>
                   ))}
                 </SelectContent>
