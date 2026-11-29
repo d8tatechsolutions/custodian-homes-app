@@ -77,16 +77,26 @@ export async function proxy(request: NextRequest) {
 
   const token = request.cookies.get("keja-token")?.value;
 
+  // The installed app opens "/?source=app" (manifest start_url; earlier
+  // installs open "/dashboard?source=app"). Signed in: straight to the
+  // dashboard. Signed out: the landing page, not the sign-in form.
+  const openedFromApp = request.nextUrl.searchParams.get("source") === "app";
+  if (pathname === "/" && openedFromApp && token) {
+    const role = getRoleFromToken(token);
+    if (role) return NextResponse.redirect(new URL(getRoleRoute(role), request.url));
+  }
+  const signedOutTarget = openedFromApp ? "/" : "/auth";
+
   if (pathname.startsWith("/dashboard")) {
     if (!token) {
-      return NextResponse.redirect(new URL("/auth", request.url));
+      return NextResponse.redirect(new URL(signedOutTarget, request.url));
     }
 
     const role = getRoleFromToken(token);
     if (!role) {
       // Expired/malformed token: drop the stale cookie so it stops being
       // sent on subsequent requests (and stops triggering 401s/toasts).
-      const response = NextResponse.redirect(new URL("/auth", request.url));
+      const response = NextResponse.redirect(new URL(signedOutTarget, request.url));
       response.cookies.set("keja-token", "", {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",

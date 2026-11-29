@@ -398,7 +398,13 @@ UI and wiring only. No rule about who may do what, or about money, changed.
   after 10 s; "Not now" hides it 3 days, 30 days after 3 dismissals; never when installed or in
   in-app browsers. Android Chrome/Edge/Samsung use the browser's install prompt; iPhone/iPad
   and Firefox get short steps. Icons are generated from the "C" mark (`public/icons`).
-  Opening the app goes to the dashboard (sign-in when signed out).
+- **Android Chrome (follow-up):** Chrome sends its install offer only after some use of the site,
+  so Android now shows the menu steps after 10 s and swaps in the Install button when the offer
+  arrives. `related_applications` lets Chrome report an existing install, so installed users
+  are not asked again.
+- **Opening the app:** `start_url` is `/?source=app`. The proxy sends signed-in users to their
+  dashboard and signed-out users to the landing page (also for earlier installs that open
+  `/dashboard?source=app`). Normal visits to `/` and `/dashboard` are unchanged.
 - **Speed:** fonts are self-hosted via `next/font` (no blocking request chain to Google;
   Google Fonts hosts removed from the CSP). Property edit/delete dialogs mount only when first
   opened (the platform admin's Portfolio went from 42 requests to 8). The unread-count bell

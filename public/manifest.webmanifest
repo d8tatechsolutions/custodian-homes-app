@@ -3,7 +3,7 @@
   "name": "Custodian Homes",
   "short_name": "Custodian",
   "description": "Find homes and manage properties, tenants and rent in one place.",
-  "start_url": "/dashboard?source=app",
+  "start_url": "/?source=app",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
