@@ -242,8 +242,8 @@ export const PropertyStructureEditor = ({
 
   return (
     <div className="space-y-3 rounded-lg border border-border p-3">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <Label className="flex items-center gap-2">
             <DoorOpen className="h-4 w-4" /> Blocks &amp; units
           </Label>
@@ -260,8 +260,10 @@ export const PropertyStructureEditor = ({
         const preview = previewBlock(block);
         return (
           <div key={blockIndex} className="space-y-2 rounded-md border border-border/70 p-3">
-            <div className="flex items-end gap-2">
-              <div className="flex-1 space-y-1">
+            {/* Phones: name on its own row, rent + purpose side by side, then duplex
+                and remove. Wider screens: one row. */}
+            <div className="grid grid-cols-2 items-end gap-2 sm:flex">
+              <div className="col-span-2 space-y-1 sm:flex-1">
                 <Label htmlFor={`block-name-${blockIndex}`}>Block name</Label>
                 <Input
                   id={`block-name-${blockIndex}`}
@@ -271,7 +273,7 @@ export const PropertyStructureEditor = ({
                   placeholder="e.g. Block A"
                 />
               </div>
-              <div className="w-40 space-y-1">
+              <div className="min-w-0 space-y-1 sm:w-40">
                 <Label htmlFor={`block-rent-${blockIndex}`}>Rent override</Label>
                 <Input
                   id={`block-rent-${blockIndex}`}
@@ -287,7 +289,7 @@ export const PropertyStructureEditor = ({
                   }
                 />
               </div>
-              <div className="w-36 space-y-1">
+              <div className="min-w-0 space-y-1 sm:w-36">
                 <Label>Purpose</Label>
                 <Select
                   value={block.purpose ?? "inherit"}
@@ -311,25 +313,27 @@ export const PropertyStructureEditor = ({
                   </SelectContent>
                 </Select>
               </div>
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Switch
-                  checked={block.duplex ?? false}
+              <div className="col-span-2 flex items-center justify-between gap-2 sm:contents">
+                <span className="flex h-9 shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+                  <Switch
+                    checked={block.duplex ?? false}
+                    disabled={disabled}
+                    aria-label={`${block.name} duplex`}
+                    onCheckedChange={() => toggleBlockDuplex(blockIndex)}
+                  />
+                  Duplex
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Remove ${block.name}`}
                   disabled={disabled}
-                  aria-label={`${block.name} duplex`}
-                  onCheckedChange={() => toggleBlockDuplex(blockIndex)}
-                />
-                Duplex
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={`Remove ${block.name}`}
-                disabled={disabled}
-                onClick={() => removeBlock(blockIndex)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
+                  onClick={() => removeBlock(blockIndex)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -343,7 +347,9 @@ export const PropertyStructureEditor = ({
                     key={floorIndex}
                     className="space-y-2 rounded-md border border-dashed border-border/60 p-2"
                   >
-                    <div className="grid grid-cols-[1fr_1fr_1fr_110px_70px_auto_auto] items-end gap-2">
+                    {/* Phones: floor / label / units, then purpose + duplex, then the
+                        unit names + remove. Wider screens: one row. */}
+                    <div className="grid grid-cols-3 items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_110px_70px_auto_auto]">
                       <div className="space-y-1">
                         <Label htmlFor={`floor-level-${blockIndex}-${floorIndex}`}>Floor</Label>
                         <Input
@@ -386,7 +392,7 @@ export const PropertyStructureEditor = ({
                           }
                         />
                       </div>
-                      <div className="space-y-1">
+                      <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1">
                         <Label>Purpose</Label>
                         <Select
                           value={floor.purpose ?? "inherit"}
@@ -410,7 +416,7 @@ export const PropertyStructureEditor = ({
                           </SelectContent>
                         </Select>
                       </div>
-                      <span className="flex items-center gap-1 pb-2 text-xs text-muted-foreground">
+                      <span className="flex h-9 items-center gap-1 text-xs text-muted-foreground">
                         <Switch
                           checked={floor.duplex === true}
                           disabled={disabled || (!layout?.hasFloorAbove && floor.duplex !== true)}
@@ -424,7 +430,10 @@ export const PropertyStructureEditor = ({
                         />
                         Duplex
                       </span>
-                      <span className="pb-2 text-xs text-muted-foreground" title={names.join(", ")}>
+                      <span
+                        className="col-span-2 flex h-9 min-w-0 items-center truncate text-xs text-muted-foreground sm:col-span-1"
+                        title={names.join(", ")}
+                      >
                         {names.length > 0
                           ? names.length > 4
                             ? `${names.slice(0, 4).join(", ")}…`
@@ -435,6 +444,7 @@ export const PropertyStructureEditor = ({
                         type="button"
                         variant="ghost"
                         size="icon"
+                        className="justify-self-end"
                         aria-label="Remove floor"
                         disabled={disabled || block.floors.length === 1}
                         onClick={() => removeFloor(blockIndex, floorIndex)}

@@ -50,6 +50,17 @@ interface UnitCounts {
   maintenance: number;
 }
 
+/** Same colours as the status badges on property cards (`PropertyCard`). */
+const OCCUPANCY_LEGEND: {
+  key: "occupied" | "vacant" | "maintenance";
+  label: string;
+  dot: string;
+}[] = [
+  { key: "occupied", label: "occupied", dot: "bg-muted-foreground" },
+  { key: "vacant", label: "vacant", dot: "bg-success" },
+  { key: "maintenance", label: "maintenance", dot: "bg-warning" },
+];
+
 /**
  * Dedicated manager view for editing a property's block/floor structure. Units
  * are reconciled server-side: new floors create units, removed floors/blocks
@@ -182,28 +193,22 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
             />
           </div>
           {counts && (
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-2xl border border-border bg-card px-5 py-3 text-sm">
-              <span className="text-muted-foreground">
+            <div className="rounded-2xl border border-border bg-card px-5 py-3 text-sm">
+              <p className="text-muted-foreground">
                 Current occupancy{" "}
                 <span className="text-xs">
                   (saved units — structure edits don&apos;t move tenants)
                 </span>
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-primary" />
-                <span className="font-medium">{counts.occupied}</span>
-                <span className="text-muted-foreground">occupied</span>
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                <span className="font-medium">{counts.vacant}</span>
-                <span className="text-muted-foreground">vacant</span>
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-amber-500" />
-                <span className="font-medium">{counts.maintenance}</span>
-                <span className="text-muted-foreground">maintenance</span>
-              </span>
+              </p>
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {OCCUPANCY_LEGEND.map(({ key, label, dot }) => (
+                  <span key={key} className="flex min-w-0 items-center gap-1.5">
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
+                    <span className="font-medium">{counts[key]}</span>
+                    <span className="truncate text-muted-foreground">{label}</span>
+                  </span>
+                ))}
+              </div>
             </div>
           )}
 

@@ -167,7 +167,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Custodian is not assigned to an owner" }, { status: 403 });
     }
   } else {
-    boundOwnerId = parsed.data.ownerId ?? "";
+    const actorId = String(actor._id);
+    // An owner (admin role) invites to their own team unless they name another
+    // owner they manage, mirroring the team-member lookup.
+    boundOwnerId = parsed.data.ownerId || (actor.role === "admin" ? actorId : "");
     if (!boundOwnerId) {
       return NextResponse.json(
         { error: "ownerId is required when inviting a caretaker as system-admin" },
@@ -183,8 +186,8 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
-    if (actor.role === "admin") {
-      const scope = await getAdminAssignmentScope(String(actor._id), "property:read" as never);
+    if (actor.role === "admin" && boundOwnerId !== actorId) {
+      const scope = await getAdminAssignmentScope(actorId, "property:read" as never);
       const assignedProperties = scope.assignedPropertyIds.length
         ? await Property.find({ _id: { $in: scope.assignedPropertyIds } })
             .select("ownerId")

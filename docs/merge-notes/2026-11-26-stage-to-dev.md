@@ -417,7 +417,8 @@ UI and wiring only. No rule about who may do what, or about money, changed.
 - **Looked signed out on phones:** the public pages' phone menu always said "Sign in"; it now
   offers "Go to dashboard" when signed in. The dashboard logo opens the dashboard Overview
   instead of the public site.
-- **Hero:** "For Owners" is now "For Homekeepers" (owners, custodians, caretakers, agents,
+- **Hero:** "For Owners" is now "Manage properties" (first "For Homekeepers", replaced the
+  same day at the client's request; covers owners, custodians, caretakers, agents,
   brokers) and opens `/dashboard`, i.e. each person's own workspace or sign-in.
 - **Speed:** fonts are self-hosted via `next/font` (no blocking request chain to Google;
   Google Fonts hosts removed from the CSP). Property edit/delete dialogs mount only when first
@@ -425,6 +426,22 @@ UI and wiring only. No rule about who may do what, or about money, changed.
   reuses a count from the last 15 s and shares one request between bell and list.
 - **Still open:** the platform admin home's "Platform reach" bars are decorative, not data.
   Reports count up to the first 100 tasks (the task list's page size).
+
+## Team invites and structure page on phones (2026-11-29, client-approved)
+
+- **Owners can invite their team again.** `POST /api/v1/caretakers` and
+  `POST /api/v1/custodians` failed for every owner with "ownerId is required when inviting …
+  as system-admin": the Team screen sends no `ownerId`, and the server only defaulted it for
+  custodians. An owner's invite now goes to their own team when no owner is named, even
+  before they add a property (the same default the team-member lookup in
+  `/api/v1/users/search` already used). Naming another owner still needs an assignment on
+  that owner's property (403 otherwise). System-admins must still name the owner.
+- **Structure editor at 390px:** block rows stack (name; rent + purpose; duplex + remove)
+  and floor rows use three columns (floor / label / units; purpose + duplex; unit names +
+  remove). Desktop keeps one row.
+- **Current occupancy:** heading on its own line, the three counts in equal columns, dots in
+  the property-card badge colours (occupied grey, vacant green, maintenance amber) so they no
+  longer look alike.
 
 ## Still open
 
