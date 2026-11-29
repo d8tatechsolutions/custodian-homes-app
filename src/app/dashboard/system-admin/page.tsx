@@ -91,6 +91,9 @@ const SystemAdminDashboard = () => {
             <span className="text-xs text-muted-foreground">By type</span>
           </div>
           <div className="mt-6 space-y-4">
+            {distribution.length === 0 && (
+              <p className="text-sm text-muted-foreground">No properties yet.</p>
+            )}
             {distribution.map((d) => (
               <div key={d.type}>
                 <div className="mb-2 flex items-center justify-between text-sm">

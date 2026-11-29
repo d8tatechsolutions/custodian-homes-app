@@ -7,8 +7,10 @@ const mocks = vi.hoisted(() => {
     currentUser: { id: "me", name: "Carl", email: "carl@keja.co" } as Record<string, unknown>,
     useAuth: () => ({ user: mocks.currentUser }),
     useCaretakerNav: () => emptyList,
-    useProperties: () => ({ properties: emptyList, loading: false, error: null, refetch: vi.fn() }),
-    useToast: () => ({ toast: vi.fn() }),
+    properties: [] as unknown[],
+    propertiesError: null as string | null,
+    applications: [] as unknown[],
+    tenantsError: null as string | null,
   };
 });
 
@@ -21,14 +23,59 @@ vi.mock("@/components/DashboardShell", async () => {
 });
 vi.mock("@/hooks/use-auth", () => ({ useAuth: mocks.useAuth }));
 vi.mock("@/hooks/use-caretaker-nav", () => ({ useCaretakerNav: mocks.useCaretakerNav }));
-vi.mock("@/hooks/use-properties", () => ({ useProperties: mocks.useProperties }));
-vi.mock("@/hooks/use-toast", () => ({ useToast: mocks.useToast }));
+vi.mock("@/hooks/use-properties", () => ({
+  useProperties: () => ({
+    properties: mocks.properties,
+    loading: false,
+    error: mocks.propertiesError,
+    refetch: vi.fn(),
+  }),
+}));
+vi.mock("@/hooks/use-tenants", () => ({
+  useTenants: () => ({ tenants: [], loading: false, error: mocks.tenantsError, refetch: vi.fn() }),
+}));
+vi.mock("@/hooks/use-applications", () => ({
+  useApplications: () => ({ applications: mocks.applications, loading: false, error: null }),
+}));
 
 import CaretakerDashboard from "@/app/dashboard/caretaker/page";
+import { NOT_ASSIGNED_MESSAGE } from "@/lib/not-assigned";
 
 describe("caretaker dashboard", () => {
   it("renders the greeting shell", () => {
     render(<CaretakerDashboard />);
     expect(screen.getByText("Hello, Carl")).toBeInTheDocument();
+  });
+
+  it("lists real pending applications with a link to review them (no sample people)", () => {
+    mocks.propertiesError = null;
+    mocks.applications = [
+      {
+        id: "a1",
+        propertyId: "p1",
+        propertyTitle: "Sunset Villa",
+        applicantUserId: "t1",
+        applicantName: "Wanjiru Test",
+        applicantEmail: "w@test.co",
+        message: "",
+        status: "pending",
+        submittedAt: "2026-11-20T10:00:00.000Z",
+      },
+    ];
+    render(<CaretakerDashboard />);
+    expect(screen.getAllByText("Wanjiru Test").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Brian Kamau")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Approve/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /Review applications/ })).toHaveAttribute(
+      "href",
+      "/dashboard/caretaker/applications",
+    );
+  });
+
+  it("explains when the caretaker has no property yet", () => {
+    mocks.tenantsError = NOT_ASSIGNED_MESSAGE;
+    render(<CaretakerDashboard />);
+    expect(screen.getByText(NOT_ASSIGNED_MESSAGE)).toBeInTheDocument();
+    expect(screen.queryByText("Pending requests")).toBeNull();
   });
 });

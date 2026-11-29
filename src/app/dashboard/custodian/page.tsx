@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, DoorOpen, TrendingUp, Users } from "lucide-react";
+import { Building2, CheckCircle2, DoorOpen, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { DashboardShell } from "@/components/DashboardShell";
 import { StatCard } from "@/components/StatCard";
@@ -45,7 +45,7 @@ const CustodianDashboard = () => {
         <StatCard
           label="Occupied units"
           value={unitsLoading ? "..." : occupied}
-          icon={Users}
+          icon={CheckCircle2}
           href="/dashboard/custodian/units"
         />
         <StatCard

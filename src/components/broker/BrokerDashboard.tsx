@@ -338,7 +338,12 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
 
         <Tabs value={tab} onValueChange={setTab} className="w-full">
           <div className="-mx-1 overflow-x-auto px-1 pb-1">
-            <TabsList className={flags.brokerBids ? "w-max" : "grid w-full grid-cols-5 max-w-2xl"}>
+            <TabsList
+              className={
+                // Phones scroll the tabs sideways; wider screens share the row evenly.
+                flags.brokerBids ? "w-max" : "w-full max-w-2xl sm:grid sm:grid-cols-5"
+              }
+            >
               <TabsTrigger value="listings">Market Listings</TabsTrigger>
               {flags.brokerBids ? <TabsTrigger value="find">Find listings</TabsTrigger> : null}
               {flags.brokerBids ? (

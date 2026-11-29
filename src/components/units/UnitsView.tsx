@@ -3,7 +3,6 @@
 import { measureElement, useVirtualizer } from "@tanstack/react-virtual";
 import {
   CheckCircle2,
-  Clock,
   DoorOpen,
   ExternalLink,
   Globe,
@@ -330,7 +329,7 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
           value={loading ? "…" : statusCounts.occupied}
           icon={CheckCircle2}
         />
-        <StatCard label="Vacant" value={loading ? "…" : statusCounts.available} icon={Clock} />
+        <StatCard label="Vacant" value={loading ? "…" : statusCounts.available} icon={DoorOpen} />
         <StatCard
           label="Maintenance"
           value={loading ? "…" : statusCounts.maintenance}

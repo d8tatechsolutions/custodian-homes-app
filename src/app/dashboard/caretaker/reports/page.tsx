@@ -1,18 +1,17 @@
 "use client";
 
-import { Banknote, CheckCircle2, Download, Home, Wrench } from "lucide-react";
+import { Banknote, CheckCircle2, Clock, Download, TrendingUp } from "lucide-react";
 import { useMemo } from "react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/DashboardShell";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { type MaintenanceTask, tasksStore } from "@/data/dashboard";
 import { useAmounts } from "@/hooks/use-amounts";
 import { useAuth } from "@/hooks/use-auth";
 import { useCaretakerNav } from "@/hooks/use-caretaker-nav";
-import { useLocalStore } from "@/hooks/use-local-store";
 import { useProperties } from "@/hooks/use-properties";
+import { useTasks } from "@/hooks/use-tasks";
 import { formatKES, formatPeriod, toISODate } from "@/lib/format";
 
 const CaretakerReportsPage = () => {
@@ -25,7 +24,8 @@ const CaretakerReportsPage = () => {
     () => (user?.id ? properties.filter((p) => (p.caretakerIds ?? []).includes(user.id)) : []),
     [properties, user?.id],
   );
-  const { items: tasks } = useLocalStore<MaintenanceTask>(tasksStore);
+  // Real tasks from the server (earlier this read sample tasks kept in the browser).
+  const { items: tasks } = useTasks();
   const { amounts, error: invoicesError } = useAmounts();
 
   const doneTasks = tasks.filter((t) => t.status === "done").length;
@@ -99,14 +99,14 @@ const CaretakerReportsPage = () => {
               hint={amounts.period ? `for ${formatPeriod(amounts.period)}` : undefined}
               icon={Banknote}
             />
-            <StatCard label="Outstanding" value={formatKES(outstanding)} icon={Wrench} />
+            <StatCard label="Outstanding" value={formatKES(outstanding)} icon={Clock} />
           </>
         )}
         <StatCard
           label="Occupancy"
           value={`${occupancy}%`}
           hint={loading ? "…" : `${occupiedUnits}/${mine.length} properties`}
-          icon={Home}
+          icon={TrendingUp}
         />
       </div>
 
