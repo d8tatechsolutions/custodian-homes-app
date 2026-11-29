@@ -63,7 +63,12 @@ export const SiteHeader = () => {
           <Button asChild size="sm" className="hidden rounded-full sm:inline-flex">
             <Link href="/properties">Find a Home</Link>
           </Button>
-          <MobileNav links={links} />
+          <MobileNav
+            links={links}
+            dashboardHref={
+              user ? (dashboardLinks[user.role]?.href ?? "/dashboard/tenant") : undefined
+            }
+          />
         </div>
       </div>
     </header>
