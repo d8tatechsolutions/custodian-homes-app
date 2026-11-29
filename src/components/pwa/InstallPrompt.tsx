@@ -1,6 +1,6 @@
 "use client";
 
-import { EllipsisVertical, Share, SquarePlus, X } from "lucide-react";
+import { EllipsisVertical, Menu, Share, SquarePlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { installStore } from "@/components/pwa/install-store";
 import { Button } from "@/components/ui/button";
@@ -48,14 +48,58 @@ export function nextSnooze(previous: Snooze, now: number): Snooze {
 
 type Mode = "native" | "ios" | "android-menu";
 
-function modeFor(device: DeviceInfo, hasOffer: boolean): Mode | null {
+export function modeFor(device: DeviceInfo, hasOffer: boolean): Mode | null {
   if (hasOffer) return "native";
   if (device.os === "ios") return "ios";
-  // Firefox on Android installs from its menu and never sends an offer.
-  if (device.os === "android" && device.browser === "firefox") return "android-menu";
-  // Chrome-family browsers send an offer only when the app is not installed
-  // yet; without one, stay quiet (it is installed or cannot be).
+  // Chrome only sends its install offer after the visitor has used the site
+  // for a while, so on a first visit Android shows the menu steps; the
+  // Install button replaces them as soon as the offer arrives.
+  if (device.os === "android") return "android-menu";
   return null;
+}
+
+/**
+ * Asks Chrome on Android whether this app is already installed (the manifest
+ * lists the site itself as a related app). Unknown elsewhere: false.
+ */
+async function installedAccordingToBrowser(): Promise<boolean> {
+  const nav = navigator as Navigator & {
+    getInstalledRelatedApps?: () => Promise<Array<{ platform: string }>>;
+  };
+  if (typeof nav.getInstalledRelatedApps !== "function") return false;
+  try {
+    const apps = await nav.getInstalledRelatedApps();
+    return apps.some((app) => app.platform === "webapp");
+  } catch {
+    return false;
+  }
+}
+
+function AndroidSteps({ browser }: { browser: DeviceInfo["browser"] }) {
+  if (browser === "samsung") {
+    return (
+      <p className="text-xs text-muted-foreground">
+        {"Tap "}
+        <Menu className="inline h-3.5 w-3.5 align-[-2px] text-foreground" aria-label="menu" />
+        {", then "}
+        <span className="font-medium text-foreground">Add page to → Home screen</span>.
+      </p>
+    );
+  }
+  return (
+    <p className="text-xs text-muted-foreground">
+      {"Tap "}
+      <EllipsisVertical
+        className="inline h-3.5 w-3.5 align-[-2px] text-foreground"
+        aria-label="menu"
+      />
+      {", then "}
+      <span className="font-medium text-foreground">
+        {browser === "firefox" ? "Install" : "Install app"}
+      </span>
+      {browser === "firefox" ? "." : " (or Add to Home screen)."}
+    </p>
+  );
 }
 
 function IosSteps({ browser }: { browser: DeviceInfo["browser"] }) {
@@ -89,6 +133,16 @@ export const InstallPrompt = () => {
     const info = currentDevice();
     if (!info.mobile || info.inApp || isInstalledApp() || knownInstalled()) return;
     if (readSnooze().until > Date.now()) return;
+    let cancelled = false;
+    void installedAccordingToBrowser().then((installed) => {
+      if (!installed || cancelled) return;
+      setHidden(true);
+      try {
+        localStorage.setItem(INSTALLED_KEY, "1");
+      } catch {
+        /* ignore */
+      }
+    });
     setDevice(info);
     setHasOffer(Boolean(installStore.offer));
     const unsubscribe = installStore.subscribe(() => {
@@ -97,6 +151,7 @@ export const InstallPrompt = () => {
     });
     const timer = setTimeout(() => setReady(true), SHOW_AFTER_MS);
     return () => {
+      cancelled = true;
       unsubscribe();
       clearTimeout(timer);
     };
@@ -155,17 +210,7 @@ export const InstallPrompt = () => {
             <p className="text-xs text-muted-foreground">Opens from your home screen.</p>
           )}
           {mode === "ios" && <IosSteps browser={device.browser} />}
-          {mode === "android-menu" && (
-            <p className="text-xs text-muted-foreground">
-              {"Tap "}
-              <EllipsisVertical
-                className="inline h-3.5 w-3.5 align-[-2px] text-foreground"
-                aria-label="menu"
-              />
-              {" then "}
-              <span className="font-medium text-foreground">Install</span>.
-            </p>
-          )}
+          {mode === "android-menu" && <AndroidSteps browser={device.browser} />}
         </div>
         {mode === "native" && (
           <Button
