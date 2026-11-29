@@ -9,15 +9,15 @@ import { Button } from "@/components/ui/button";
 import { adminNav as nav } from "@/config/dashboardNav";
 import { useAmounts } from "@/hooks/use-amounts";
 import { useProperties } from "@/hooks/use-properties";
-import { useTasks } from "@/hooks/use-tasks";
+import { useTaskSummary } from "@/hooks/use-task-summary";
 import { formatKES, formatPeriod, toISODate } from "@/lib/format";
 import { propertyTypeLabel } from "@/lib/property-types";
 
 const AdminReportsPage = () => {
   const { properties, loading } = useProperties();
   const { amounts } = useAmounts();
-  // Real tasks from the server (earlier this read sample tasks kept in the browser).
-  const { items: tasks } = useTasks();
+  // Exact totals from the server (the task list stops at one page of 100).
+  const taskSummary = useTaskSummary();
 
   const occupied = properties.filter((p) => p.status === "occupied").length;
   const occupancy = properties.length > 0 ? Math.round((occupied / properties.length) * 100) : 0;
@@ -25,7 +25,8 @@ const AdminReportsPage = () => {
   const collected = amounts.rentCollected;
   const outstanding = amounts.rentOutstanding;
   const collectionRate = billed > 0 ? Math.round((collected / billed) * 100) : 0;
-  const doneTasks = tasks.filter((t) => t.status === "done").length;
+  const doneTasks = taskSummary.done;
+  const pendingTasks = taskSummary.pending;
 
   const byType: Record<string, number> = {};
   properties.forEach((p) => {
@@ -53,9 +54,9 @@ const AdminReportsPage = () => {
         invoiceCount: amounts.invoiceCount,
       },
       maintenance: {
-        totalTasks: tasks.length,
+        totalTasks: taskSummary.total,
         completedTasks: doneTasks,
-        pendingTasks: tasks.length - doneTasks,
+        pendingTasks,
       },
     };
     const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
@@ -109,7 +110,7 @@ const AdminReportsPage = () => {
           label="Resolved tasks"
           value={doneTasks}
           icon={CheckCircle2}
-          hint={`${tasks.length - doneTasks} pending maintenance`}
+          hint={`${pendingTasks} pending maintenance`}
         />
       </div>
 
@@ -147,7 +148,7 @@ const AdminReportsPage = () => {
                 <Wrench className="h-4 w-4 text-warning" />
                 In progress / open
               </span>
-              <span className="font-medium">{tasks.length - doneTasks}</span>
+              <span className="font-medium">{pendingTasks}</span>
             </div>
           </div>
         </div>

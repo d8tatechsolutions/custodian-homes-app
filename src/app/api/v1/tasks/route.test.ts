@@ -151,6 +151,26 @@ describe("GET /api/v1/tasks", () => {
     expect(body.pagination).toMatchObject({ page: 1, limit: 10, total: 0, totalPages: 0 });
   });
 
+  it("summary=1 returns exact totals by status within the same scope, however many tasks", async () => {
+    user.findById.mockReturnValue(buildQuery(adminUser()));
+    noAssignment();
+    task.aggregate.mockResolvedValue([
+      { _id: "open", count: 140 },
+      { _id: "done", count: 260 },
+    ]);
+
+    const res = await GET(
+      buildRequest("/api/v1/tasks", { token: signToken(ADMIN_ID), query: { summary: "1" } }),
+    );
+    expect(res.status).toBe(200);
+    expect(task.aggregate).toHaveBeenCalledWith([
+      { $match: { ownerId: ADMIN_ID } },
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]);
+    expect(task.find).not.toHaveBeenCalled();
+    expect((await json(res)).data).toEqual({ total: 400, byStatus: { open: 140, done: 260 } });
+  });
+
   it("admin with no assignment creates a task on their own property", async () => {
     user.findById.mockReturnValue(buildQuery(adminUser()));
     noAssignment();

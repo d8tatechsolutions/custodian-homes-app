@@ -141,6 +141,19 @@ export async function GET(request: NextRequest) {
   }
   const filter: Record<string, unknown> = clauses.length === 1 ? clauses[0] : { $and: clauses };
 
+  // `?summary=1`: exact totals by status over everything the actor may see
+  // (Reports), instead of counting one page of the list.
+  if (request.nextUrl.searchParams.get("summary") === "1") {
+    const rows = await Task.aggregate<{ _id: string; count: number }>([
+      { $match: filter },
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]);
+    const byStatus: Record<string, number> = {};
+    for (const row of rows) byStatus[String(row._id)] = row.count;
+    const total = rows.reduce((sum, row) => sum + row.count, 0);
+    return NextResponse.json({ data: { total, byStatus } });
+  }
+
   const [tasks, total] = await Promise.all([
     Task.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
     Task.countDocuments(filter),

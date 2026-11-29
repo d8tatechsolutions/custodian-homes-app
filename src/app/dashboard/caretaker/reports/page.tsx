@@ -11,7 +11,7 @@ import { useAmounts } from "@/hooks/use-amounts";
 import { useAuth } from "@/hooks/use-auth";
 import { useCaretakerNav } from "@/hooks/use-caretaker-nav";
 import { useProperties } from "@/hooks/use-properties";
-import { useTasks } from "@/hooks/use-tasks";
+import { useTaskSummary } from "@/hooks/use-task-summary";
 import { formatKES, formatPeriod, toISODate } from "@/lib/format";
 
 const CaretakerReportsPage = () => {
@@ -24,12 +24,12 @@ const CaretakerReportsPage = () => {
     () => (user?.id ? properties.filter((p) => (p.caretakerIds ?? []).includes(user.id)) : []),
     [properties, user?.id],
   );
-  // Real tasks from the server (earlier this read sample tasks kept in the browser).
-  const { items: tasks } = useTasks();
+  // Exact totals from the server (the task list stops at one page of 100).
+  const taskSummary = useTaskSummary();
   const { amounts, error: invoicesError } = useAmounts();
 
-  const doneTasks = tasks.filter((t) => t.status === "done").length;
-  const openTasks = tasks.filter((t) => t.status !== "done").length;
+  const doneTasks = taskSummary.done;
+  const openTasks = taskSummary.pending;
   const billed = amounts.rentBilled;
   const collected = amounts.rentCollected;
   const outstanding = amounts.rentOutstanding;
@@ -42,7 +42,7 @@ const CaretakerReportsPage = () => {
       generatedAt: new Date().toISOString(),
       caretaker: user?.name ?? "Caretaker",
       portfolio: mine.map((p) => ({ title: p.title, status: p.status })),
-      tasks: { completed: doneTasks, open: openTasks, total: tasks.length },
+      tasks: { completed: doneTasks, open: openTasks, total: taskSummary.total },
       ...(privileged
         ? {
             rent: {
@@ -120,20 +120,20 @@ const CaretakerReportsPage = () => {
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">In progress</span>
-              <span className="font-medium">
-                {tasks.filter((t) => t.status === "in-progress").length}
-              </span>
+              <span className="font-medium">{taskSummary.inProgress}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Open</span>
-              <span className="font-medium">{tasks.filter((t) => t.status === "open").length}</span>
+              <span className="font-medium">{taskSummary.open}</span>
             </div>
             <div className="relative h-2 overflow-hidden rounded-full bg-muted">
               <div
                 className="h-full rounded-full bg-success"
                 style={{
                   width:
-                    tasks.length > 0 ? `${Math.round((doneTasks / tasks.length) * 100)}%` : "0%",
+                    taskSummary.total > 0
+                      ? `${Math.round((doneTasks / taskSummary.total) * 100)}%`
+                      : "0%",
                 }}
               />
             </div>
