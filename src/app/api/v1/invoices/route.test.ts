@@ -50,6 +50,7 @@ vi.mock("@/models/UnitBillingAssignment", async () => {
 });
 
 import { GET, POST } from "@/app/api/v1/invoices/route";
+import { NOT_ASSIGNED_MESSAGE } from "@/lib/not-assigned";
 import { notifyOverdueInvoices } from "@/lib/notifications";
 
 const {
@@ -181,7 +182,7 @@ describe("GET /api/v1/invoices", () => {
     const res = await GET(buildRequest("/api/v1/invoices", { token: signToken(CARETAKER_ID) }));
     expect(res.status).toBe(403);
     const body = await json(res);
-    expect(body.error).toBe("Forbidden");
+    expect(body.error).toBe(NOT_ASSIGNED_MESSAGE);
     expect(invoiceStub.find).not.toHaveBeenCalled();
   });
 
@@ -497,7 +498,7 @@ describe("POST /api/v1/invoices", () => {
     );
     expect(res.status).toBe(403);
     const body = await json(res);
-    expect(body.error).toBe("Forbidden");
+    expect(body.error).toBe(NOT_ASSIGNED_MESSAGE);
     expect(leaseStub.findById).not.toHaveBeenCalled();
     expect(invoiceStub.create).not.toHaveBeenCalled();
   });

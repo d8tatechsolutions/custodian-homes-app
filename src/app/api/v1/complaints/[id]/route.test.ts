@@ -18,6 +18,7 @@ vi.mock("@/lib/notifications", () => ({
 }));
 
 import { PATCH } from "@/app/api/v1/complaints/[id]/route";
+import { NOT_ASSIGNED_MESSAGE } from "@/lib/not-assigned";
 import { notifyComplaintStatusChange } from "@/lib/notifications";
 
 const { user, property, complaint, managementAssignment } = getModelStubs();
@@ -300,7 +301,7 @@ describe("PATCH /api/v1/complaints/[id]", () => {
     );
     expect(res.status).toBe(403);
     const body = await json(res);
-    expect(body.error).toBe("Forbidden");
+    expect(body.error).toBe(NOT_ASSIGNED_MESSAGE);
     expect(complaint.findOneAndUpdate).not.toHaveBeenCalled();
     expect(notifyComplaintStatusChangeMock).not.toHaveBeenCalled();
   });

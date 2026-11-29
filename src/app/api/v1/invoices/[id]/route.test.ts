@@ -18,6 +18,7 @@ vi.mock("@/models/Unit", () => ({ Unit: getModelStubs().unit }));
 vi.mock("@/models/Lease", () => ({ Lease: getModelStubs().lease }));
 
 import { DELETE, GET, PATCH } from "@/app/api/v1/invoices/[id]/route";
+import { NOT_ASSIGNED_MESSAGE } from "@/lib/not-assigned";
 
 const { user, invoice: invoiceStub, managementAssignment } = getModelStubs();
 
@@ -271,7 +272,7 @@ describe("PATCH /api/v1/invoices/[id]", () => {
     );
     expect(res.status).toBe(403);
     const body = await json(res);
-    expect(body.error).toBe("Forbidden");
+    expect(body.error).toBe(NOT_ASSIGNED_MESSAGE);
     expect(invoiceStub.findOneAndUpdate).not.toHaveBeenCalled();
   });
 
@@ -637,7 +638,7 @@ describe("DELETE /api/v1/invoices/[id]", () => {
     );
     expect(res.status).toBe(403);
     const body = await json(res);
-    expect(body.error).toBe("Forbidden");
+    expect(body.error).toBe(NOT_ASSIGNED_MESSAGE);
     expect(invoiceStub.softDeleteById).not.toHaveBeenCalled();
   });
 

@@ -1,5 +1,6 @@
 /** @vitest-environment node */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NOT_ASSIGNED_MESSAGE } from "@/lib/not-assigned";
 import type { Action, CaretakerPrivilege, Role } from "@/lib/permissions";
 import {
   getTenantScope,
@@ -962,6 +963,13 @@ describe("requirePermission — communication actions", () => {
     }
   });
 
+  it("tells a caretaker with no assignment at all that they are not assigned yet", async () => {
+    const mocker = caretakerUser([]);
+    const res = await guard(COMMUNICATION_SELF_ACTIONS[0], undefined, mocker);
+    expect(res?.status).toBe(403);
+    expect(await res?.json()).toEqual({ error: NOT_ASSIGNED_MESSAGE, code: "NOT_ASSIGNED" });
+  });
+
   it("caretaker manage actions require an assignment covering the resource", async () => {
     const mocker = caretakerUser([]);
     const inScope = PROPERTY_ID;
@@ -1157,6 +1165,14 @@ describe("getTenantScope — custodian", () => {
       buildRequest("/api/v1/tenants", { token: signToken(CUSTODIAN_ID) }),
     );
     expect((res as Response).status).toBe(403);
+  });
+
+  it("explains to a custodian without assignments that they are not assigned yet", async () => {
+    user.findById.mockReturnValue(buildQuery(custodianUser()));
+    const res = await getTenantScope(
+      buildRequest("/api/v1/tenants", { token: signToken(CUSTODIAN_ID) }),
+    );
+    expect(await (res as Response).json()).toMatchObject({ code: "NOT_ASSIGNED" });
   });
 
   it("403 for an orphaned custodian", async () => {

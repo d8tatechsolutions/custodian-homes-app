@@ -19,6 +19,7 @@ vi.mock("@/models/ManagementAssignment", () => ({
 }));
 
 import { POST } from "@/app/api/v1/invoices/[id]/void/route";
+import { NOT_ASSIGNED_MESSAGE } from "@/lib/not-assigned";
 
 const { user, property, invoice: invoiceStub, managementAssignment } = getModelStubs();
 
@@ -132,7 +133,7 @@ describe("POST /api/v1/invoices/[id]/void", () => {
     );
     expect(res.status).toBe(403);
     const body = await json(res);
-    expect(body.error).toBe("Forbidden");
+    expect(body.error).toBe(NOT_ASSIGNED_MESSAGE);
     expect(invoiceStub.findOneAndUpdate).not.toHaveBeenCalled();
   });
 
@@ -148,7 +149,7 @@ describe("POST /api/v1/invoices/[id]/void", () => {
     );
     expect(res.status).toBe(403);
     const body = await json(res);
-    expect(body.error).toBe("Forbidden");
+    expect(body.error).toBe(NOT_ASSIGNED_MESSAGE);
     expect(invoiceStub.findById).not.toHaveBeenCalled();
   });
 
@@ -306,7 +307,7 @@ describe("POST /api/v1/invoices/[id]/void", () => {
     );
     expect(res.status).toBe(403);
     const body = await json(res);
-    expect(body.error).toBe("Forbidden");
+    expect(body.error).toBe(NOT_ASSIGNED_MESSAGE);
     expect(invoiceStub.findOneAndUpdate).not.toHaveBeenCalled();
   });
 
