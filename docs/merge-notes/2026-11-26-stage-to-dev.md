@@ -426,6 +426,22 @@ UI and wiring only. No rule about who may do what, or about money, changed.
 - **Still open:** the platform admin home's "Platform reach" bars are decorative, not data.
   Reports count up to the first 100 tasks (the task list's page size).
 
+## Team invites and structure page on phones (2026-11-29, client-approved)
+
+- **Owners can invite their team again.** `POST /api/v1/caretakers` and
+  `POST /api/v1/custodians` failed for every owner with "ownerId is required when inviting …
+  as system-admin": the Team screen sends no `ownerId`, and the server only defaulted it for
+  custodians. An owner's invite now goes to their own team when no owner is named, even
+  before they add a property (the same default the team-member lookup in
+  `/api/v1/users/search` already used). Naming another owner still needs an assignment on
+  that owner's property (403 otherwise). System-admins must still name the owner.
+- **Structure editor at 390px:** block rows stack (name; rent + purpose; duplex + remove)
+  and floor rows use three columns (floor / label / units; purpose + duplex; unit names +
+  remove). Desktop keeps one row.
+- **Current occupancy:** heading on its own line, the three counts in equal columns, dots in
+  the property-card badge colours (occupied grey, vacant green, maintenance amber) so they no
+  longer look alike.
+
 ## Still open
 
 - Private files need a paid UploadThing plan. Task photos and receipts rely on unguessable
