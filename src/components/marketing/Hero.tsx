@@ -24,7 +24,7 @@ export const Hero = () => {
           </h1>
 
           <p className="mt-6 max-w-xl text-lg text-muted-foreground text-balance">
-            {BRAND.name} brings tenants and homekeepers together on one calm, modern platform.
+            {BRAND.name} brings tenants and property managers together on one calm, modern platform.
             Discover rooms, apartments and entire buildings — and manage them with ease.
           </p>
 
@@ -36,7 +36,7 @@ export const Hero = () => {
             </Button>
             <Button asChild variant="outline" size="lg" className="rounded-full px-6">
               {/* Everyone who runs homes: owners, custodians, caretakers, agents, brokers. */}
-              <Link href="/dashboard">For Homekeepers</Link>
+              <Link href="/dashboard">Manage properties</Link>
             </Button>
           </div>
         </div>

@@ -417,7 +417,8 @@ UI and wiring only. No rule about who may do what, or about money, changed.
 - **Looked signed out on phones:** the public pages' phone menu always said "Sign in"; it now
   offers "Go to dashboard" when signed in. The dashboard logo opens the dashboard Overview
   instead of the public site.
-- **Hero:** "For Owners" is now "For Homekeepers" (owners, custodians, caretakers, agents,
+- **Hero:** "For Owners" is now "Manage properties" (first "For Homekeepers", replaced the
+  same day at the client's request; covers owners, custodians, caretakers, agents,
   brokers) and opens `/dashboard`, i.e. each person's own workspace or sign-in.
 - **Speed:** fonts are self-hosted via `next/font` (no blocking request chain to Google;
   Google Fonts hosts removed from the CSP). Property edit/delete dialogs mount only when first
