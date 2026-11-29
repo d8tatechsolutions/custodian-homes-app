@@ -3,6 +3,7 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, Loader2 } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { EmptyState } from "@/components/common/EmptyState";
+import { LoadError } from "@/components/common/LoadError";
 import {
   Table,
   TableBody,
@@ -91,14 +92,7 @@ export function DataTable<T>({
     );
   }
   if (error) {
-    return (
-      <div
-        role="alert"
-        className="rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive"
-      >
-        {error}
-      </div>
-    );
+    return <LoadError message={error} />;
   }
   if (rows.length === 0) {
     return <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />;

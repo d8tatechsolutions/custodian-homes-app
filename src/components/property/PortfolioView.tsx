@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, Building2, CheckCircle2, Clock, Plus } from "lucide-react";
+import { Banknote, Building2, CheckCircle2, DoorOpen, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { DashboardShell } from "@/components/DashboardShell";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { DashNavItem } from "@/config/dashboardNav";
 import { useAmounts } from "@/hooks/use-amounts";
+import { useOpenedOnce } from "@/hooks/use-opened-once";
 import { useProperties } from "@/hooks/use-properties";
 import { formatKES } from "@/lib/format";
 import { matchesQuery } from "@/lib/search";
@@ -36,6 +37,7 @@ export const PortfolioView = ({
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
+  const createMounted = useOpenedOnce(createOpen);
 
   const counts: Record<Filter, number> = {
     all: properties.length,
@@ -61,7 +63,7 @@ export const PortfolioView = ({
       <div className="grid gap-4 md:grid-cols-4">
         <StatCard label="Properties" value={loading ? "…" : properties.length} icon={Building2} />
         <StatCard label="Occupied" value={counts.occupied} icon={CheckCircle2} />
-        <StatCard label="Vacant" value={counts.available} icon={Clock} />
+        <StatCard label="Vacant" value={counts.available} icon={DoorOpen} />
         <StatCard
           label="Potential Monthly Rent"
           value={formatKES(amounts.potentialMonthlyRent)}
@@ -125,14 +127,16 @@ export const PortfolioView = ({
         )}
       </div>
 
-      <PropertyDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        mode="create"
-        allowCaretakerIds={canSetCaretakerIds}
-        systemAdmin={systemAdmin}
-        onSuccess={refetch}
-      />
+      {createMounted && (
+        <PropertyDialog
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          mode="create"
+          allowCaretakerIds={canSetCaretakerIds}
+          systemAdmin={systemAdmin}
+          onSuccess={refetch}
+        />
+      )}
     </DashboardShell>
   );
 };

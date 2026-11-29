@@ -14,11 +14,9 @@ const isVercel = Boolean(process.env.VERCEL);
 const contentSecurityPolicy = [
   `default-src 'self'${isDev ? " http://localhost:* ws://localhost:*" : ""}`,
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval' http://localhost:*" : ""}`,
-  `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com${
-    isDev ? " http://localhost:*" : ""
-  }`,
+  `style-src 'self' 'unsafe-inline'${isDev ? " http://localhost:*" : ""}`,
   "img-src 'self' data: blob: https: http:",
-  "font-src 'self' data: https://fonts.gstatic.com",
+  "font-src 'self' data:",
   `connect-src 'self' https://*.uploadthing.com https://*.ingest.uploadthing.com${
     isDev ? " ws://localhost:* http://localhost:*" : ""
   }`,
@@ -112,6 +110,18 @@ const nextConfig: NextConfig = {
             value: "camera=(), microphone=(), geolocation=()",
           },
         ],
+      },
+      // The service worker must always be re-checked, so app updates arrive at once.
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+      {
+        source: "/manifest.webmanifest",
+        headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],
       },
       // Private areas are never indexed, even if a link to them leaks.
       ...["/dashboard/:path*", "/api/:path*", "/auth/:path*", "/auth"].map((source) => ({

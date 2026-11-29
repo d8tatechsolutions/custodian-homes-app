@@ -1,19 +1,13 @@
 "use client";
 
-import { Building2, CheckCircle2, Clock, Users, XCircle } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, Building2, CheckCircle2, DoorOpen, Users } from "lucide-react";
+import Link from "next/link";
+import { LoadError } from "@/components/common/LoadError";
 import { TitleCell } from "@/components/common/TitleCell";
 import { DashboardShell } from "@/components/DashboardShell";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -22,50 +16,40 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { caretakers, tenants } from "@/data/properties";
+import { useApplications } from "@/hooks/use-applications";
 import { useAuth } from "@/hooks/use-auth";
 import { useCaretakerNav } from "@/hooks/use-caretaker-nav";
-import type { Property } from "@/hooks/use-properties";
 import { useProperties } from "@/hooks/use-properties";
-import { useToast } from "@/hooks/use-toast";
+import { useTenants } from "@/hooks/use-tenants";
+import { formatDate } from "@/lib/format";
+import { isNotAssignedMessage } from "@/lib/not-assigned";
 
+/**
+ * Caretaker overview. Everything here comes from the server, already limited
+ * to the properties this caretaker is assigned to. Decisions on applications
+ * and property changes happen on their own pages (linked below).
+ */
 const CaretakerDashboard = () => {
   const nav = useCaretakerNav();
   const { user } = useAuth();
-  const caretaker = useMemo(() => caretakers.find((c) => c.email === user?.email), [user?.email]);
-  const caretakerId = caretaker?.id ?? "c1";
 
-  const { properties: allProperties, loading } = useProperties();
-  const myProperties = useMemo(
-    () => allProperties.filter((p) => (p.caretakerIds ?? []).includes(caretakerId)),
-    [allProperties, caretakerId],
-  );
+  const { properties: listed, loading, error } = useProperties();
+  // Same rule as the portfolio page, so both show the same numbers.
+  const selfId = user?.id ?? "";
+  const properties = listed.filter((p) => (p.caretakerIds ?? []).includes(selfId));
+  const { tenants, loading: tenantsLoading, error: tenantsError } = useTenants();
+  const {
+    applications,
+    loading: requestsLoading,
+    error: requestsError,
+  } = useApplications({ status: "pending" });
 
-  const [props, setProps] = useState<Property[]>([]);
-  const [reqs, setReqs] = useState(tenants.filter((t) => t.status === "pending"));
-  const { toast } = useToast();
-
-  useEffect(() => {
-    if (!loading) {
-      setProps(myProperties);
-    }
-  }, [loading, myProperties]);
-
-  const handle = (id: string, action: "approved" | "rejected") => {
-    setReqs((r) => r.filter((x) => x.id !== id));
-    toast({ title: `Request ${action}`, description: "Tenant has been notified." });
-  };
-
-  const updateStatus = (id: string, status: Property["status"]) => {
-    setProps((p) => p.map((x) => (x._id === id ? { ...x, status } : x)));
-    toast({ title: "Status updated", description: `Property marked as ${status}.` });
-  };
-
-  const occupied = props.filter((p) => p.status === "occupied").length;
-  const vacant = props.filter((p) => p.status === "available").length;
-  const assignedTenants = tenants.filter(
-    (t) => props.some((p) => p._id === t.propertyId) && t.status === "active",
-  ).length;
+  const occupied = properties.filter((p) => p.status === "occupied").length;
+  const vacant = properties.filter((p) => p.status === "available").length;
+  const activeTenants = tenants.filter((t) => t.status === "active").length;
+  // The server answers "not assigned yet" to staff with no property at all.
+  const notAssignedMessage = [error, tenantsError, requestsError].find(isNotAssignedMessage);
+  const notAssigned = Boolean(notAssignedMessage);
 
   const displayName = user?.name?.split(" ")[0] ?? "Caretaker";
 
@@ -79,144 +63,156 @@ const CaretakerDashboard = () => {
       <div className="grid gap-4 md:grid-cols-4">
         <StatCard
           label="Assigned properties"
-          value={loading ? "..." : props.length}
+          value={loading ? "…" : properties.length}
           icon={Building2}
           href="/dashboard/caretaker/portfolio"
         />
         <StatCard
           label="Tenants"
-          value={assignedTenants}
+          value={tenantsLoading ? "…" : activeTenants}
           icon={Users}
           href="/dashboard/caretaker/tenants"
         />
         <StatCard
           label="Occupied"
-          value={occupied}
+          value={loading ? "…" : occupied}
           icon={CheckCircle2}
           href="/dashboard/caretaker/portfolio"
         />
         <StatCard
           label="Vacant"
-          value={vacant}
-          icon={Clock}
+          value={loading ? "…" : vacant}
+          icon={DoorOpen}
           href="/dashboard/caretaker/portfolio"
         />
       </div>
 
-      <div className="mt-10">
-        <h2 className="mb-4 font-display text-2xl font-semibold tracking-tight">
-          Pending requests
-        </h2>
-        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Tenant</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Submitted</TableHead>
-                <TableHead className="text-right">Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {reqs.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                    All caught up — no pending requests.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                reqs.map((t) => (
-                  <TableRow key={t.id}>
-                    <TableCell className="font-medium">
-                      <TitleCell
-                        detail={{
-                          title: t.name,
-                          fields: [
-                            { label: "Email", value: t.email },
-                            { label: "Joined", value: t.joined },
-                          ],
-                        }}
-                      >
-                        {t.name}
-                      </TitleCell>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{t.email}</TableCell>
-                    <TableCell className="text-muted-foreground">{t.joined}</TableCell>
-                    <TableCell className="text-right space-x-2">
-                      <Button size="sm" variant="outline" onClick={() => handle(t.id, "rejected")}>
-                        <XCircle className="mr-1 h-4 w-4" />
-                        Reject
-                      </Button>
-                      <Button size="sm" onClick={() => handle(t.id, "approved")}>
-                        <CheckCircle2 className="mr-1 h-4 w-4" />
-                        Approve
-                      </Button>
-                    </TableCell>
+      {notAssigned ? (
+        <LoadError message={notAssignedMessage} className="mt-10" />
+      ) : (
+        <>
+          <div className="mt-10">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+              <h2 className="font-display text-2xl font-semibold tracking-tight">
+                Pending requests
+              </h2>
+              <Button asChild variant="outline" size="sm" className="rounded-full">
+                <Link href="/dashboard/caretaker/applications">
+                  Review applications
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            </div>
+            <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Applicant</TableHead>
+                    <TableHead>Property</TableHead>
+                    <TableHead>Submitted</TableHead>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      </div>
+                </TableHeader>
+                <TableBody>
+                  {requestsLoading ? (
+                    <TableRow>
+                      <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
+                        Loading requests…
+                      </TableCell>
+                    </TableRow>
+                  ) : applications.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
+                        All caught up — no pending requests.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    applications.slice(0, 5).map((a) => (
+                      <TableRow key={a.id}>
+                        <TableCell className="font-medium">
+                          <TitleCell
+                            detail={{
+                              title: a.applicantName,
+                              fields: [
+                                { label: "Email", value: a.applicantEmail },
+                                { label: "Property", value: a.propertyTitle ?? "—" },
+                                ...(a.unitName ? [{ label: "Unit", value: a.unitName }] : []),
+                              ],
+                            }}
+                          >
+                            {a.applicantName}
+                          </TitleCell>
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {a.propertyTitle ?? "—"}
+                          {a.unitName ? ` · ${a.unitName}` : ""}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {formatDate(a.submittedAt)}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
 
-      <div className="mt-10">
-        <h2 className="mb-4 font-display text-2xl font-semibold tracking-tight">Property status</h2>
-        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Property</TableHead>
-                <TableHead>Location</TableHead>
-                <TableHead>Current</TableHead>
-                <TableHead className="text-right">Update</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                <TableRow>
-                  <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                    Loading properties...
-                  </TableCell>
-                </TableRow>
-              ) : props.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                    No properties assigned.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                props.map((p) => (
-                  <TableRow key={p._id}>
-                    <TableCell className="font-medium">{p.title}</TableCell>
-                    <TableCell className="text-muted-foreground">{p.location}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="capitalize">
-                        {p.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Select
-                        value={p.status}
-                        onValueChange={(v) => updateStatus(p._id, v as Property["status"])}
-                      >
-                        <SelectTrigger className="ml-auto w-40">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="available">Available</SelectItem>
-                          <SelectItem value="occupied">Occupied</SelectItem>
-                          <SelectItem value="maintenance">Maintenance</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      </div>
+          <div className="mt-10">
+            <h2 className="mb-4 font-display text-2xl font-semibold tracking-tight">
+              Property status
+            </h2>
+            {error ? (
+              <LoadError message={error} />
+            ) : (
+              <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Property</TableHead>
+                      <TableHead>Location</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {loading ? (
+                      <TableRow>
+                        <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
+                          Loading properties…
+                        </TableCell>
+                      </TableRow>
+                    ) : properties.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
+                          No properties assigned.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      properties.map((p) => (
+                        <TableRow key={p._id}>
+                          <TableCell className="font-medium">
+                            <Link
+                              href={`/dashboard/caretaker/portfolio/${p._id}/structure`}
+                              className="hover:underline"
+                            >
+                              {p.title}
+                            </Link>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">{p.location}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className="capitalize">
+                              {p.status}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </div>
+        </>
+      )}
     </DashboardShell>
   );
 };

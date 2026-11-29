@@ -344,8 +344,67 @@ still pending; nothing here depends on them).
   no `taxBps` or `paymentTerms` field, so every accrual uses the default tax rate
   (`DEFAULT_TAX_BPS`) and empty payment terms. Add the fields if agreements should carry their
   own values.
+- **Uploads:** a refused upload answered 500 because `UploadThingError` with only a message
+  defaults to `INTERNAL_SERVER_ERROR`. It now answers `FORBIDDEN` (403) when not signed in,
+  `BAD_REQUEST` (400) for a disallowed file, and `NOT_FOUND` (404) when the feature is off.
+- **Mongoose:** `returnDocument: "after"` replaces the deprecated `new: true` in all 37
+  `findOneAndUpdate` / `findByIdAndUpdate` calls. The deprecation warning was being logged
+  at error level in production. Same behaviour.
+- **Flaky test fixed:** the random user-code test failed about 1 run in 30 (birthday paradox
+  over 34^6 codes). It now allows up to 3 repeats in 10,000; more than that has odds of about
+  1 in 22 million.
 - **Lint: 0 warnings** (was 159). The tenant requests unit fetch keys on a stable id string; the
   service-fee refetch counter is documented as a deliberate trigger.
+
+## Sign-in, role screens, installable app and speed (2026-11-29)
+
+UI and wiring only. No rule about who may do what, or about money, changed.
+
+- **Sign-in sometimes bounced back to the sign-in page** after "Welcome back!". The page-load
+  "who is signed in?" check could answer *after* the sign-in on a slow connection and wipe the
+  new session. Stale answers are now ignored (`use-auth` session counter), and sign-in opens the
+  dashboard with a full page load. Sign-out waits for the server before leaving (one toast).
+- **"Forbidden" for staff with no property:** the server still refuses them (403), but with
+  `code: "NOT_ASSIGNED"` and the message "You haven't been assigned to a property yet. Your
+  owner will add you." (`lib/not-assigned`, `notAssignedResponse` in `lib/permissions`).
+  `components/common/LoadError` shows it as a calm notice; other errors keep the red box.
+- **Own property:** dashboard property cards open the dashboard Structure page, not the public
+  listing. On public property and marketplace pages only tenants and signed-out visitors see
+  Apply/Request; others see "Only tenant accounts can apply", and an owner on their own
+  property gets "Manage this property". Everyone can still browse. The marketplace's Apply
+  for signed-out visitors pointed at `/auth/login` (a 404); it now goes to `/auth`.
+- **Sample data removed from real screens:** the caretaker home showed the template's sample
+  tenants ("Brian Kamau", "Daniel Mwangi") with Approve/Reject buttons that saved nothing, and
+  counted properties with a sample id. It now shows real assigned properties, real tenant and
+  pending-application counts, and links to Applications. Owner and caretaker Reports count real
+  tasks (they read sample tasks from browser storage). The landing page's featured homes are
+  real published homes (sample homes linked to missing pages).
+- **Layout:** the caretaker "My portfolio" cards squeezed into four tiny columns on phones
+  (cut-off labels); fixed. Broker tabs overlapped on phones; they scroll now. Stat icons are
+  consistent across roles (Vacant = open door; Open/In progress/Done tasks match). Empty
+  "Property distribution" says "No properties yet".
+- **FAQ:** "Is my data secure?" no longer names internals (cookies, encryption at rest).
+  Payment and multi-property answers corrected. The Privacy page wording is unchanged (legal text).
+- **Phones (notch / Dynamic Island / gesture bar):** `viewport-fit=cover`, safe-area padding on
+  headers, sheets, the lightbox and page edges, `dvh` heights (no jump when the browser bar
+  hides), and the status bar takes the page colour, following the light/dark toggle. The saved
+  theme is applied before first paint (no white flash in dark mode).
+- **Installable app (phones and tablets only):** `public/manifest.webmanifest` is linked only
+  on mobile/tablet (`components/pwa/PwaRegister`, `lib/device`), so desktops never offer an
+  install. `public/sw.js` never stores pages or API data (network only; offline page when
+  there is no connection) and keeps build files for faster repeat loads. A new release takes
+  over at once and the app quietly reloads when the user next returns to it (never while
+  typing). `sw.js` is served `no-cache`. The landing-page pop-up (`InstallPrompt`) shows
+  after 10 s; "Not now" hides it 3 days, 30 days after 3 dismissals; never when installed or in
+  in-app browsers. Android Chrome/Edge/Samsung use the browser's install prompt; iPhone/iPad
+  and Firefox get short steps. Icons are generated from the "C" mark (`public/icons`).
+  Opening the app goes to the dashboard (sign-in when signed out).
+- **Speed:** fonts are self-hosted via `next/font` (no blocking request chain to Google;
+  Google Fonts hosts removed from the CSP). Property edit/delete dialogs mount only when first
+  opened (the platform admin's Portfolio went from 42 requests to 8). The unread-count bell
+  reuses a count from the last 15 s and shares one request between bell and list.
+- **Still open:** the platform admin home's "Platform reach" bars are decorative, not data.
+  Reports count up to the first 100 tasks (the task list's page size).
 
 ## Still open
 

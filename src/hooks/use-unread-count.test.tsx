@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useUnreadCount } from "@/hooks/use-unread-count";
+import { resetUnreadCountCache, useUnreadCount } from "@/hooks/use-unread-count";
 
 function stubFetch(json: unknown) {
   vi.stubGlobal(
@@ -17,6 +17,7 @@ const flush = () =>
 describe("useUnreadCount", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    resetUnreadCountCache();
     Object.defineProperty(document, "hidden", { configurable: true, value: false });
   });
   afterEach(() => {
@@ -70,5 +71,16 @@ describe("useUnreadCount", () => {
     await flush();
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(2);
     expect(result.current.count).toBe(2);
+  });
+
+  it("reuses a count fetched in the last 15 seconds when the next page opens", async () => {
+    stubFetch({ data: { count: 4 } });
+    const first = renderHook(() => useUnreadCount());
+    await waitFor(() => expect(first.result.current.count).toBe(4));
+    first.unmount();
+    const second = renderHook(() => useUnreadCount());
+    expect(second.result.current.count).toBe(4);
+    expect(second.result.current.loading).toBe(false);
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

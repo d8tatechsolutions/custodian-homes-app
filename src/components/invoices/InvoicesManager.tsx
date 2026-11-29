@@ -2,7 +2,6 @@
 
 import {
   Banknote,
-  Building2,
   CalendarPlus,
   CheckCircle2,
   CircleDollarSign,
@@ -337,7 +336,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
           label="Occupied Monthly Rent"
           value={statsLoading ? "…" : formatKES(amounts.occupiedMonthlyRent)}
           hint={`${amounts.occupiedUnitCount} occupied units · current rent settings`}
-          icon={Building2}
+          icon={Banknote}
         />
         <StatCard
           label="Contracted Rent"

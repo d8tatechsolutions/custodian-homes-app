@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { createContext, useContext, useEffect, useState } from "react";
+import { applyThemeColor, THEME_STORAGE_KEY } from "@/components/theme-colors";
 
 type Theme = "light" | "dark";
 
@@ -13,11 +14,16 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-const STORAGE_KEY = "keja-theme";
+const STORAGE_KEY = THEME_STORAGE_KEY;
 
 const getInitialTheme = (): Theme => {
   if (typeof window === "undefined") return "light";
-  const stored = localStorage.getItem(STORAGE_KEY) as Theme | null;
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(STORAGE_KEY);
+  } catch {
+    /* storage blocked */
+  }
   if (stored === "light" || stored === "dark") return stored;
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 };
@@ -29,7 +35,13 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
     const root = document.documentElement;
     root.classList.remove("light", "dark");
     root.classList.add(theme);
-    localStorage.setItem(STORAGE_KEY, theme);
+    root.style.colorScheme = theme;
+    applyThemeColor(theme);
+    try {
+      localStorage.setItem(STORAGE_KEY, theme);
+    } catch {
+      /* private mode: the theme still applies for this visit */
+    }
   }, [theme]);
 
   const value: ThemeContextValue = {

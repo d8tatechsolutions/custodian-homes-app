@@ -3,6 +3,7 @@
 import { CheckCircle2, ClipboardList, Clock, Loader2, Plus, Wrench } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { LoadError } from "@/components/common/LoadError";
 import { DashboardShell } from "@/components/DashboardShell";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
@@ -173,11 +174,7 @@ const AdminTasksPage = () => {
           <Loader2 className="h-4 w-4 animate-spin" /> Loading tasks…
         </div>
       )}
-      {error && (
-        <div className="mt-6 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
-          {error}
-        </div>
-      )}
+      <LoadError message={error} className="mt-6" />
 
       {view === "board" ? (
         <div className="mt-6">

@@ -11,6 +11,12 @@ const mocks = vi.hoisted(() => {
     push,
     toast,
     unitDetails: [] as unknown[],
+    user: { id: "u1", role: "tenant", name: "Amina", email: "amina@keja.co" } as {
+      id: string;
+      role: string;
+      name: string;
+      email: string;
+    },
     useProperty: vi.fn(),
     useApplications: vi.fn(),
   };
@@ -30,10 +36,7 @@ vi.mock("@/components/PropertyMap", () => ({ PropertyMap: () => <div /> }));
 vi.mock("@/components/property/PropertyLightbox", () => ({ PropertyLightbox: () => null }));
 vi.mock("@/hooks/use-properties", () => ({ useProperty: mocks.useProperty }));
 vi.mock("@/hooks/use-auth", () => ({
-  useAuth: () => ({
-    user: { id: "u1", role: "tenant", name: "Amina", email: "amina@keja.co" },
-    loading: false,
-  }),
+  useAuth: () => ({ user: mocks.user, loading: false }),
 }));
 vi.mock("@/hooks/use-applications", () => ({
   useApplications: mocks.useApplications,
@@ -83,6 +86,7 @@ describe("Property details page", () => {
     mocks.create.mockClear();
     mocks.push.mockClear();
     mocks.unitDetails = UNITS;
+    mocks.user = { id: "u1", role: "tenant", name: "Amina", email: "amina@keja.co" };
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
@@ -151,5 +155,27 @@ describe("Property details page", () => {
     render(<PropertyDetails />);
     await userEvent.click(screen.getByText(/View and request a specific unit/i));
     expect(await screen.findByText(/No units are listed right now/i)).toBeInTheDocument();
+  });
+
+  it("shows the owner a Manage link instead of Apply on their own property", async () => {
+    mocks.user = { id: "o1", role: "admin", name: "Olive Owner", email: "olive@keja.co" };
+    render(<PropertyDetails />);
+    expect(screen.queryByRole("button", { name: /Apply for this home/ })).toBeNull();
+    expect(screen.getByText("You manage this property.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Manage this property" })).toHaveAttribute(
+      "href",
+      "/dashboard/admin/portfolio/prop-1/structure",
+    );
+    await userEvent.click(screen.getByText("View units"));
+    expect(await screen.findByText("Unit 3A")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Request 3A/ })).toBeNull();
+  });
+
+  it("lets other non-tenants browse without apply buttons", () => {
+    mocks.user = { id: "o2", role: "admin", name: "Other Owner", email: "other@keja.co" };
+    render(<PropertyDetails />);
+    expect(screen.queryByRole("button", { name: /Apply for this home/ })).toBeNull();
+    expect(screen.getByText("Only tenant accounts can apply for a home.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Manage this property" })).toBeNull();
   });
 });

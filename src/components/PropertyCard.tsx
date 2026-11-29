@@ -18,10 +18,13 @@ export const PropertyCard = ({
   property,
   showFavouriteButton,
   onFavouriteChange,
+  href,
 }: {
   property: Property;
   showFavouriteButton?: boolean;
   onFavouriteChange?: (favourited: boolean) => void;
+  /** Where the card opens; defaults to the public listing page. */
+  href?: string;
 }) => {
   const canFavourite = property.published && property.status === "available";
   return (
@@ -35,7 +38,7 @@ export const PropertyCard = ({
           />
         </div>
       )}
-      <Link href={`/properties/${property.id}`} className="block">
+      <Link href={href ?? `/properties/${property.id}`} className="block">
         <div className="relative overflow-hidden rounded-2xl bg-muted shadow-soft transition-all duration-500 hover:shadow-elevated">
           <div className="relative aspect-[4/3] overflow-hidden">
             <PropertyCover

@@ -32,7 +32,7 @@ export const SiteHeader = () => {
   const links = [...publicLinks, ...(user?.role ? [dashboardLinks[user.role]] : [])];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/50 bg-background/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-border/50 bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
       <div className="container flex h-16 items-center justify-between">
         <Logo />
         <nav className="hidden items-center gap-1 md:flex">

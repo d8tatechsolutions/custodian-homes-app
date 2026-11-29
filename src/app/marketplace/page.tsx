@@ -59,7 +59,7 @@ export default function MarketplacePage() {
   }, [search, propertyType, county, maxRent]);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       <SiteHeader />
       <main className="container py-10">
         <div className="mb-8 max-w-3xl">

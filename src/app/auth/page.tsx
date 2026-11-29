@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, MailCheck } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -54,7 +54,6 @@ type SignInValues = z.infer<typeof signInSchema>;
 type SignUpValues = z.infer<typeof signUpSchema>;
 
 const AuthForm = () => {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { signIn, signUp, resendVerification } = useAuth();
 
@@ -91,7 +90,10 @@ const AuthForm = () => {
     setSubmitting(true);
     try {
       const signedInUser = await signIn(values.identifier, values.password);
-      router.push(roleRoute[signedInUser.role]);
+      // A full load, not a client-side push: the router may still hold a
+      // "go to sign-in" redirect it cached for the dashboard while signed out.
+      // The button keeps its spinner until the dashboard opens.
+      window.location.assign(roleRoute[signedInUser.role]);
     } catch (err) {
       // Unconfirmed account: show the inbox panel so they can get a new link.
       if (err instanceof AuthError && err.code === EMAIL_NOT_VERIFIED && err.email) {
@@ -99,7 +101,6 @@ const AuthForm = () => {
         setPendingEmail(err.email);
       }
       // Other errors are shown by the hook's toast.
-    } finally {
       setSubmitting(false);
     }
   };
@@ -367,7 +368,7 @@ export default function Auth() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center">
+        <div className="flex min-h-dvh items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
       }

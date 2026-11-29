@@ -8,6 +8,7 @@ import { DeletePropertyDialog } from "@/components/dialogs/DeletePropertyDialog"
 import { PropertyDialog } from "@/components/dialogs/PropertyDialog";
 import { PropertyCard } from "@/components/PropertyCard";
 import { Button } from "@/components/ui/button";
+import { useOpenedOnce } from "@/hooks/use-opened-once";
 import type { Property } from "@/hooks/use-properties";
 
 interface PropertyCardWithActionsProps {
@@ -29,6 +30,9 @@ export const PropertyCardWithActions = ({
 }: PropertyCardWithActionsProps) => {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  // The dialogs load their own data (types, staff lists); only mount them once used.
+  const editMounted = useOpenedOnce(editOpen);
+  const deleteMounted = useOpenedOnce(deleteOpen);
   const pathname = usePathname();
 
   const showActions = canEdit || canDelete;
@@ -40,6 +44,7 @@ export const PropertyCardWithActions = ({
   return (
     <div className="relative">
       <PropertyCard
+        href={structureHref}
         property={{
           id: property._id,
           title: property.title,
@@ -98,21 +103,25 @@ export const PropertyCardWithActions = ({
         </div>
       )}
 
-      <PropertyDialog
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        mode="edit"
-        property={property}
-        allowCaretakerIds={allowCaretakerIds}
-        systemAdmin={systemAdmin}
-        onSuccess={onChanged}
-      />
-      <DeletePropertyDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        property={property}
-        onDeleted={onChanged}
-      />
+      {editMounted && (
+        <PropertyDialog
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          mode="edit"
+          property={property}
+          allowCaretakerIds={allowCaretakerIds}
+          systemAdmin={systemAdmin}
+          onSuccess={onChanged}
+        />
+      )}
+      {deleteMounted && (
+        <DeletePropertyDialog
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          property={property}
+          onDeleted={onChanged}
+        />
+      )}
     </div>
   );
 };

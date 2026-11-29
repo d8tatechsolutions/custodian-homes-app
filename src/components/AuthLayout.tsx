@@ -16,7 +16,7 @@ export default function AuthLayout({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-background lg:grid lg:grid-cols-2">
+    <div className="min-h-dvh bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] lg:grid lg:grid-cols-2">
       <div className="relative hidden overflow-hidden lg:block">
         <Image
           src="/images/hero-building.jpg"
@@ -43,7 +43,7 @@ export default function AuthLayout({
         </div>
       </div>
 
-      <div className="relative flex min-h-screen flex-col px-6 py-8 lg:px-12">
+      <div className="relative flex min-h-dvh flex-col px-6 py-8 lg:px-12">
         <div className="flex items-center justify-between">
           <Link
             href="/"

@@ -69,7 +69,7 @@ describe("brand identity", () => {
 
   it("keeps the static manifest in sync with the brand module", () => {
     const manifest = JSON.parse(
-      readFileSync(join(process.cwd(), "public/manifest.json"), "utf8"),
+      readFileSync(join(process.cwd(), "public/manifest.webmanifest"), "utf8"),
     ) as { name?: string; short_name?: string };
 
     expect(manifest.name).toBe(BRAND.name);

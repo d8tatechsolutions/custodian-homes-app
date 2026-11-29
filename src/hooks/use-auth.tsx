@@ -84,11 +84,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // surface a misleading "Session expired" toast on the login/auth pages.
   const hadSessionRef = useRef(false);
 
+  // Bumped on every sign-in and sign-out. A /me answer requested before the
+  // latest bump is stale: on a slow connection the page-load check could come
+  // back "nobody" after the visitor had already signed in, wipe the new
+  // session, and send them back to the sign-in page.
+  const sessionEpochRef = useRef(0);
+
   const refresh = useCallback(async () => {
+    const epoch = sessionEpochRef.current;
+    const isStale = () => epoch !== sessionEpochRef.current;
     try {
-      const res = await fetch("/api/auth/me");
+      const res = await fetch("/api/auth/me", { cache: "no-store" });
+      if (isStale()) return;
       if (res.ok) {
         const data = await res.json();
+        if (isStale()) return;
         // `user: null` means the visitor is anonymous — a normal state on the
         // login page and right after signing out, not an expired session.
         const nextUser = (data.user ?? null) as AuthUser | null;
@@ -108,6 +118,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         toast.error("Session expired", { description: "Please sign in again." });
       }
     } catch {
+      if (isStale()) return;
       setUser(null);
       setRefreshFailed(true);
     } finally {
@@ -132,7 +143,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
       const data = await res.json();
       const signedInUser = data.user as AuthUser;
+      sessionEpochRef.current += 1;
       setUser(signedInUser);
+      setRefreshFailed(false);
+      setLoading(false);
       hadSessionRef.current = true;
       toast.success("Welcome back!");
       return signedInUser;
@@ -231,6 +245,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } catch {
       /* ignore */
     } finally {
+      sessionEpochRef.current += 1;
       setUser(null);
       setRefreshFailed(false);
       hadSessionRef.current = false;

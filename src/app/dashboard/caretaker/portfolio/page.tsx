@@ -5,7 +5,7 @@ import {
   BedDouble,
   Building2,
   CheckCircle2,
-  Clock,
+  DoorOpen,
   Layers,
   MapPin,
   Pencil,
@@ -18,6 +18,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/common/LoadError";
 import { DashboardShell } from "@/components/DashboardShell";
 import { DeletePropertyDialog } from "@/components/dialogs/DeletePropertyDialog";
 import { PropertyDialog } from "@/components/dialogs/PropertyDialog";
@@ -28,6 +29,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useCaretakerNav } from "@/hooks/use-caretaker-nav";
+import { useOpenedOnce } from "@/hooks/use-opened-once";
 import { type Property, useProperties } from "@/hooks/use-properties";
 import { formatKES } from "@/lib/format";
 import { matchesQuery } from "@/lib/search";
@@ -52,6 +54,9 @@ const CaretakerPortfolioPage = () => {
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<Property | null>(null);
   const [deleting, setDeleting] = useState<Property | null>(null);
+  const createMounted = useOpenedOnce(createOpen);
+  const editMounted = useOpenedOnce(editing !== null);
+  const deleteMounted = useOpenedOnce(deleting !== null);
 
   const selfId = user?.id ?? "";
   const canCreate = user?.privileges?.includes("create_property") ?? false;
@@ -91,42 +96,46 @@ const CaretakerPortfolioPage = () => {
       subtitle="Every property under your care at a glance."
     >
       <div className="grid gap-4 md:grid-cols-4">
-        <SearchInput
-          value={query}
-          onChange={setQuery}
-          placeholder="Search properties…"
-          className="col-span-4 sm:col-span-2 mb-4"
-        />
         <StatCard
           label="Assigned"
           value={loading ? "…" : visibleProperties.length}
           icon={Building2}
         />
         <StatCard label="Occupied" value={occupied} icon={CheckCircle2} />
-        <StatCard label="Vacant" value={vacant} icon={Clock} />
+        <StatCard label="Vacant" value={vacant} icon={DoorOpen} />
         <StatCard label="Maintenance" value={maintenance} icon={Wrench} />
       </div>
 
-      {canCreate && (
-        <div className="mt-8 flex justify-end">
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder="Search properties…"
+          className="w-full sm:w-64"
+        />
+        {canCreate && (
           <Button className="rounded-full" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
             Add property
           </Button>
-        </div>
-      )}
+        )}
+      </div>
 
-      <div className="mt-8">
+      <div className="mt-6">
         {loading ? (
           <p className="text-muted-foreground">Loading properties…</p>
         ) : error ? (
-          <p className="text-destructive">{error}</p>
+          <LoadError message={error} />
         ) : visibleProperties.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
             <Building2 className="mx-auto h-8 w-8 text-muted-foreground" />
-            <h3 className="mt-3 font-display text-xl">No properties match your search.</h3>
+            <h3 className="mt-3 font-display text-xl">
+              {query.trim() ? "No properties match your search." : "No properties yet."}
+            </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              The landlord will assign properties to you from the portfolio.
+              {query.trim()
+                ? "Try a different search."
+                : "The owner will assign properties to you from their portfolio."}
             </p>
           </div>
         ) : (
@@ -137,7 +146,10 @@ const CaretakerPortfolioPage = () => {
               const showActions = showEdit || showDelete;
               return (
                 <div key={p._id} className="relative">
-                  <Link href={`/properties/${p._id}`} className="group block">
+                  <Link
+                    href={`/dashboard/caretaker/portfolio/${p._id}/structure`}
+                    className="group block"
+                  >
                     <div className="h-full overflow-hidden rounded-2xl border border-border bg-card shadow-soft transition-all hover:shadow-elevated">
                       <div className="relative h-40">
                         <PropertyCover
@@ -231,33 +243,39 @@ const CaretakerPortfolioPage = () => {
         )}
       </div>
 
-      <PropertyDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        mode="create"
-        allowCaretakerIds={false}
-        onSuccess={refetch}
-      />
+      {createMounted && (
+        <PropertyDialog
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          mode="create"
+          allowCaretakerIds={false}
+          onSuccess={refetch}
+        />
+      )}
 
-      <PropertyDialog
-        open={editing !== null}
-        onOpenChange={(next) => {
-          if (!next) setEditing(null);
-        }}
-        mode="edit"
-        property={editing}
-        allowCaretakerIds={false}
-        onSuccess={refetch}
-      />
+      {editMounted && (
+        <PropertyDialog
+          open={editing !== null}
+          onOpenChange={(next) => {
+            if (!next) setEditing(null);
+          }}
+          mode="edit"
+          property={editing}
+          allowCaretakerIds={false}
+          onSuccess={refetch}
+        />
+      )}
 
-      <DeletePropertyDialog
-        open={deleting !== null}
-        onOpenChange={(next) => {
-          if (!next) setDeleting(null);
-        }}
-        property={deleting}
-        onDeleted={refetch}
-      />
+      {deleteMounted && (
+        <DeletePropertyDialog
+          open={deleting !== null}
+          onOpenChange={(next) => {
+            if (!next) setDeleting(null);
+          }}
+          property={deleting}
+          onDeleted={refetch}
+        />
+      )}
     </DashboardShell>
   );
 };

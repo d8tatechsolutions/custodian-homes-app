@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { findGroupForPath, groupNavItems } from "@/config/dashboardNav";
@@ -94,25 +93,16 @@ export const DashboardShell = ({
     previousOpen.current = openGroup;
   }, [openGroup]);
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
     try {
       sessionStorage.setItem("keja-return-to", pathname);
     } catch {
       /* ignore */
     }
-    try {
-      signOut();
-      toast.success("Signed out successfully", {
-        description: "Your session has ended.",
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "An unexpected error occurred";
-      toast.error("Sign out failed", {
-        description: message,
-      });
-    } finally {
-      router.push("/");
-    }
+    // Wait for the server to clear the cookie before leaving, so the next page
+    // never renders with the old session. signOut shows its own toast.
+    await signOut();
+    router.replace("/");
   };
 
   const isActive = (to: string) => {
@@ -206,9 +196,9 @@ export const DashboardShell = ({
   );
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <div className="container flex gap-8 py-6">
-        <aside className="sticky top-6 hidden h-[calc(100vh-3rem)] w-60 shrink-0 flex-col rounded-2xl border border-border bg-card p-4 shadow-soft lg:flex">
+        <aside className="sticky top-6 hidden h-[calc(100dvh-3rem)] w-60 shrink-0 flex-col rounded-2xl border border-border bg-card p-4 shadow-soft lg:flex">
           <Logo className="mb-6 px-2" />
           <div className="mb-4 px-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">
             {roleName}

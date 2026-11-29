@@ -19,6 +19,7 @@ import {
 } from "@/lib/authorization-policy";
 import { getJwtSecret, JWT_VERIFY_OPTIONS } from "@/lib/jwt";
 import { connectToDatabase } from "@/lib/mongoose";
+import { NOT_ASSIGNED_CODE, NOT_ASSIGNED_MESSAGE } from "@/lib/not-assigned";
 import { loadUnitResource } from "@/lib/policy-resources";
 import { ManagementAssignment } from "@/models/ManagementAssignment";
 
@@ -139,6 +140,22 @@ export function authenticate(request: Request): AuthUser | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * 403 for a custodian or caretaker who holds no active assignment at all. The
+ * refusal is the same as "Forbidden"; only the words differ, so their pages
+ * explain that an owner has not added them to a property yet.
+ */
+export function notAssignedResponse(): NextResponse {
+  return NextResponse.json(
+    { error: NOT_ASSIGNED_MESSAGE, code: NOT_ASSIGNED_CODE },
+    { status: 403 },
+  );
+}
+
+function isStaffRole(role: Role): role is "custodian" | "caretaker" {
+  return role === "custodian" || role === "caretaker";
 }
 
 export function isFullControlRole(role: Role): boolean {
@@ -329,6 +346,9 @@ export async function requirePermission(
     ? evaluateActorPolicy(context, action as PolicyAction, policyResource)
     : evaluatePortfolioPolicy(context, action as PolicyAction);
   if (!decision.allowed) {
+    if (isStaffRole(user.role) && context.assignments.length === 0) {
+      return notAssignedResponse();
+    }
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   return null;
@@ -491,6 +511,7 @@ export async function getTenantScope(
     // assignment have no scope and are denied.
     const staffScope = await ctx.assignmentScope(user.role, action);
     if (!staffScope.hasAssignments) {
+      if ((await ctx.assignments()).length === 0) return notAssignedResponse();
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
     return {

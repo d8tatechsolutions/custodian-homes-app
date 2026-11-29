@@ -1,8 +1,9 @@
 "use client";
 
-import { CheckCircle2, ClipboardList, Clock, Loader2, Plus, Wrench } from "lucide-react";
+import { CheckCircle2, ClipboardList, Clock, Loader2, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { LoadError } from "@/components/common/LoadError";
 import { DashboardShell } from "@/components/DashboardShell";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
@@ -35,6 +36,7 @@ import { useCaretakerNav } from "@/hooks/use-caretaker-nav";
 import { useProperties } from "@/hooks/use-properties";
 import { useTaskMutations, useTasks } from "@/hooks/use-tasks";
 import { formatDate } from "@/lib/format";
+import { isNotAssignedMessage } from "@/lib/not-assigned";
 import { matchesQuery } from "@/lib/search";
 
 const statusClass: Record<TaskStatus, string> = {
@@ -142,8 +144,8 @@ const CaretakerTasksPage = () => {
       subtitle="Keep maintenance work moving across your properties."
     >
       <div className="grid gap-4 md:grid-cols-3">
-        <StatCard label="Open" value={openCount} icon={Clock} />
-        <StatCard label="In progress" value={inProgressCount} icon={Wrench} />
+        <StatCard label="Open" value={openCount} icon={ClipboardList} />
+        <StatCard label="In progress" value={inProgressCount} icon={Clock} />
         <StatCard label="Completed" value={doneCount} icon={CheckCircle2} />
       </div>
 
@@ -170,10 +172,12 @@ const CaretakerTasksPage = () => {
             placeholder="Search tasks…"
             className="w-full sm:w-56"
           />
-          <Button className="rounded-full" onClick={() => setOpen(true)}>
-            <Plus className="h-4 w-4" />
-            New task
-          </Button>
+          {!isNotAssignedMessage(error) && (
+            <Button className="rounded-full" onClick={() => setOpen(true)}>
+              <Plus className="h-4 w-4" />
+              New task
+            </Button>
+          )}
         </div>
       </div>
 
@@ -182,11 +186,7 @@ const CaretakerTasksPage = () => {
           <Loader2 className="h-4 w-4 animate-spin" /> Loading tasks…
         </div>
       )}
-      {error && (
-        <div className="mt-6 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
-          {error}
-        </div>
-      )}
+      <LoadError message={error} className="mt-6" />
 
       {view === "board" ? (
         <div className="mt-6">
@@ -201,7 +201,7 @@ const CaretakerTasksPage = () => {
         </div>
       ) : (
         <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {!loading && visible.length === 0 ? (
+          {!loading && !error && visible.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center md:col-span-3">
               <ClipboardList className="mx-auto h-8 w-8 text-muted-foreground" />
               <h3 className="mt-3 font-display text-xl">

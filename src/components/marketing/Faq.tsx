@@ -11,15 +11,15 @@ const faqs = [
   },
   {
     q: "How are payments handled?",
-    a: "Invoices are generated per lease period. Tenants pay online via M-Pesa or Paystack; receipts and balances are tracked in the dashboard.",
+    a: "Each lease gets its rent invoices in the dashboard. Where the landlord has set it up, tenants can pay online by M-Pesa or card; other payments are recorded by the landlord's team. Receipts and balances stay in the dashboard.",
   },
   {
     q: "Can I manage multiple properties?",
-    a: "Yes. Owners get a full hierarchy view across properties, units, blocks and tenants, with analytics and assignment tools.",
+    a: "Yes. Owners see all their properties, blocks, units and tenants in one place, with reports, and can add custodians and caretakers to help manage them.",
   },
   {
     q: "Is my data secure?",
-    a: "All traffic is HTTPS, sessions are httpOnly cookies, and sensitive fields are encrypted at rest. See our Privacy page for details.",
+    a: "Yes. Every connection is encrypted, accounts are protected by a password, and each person only sees what their role needs. See our Privacy page.",
   },
   {
     q: "How do I contact support?",

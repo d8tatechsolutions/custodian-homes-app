@@ -7,6 +7,7 @@ import { Hero } from "@/components/marketing/Hero";
 import { HowItWorks } from "@/components/marketing/HowItWorks";
 import { PropertyShowcase } from "@/components/marketing/PropertyShowcase";
 import { StatsBand } from "@/components/marketing/StatsBand";
+import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { BRAND_TITLE, BRAND_TITLE_TEMPLATE } from "@/lib/brand";
 
 export const metadata: Metadata = {
@@ -25,6 +26,7 @@ export default function HomePage() {
       <HowItWorks />
       <Faq />
       <FinalCta />
+      <InstallPrompt />
     </MarketingShell>
   );
 }

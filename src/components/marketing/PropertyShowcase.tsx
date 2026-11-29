@@ -1,11 +1,22 @@
-import Link from "next/link";
+"use client";
 
+import Link from "next/link";
+import { useMemo } from "react";
 import { PropertyCard } from "@/components/PropertyCard";
 import { Button } from "@/components/ui/button";
-import { properties } from "@/data/properties";
+import { useProperties } from "@/hooks/use-properties";
 
+/** Up to three real, published, available homes (same source as the Properties page). */
 export const PropertyShowcase = () => {
-  const featured = properties.filter((p) => p.status === "available").slice(0, 3);
+  const { properties, loading } = useProperties();
+  const featured = useMemo(
+    () =>
+      properties
+        .filter((p) => p.published && p.status === "available")
+        .slice(0, 3)
+        .map((p) => ({ ...p, id: p._id })),
+    [properties],
+  );
 
   return (
     <section className="border-t border-border">
@@ -24,11 +35,23 @@ export const PropertyShowcase = () => {
             View all <span aria-hidden="true">→</span>
           </Link>
         </div>
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-          {featured.map((p) => (
-            <PropertyCard key={p.id} property={p} />
-          ))}
-        </div>
+        {loading ? (
+          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="aspect-[4/3] animate-pulse rounded-2xl bg-muted" />
+            ))}
+          </div>
+        ) : featured.length > 0 ? (
+          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+            {featured.map((p) => (
+              <PropertyCard key={p.id} property={p} />
+            ))}
+          </div>
+        ) : (
+          <p className="text-muted-foreground">
+            New homes are listed regularly. Browse everything that's available now.
+          </p>
+        )}
         <div className="mt-10 text-center md:hidden">
           <Button asChild variant="outline" className="rounded-full">
             <Link href="/properties">View all properties</Link>
