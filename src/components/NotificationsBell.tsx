@@ -74,7 +74,9 @@ function NotificationPanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="absolute right-0 top-full z-50 mt-2 w-80 rounded-2xl border border-border bg-card p-2 shadow-soft">
+    // Phones: pinned under the header across the screen (an anchored w-80 panel ran
+    // off the left edge). Wider screens: dropdown under the bell.
+    <div className="fixed inset-x-4 top-[calc(env(safe-area-inset-top)+4.5rem)] z-50 rounded-2xl border border-border bg-card p-2 shadow-elevated sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80">
       <div className="flex items-center justify-between px-2 py-1">
         <p className="text-sm font-semibold">Notifications</p>
         {notifications.length > 0 && (
