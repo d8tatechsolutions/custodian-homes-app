@@ -33,6 +33,29 @@ describe("proxy middleware", () => {
     expect(res.headers.get("location")).toBe("http://localhost:3000/auth");
   });
 
+  describe("opening the installed app", () => {
+    it("signed out: shows the landing page, not the sign-in form", async () => {
+      const home = await proxy(buildDashboardRequest("/?source=app"));
+      expect(home.headers.get("location")).toBeNull();
+      // Apps installed earlier open /dashboard?source=app.
+      const old = await proxy(buildDashboardRequest("/dashboard?source=app"));
+      expect(old.headers.get("location")).toBe("http://localhost:3000/");
+      const stale = await proxy(buildDashboardRequest("/dashboard?source=app", "invalid-token"));
+      expect(stale.headers.get("location")).toBe("http://localhost:3000/");
+    });
+
+    it("signed in: goes straight to the dashboard", async () => {
+      const res = await proxy(buildDashboardRequest("/?source=app", makeToken("caretaker")));
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toBe("http://localhost:3000/dashboard/caretaker");
+    });
+
+    it("leaves the normal landing page alone for signed-in visitors", async () => {
+      const res = await proxy(buildDashboardRequest("/", makeToken("admin")));
+      expect(res.headers.get("location")).toBeNull();
+    });
+  });
+
   it("redirects root /dashboard to the role default route", async () => {
     const req = buildDashboardRequest("/dashboard", makeToken("admin"));
     const res = await proxy(req);
