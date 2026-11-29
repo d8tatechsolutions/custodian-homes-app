@@ -57,7 +57,7 @@ export default function BrokerListingPage() {
 
   if (state === "loading") {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-dvh bg-background">
         <SiteHeader />
         <main className="container flex items-center gap-2 py-20 text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading…
@@ -67,7 +67,7 @@ export default function BrokerListingPage() {
   }
   if (state === "missing" || !listing) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-dvh bg-background">
         <SiteHeader />
         <main className="container py-20 text-center">
           <h1 className="font-display text-2xl font-semibold">
@@ -82,7 +82,7 @@ export default function BrokerListingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       <SiteHeader />
       <main className="container py-8">
         <Link

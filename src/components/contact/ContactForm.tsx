@@ -55,7 +55,7 @@ export default function ContactForm() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       <main className="container py-16 md:py-24">
         <div className="mx-auto max-w-2xl">
           <p className="text-sm font-medium uppercase tracking-widest text-primary">Contact</p>
