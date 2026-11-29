@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useCaretakerMutations } from "@/hooks/use-caretakers";
 import { useCustodianMutations } from "@/hooks/use-custodians";
+import { announceTeamChange } from "@/lib/team-events";
 
 export type TeamInviteRole = "custodian" | "caretaker";
 
@@ -16,6 +17,8 @@ export interface TeamInviteInput {
 
 export interface TeamInviteResult {
   linked?: boolean;
+  /** A team request was sent to an existing account (it joins once accepted). */
+  requested?: boolean;
   /** One-time password for a phone-only account. */
   temporaryPassword?: string;
 }
@@ -31,7 +34,12 @@ export function useTeamInvites() {
     try {
       const result =
         role === "custodian" ? await inviteCustodian(contact) : await inviteCaretaker(contact);
-      return { linked: result.linked, temporaryPassword: result.temporaryPassword };
+      announceTeamChange();
+      return {
+        linked: result.linked,
+        requested: result.requested,
+        temporaryPassword: result.temporaryPassword,
+      };
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to send invitation");
       throw err;

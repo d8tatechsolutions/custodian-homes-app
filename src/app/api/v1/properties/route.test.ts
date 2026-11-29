@@ -9,6 +9,7 @@ import {
   resetModelStubs,
 } from "@/test/utils/model-mocks";
 
+vi.mock("@/models/TeamMembership", () => ({ TeamMembership: getModelStubs().teamMembership }));
 vi.mock("@/lib/mongoose", () => ({
   connectToDatabase: vi.fn().mockResolvedValue(undefined),
 }));
@@ -25,7 +26,7 @@ vi.mock("@/models/ManagementAssignment", () => ({
 
 import { GET, POST } from "@/app/api/v1/properties/route";
 
-const { user, property, unit, managementAssignment, block } = getModelStubs();
+const { user, property, unit, managementAssignment, block, teamMembership } = getModelStubs();
 
 const OWNER_ID = makeObjectId("admin");
 const CARETAKER_ID = makeObjectId("caretaker");
@@ -52,6 +53,10 @@ beforeEach(() => {
 
 it("owner create assigns an active owner-scoped custodian", async () => {
   user.findById.mockReturnValue(buildQuery(makeUser({ _id: OWNER_ID, role: "admin" })));
+  // The custodian accepted a team request from this owner.
+  teamMembership.find.mockImplementation((filter: Record<string, unknown>) =>
+    buildQuery(filter.role === "custodian" ? [{ memberUserId: makeObjectId("custodian") }] : []),
+  );
   user.find.mockReturnValue(buildQuery([{ _id: makeObjectId("custodian") }]));
   property.create.mockResolvedValue(
     makeProperty({
@@ -74,6 +79,23 @@ it("owner create assigns an active owner-scoped custodian", async () => {
     _id: { $in: [custodianId] },
     role: "custodian",
   });
+});
+
+it("refuses to assign a custodian who is not on the owner's team", async () => {
+  user.findById.mockReturnValue(buildQuery(makeUser({ _id: OWNER_ID, role: "admin" })));
+  user.find.mockReturnValue(buildQuery([{ _id: makeObjectId("custodian") }]));
+
+  const res = await POST(
+    buildRequest("/api/v1/properties", {
+      method: "POST",
+      token: signToken(OWNER_ID),
+      body: { ...validPropertyBody, custodianIds: [makeObjectId("custodian")] },
+    }),
+  );
+
+  expect(res.status).toBe(400);
+  expect((await res.json()).error).toMatch(/team request/);
+  expect(property.create).not.toHaveBeenCalled();
 });
 
 it("rejects duplicate staff IDs when creating a property", async () => {

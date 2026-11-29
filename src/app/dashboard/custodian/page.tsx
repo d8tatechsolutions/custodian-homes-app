@@ -4,6 +4,7 @@ import { Building2, CheckCircle2, DoorOpen, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { DashboardShell } from "@/components/DashboardShell";
 import { StatCard } from "@/components/StatCard";
+import { TeamRequestsInbox } from "@/components/team/TeamRequestsInbox";
 import { Button } from "@/components/ui/button";
 import { custodianNav as nav } from "@/config/dashboardNav";
 import { useProperties } from "@/hooks/use-properties";
@@ -23,6 +24,7 @@ const CustodianDashboard = () => {
       title="Custodian overview"
       subtitle="Manage the owner's portfolio on their behalf."
     >
+      <TeamRequestsInbox />
       <div className="mb-6 flex justify-end">
         <Button asChild className="rounded-full">
           <Link href="/dashboard/custodian/portfolio">Manage portfolio</Link>

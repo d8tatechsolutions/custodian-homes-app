@@ -5,7 +5,6 @@ import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { writeAuditEvent } from "@/lib/audit";
 import { authenticateSession } from "@/lib/auth-scope";
-import { getManagedOwnerId } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
 import {
   CARETAKER_PRIVILEGES,
@@ -15,6 +14,7 @@ import {
 } from "@/lib/permissions";
 import { syncCaretakerPrivilegeAssignments } from "@/lib/property-staff";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
+import { getTeamOwnerId } from "@/lib/team-membership";
 import { Property } from "@/models/Property";
 import { User } from "@/models/User";
 
@@ -74,15 +74,15 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
           .lean()
       : [];
     const allowedOwners = new Set(assignedProperties.map((property) => String(property.ownerId)));
-    const targetManaged = await getManagedOwnerId(id);
-    if (!allowedOwners.has(targetManaged)) {
+    const targetManaged = await getTeamOwnerId(id);
+    if (targetManaged !== String(actor._id) && !allowedOwners.has(targetManaged)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
   }
 
   if (actor.role === "custodian") {
-    const ownerId = await getManagedOwnerId(String(actor._id));
-    const targetManaged = await getManagedOwnerId(id);
+    const ownerId = await getTeamOwnerId(String(actor._id));
+    const targetManaged = await getTeamOwnerId(id);
     if (!ownerId || targetManaged !== ownerId) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
@@ -123,7 +123,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       name: updated.name,
       email: updated.email,
       phone: updated.phone ?? "",
-      managedByOwnerId: await getManagedOwnerId(String(updated._id)),
+      managedByOwnerId: await getTeamOwnerId(String(updated._id)),
       privileges: updated.privileges ?? [],
       userCode: updated.userCode ?? "",
     },

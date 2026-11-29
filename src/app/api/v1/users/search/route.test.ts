@@ -7,6 +7,7 @@ import { buildQuery, getModelStubs, resetModelStubs } from "@/test/utils/model-m
 // These route tests stub the database per test. authenticateSession also checks the
 // account is active and the token is not revoked (covered in auth-scope.test.ts);
 // here it reads the token only, as the routes did before that check existed.
+vi.mock("@/models/TeamMembership", () => ({ TeamMembership: getModelStubs().teamMembership }));
 vi.mock("@/lib/auth-scope", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/auth-scope")>();
   const { authenticate } = await import("@/lib/permissions");
@@ -190,16 +191,21 @@ describe("GET /api/v1/users/search", () => {
     });
     user.findById.mockReturnValue(buildQuery(custodian));
     user.findOne.mockReturnValue(buildQuery(found));
-    managementAssignment.find.mockReturnValue(
-      buildQuery([
-        {
-          principalUserId: custodian._id,
-          accessRole: "custodian",
-          scopeType: "property",
-          propertyId: PROP_ID,
-          status: "active",
-        },
-      ]),
+    // Only the custodian works on the owner's property; the caretaker is on no team yet.
+    managementAssignment.find.mockImplementation((filter: Record<string, unknown>) =>
+      buildQuery(
+        filter.principalUserId === custodian._id
+          ? [
+              {
+                principalUserId: custodian._id,
+                accessRole: "custodian",
+                scopeType: "property",
+                propertyId: PROP_ID,
+                status: "active",
+              },
+            ]
+          : [],
+      ),
     );
     property.find.mockReturnValue(buildQuery([{ _id: PROP_ID, ownerId: OWNER_ID }]));
 

@@ -3,6 +3,7 @@ import type { AssignmentLike } from "@/lib/authorization-policy";
 import { connectToDatabase } from "@/lib/mongoose";
 import { ManagementAssignment } from "@/models/ManagementAssignment";
 import { Property } from "@/models/Property";
+import { TeamMembership } from "@/models/TeamMembership";
 
 /**
  * Derives the "managing owner" for a staff user from their active assignments
@@ -22,7 +23,8 @@ export async function getManagedOwnerId(userId: string): Promise<string> {
 
 /**
  * Returns the user ids of active staff of `role` bound to properties owned by
- * `ownerId`, derived from assignments (replaces legacy managedByOwnerId filter).
+ * `ownerId`, derived from assignments (replaces legacy managedByOwnerId filter),
+ * plus people who accepted a team request (`TeamMembership`).
  */
 export async function getStaffIdsForOwner(
   ownerId: string,
@@ -30,9 +32,14 @@ export async function getStaffIdsForOwner(
 ): Promise<string[]> {
   await connectToDatabase();
   if (!ownerId) return [];
+  // People who accepted a team request count even before they are given a property.
+  const members = await TeamMembership.find({ ownerId, role, status: "active" })
+    .select("memberUserId")
+    .lean<{ memberUserId: string }[]>();
+  const memberIds = members.map((m) => String(m.memberUserId));
   const properties = await Property.find({ ownerId }).select("_id").lean();
   const propertyIds = properties.map((p) => String(p._id));
-  if (propertyIds.length === 0) return [];
+  if (propertyIds.length === 0) return [...new Set(memberIds)];
   const assignments = await ManagementAssignment.find({
     propertyId: { $in: propertyIds },
     accessRole: role,
@@ -40,7 +47,7 @@ export async function getStaffIdsForOwner(
   })
     .select("principalUserId")
     .lean();
-  return [...new Set(assignments.map((a) => String(a.principalUserId)))];
+  return [...new Set([...memberIds, ...assignments.map((a) => String(a.principalUserId))])];
 }
 
 export async function getPropertyStaffIds(propertyId: string): Promise<{

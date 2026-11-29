@@ -158,7 +158,11 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
         ownerId: systemAdmin && role === "custodian" ? ownerId.trim() : undefined,
       });
 
-      if (result.linked) {
+      if (result.requested) {
+        toast.success("Team request sent", {
+          description: "They join your team once they accept it.",
+        });
+      } else if (result.linked) {
         toast.success("Team member linked");
       } else if (contactEmail) {
         toast.success("Invitation sent", {
@@ -296,7 +300,9 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
             </p>
             {currentMatch.canLink && (
               <p className="mt-1 text-muted-foreground">
-                Link this account to your portfolio; no duplicate account will be created.
+                {currentMatch.isActive && currentMatch.hasVerifiedEmail
+                  ? "We'll send them a team request. They join your team once they accept, and nothing on their account changes before then."
+                  : "We'll email them a link to activate their account. Activating it adds them to your team."}
               </p>
             )}
           </div>
@@ -322,7 +328,11 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
             ) : (
               <UserPlus className="mr-2 h-4 w-4" />
             )}
-            {currentMatch?.canLink ? "Link existing account" : "Check account and continue"}
+            {currentMatch?.canLink
+              ? currentMatch.isActive && currentMatch.hasVerifiedEmail
+                ? "Send team request"
+                : "Send invitation"
+              : "Check account and continue"}
           </Button>
         </div>
       </form>

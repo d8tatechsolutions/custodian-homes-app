@@ -2,6 +2,7 @@
 
 import { DashboardShell } from "@/components/DashboardShell";
 import { CaretakerPrivilegesTable } from "@/components/team/CaretakerPrivilegesTable";
+import { PendingTeamRequests } from "@/components/team/PendingTeamRequests";
 import { TeamInviteCard } from "@/components/team/TeamInviteCard";
 import { custodianNav } from "@/config/dashboardNav";
 import { useAuth } from "@/hooks/use-auth";
@@ -20,6 +21,7 @@ const CustodianTeamPage = () => {
     >
       <div className="space-y-10">
         <TeamInviteCard allowedRoles={["caretaker"]} />
+        <PendingTeamRequests />
         <CaretakerPrivilegesTable canAssign={canAssign} />
       </div>
     </DashboardShell>

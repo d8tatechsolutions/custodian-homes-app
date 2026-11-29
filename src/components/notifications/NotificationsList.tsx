@@ -45,6 +45,8 @@ const TYPE_LABELS: Record<AppNotification["type"], string> = {
   "broker:bid": "Broker request",
   "broker:listing": "Broker listing",
   "listing:flagged": "Listing flagged",
+  "team:request": "Team request",
+  "team:request-decided": "Team request answered",
 };
 
 type BadgePropsVariant = "default" | "destructive" | "secondary" | "outline";

@@ -18,7 +18,9 @@ export type NotificationType =
   | "task:update"
   | "broker:bid"
   | "broker:listing"
-  | "listing:flagged";
+  | "listing:flagged"
+  | "team:request"
+  | "team:request-decided";
 
 export type NotificationChannel = "in-app" | "email";
 

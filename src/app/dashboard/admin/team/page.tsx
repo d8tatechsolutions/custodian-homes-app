@@ -3,6 +3,7 @@
 import { DashboardShell } from "@/components/DashboardShell";
 import { CaretakerPrivilegesTable } from "@/components/team/CaretakerPrivilegesTable";
 import { CustodianManager } from "@/components/team/CustodianManager";
+import { PendingTeamRequests } from "@/components/team/PendingTeamRequests";
 import { TeamInviteCard } from "@/components/team/TeamInviteCard";
 import { adminNav } from "@/config/dashboardNav";
 
@@ -16,6 +17,7 @@ const AdminTeamPage = () => {
     >
       <div className="space-y-10">
         <TeamInviteCard allowedRoles={["custodian", "caretaker"]} />
+        <PendingTeamRequests />
         <CustodianManager />
         <div>
           <h3 className="mb-4 font-display text-lg">Caretaker privileges</h3>

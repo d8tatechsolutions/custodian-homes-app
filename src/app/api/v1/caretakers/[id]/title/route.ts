@@ -4,10 +4,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { writeAuditEvent } from "@/lib/audit";
 import { authenticateSession } from "@/lib/auth-scope";
-import { getManagedOwnerId } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
 import { getAdminAssignmentScope } from "@/lib/permissions";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
+import { getTeamOwnerId } from "@/lib/team-membership";
 import { Property } from "@/models/Property";
 import { User } from "@/models/User";
 
@@ -49,7 +49,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
   }
 
   if (actor.role === "admin") {
-    const managedBy = await getManagedOwnerId(id);
+    const managedBy = await getTeamOwnerId(id);
     let allowed = managedBy === auth.userId;
     if (!allowed && managedBy) {
       const scope = await getAdminAssignmentScope(auth.userId, "property:read" as never);

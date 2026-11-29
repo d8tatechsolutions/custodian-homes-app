@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { onTeamChange } from "@/lib/team-events";
 
 export interface CustodianRow {
   id: string;
@@ -57,6 +58,8 @@ export function useCustodians(ownerId?: string, forPropertyAssignment = false, e
   }, [enabled, forPropertyAssignment, ownerId, reload]);
 
   const refetch = useCallback(() => setReload((n) => n + 1), []);
+  // New members (and accepted requests) show up without reloading the page.
+  useEffect(() => onTeamChange(refetch), [refetch]);
 
   return { custodians, loading, error, refetch };
 }
@@ -71,6 +74,8 @@ export interface CustodianInviteInput {
 export interface CustodianInviteResult {
   member: CustodianRow;
   linked?: boolean;
+  /** A team request was sent to an existing account (it joins once accepted). */
+  requested?: boolean;
   /** One-time password for a phone-only account. */
   temporaryPassword?: string;
 }
@@ -97,6 +102,7 @@ export function useCustodianMutations() {
       return {
         member: json.data as CustodianRow,
         linked: json.linked === true,
+        requested: json.requested === true,
         temporaryPassword: typeof json.password === "string" ? json.password : undefined,
       };
     } finally {

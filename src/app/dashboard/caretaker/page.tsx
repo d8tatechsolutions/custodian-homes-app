@@ -6,6 +6,7 @@ import { LoadError } from "@/components/common/LoadError";
 import { TitleCell } from "@/components/common/TitleCell";
 import { DashboardShell } from "@/components/DashboardShell";
 import { StatCard } from "@/components/StatCard";
+import { TeamRequestsInbox } from "@/components/team/TeamRequestsInbox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,6 +61,7 @@ const CaretakerDashboard = () => {
       title={`Hello, ${displayName}`}
       subtitle="Manage your properties and tenant requests."
     >
+      <TeamRequestsInbox />
       <div className="grid gap-4 md:grid-cols-4">
         <StatCard
           label="Assigned properties"
