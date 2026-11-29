@@ -22,7 +22,7 @@ const CustodianTeamPage = () => {
       <div className="space-y-10">
         <TeamInviteCard allowedRoles={["caretaker"]} />
         <PendingTeamRequests />
-        <CaretakerPrivilegesTable canAssign={canAssign} />
+        <CaretakerPrivilegesTable canAssign={canAssign} canRemove={canAssign} />
       </div>
     </DashboardShell>
   );

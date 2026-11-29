@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { AccountDetailsForm } from "@/components/account/AccountDetailsForm";
 import { DashboardShell } from "@/components/DashboardShell";
 import { SupportEmailNote } from "@/components/settings/SupportEmailNote";
+import { MyTeamCard } from "@/components/team/MyTeamCard";
 import {
   Select,
   SelectContent,
@@ -133,6 +134,10 @@ const CaretakerSettingsPage = () => {
             </div>
           </div>
         </section>
+      </div>
+
+      <div className="mt-6">
+        <MyTeamCard />
       </div>
 
       <SupportEmailNote />

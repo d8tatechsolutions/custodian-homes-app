@@ -20,6 +20,9 @@ vi.mock("@/lib/mongoose", () => ({
 vi.mock("@/lib/audit", () => ({
   writeAuditEvent: vi.fn().mockResolvedValue(undefined),
 }));
+vi.mock("@/lib/team-leave", () => ({
+  endTeamPlace: vi.fn().mockResolvedValue({ propertiesEnded: 2, tasksMoved: 1 }),
+}));
 vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
 vi.mock("@/models/Property", () => ({ Property: getModelStubs().property }));
 vi.mock("@/models/ManagementAssignment", () => ({
@@ -28,6 +31,7 @@ vi.mock("@/models/ManagementAssignment", () => ({
 
 import { DELETE, PATCH } from "@/app/api/v1/custodians/[id]/route";
 import { writeAuditEvent } from "@/lib/audit";
+import { endTeamPlace } from "@/lib/team-leave";
 
 const { user, property, managementAssignment } = getModelStubs();
 
@@ -161,6 +165,27 @@ describe("DELETE /api/v1/custodians/[id]", () => {
     );
     expect(res.status).toBe(404);
     expect(user.findOne).toHaveBeenCalledWith({ _id: OWNER_ID, role: "custodian" });
+  });
+
+  it("owner removes the custodian from the team and leaves the account active", async () => {
+    authOwner();
+    const doc = custodianDoc();
+    user.findOne.mockResolvedValue(doc);
+    mockCustodianOwner();
+
+    const res = await DELETE(
+      buildRequest(`/api/v1/custodians/${CUSTODIAN_ID}`, {
+        method: "DELETE",
+        token: signToken(OWNER_ID),
+      }),
+      withParams(CUSTODIAN_ID),
+    );
+    expect(res.status).toBe(200);
+    expect(endTeamPlace).toHaveBeenCalledWith(
+      expect.objectContaining({ ownerId: OWNER_ID, memberUserId: CUSTODIAN_ID, reason: "removed" }),
+    );
+    expect(doc.save).not.toHaveBeenCalled();
+    expect(doc.isActive).toBe(true);
   });
 
   it("403 when a custodian tries to revoke a peer custodian", async () => {

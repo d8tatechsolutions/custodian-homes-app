@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -18,10 +17,11 @@ import {
 } from "@/components/ui/table";
 import { type CustodianRow, useCustodianMutations, useCustodians } from "@/hooks/use-custodians";
 import { matchesQuery } from "@/lib/search";
+import { RemoveFromTeamButton } from "./RemoveFromTeamButton";
 
 export const CustodianManager = () => {
   const { custodians, loading, error, refetch } = useCustodians();
-  const { updateCustodianPrivileges, revokeCustodian, pending } = useCustodianMutations();
+  const { updateCustodianPrivileges, pending } = useCustodianMutations();
   const [query, setQuery] = useState("");
 
   const visible = custodians.filter((c) => matchesQuery(query, c.name, c.email, c.phone));
@@ -38,18 +38,6 @@ export const CustodianManager = () => {
       refetch();
     } catch (err) {
       toast.error("Could not update custodian", {
-        description: err instanceof Error ? err.message : undefined,
-      });
-    }
-  };
-
-  const revoke = async (id: string, custodianName: string) => {
-    try {
-      await revokeCustodian(id);
-      toast.success(`${custodianName}'s access revoked`);
-      refetch();
-    } catch (err) {
-      toast.error("Could not revoke custodian", {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -136,15 +124,7 @@ export const CustodianManager = () => {
                       />
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="rounded-full"
-                        disabled={pending}
-                        onClick={() => revoke(c.id, c.name)}
-                      >
-                        Revoke
-                      </Button>
+                      <RemoveFromTeamButton userId={c.id} name={c.name} onRemoved={refetch} />
                     </TableCell>
                   </TableRow>
                 ))

@@ -21,7 +21,7 @@ const AdminTeamPage = () => {
         <CustodianManager />
         <div>
           <h3 className="mb-4 font-display text-lg">Caretaker privileges</h3>
-          <CaretakerPrivilegesTable canAssign canSetAgent />
+          <CaretakerPrivilegesTable canAssign canSetAgent canRemove />
         </div>
       </div>
     </DashboardShell>

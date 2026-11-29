@@ -47,6 +47,7 @@ const TYPE_LABELS: Record<AppNotification["type"], string> = {
   "listing:flagged": "Listing flagged",
   "team:request": "Team request",
   "team:request-decided": "Team request answered",
+  "team:membership-ended": "Team change",
 };
 
 type BadgePropsVariant = "default" | "destructive" | "secondary" | "outline";
