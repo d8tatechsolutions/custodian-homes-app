@@ -105,6 +105,9 @@ export const DashboardShell = ({
     router.replace("/");
   };
 
+  // Inside a dashboard the logo goes to its Overview, not the public site.
+  const homeHref = `/${pathname.split("/").filter(Boolean).slice(0, 2).join("/")}`;
+
   const isActive = (to: string) => {
     const isRoot = /^\/dashboard\/[^/]+$/.test(to);
     return isRoot ? pathname === to : pathname === to || pathname.startsWith(`${to}/`);
@@ -199,7 +202,7 @@ export const DashboardShell = ({
     <div className="min-h-dvh bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <div className="container flex gap-8 py-6">
         <aside className="sticky top-6 hidden h-[calc(100dvh-3rem)] w-60 shrink-0 flex-col rounded-2xl border border-border bg-card p-4 shadow-soft lg:flex">
-          <Logo className="mb-6 px-2" />
+          <Logo className="mb-6 px-2" href={homeHref} />
           <div className="mb-4 px-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">
             {roleName}
           </div>
@@ -242,7 +245,7 @@ export const DashboardShell = ({
                 <SheetContent side="left" className="w-[80%] max-w-xs overflow-y-auto p-0">
                   <SheetHeader className="border-b border-border p-5 text-left">
                     <SheetTitle asChild>
-                      <Logo />
+                      <Logo href={homeHref} />
                     </SheetTitle>
                   </SheetHeader>
                   <div className="px-3 py-4">

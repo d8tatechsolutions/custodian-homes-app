@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { isInstalledApp } from "@/lib/device";
+import { APP_MODE_HEADER } from "@/lib/session-constants";
 
 export type Role = "tenant" | "caretaker" | "custodian" | "admin" | "broker" | "system-admin";
 
@@ -68,9 +70,23 @@ interface AuthContextValue {
   resendVerification: (email: string) => Promise<void>;
   updateProfile: (patch: ProfilePatch) => Promise<boolean>;
   signOut: () => Promise<void>;
+  /** Ask the server again who is signed in (after a connection problem). */
+  retrySession: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+/** Waits between retries when the session check hits a server or network error. */
+const RETRY_DELAYS_MS = [1_000, 3_000];
+/** Re-check the session when a tab or the app comes back after this long. */
+const RECHECK_AFTER_MS = 60 * 60 * 1000;
+/** After an answer given without the database, check again this soon. */
+const DEGRADED_RECHECK_MS = 30_000;
+
+/** The installed app asks for its longer session lifetime. */
+function appModeHeaders(): Record<string, string> {
+  return isInstalledApp() ? { [APP_MODE_HEADER]: "standalone" } : {};
+}
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -90,51 +106,99 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // session, and send them back to the sign-in page.
   const sessionEpochRef = useRef(0);
 
+  const lastCheckRef = useRef(0);
+  const degradedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const refreshRef = useRef<() => Promise<void>>(async () => {});
+
   const refresh = useCallback(async () => {
     const epoch = sessionEpochRef.current;
     const isStale = () => epoch !== sessionEpochRef.current;
     try {
-      const res = await fetch("/api/auth/me", { cache: "no-store" });
+      // A 503 or a dropped connection says nothing about the session; only the
+      // server's 401 ends it. Try a few times before giving up for now.
+      let res: Response | null = null;
+      for (let attempt = 0; attempt < RETRY_DELAYS_MS.length + 1; attempt += 1) {
+        try {
+          res = await fetch("/api/auth/me", { cache: "no-store", headers: appModeHeaders() });
+          if (res.ok || res.status === 401 || res.status === 403) break;
+        } catch {
+          res = null;
+        }
+        if (isStale()) return;
+        const wait = RETRY_DELAYS_MS[attempt];
+        if (wait === undefined) break;
+        await new Promise((resolve) => setTimeout(resolve, wait));
+      }
       if (isStale()) return;
-      if (res.ok) {
+      lastCheckRef.current = Date.now();
+      if (res?.ok) {
         const data = await res.json();
         if (isStale()) return;
         // `user: null` means the visitor is anonymous — a normal state on the
         // login page and right after signing out, not an expired session.
         const nextUser = (data.user ?? null) as AuthUser | null;
-        setUser(nextUser);
+        if (data.degraded && nextUser) {
+          // The server could not reach the database and answered from the
+          // session itself: keep any fuller details we already have, and
+          // quietly check again shortly.
+          setUser((current) => (current && current.id === nextUser.id ? current : nextUser));
+          if (degradedTimerRef.current) clearTimeout(degradedTimerRef.current);
+          degradedTimerRef.current = setTimeout(
+            () => void refreshRef.current(),
+            DEGRADED_RECHECK_MS,
+          );
+        } else {
+          setUser(nextUser);
+        }
         if (nextUser) hadSessionRef.current = true;
         setRefreshFailed(false);
         return;
       }
-      setUser(null);
-      setRefreshFailed(true);
-      if (
-        res.status === 401 &&
-        hadSessionRef.current &&
-        typeof window !== "undefined" &&
-        window.location.pathname.startsWith("/dashboard")
-      ) {
-        toast.error("Session expired", { description: "Please sign in again." });
+      if (res && (res.status === 401 || res.status === 403)) {
+        setUser(null);
+        setRefreshFailed(false);
+        if (
+          res.status === 401 &&
+          hadSessionRef.current &&
+          typeof window !== "undefined" &&
+          window.location.pathname.startsWith("/dashboard")
+        ) {
+          toast.error("Session expired", { description: "Please sign in again." });
+        }
+        return;
       }
-    } catch {
-      if (isStale()) return;
-      setUser(null);
+      // Server or network trouble: keep whoever is signed in, flag the problem.
       setRefreshFailed(true);
     } finally {
-      setLoading(false);
+      if (!isStale()) setLoading(false);
     }
   }, []);
 
+  refreshRef.current = refresh;
+
   useEffect(() => {
     refresh();
+    return () => {
+      if (degradedTimerRef.current) clearTimeout(degradedTimerRef.current);
+    };
+  }, [refresh]);
+
+  // Coming back to a tab or the app after a while: confirm (and renew) the session.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastCheckRef.current < RECHECK_AFTER_MS) return;
+      void refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   }, [refresh]);
 
   const signIn = async (identifier: string, password: string): Promise<AuthUser> => {
     try {
       const res = await fetch("/api/auth", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...appModeHeaders() },
         body: JSON.stringify({ action: "signin", identifier, password }),
       });
       if (!res.ok) {
@@ -264,6 +328,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         resendVerification,
         updateProfile,
         signOut,
+        retrySession: refresh,
       }}
     >
       {children}

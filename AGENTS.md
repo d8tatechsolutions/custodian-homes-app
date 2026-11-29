@@ -78,6 +78,9 @@ re-implement them.
 - Sessions are HS256 JWTs in the `keja-token` cookie (httpOnly, `sameSite: lax`). Verify with
   `JWT_VERIFY_OPTIONS` (`lib/jwt`). A password reset bumps `tokenVersion`, which signs the
   account out everywhere.
+- Sessions are issued only via `issueSession` (`lib/session`): 7 days idle on the web, 30 in
+  the installed app, renewed by `/api/auth/me`. Only an invalid or expired token, a disabled
+  account or a changed `tokenVersion` may sign someone out; database errors never do.
 - Email-link tokens are stored hashed (`lib/link-tokens`), and reset links use their own field.
   Sign-up, resend and forgot-password never reveal whether an email is registered. Sign-in
   takes the same time either way.

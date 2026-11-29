@@ -405,6 +405,20 @@ UI and wiring only. No rule about who may do what, or about money, changed.
 - **Opening the app:** `start_url` is `/?source=app`. The proxy sends signed-in users to their
   dashboard and signed-out users to the landing page (also for earlier installs that open
   `/dashboard?source=app`). Normal visits to `/` and `/dashboard` are unchanged.
+- **Unexpected sign-outs fixed:** `/api/auth/me` treated *any* error as an invalid session and
+  deleted the cookie, so a database or network blip signed people out. Now only a bad/expired
+  token, a disabled account or a changed `tokenVersion` (password reset; this check was
+  missing here) signs out. Database trouble is retried (3 tries); if it persists the route
+  answers from the verified token (`degraded: true`) and the client re-checks after 30 s. No
+  error is shown. API routes still check the account on every call.
+- **Sessions renew while used** (`lib/session`): signed out after 7 days without a visit on the
+  web, 30 days in the installed app (it sends `x-app-mode: standalone`). Renewed at most every
+  12 h, and when a tab or the app comes back after an hour.
+- **Looked signed out on phones:** the public pages' phone menu always said "Sign in"; it now
+  offers "Go to dashboard" when signed in. The dashboard logo opens the dashboard Overview
+  instead of the public site.
+- **Hero:** "For Owners" is now "For Homekeepers" (owners, custodians, caretakers, agents,
+  brokers) and opens `/dashboard`, i.e. each person's own workspace or sign-in.
 - **Speed:** fonts are self-hosted via `next/font` (no blocking request chain to Google;
   Google Fonts hosts removed from the CSP). Property edit/delete dialogs mount only when first
   opened (the platform admin's Portfolio went from 42 requests to 8). The unread-count bell

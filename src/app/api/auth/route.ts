@@ -1,5 +1,4 @@
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
@@ -11,13 +10,13 @@ import {
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from "@/lib/email";
-import { getJwtSecret, JWT_ALGORITHM } from "@/lib/jwt";
 import { hashLinkToken, storedLinkTokenMatch } from "@/lib/link-tokens";
 import { connectToDatabase } from "@/lib/mongoose";
 import { isValidE164, isValidNationalId, normalizeNationalId } from "@/lib/phone";
 import { isProfileComplete } from "@/lib/profile-completion";
 import { rateLimitAccount, rateLimitAuth } from "@/lib/rate-limit-auth";
 import { type Role, roleRoute } from "@/lib/role-routes";
+import { isAppRequest, issueSession } from "@/lib/session";
 import { withUserCodeRetry } from "@/lib/user-code";
 import { normalizeContactEmail, normalizeContactPhone } from "@/lib/user-identity";
 import { Tenant } from "@/models/Tenant";
@@ -115,40 +114,6 @@ async function generateVerificationToken(): Promise<string> {
   return crypto.randomUUID();
 }
 
-function issueSession(
-  response: NextResponse,
-  user: {
-    _id?: unknown;
-    id?: string;
-    email: string;
-    role: string;
-    name?: string;
-    tokenVersion?: number;
-  },
-): NextResponse {
-  const userId = user._id ? String(user._id) : (user.id ?? "");
-  const token = jwt.sign(
-    {
-      userId,
-      email: user.email,
-      role: user.role,
-      name: user.name,
-      tokenVersion: user.tokenVersion ?? 0,
-    },
-    getJwtSecret(),
-    { expiresIn: "7d", algorithm: JWT_ALGORITHM },
-  );
-
-  response.cookies.set("keja-token", token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 60 * 60 * 24 * 7,
-    path: "/",
-  });
-  return response;
-}
-
 export async function POST(request: Request) {
   try {
     const raw = await readJsonBody(request);
@@ -237,7 +202,7 @@ export async function POST(request: Request) {
           role: user.role,
         },
       });
-      return issueSession(response, user);
+      return issueSession(response, user, { app: isAppRequest(request) });
     }
 
     if (action === "signup") {
@@ -430,7 +395,7 @@ export async function POST(request: Request) {
         redirectTo,
       });
 
-      return issueSession(response, user);
+      return issueSession(response, user, { app: isAppRequest(request) });
     }
 
     if (action === "resend-verification") {

@@ -6,8 +6,8 @@ import { BRAND } from "@/lib/brand";
 const [primaryWord, ...secondaryWords] = BRAND.name.split(" ");
 const secondaryWord = secondaryWords.join(" ");
 
-export const Logo = ({ className = "" }: { className?: string }) => (
-  <Link href="/" className={`group inline-flex items-center gap-2 ${className}`}>
+export const Logo = ({ className = "", href = "/" }: { className?: string; href?: string }) => (
+  <Link href={href} className={`group inline-flex items-center gap-2 ${className}`}>
     <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg gradient-warm shadow-elevated">
       <span className="font-display text-lg font-bold text-primary-foreground">
         {primaryWord.charAt(0)}
