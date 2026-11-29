@@ -458,8 +458,8 @@ UI and wiring only. No rule about who may do what, or about money, changed.
     property, so a new member never appeared and could never be picked. It also let an
     owner change another person's account without consent.
   - **One owner at a time.** A request to someone on another owner's team is refused with a
-    clear message, and so is accepting while on another team. There is no "leave team"
-    action yet (see Still open).
+    clear message, and so is accepting while on another team. Leaving and removing are
+    covered in the next section.
   - Team lists (`getStaffIdsForOwner`) include accepted members; the custodian and
     caretaker privilege/title routes use `getTeamOwnerId` (membership, else assignments).
   - **New rule:** a property may only be given staff on its owner's team (accepted request
@@ -489,6 +489,23 @@ UI and wiring only. No rule about who may do what, or about money, changed.
 - **Reports** (owner and caretaker) use exact totals from `GET /api/v1/tasks?summary=1` (same
   scope as the list) instead of counting the first 100 tasks.
 
+## Leaving and removing team members (2026-11-29, client-approved)
+
+- **Leave team:** caretakers, agents and custodians have a "Your team" card in Settings with
+  "Leave team" (with a confirmation). The owner is notified. `POST /api/v1/team/leave`.
+- **Remove from team:** owners remove caretakers, agents and custodians from the Team page;
+  custodians with "assign privileges" remove caretakers. `DELETE /api/v1/team/members/[id]`.
+- **What ending a team place does** (`lib/team-leave`, both cases):
+  - every assignment on that owner's properties is revoked at once, so all access ends;
+  - the membership becomes `removed`; owner-given privileges and the agent title are cleared;
+  - open tasks on those properties follow the owner-fallback rule: to the owner when no other
+    caretaker, agent or custodian covers the property, otherwise unassigned for the remaining
+    team; done and cancelled tasks stay as history;
+  - the account stays active, so the person can accept another owner's request.
+- **Custodian "Revoke" is now "Remove from team".** For owners, `DELETE
+  /api/v1/custodians/[id]` no longer switches the custodian's account off; it removes them
+  from the team. Only platform admins deactivate accounts (Users page).
+
 ## Still open
 
 - **Server features with no screen (client to decide: build screens or remove):** property
@@ -497,9 +514,6 @@ UI and wiring only. No rule about who may do what, or about money, changed.
   (`/brokers/agreements/[id]/terminate`), generic assignment invites (`/assignments`,
   accept/revoke), the capabilities check (`/capabilities`) and user lookup by code
   (`/users/lookup`).
-- **Leaving or being removed from a team** has no action yet. Removing a custodian still
-  deactivates the account (existing behaviour); a caretaker leaves a team only by losing
-  their property assignments. Decide with the client.
 - Private files need a paid UploadThing plan. Task photos and receipts rely on unguessable
   links that are only returned to people allowed to see the task.
 - The general rate limiter and the new per-IP ceiling are in memory per server instance.

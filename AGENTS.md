@@ -100,7 +100,9 @@ re-implement them.
 - Teams: inviting an existing account sends a team request (`lib/team-membership`); nothing
   on that account changes until they accept. A person is on one owner's team at a time, and
   only team members can be given a property (`lib/property-staff`). Use `getTeamOwnerId`
-  for "whose team is this person on"; data scoping stays assignment-based.
+  for "whose team is this person on"; data scoping stays assignment-based. Leaving or
+  removal goes through `endTeamPlace` (`lib/team-leave`): it ends all of that owner's
+  assignments, moves open tasks by the owner-fallback rule and never deactivates the account.
 - Statuses are stored as `available` / `occupied` / `maintenance` and shown as Vacant /
   Occupied / Under maintenance (`lib/status-labels`).
 - An unassigned task on a property with no active caretaker, agent or custodian goes to the
