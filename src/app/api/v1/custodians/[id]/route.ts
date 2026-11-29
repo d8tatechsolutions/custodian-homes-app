@@ -7,7 +7,8 @@ import { writeAuditEvent } from "@/lib/audit";
 import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
 import { CUSTODIAN_PRIVILEGES, getAdminAssignmentScope } from "@/lib/permissions";
-import { getTeamOwnerId } from "@/lib/team-membership";
+import { endTeamPlace } from "@/lib/team-leave";
+import { getTeamOwnerId, TeamRequestError } from "@/lib/team-membership";
 import { Property } from "@/models/Property";
 import { User } from "@/models/User";
 
@@ -133,6 +134,36 @@ export async function DELETE(request: NextRequest, ctx: RouteContext) {
   const result = await loadActorAndCustodian(request, id);
   if (result.error) return result.error;
   const { actor, custodian } = result;
+
+  // Owners remove the custodian from their team; the account stays active (it
+  // is the custodian's own login). Only platform admins switch accounts off.
+  if (actor.role === "admin") {
+    try {
+      const outcome = await endTeamPlace({
+        ownerId: String(actor._id),
+        memberUserId: id,
+        byUserId: String(actor._id),
+        reason: "removed",
+      });
+      await writeAuditEvent({
+        actor: { userId: String(actor._id), role: actor.role },
+        action: "team.member-removed",
+        entityType: "user",
+        entityId: id,
+        after: outcome as unknown as Record<string, unknown>,
+        request: {
+          ip: request.headers.get("x-forwarded-for"),
+          userAgent: request.headers.get("user-agent"),
+        },
+      }).catch(() => undefined);
+      return NextResponse.json({ data: { _id: id, removedFromTeam: true } });
+    } catch (error) {
+      if (error instanceof TeamRequestError) {
+        return NextResponse.json({ error: error.message }, { status: error.status });
+      }
+      throw error;
+    }
+  }
 
   const before = { isActive: true };
   custodian.isActive = false;

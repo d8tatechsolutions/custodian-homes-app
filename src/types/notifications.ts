@@ -20,7 +20,8 @@ export type NotificationType =
   | "broker:listing"
   | "listing:flagged"
   | "team:request"
-  | "team:request-decided";
+  | "team:request-decided"
+  | "team:membership-ended";
 
 export type NotificationChannel = "in-app" | "email";
 

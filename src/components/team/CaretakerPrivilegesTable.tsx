@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
+import { RemoveFromTeamButton } from "@/components/team/RemoveFromTeamButton";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -36,11 +37,14 @@ interface CaretakerPrivilegesTableProps {
   canAssign?: boolean;
   /** Owner/system-admin may mark a caretaker as their managing agent ("Agent"). */
   canSetAgent?: boolean;
+  /** Owners and privileged custodians may remove a caretaker or agent from the team. */
+  canRemove?: boolean;
 }
 
 export const CaretakerPrivilegesTable = ({
   canAssign = true,
   canSetAgent = false,
+  canRemove = false,
 }: CaretakerPrivilegesTableProps) => {
   const { caretakers, loading, error, refetch } = useCaretakers();
   const { updatePrivileges, pendingId } = useUpdateCaretakerPrivileges();
@@ -155,13 +159,18 @@ export const CaretakerPrivilegesTable = ({
               <TableHead className="text-center">
                 <span className="sr-only">Manage tasks</span>
               </TableHead>
+              {canRemove && (
+                <TableHead className="text-right">
+                  <span className="sr-only">Remove from team</span>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
             {visible.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={canSetAgent ? 9 : 8}
+                  colSpan={8 + (canSetAgent ? 1 : 0) + (canRemove ? 1 : 0)}
                   className="py-8 text-center text-muted-foreground"
                 >
                   No caretakers match your search.
@@ -202,6 +211,11 @@ export const CaretakerPrivilegesTable = ({
                       />
                     </TableCell>
                   ))}
+                  {canRemove && (
+                    <TableCell className="text-right">
+                      <RemoveFromTeamButton userId={c.id} name={c.name} onRemoved={refetch} />
+                    </TableCell>
+                  )}
                 </TableRow>
               ))
             )}
