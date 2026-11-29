@@ -28,7 +28,7 @@ describe("InstallPrompt", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     localStorage.clear();
-    installStore.setOffer(null);
+    installStore.reset();
     window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as never;
   });
   afterEach(() => {
@@ -68,11 +68,41 @@ describe("InstallPrompt", () => {
     expect(screen.queryByLabelText(/Install the/)).toBeNull();
   });
 
-  it("stays hidden on Android Chrome without an offer (already installed)", () => {
+  it("shows menu steps on Android Chrome before Chrome offers the install", () => {
     setUserAgent(ANDROID);
     render(<InstallPrompt />);
     act(() => vi.advanceTimersByTime(10_000));
+    expect(screen.getByLabelText(/Install the/)).toBeInTheDocument();
+    expect(screen.getByText("Install app")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Install" })).toBeNull();
+  });
+
+  it("switches to the Install button when Chrome sends its offer later", () => {
+    setUserAgent(ANDROID);
+    render(<InstallPrompt />);
+    act(() => vi.advanceTimersByTime(10_000));
+    act(() =>
+      installStore.setOffer({
+        prompt: vi.fn(),
+        userChoice: Promise.resolve({ outcome: "dismissed" }),
+      } as unknown as InstallPromptEvent),
+    );
+    expect(screen.getByRole("button", { name: "Install" })).toBeInTheDocument();
+  });
+
+  it("stays hidden when Chrome reports the app is already installed", async () => {
+    setUserAgent(ANDROID);
+    Object.defineProperty(navigator, "getInstalledRelatedApps", {
+      configurable: true,
+      value: () => Promise.resolve([{ platform: "webapp" }]),
+    });
+    render(<InstallPrompt />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    act(() => vi.advanceTimersByTime(10_000));
     expect(screen.queryByLabelText(/Install the/)).toBeNull();
+    delete (navigator as { getInstalledRelatedApps?: unknown }).getInstalledRelatedApps;
   });
 
   it("stays away for 3 days after Not now", () => {

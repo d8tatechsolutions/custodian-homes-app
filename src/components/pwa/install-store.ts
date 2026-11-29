@@ -34,6 +34,11 @@ export const installStore = {
     deferred = null;
     emit();
   },
+  /** Test helper: back to the first-visit state. */
+  reset() {
+    deferred = null;
+    installed = false;
+  },
   subscribe(listener: Listener): () => void {
     listeners.add(listener);
     return () => listeners.delete(listener);
