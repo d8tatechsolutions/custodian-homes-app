@@ -31,6 +31,7 @@ import { type PropertyUnit, useProperty } from "@/hooks/use-properties";
 import { useToast } from "@/hooks/use-toast";
 import { formatKES } from "@/lib/format";
 import { isOptimizableImage } from "@/lib/image-hosts";
+import { roleRoute } from "@/lib/role-routes";
 import { applicationFormSchema } from "@/lib/schemas/application";
 
 const PropertyDetails = () => {
@@ -157,7 +158,7 @@ const PropertyDetails = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-dvh bg-background">
         <SiteHeader />
         <div className="container py-32 text-center">
           <p className="text-muted-foreground">Loading property…</p>
@@ -168,7 +169,7 @@ const PropertyDetails = () => {
 
   if (!property) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-dvh bg-background">
         <SiteHeader />
         <div className="container py-32 text-center">
           <h1 className="font-display text-3xl">Property not found</h1>
@@ -184,6 +185,16 @@ const PropertyDetails = () => {
     user?.role === "tenant" && property
       ? applications.some((a) => a.propertyId === property._id && a.status === "pending")
       : false;
+
+  // Only tenants (and signed-out visitors, who are asked to sign in) can apply.
+  // Owners, staff, brokers and the platform admin browse without the buttons;
+  // the server refuses their applications anyway.
+  const canApply = !user || user.role === "tenant";
+  const managePath =
+    user &&
+    (user.role === "system-admin" || (user.role === "admin" && property.ownerId === user.id))
+      ? `${roleRoute[user.role]}/portfolio/${property._id}/structure`
+      : null;
 
   const gallery = property.images?.length ? property.images : ["/images/property-1.jpg"];
   const safeActive = Math.min(active, gallery.length - 1);
@@ -258,7 +269,7 @@ const PropertyDetails = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       <SiteHeader />
       <div className="container py-8">
         <Link
@@ -446,7 +457,7 @@ const PropertyDetails = () => {
                   }}
                 >
                   <summary className="cursor-pointer text-sm font-medium text-primary">
-                    View and request a specific unit
+                    {canApply ? "View and request a specific unit" : "View units"}
                   </summary>
                   {unitsLoading && (
                     <p className="mt-3 text-sm text-muted-foreground">Loading units...</p>
@@ -504,19 +515,21 @@ const PropertyDetails = () => {
                               <Maximize2 className="h-3.5 w-3.5" /> {unit.area} m²
                             </span>
                           </div>
-                          <Button
-                            size="sm"
-                            className="rounded-full"
-                            disabled={alreadyPending || unit.status !== "available"}
-                            aria-label={`Request ${unit.name}`}
-                            onClick={() => {
-                              setSelectedUnit(unit);
-                              setOpen(true);
-                            }}
-                          >
-                            <Send className="mr-2 h-3.5 w-3.5" />
-                            {unit.status === "available" ? "Request this unit" : "Not available"}
-                          </Button>
+                          {canApply && (
+                            <Button
+                              size="sm"
+                              className="rounded-full"
+                              disabled={alreadyPending || unit.status !== "available"}
+                              aria-label={`Request ${unit.name}`}
+                              onClick={() => {
+                                setSelectedUnit(unit);
+                                setOpen(true);
+                              }}
+                            >
+                              <Send className="mr-2 h-3.5 w-3.5" />
+                              {unit.status === "available" ? "Request this unit" : "Not available"}
+                            </Button>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -551,89 +564,106 @@ const PropertyDetails = () => {
                 </Badge>
               </div>
 
-              <Dialog
-                open={open}
-                onOpenChange={(o) => {
-                  setOpen(o);
-                }}
-              >
-                <DialogTrigger asChild>
-                  <Button
-                    className="mt-6 w-full rounded-full"
-                    size="lg"
-                    disabled={property.status !== "available" || alreadyPending}
-                    onClick={() => setSelectedUnit(null)}
-                  >
-                    <Send className="mr-2 h-4 w-4" />
-                    {property.status !== "available"
-                      ? "Not available"
-                      : alreadyPending
-                        ? "Application pending"
-                        : "Apply for this home"}
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle className="font-display text-2xl">
-                      {selectedUnit
-                        ? `Request ${selectedUnit.name} · ${property.title}`
-                        : `Apply for ${property.title}`}
-                    </DialogTitle>
-                    <DialogDescription>
-                      Send a quick request. The caretaker will review within 24 hours.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <form onSubmit={handleApply} className="space-y-4">
-                    <div>
-                      <Label htmlFor="name">Full name</Label>
-                      <Input
-                        id="name"
-                        required
-                        maxLength={100}
-                        placeholder="Your name"
-                        value={form.name}
-                        onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                      />
-                      {errors.name && (
-                        <p className="mt-1 text-xs text-destructive">{errors.name}</p>
-                      )}
-                    </div>
-                    <div>
-                      <Label htmlFor="email">Email</Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        required
-                        maxLength={255}
-                        placeholder="you@example.com"
-                        value={form.email}
-                        onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-                      />
-                      {errors.email && (
-                        <p className="mt-1 text-xs text-destructive">{errors.email}</p>
-                      )}
-                    </div>
-                    <div>
-                      <Label htmlFor="msg">Message</Label>
-                      <Textarea
-                        id="msg"
-                        maxLength={500}
-                        placeholder="Move-in date, questions…"
-                        value={form.message}
-                        onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
-                      />
-                      {errors.message && (
-                        <p className="mt-1 text-xs text-destructive">{errors.message}</p>
-                      )}
-                    </div>
-                    <DialogFooter>
-                      <Button type="submit" className="w-full rounded-full" disabled={submitting}>
-                        {submitting ? "Submitting…" : "Submit request"}
-                      </Button>
-                    </DialogFooter>
-                  </form>
-                </DialogContent>
-              </Dialog>
+              {!canApply && (
+                <div className="mt-6 space-y-3">
+                  <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+                    {managePath
+                      ? "You manage this property."
+                      : "Only tenant accounts can apply for a home."}
+                  </p>
+                  {managePath && (
+                    <Button asChild className="w-full rounded-full" size="lg">
+                      <Link href={managePath}>Manage this property</Link>
+                    </Button>
+                  )}
+                </div>
+              )}
+
+              {canApply && (
+                <Dialog
+                  open={open}
+                  onOpenChange={(o) => {
+                    setOpen(o);
+                  }}
+                >
+                  <DialogTrigger asChild>
+                    <Button
+                      className="mt-6 w-full rounded-full"
+                      size="lg"
+                      disabled={property.status !== "available" || alreadyPending}
+                      onClick={() => setSelectedUnit(null)}
+                    >
+                      <Send className="mr-2 h-4 w-4" />
+                      {property.status !== "available"
+                        ? "Not available"
+                        : alreadyPending
+                          ? "Application pending"
+                          : "Apply for this home"}
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle className="font-display text-2xl">
+                        {selectedUnit
+                          ? `Request ${selectedUnit.name} · ${property.title}`
+                          : `Apply for ${property.title}`}
+                      </DialogTitle>
+                      <DialogDescription>
+                        Send a quick request. The caretaker will review within 24 hours.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleApply} className="space-y-4">
+                      <div>
+                        <Label htmlFor="name">Full name</Label>
+                        <Input
+                          id="name"
+                          required
+                          maxLength={100}
+                          placeholder="Your name"
+                          value={form.name}
+                          onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                        />
+                        {errors.name && (
+                          <p className="mt-1 text-xs text-destructive">{errors.name}</p>
+                        )}
+                      </div>
+                      <div>
+                        <Label htmlFor="email">Email</Label>
+                        <Input
+                          id="email"
+                          type="email"
+                          required
+                          maxLength={255}
+                          placeholder="you@example.com"
+                          value={form.email}
+                          onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                        />
+                        {errors.email && (
+                          <p className="mt-1 text-xs text-destructive">{errors.email}</p>
+                        )}
+                      </div>
+                      <div>
+                        <Label htmlFor="msg">Message</Label>
+                        <Textarea
+                          id="msg"
+                          maxLength={500}
+                          placeholder="Move-in date, questions…"
+                          value={form.message}
+                          onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
+                        />
+                        {errors.message && (
+                          <p className="mt-1 text-xs text-destructive">{errors.message}</p>
+                        )}
+                      </div>
+                      <DialogFooter>
+                        <Button type="submit" className="w-full rounded-full" disabled={submitting}>
+                          {submitting ? "Submitting…" : "Submit request"}
+                        </Button>
+                      </DialogFooter>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+              )}
 
               <div className="mt-6 space-y-3 border-t border-border pt-6 text-sm">
                 <div className="flex justify-between">

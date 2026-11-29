@@ -114,7 +114,7 @@ export default function ListingDetailPage() {
   const handleApply = async () => {
     if (!listing) return;
     if (!user) {
-      router.push(`/auth/login?redirect=/marketplace/${listingIdOrShareCode}`);
+      router.push("/auth");
       return;
     }
 
@@ -168,7 +168,7 @@ export default function ListingDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-dvh bg-background">
         <SiteHeader />
         <div className="py-24 text-center">
           <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
@@ -180,7 +180,7 @@ export default function ListingDetailPage() {
 
   if (!listing) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-dvh bg-background">
         <SiteHeader />
         <div className="container py-24 text-center">
           <h2 className="text-2xl font-bold">Listing Unavailable</h2>
@@ -202,7 +202,7 @@ export default function ListingDetailPage() {
       ];
 
   return (
-    <div className="min-h-screen bg-background pb-16">
+    <div className="min-h-dvh bg-background pb-16">
       <SiteHeader />
       <div className="container py-8">
         <Link
@@ -393,48 +393,55 @@ export default function ListingDetailPage() {
                 </div>
               </div>
 
-              <Dialog open={applyOpen} onOpenChange={setApplyOpen}>
-                <DialogTrigger asChild>
-                  <Button className="mt-6 w-full" size="lg">
-                    Apply for this Unit
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Apply for Unit {listing.unit.name}</DialogTitle>
-                    <DialogDescription>
-                      Submit your application directly to the property administration.
-                    </DialogDescription>
-                  </DialogHeader>
+              {/* Only tenants (and signed-out visitors, sent to sign in) can apply. */}
+              {user && user.role !== "tenant" ? (
+                <p className="mt-6 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+                  Only tenant accounts can apply for a home.
+                </p>
+              ) : (
+                <Dialog open={applyOpen} onOpenChange={setApplyOpen}>
+                  <DialogTrigger asChild>
+                    <Button className="mt-6 w-full" size="lg">
+                      Apply for this Unit
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Apply for Unit {listing.unit.name}</DialogTitle>
+                      <DialogDescription>
+                        Submit your application directly to the property administration.
+                      </DialogDescription>
+                    </DialogHeader>
 
-                  <div className="space-y-4 py-2">
-                    <div className="space-y-1">
-                      <Label>Introduction Note / Message</Label>
-                      <Textarea
-                        rows={3}
-                        placeholder="Tell the landlord when you'd like to move in..."
-                        value={applyForm.message}
-                        onChange={(e) =>
-                          setApplyForm((prev) => ({ ...prev, message: e.target.value }))
-                        }
-                      />
+                    <div className="space-y-4 py-2">
+                      <div className="space-y-1">
+                        <Label>Introduction Note / Message</Label>
+                        <Textarea
+                          rows={3}
+                          placeholder="Tell the landlord when you'd like to move in..."
+                          value={applyForm.message}
+                          onChange={(e) =>
+                            setApplyForm((prev) => ({ ...prev, message: e.target.value }))
+                          }
+                        />
+                      </div>
                     </div>
-                  </div>
 
-                  <DialogFooter>
-                    <Button
-                      variant="outline"
-                      onClick={() => setApplyOpen(false)}
-                      disabled={submitting}
-                    >
-                      Cancel
-                    </Button>
-                    <Button onClick={handleApply} disabled={submitting}>
-                      {submitting ? "Submitting..." : "Submit Application"}
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
+                    <DialogFooter>
+                      <Button
+                        variant="outline"
+                        onClick={() => setApplyOpen(false)}
+                        disabled={submitting}
+                      >
+                        Cancel
+                      </Button>
+                      <Button onClick={handleApply} disabled={submitting}>
+                        {submitting ? "Submitting..." : "Submit Application"}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              )}
 
               <p className="mt-4 text-center text-xs text-muted-foreground">
                 Verified Vacant Unit • Secure Application Flow
