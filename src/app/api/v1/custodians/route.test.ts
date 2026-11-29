@@ -215,6 +215,48 @@ describe("POST /api/v1/custodians", () => {
     expect(res.status).toBe(400);
   });
 
+  it("lets an owner invite to their own team without naming an owner, even with no property yet", async () => {
+    const owner = makeUser({ _id: OWNER_ID, role: "admin" });
+    user.findById.mockReturnValue(buildQuery(owner));
+    user.findOne.mockImplementation((filter: Record<string, unknown>) =>
+      buildQuery(filter.role === "admin" ? owner : null),
+    );
+    managementAssignment.find.mockReturnValue(buildQuery([]));
+    user.create.mockResolvedValue(
+      makeUser({ _id: makeObjectId("own-custodian"), role: "custodian", isActive: false }),
+    );
+    vi.mocked(sendInviteEmail).mockResolvedValue(true);
+
+    const res = await POST(
+      buildRequest("/api/v1/custodians", {
+        method: "POST",
+        token: signToken(OWNER_ID),
+        body: { email: "own-custodian@keja.co" },
+      }),
+    );
+    expect(res.status).toBe(201);
+    const body = await json(res);
+    expect((body.data as Record<string, unknown>).managedByOwnerId).toBe(String(OWNER_ID));
+  });
+
+  it("403 when an owner names an owner they do not manage", async () => {
+    user.findById.mockReturnValue(buildQuery(makeUser({ _id: OWNER_ID, role: "admin" })));
+    user.findOne.mockImplementation((filter: Record<string, unknown>) =>
+      buildQuery(filter.role === "admin" ? makeUser({ _id: OTHER_OWNER_ID, role: "admin" }) : null),
+    );
+    managementAssignment.find.mockReturnValue(buildQuery([]));
+
+    const res = await POST(
+      buildRequest("/api/v1/custodians", {
+        method: "POST",
+        token: signToken(OWNER_ID),
+        body: { email: "x@keja.co", ownerId: OTHER_OWNER_ID },
+      }),
+    );
+    expect(res.status).toBe(403);
+    expect(user.create).not.toHaveBeenCalled();
+  });
+
   it("keeps 201 and adds a warning when the invite email fails", async () => {
     user.findById.mockReturnValue(buildQuery(makeUser({ _id: ADMIN_ID, role: "system-admin" })));
     user.findOne

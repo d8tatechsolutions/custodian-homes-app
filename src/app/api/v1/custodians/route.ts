@@ -159,7 +159,9 @@ export async function POST(request: NextRequest) {
   const callerId = String(actor._id);
   let boundOwnerId = "";
   if (actor.role === "system-admin" || actor.role === "admin") {
-    boundOwnerId = parsed.data.ownerId ?? "";
+    // An owner (admin role) invites to their own team unless they name another
+    // owner they manage, mirroring the team-member lookup.
+    boundOwnerId = parsed.data.ownerId || (actor.role === "admin" ? callerId : "");
   } else {
     boundOwnerId = callerId;
   }
@@ -179,8 +181,8 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
-    if (actor.role === "admin") {
-      const scope = await getAdminAssignmentScope(String(actor._id), "custodian:manage" as never);
+    if (actor.role === "admin" && boundOwnerId !== callerId) {
+      const scope = await getAdminAssignmentScope(callerId, "custodian:manage" as never);
       const assignedProperties = scope.assignedPropertyIds.length
         ? await Property.find({ _id: { $in: scope.assignedPropertyIds } })
             .select("ownerId")

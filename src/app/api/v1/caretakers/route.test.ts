@@ -331,6 +331,47 @@ describe("POST /api/v1/caretakers", () => {
     expect(user.create).not.toHaveBeenCalled();
   });
 
+  it("lets an owner invite to their own team without naming an owner, even with no property yet", async () => {
+    // Owner lookup finds the owner; the contact lookup finds no existing account.
+    user.findOne.mockImplementation((filter: Record<string, unknown>) =>
+      buildQuery(filter.role === "admin" ? ownerDoc() : null),
+    );
+    managementAssignment.find.mockReturnValue(buildQuery([]));
+    user.create.mockResolvedValue(
+      makeUser({ _id: CARE_2, role: "caretaker", email: "new@care.co", isActive: false }),
+    );
+
+    const res = await POST(
+      buildRequest("/api/v1/caretakers", {
+        method: "POST",
+        token: signToken(OWNER_ID),
+        body: { email: "new@care.co" },
+      }),
+    );
+    expect(res.status).toBe(201);
+    expect(user.findOne).toHaveBeenCalledWith(
+      expect.objectContaining({ _id: OWNER_ID, role: "admin" }),
+    );
+    expect(user.create).toHaveBeenCalledWith(expect.objectContaining({ role: "caretaker" }));
+  });
+
+  it("403 when an owner names an owner they do not manage", async () => {
+    user.findOne.mockImplementation((filter: Record<string, unknown>) =>
+      buildQuery(filter.role === "admin" ? makeUser({ _id: OTHER_OWNER_ID, role: "admin" }) : null),
+    );
+    managementAssignment.find.mockReturnValue(buildQuery([]));
+
+    const res = await POST(
+      buildRequest("/api/v1/caretakers", {
+        method: "POST",
+        token: signToken(OWNER_ID),
+        body: { email: "new@care.co", ownerId: OTHER_OWNER_ID },
+      }),
+    );
+    expect(res.status).toBe(403);
+    expect(user.create).not.toHaveBeenCalled();
+  });
+
   function setupSuccessfulCreate() {
     const custodian = makeUser({ _id: makeObjectId("custodian"), role: "custodian" });
     user.findById.mockReturnValue(buildQuery(custodian));
