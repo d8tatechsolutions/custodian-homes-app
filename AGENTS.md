@@ -109,3 +109,11 @@ re-implement them.
   screen edge (`components/ui/select`).
 - Dashboard pages are added to `src/config/dashboardNav.ts` and guarded by
   `lib/role-routes.ts`. The server still enforces access on every API call.
+- Show list errors with `components/common/LoadError`: it turns the server's "not assigned
+  yet" answer (`lib/not-assigned`) into a calm notice for staff with no property.
+- No sample data on real screens: `src/data` is for types and tests, not for what users see.
+- Phones: use `dvh` heights and `env(safe-area-inset-*)` padding on anything fixed or sticky.
+- The installable app is for phones and tablets only (`components/pwa`). The service worker
+  (`public/sw.js`) must never cache pages or API responses; bump its `VERSION` when its
+  caching changes.
+- Mount heavy dialogs only once opened (`hooks/use-opened-once`).
