@@ -506,6 +506,32 @@ UI and wiring only. No rule about who may do what, or about money, changed.
   /api/v1/custodians/[id]` no longer switches the custodian's account off; it removes them
   from the team. Only platform admins deactivate accounts (Users page).
 
+## Privileges, access notices, a broker data leak and page review (2026-11-30)
+
+Found by testing every page with test accounts at phone and desktop width, and by clicking
+through join, leave and remove on both.
+
+- **Security: broker lists were not scoped.** `GET /api/v1/brokers/agreements` and
+  `GET /api/v1/brokers/authorizations` returned every owner's commission agreements and broker
+  authorizations to any signed-in account, tenants included. Now: brokers see their own,
+  owners those on properties they own or manage, system admins all, anyone else 403
+  (`lib/broker-view-scope`).
+- **All 12 caretaker privileges can be switched on** (decision 2026-11-30). The Team page
+  showed 5; manage units, move requests, invoices, complaints, announcements, messages and
+  documents could not be granted anywhere. The switches are now grouped and labelled (the
+  column headings used to be hidden). Nothing is on by default.
+- **Unchanged by decision:** a caretaker without "Manage tasks" sees no tasks, not even ones
+  assigned to them.
+- **"No access yet" instead of "Forbidden".** Pages a person may not use show a calm notice
+  (`LoadError`, `lib/not-assigned`), hide the buttons they can't use, and don't request data
+  the server would refuse. The structure page follows `edit_property` (status, structure) and
+  `manage_units` (service fees, unit actions).
+- **Fixed on screen:** the owner's rent bars never showed; notifications ran off the screen
+  (now a wrapping list); a reload opened the wrong sidebar group; the home page's
+  "Create an account" text was invisible; badges sat under the property card buttons; the
+  users table cut off its last column; raw values (available, pending, in-progress) shown
+  as Vacant, Pending, In progress.
+
 ## Still open
 
 - **Server features with no screen (client to decide: build screens or remove):** property

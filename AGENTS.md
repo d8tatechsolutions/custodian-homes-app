@@ -125,7 +125,10 @@ re-implement them.
 - Money in stat cards: pass the full formatted amount; `StatCard` sizes it to fit. Never
   abbreviate amounts.
 - Show list errors with `components/common/LoadError`: it turns the server's "not assigned
-  yet" answer (`lib/not-assigned`) into a calm notice for staff with no property.
+  yet" answer (`lib/not-assigned`) into a calm notice for staff with no property, and a plain
+  "Forbidden" into "No access yet". Don't request what a caretaker's privileges don't allow:
+  hooks take `{ enabled }`, and pages hide buttons the person can't use.
+- Caretaker privileges: all 12 in `CARETAKER_PRIVILEGES` are switchable on the Team page.
 - No sample data on real screens: `src/data` is for types and tests, not for what users see.
 - Phones: use `dvh` heights and `env(safe-area-inset-*)` padding on anything fixed or sticky.
 - The installable app is for phones and tablets only (`components/pwa`). The service worker
