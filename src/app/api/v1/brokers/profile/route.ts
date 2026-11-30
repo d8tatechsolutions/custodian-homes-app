@@ -30,8 +30,9 @@ export async function GET(request: NextRequest) {
   }
 
   const profile = await getBrokerProfile(auth.userId);
+  // A broker who hasn't registered yet has no profile: a normal state, not an error.
   if (!profile) {
-    return NextResponse.json({ error: "Broker profile not found" }, { status: 404 });
+    return NextResponse.json({ profile: null });
   }
 
   return NextResponse.json({ profile });

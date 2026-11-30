@@ -39,10 +39,11 @@ describe("/api/v1/brokers/profile", () => {
       expect(res.status).toBe(401);
     });
 
-    it("returns 404 when profile does not exist", async () => {
+    it("returns profile: null (not an error) before the broker registers", async () => {
       brokerProfile.findOne.mockReturnValue(buildQuery(null));
       const res = await GET(buildRequest("/api/v1/brokers/profile", { token: signToken(USER_ID) }));
-      expect(res.status).toBe(404);
+      expect(res.status).toBe(200);
+      expect((await res.json()).profile).toBeNull();
     });
 
     it("returns profile for authenticated user", async () => {

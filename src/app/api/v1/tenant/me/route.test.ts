@@ -93,11 +93,12 @@ describe("GET /api/v1/tenant/me", () => {
     );
   });
 
-  it("404 when the tenant has no tenancy", async () => {
+  it("returns an empty list (not an error) when the tenant has no tenancy yet", async () => {
     tenantUser();
     tenant.find.mockReturnValue(buildQuery([]));
 
     const res = await GET(buildRequest("/api/v1/tenant/me", { token: signToken(TENANT_ID) }));
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(200);
+    expect((await res.json()).data).toEqual([]);
   });
 });

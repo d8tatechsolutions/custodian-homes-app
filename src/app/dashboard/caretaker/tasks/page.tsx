@@ -4,6 +4,7 @@ import { CheckCircle2, ClipboardList, Clock, Loader2, Plus } from "lucide-react"
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { LoadError } from "@/components/common/LoadError";
+import { hasCaretakerPrivilege, NoAccessPage } from "@/components/common/NoAccessPage";
 import { DashboardShell } from "@/components/DashboardShell";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
@@ -372,6 +373,18 @@ const CaretakerTasksPage = () => {
 /** New hub when TASKS_V2_ENABLED is on; the page above is unchanged otherwise. */
 const TasksPage = () => {
   const nav = useCaretakerNav();
+  const { user } = useAuth();
+  // Tasks need "Manage tasks" (decision 2026-11-30: no exception for own tasks).
+  if (user && !hasCaretakerPrivilege(user, "manage_tasks")) {
+    return (
+      <NoAccessPage
+        nav={nav}
+        roleName="Caretaker"
+        title="Tasks & Maintenance"
+        subtitle="Keep maintenance work moving across your properties."
+      />
+    );
+  }
   return (
     <TasksPageSwitch
       viewerRole="caretaker"
