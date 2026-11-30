@@ -92,7 +92,7 @@ describe("GET /api/v1/leads/[id]", () => {
     expect(res.status).toBe(200);
     expect(lead.findOne).toHaveBeenCalledWith({
       _id: LEAD_ID,
-      $or: [{ propertyId: { $in: [makeObjectId("prop")] } }],
+      $or: [{ ownerId: OWNER_ID }, { propertyId: { $in: [makeObjectId("prop")] } }],
     });
     const body = await json(res);
     expect(body.data as Record<string, unknown>).toEqual(existingLead);
@@ -126,7 +126,7 @@ describe("GET /api/v1/leads/[id]", () => {
     expect(res.status).toBe(200);
     expect(lead.findOne).toHaveBeenCalledWith({
       _id: LEAD_ID,
-      $or: [{ propertyId: { $in: [PROP_ID] } }],
+      $or: [{ ownerId: SCOPED_ADMIN_ID }, { propertyId: { $in: [PROP_ID] } }],
     });
   });
 
@@ -312,7 +312,7 @@ describe("PATCH /api/v1/leads/[id]", () => {
     expect(lead.findOneAndUpdate).toHaveBeenCalledWith(
       {
         _id: LEAD_ID,
-        $or: [{ propertyId: { $in: [makeObjectId("prop")] } }],
+        $or: [{ ownerId: OWNER_ID }, { propertyId: { $in: [makeObjectId("prop")] } }],
       },
       { status: "contacted" },
       { returnDocument: "after" },
@@ -380,7 +380,7 @@ describe("PATCH /api/v1/leads/[id]", () => {
     expect(lead.findOneAndUpdate).toHaveBeenCalledWith(
       {
         _id: LEAD_ID,
-        $or: [{ propertyId: { $in: [makeObjectId("prop")] } }],
+        $or: [{ ownerId: OWNER_ID }, { propertyId: { $in: [makeObjectId("prop")] } }],
       },
       expect.objectContaining({
         status: "converted",
@@ -438,7 +438,7 @@ describe("PATCH /api/v1/leads/[id]", () => {
     expect(lead.findOneAndUpdate).toHaveBeenCalledWith(
       {
         _id: LEAD_ID,
-        $or: [{ propertyId: { $in: [PROP_ID] } }],
+        $or: [{ ownerId: SCOPED_ADMIN_ID }, { propertyId: { $in: [PROP_ID] } }],
       },
       { status: "contacted" },
       { returnDocument: "after" },

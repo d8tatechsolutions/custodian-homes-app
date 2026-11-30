@@ -39,7 +39,14 @@ export async function POST(request: NextRequest, context: RouteContext) {
     .select("_id")
     .lean();
   if (!property) {
-    return NextResponse.json({ error: "Property not found" }, { status: 404 });
+    // Only vacant, published homes go into "Recently viewed". Viewing an occupied or
+    // unpublished one (a manager, a claimant) is normal: skip it quietly instead of
+    // answering 404, which showed visitors an error toast.
+    const exists = await Property.exists({ _id: id, deletedAt: null });
+    if (!exists) {
+      return NextResponse.json({ error: "Property not found" }, { status: 404 });
+    }
+    return NextResponse.json({ data: { recorded: false } });
   }
 
   const viewedAt = new Date();

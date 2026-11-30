@@ -1,3 +1,4 @@
+import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { authenticateSession } from "@/lib/auth-scope";
@@ -5,6 +6,8 @@ import { connectToDatabase } from "@/lib/mongoose";
 import { buildPaginationResult, parsePagination } from "@/lib/pagination";
 import { getAdminAssignmentScope } from "@/lib/permissions";
 import { Attribution } from "@/models/Attribution";
+import { Property } from "@/models/Property";
+import { Unit } from "@/models/Unit";
 import { User } from "@/models/User";
 
 export async function GET(request: NextRequest) {
@@ -51,5 +54,37 @@ export async function GET(request: NextRequest) {
     Attribution.countDocuments(filter),
   ]);
 
-  return NextResponse.json(buildPaginationResult(items, total, page, limit));
+  // Names for the screens (property, unit, broker); the ids stay as before.
+  const rows = items as unknown as Array<{
+    propertyId?: string;
+    unitId?: string;
+    brokerUserId?: string;
+  }>;
+  const idsOf = (key: "propertyId" | "unitId" | "brokerUserId") => [
+    ...new Set(rows.map((r) => r[key]).filter((v): v is string => !!v && isValidObjectId(v))),
+  ];
+  const [properties, units, brokers] = await Promise.all([
+    Property.find({ _id: { $in: idsOf("propertyId") } })
+      .select("title")
+      .lean<{ _id: unknown; title?: string }[]>(),
+    Unit.find({ _id: { $in: idsOf("unitId") } })
+      .select("name")
+      .lean<{ _id: unknown; name?: string }[]>(),
+    User.find({ _id: { $in: idsOf("brokerUserId") } })
+      .select("name")
+      .lean<{ _id: unknown; name?: string }[]>(),
+  ]);
+  const name = (list: { _id: unknown; title?: string; name?: string }[]) =>
+    new Map(list.map((d) => [String(d._id), (d.title ?? d.name ?? "").trim()]));
+  const propertyName = name(properties);
+  const unitName = name(units);
+  const brokerName = name(brokers);
+  const enriched = rows.map((r) => ({
+    ...r,
+    propertyTitle: (r.propertyId && propertyName.get(r.propertyId)) || "",
+    unitName: (r.unitId && unitName.get(r.unitId)) || "",
+    brokerName: (r.brokerUserId && brokerName.get(r.brokerUserId)) || "",
+  }));
+
+  return NextResponse.json(buildPaginationResult(enriched, total, page, limit));
 }

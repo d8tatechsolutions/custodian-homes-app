@@ -64,4 +64,35 @@ describe("POST /api/v1/properties/[id]/view", () => {
       { upsert: true },
     );
   });
+
+  it("skips an occupied or unpublished home quietly (no error, no record)", async () => {
+    property.findOne.mockReturnValue(buildQuery(null));
+    property.exists.mockResolvedValue({ _id: PROPERTY_ID });
+
+    const response = await POST(
+      buildRequest(`/api/v1/properties/${PROPERTY_ID}/view`, {
+        method: "POST",
+        token: signToken(USER_ID),
+      }),
+      withParams(PROPERTY_ID),
+    );
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).data).toEqual({ recorded: false });
+    expect(propertyView.updateOne).not.toHaveBeenCalled();
+  });
+
+  it("404 when the property does not exist", async () => {
+    property.findOne.mockReturnValue(buildQuery(null));
+    property.exists.mockResolvedValue(null);
+
+    const response = await POST(
+      buildRequest(`/api/v1/properties/${PROPERTY_ID}/view`, {
+        method: "POST",
+        token: signToken(USER_ID),
+      }),
+      withParams(PROPERTY_ID),
+    );
+    expect(response.status).toBe(404);
+  });
 });

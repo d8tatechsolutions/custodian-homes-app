@@ -6,13 +6,16 @@ import { authenticateSession } from "@/lib/auth-scope";
 import { terminateCommissionAgreement } from "@/lib/brokers";
 import { connectToDatabase } from "@/lib/mongoose";
 import { publicErrorMessage } from "@/lib/public-error";
+import { rateLimit } from "@/lib/rate-limit";
 import { User } from "@/models/User";
 
 const terminateSchema = z.object({
-  reason: z.string().optional(),
+  reason: z.string().trim().max(300).optional(),
 });
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const limit = await rateLimit(request, { windowMs: 60_000, limit: 20 });
+  if (limit instanceof NextResponse) return limit;
   const auth = await authenticateSession(request);
   if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

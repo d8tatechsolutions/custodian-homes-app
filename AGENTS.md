@@ -109,6 +109,11 @@ re-implement them.
   owner (`ownerFallbackAssignee`). Every task needs a property.
 - Tasks & Maintenance v2, broker bids and FX display are behind release flags
   (`lib/feature-flags`). Production currently runs the v1 task screens.
+- Broker permission checks must carry the property's owner (`brokerScopeResource` in
+  `lib/brokers`), or the policy's owner rule never matches. Commission is rate × rent: a
+  first-month or percentage agreement needs a rate above 0.
+- Broker agreements and authorizations are listed through `lib/broker-view-scope` (brokers:
+  own; owners: their properties; system admin: all; others: 403).
 - Emails shown to users use `BRAND.emails.info`. Contact-form messages go to
   `BRAND.emails.support` (`lib/brand`).
 

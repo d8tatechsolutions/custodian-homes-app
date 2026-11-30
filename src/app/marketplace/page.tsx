@@ -71,7 +71,7 @@ export default function MarketplacePage() {
             Find your next home by unit.
           </h1>
           <p className="mt-2 text-muted-foreground md:text-lg">
-            Direct canonical unit listings with guaranteed vacancy and verified rents.
+            Individual units listed by their owners and managers, with the current rent.
           </p>
         </div>
 

@@ -49,15 +49,15 @@ export async function GET(request: NextRequest) {
     filter.ownerId = managedOwnerId;
   } else if (user.role === "admin") {
     const scope = await getAdminAssignmentScope(authUser.userId, "lead:read");
+    // An owner always sees the leads they own (a lead saved without a property was
+    // invisible to them), plus leads on properties they manage (decision 2026-11-30).
     const scopes: Record<string, unknown>[] = [];
+    scopes.push({ ownerId: authUser.userId });
     if (scope.propertyScopeIds.length > 0) {
       scopes.push({ propertyId: { $in: scope.propertyScopeIds } });
     }
     if (scope.assignedUnitIds.length > 0) {
       scopes.push({ unitId: { $in: scope.assignedUnitIds } });
-    }
-    if (scopes.length === 0) {
-      return NextResponse.json(buildPaginationResult([], 0, page, limit));
     }
     filter.$or = scopes;
   } else if (user.role === "system-admin") {

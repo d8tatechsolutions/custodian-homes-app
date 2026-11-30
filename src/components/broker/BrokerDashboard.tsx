@@ -123,9 +123,8 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
       // Listings, prospects and commissions are refused (403) until an administrator
       // verifies the profile, so they are only requested once it is verified.
       let verified = false;
-      if (profRes.ok) {
-        const profData = await profRes.json();
-        setProfile(profData.profile);
+      const profData = profRes.ok ? await profRes.json() : null;
+      if (profData?.profile) {
         verified = profData.profile?.status === "verified";
         setAgencyName(profData.profile.agencyName || "");
         setLicenseNumber(profData.profile.licenseNumber || "");
@@ -133,7 +132,8 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
         setEmail(profData.profile.email || "");
         setPayoutType(profData.profile.payoutMethod?.payoutType || "none");
         setAccountNumber(profData.profile.payoutMethod?.accountNumber || "");
-      } else if (profRes.status === 404) {
+        setProfile(profData.profile);
+      } else if (profRes.ok || profRes.status === 404) {
         // Pre-fill user contact info if profile doesn't exist yet
         if (user) {
           setPhone(user.phone || "");

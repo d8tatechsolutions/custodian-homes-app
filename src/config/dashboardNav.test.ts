@@ -152,10 +152,27 @@ describe("nav grouping", () => {
     expect(groupNavItems(adminNav).map((g) => [g.id, g.label, g.items.length])).toEqual([
       ["overview", "Overview", 1],
       ["properties", "Properties", 2],
-      ["people", "People", 5],
+      ["people", "People", 6],
       ["operations", "Operations", 6],
-      ["administration", "Administration", 4],
+      ["administration", "Administration", 5],
     ]);
+  });
+
+  it("shows the new pages only to the roles the server allows (decisions 2026-11-30)", () => {
+    const paths = (nav: { to: string }[]) => nav.map((i) => i.to);
+    expect(paths(adminNav)).toEqual(
+      expect.arrayContaining(["/dashboard/admin/leads", "/dashboard/admin/access"]),
+    );
+    expect(paths(custodianNav)).toContain("/dashboard/custodian/leads");
+    expect(paths(systemAdminNav)).toEqual(
+      expect.arrayContaining([
+        "/dashboard/system-admin/leads",
+        "/dashboard/system-admin/claims",
+        "/dashboard/system-admin/attributions",
+      ]),
+    );
+    // Caretakers can't read leads on the server, so they get no Leads link.
+    expect(paths(caretakerNav).some((p) => p.endsWith("/leads"))).toBe(false);
   });
 
   it("groups tenant personal links and keeps discovery in listings", () => {

@@ -532,14 +532,32 @@ through join, leave and remove on both.
   users table cut off its last column; raw values (available, pending, in-progress) shown
   as Vacant, Pending, In progress.
 
+## Phase two: screens for every server feature (2026-11-30, decisions recorded)
+
+- **Leads** (owners, custodians, system admin; not caretakers, as the server has it): add,
+  then new → contacted → approved/rejected → converted to a tenant. Fix: owners now see leads
+  they own even without a property; converting a lead with no property is refused (409).
+- **Property claims:** owners claim a property they don't own from its public page; the system
+  admin reviews (Property claims page) with a note. Approval = full management alongside the
+  owner, unchanged. New `GET /api/v1/admin/property-claims`; claimants are notified
+  (`property:claim-decided`) and decisions audited; claiming your own property is refused.
+- **Access** (owners): who has access to each property and the history, read-only.
+- **Broker agreements:** owner Brokers page lists agreements and can end one; attributions
+  tab read-only. System admin **Attributions** page resolves disputes (reason + new source or
+  verified broker).
+- **Money fix (decision):** owners' "first month's rent" agreements were saved at 0%, so brokers
+  earned nothing (commission = rate × rent). The form now asks for the % (starts at 100%).
+  Existing 0% agreements are flagged on screen; nothing stored was changed.
+- **Permission fix:** owners could not authorize brokers on their own properties (the check
+  never carried the property's owner). Now it does (`lib/brokers`, `brokerScopeResource`).
+- **User-code lookup** on the system-admin Users page.
+- Rate limits added to claim submit/review, dispute and terminate; empty states answer 200
+  (tenant with no home, broker with no profile, viewing an occupied home).
+- Still without a screen, by design: `/assignments` invites (grant/accept/revoke stay behind
+  the Team page) and `/capabilities` (internal).
+
 ## Still open
 
-- **Server features with no screen (client to decide: build screens or remove):** property
-  claims (`/properties/[id]/claim`, `/admin/property-claims`), leads (`/leads`), broker
-  attribution disputes (`/admin/attributions`), ending a broker agreement
-  (`/brokers/agreements/[id]/terminate`), generic assignment invites (`/assignments`,
-  accept/revoke), the capabilities check (`/capabilities`) and user lookup by code
-  (`/users/lookup`).
 - Private files need a paid UploadThing plan. Task photos and receipts rely on unguessable
   links that are only returned to people allowed to see the task.
 - The general rate limiter and the new per-IP ceiling are in memory per server instance.

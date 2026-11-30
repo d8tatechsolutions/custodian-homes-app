@@ -62,6 +62,8 @@ function assignment(overrides: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   resetModelStubs();
+  // Names for the Access page (people looked up after the list query).
+  getModelStubs().user.find.mockReturnValue(buildQuery([]));
   mockUsers("system-admin", "admin");
   models.property.findById.mockReturnValue(
     buildQuery({ _id: PROPERTY_ID, lifecycleState: "active" }),

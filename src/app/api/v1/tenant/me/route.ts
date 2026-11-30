@@ -32,9 +32,6 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  if (tenancies.length === 0) {
-    return NextResponse.json({ error: "No tenancy found" }, { status: 404 });
-  }
-
+  // No tenancy yet is a normal state (a new tenant), not an error: an empty list.
   return NextResponse.json({ data: tenancies });
 }

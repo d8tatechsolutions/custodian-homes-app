@@ -10,6 +10,7 @@ import type {
 import type { Lean } from "@/lib/lean";
 import { connectToDatabase } from "@/lib/mongoose";
 import type { Role } from "@/lib/permissions";
+import { loadPropertyResource } from "@/lib/policy-resources";
 import {
   BrokerAuthorization,
   type BrokerAuthorizationDocument,
@@ -182,6 +183,23 @@ export interface AuthorizeBrokerInput {
   notes?: string;
 }
 
+/**
+ * The policy resource for a broker action on a property, block or unit. It
+ * carries the property's owner, so the owner rule applies (an owner may act on
+ * their own property). Without it, owners were refused on properties they own
+ * unless an assignment also listed the broker permission.
+ */
+async function brokerScopeResource(propertyId: string, scopeType: string, scopeId: string) {
+  const loaded = await loadPropertyResource(propertyId);
+  const ownerId = loaded.ok ? loaded.resource.ownerId : undefined;
+  return {
+    propertyId,
+    ...(ownerId ? { ownerId } : {}),
+    unitId: scopeType === "unit" ? scopeId : undefined,
+    blockId: scopeType === "block" ? scopeId : undefined,
+  };
+}
+
 export async function authorizeBroker(
   adminActor: { userId: string; role: Role },
   input: AuthorizeBrokerInput,
@@ -197,11 +215,11 @@ export async function authorizeBroker(
   }
 
   if (adminActor.role !== "system-admin") {
-    const authRes = await authorize(adminActor.userId, "broker:authorize", {
-      propertyId: input.propertyId,
-      unitId: input.scopeType === "unit" ? input.scopeId : undefined,
-      blockId: input.scopeType === "block" ? input.scopeId : undefined,
-    });
+    const authRes = await authorize(
+      adminActor.userId,
+      "broker:authorize",
+      await brokerScopeResource(input.propertyId, input.scopeType, input.scopeId),
+    );
 
     if (!authRes.allowed) {
       throw new Error(`Unauthorized to grant broker authorization: ${authRes.reason}`);
@@ -268,11 +286,11 @@ export async function revokeBrokerAuthorization(
   }
 
   if (adminActor.role !== "system-admin") {
-    const authRes = await authorize(adminActor.userId, "broker:revoke", {
-      propertyId: auth.propertyId,
-      unitId: auth.scopeType === "unit" ? auth.scopeId : undefined,
-      blockId: auth.scopeType === "block" ? auth.scopeId : undefined,
-    });
+    const authRes = await authorize(
+      adminActor.userId,
+      "broker:revoke",
+      await brokerScopeResource(auth.propertyId, auth.scopeType, auth.scopeId),
+    );
 
     if (!authRes.allowed) {
       throw new Error(`Unauthorized to revoke broker authorization: ${authRes.reason}`);
@@ -363,11 +381,11 @@ export async function createCommissionAgreement(
   await connectToDatabase();
 
   if (adminActor.role !== "system-admin") {
-    const authRes = await authorize(adminActor.userId, "broker:agreement:manage", {
-      propertyId: input.propertyId,
-      unitId: input.scopeType === "unit" ? input.scopeId : undefined,
-      blockId: input.scopeType === "block" ? input.scopeId : undefined,
-    });
+    const authRes = await authorize(
+      adminActor.userId,
+      "broker:agreement:manage",
+      await brokerScopeResource(input.propertyId, input.scopeType, input.scopeId),
+    );
 
     if (!authRes.allowed) {
       throw new Error(`Unauthorized to create commission agreement: ${authRes.reason}`);
@@ -470,11 +488,11 @@ export async function terminateCommissionAgreement(
   }
 
   if (adminActor.role !== "system-admin") {
-    const authRes = await authorize(adminActor.userId, "broker:agreement:manage", {
-      propertyId: agreement.propertyId,
-      unitId: agreement.scopeType === "unit" ? agreement.scopeId : undefined,
-      blockId: agreement.scopeType === "block" ? agreement.scopeId : undefined,
-    });
+    const authRes = await authorize(
+      adminActor.userId,
+      "broker:agreement:manage",
+      await brokerScopeResource(agreement.propertyId, agreement.scopeType, agreement.scopeId),
+    );
 
     if (!authRes.allowed) {
       throw new Error(`Unauthorized to terminate commission agreement: ${authRes.reason}`);

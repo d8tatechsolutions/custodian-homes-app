@@ -710,7 +710,7 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
           <DialogHeader>
             <DialogTitle>Marketplace Listing — Unit {listingUnit?.name}</DialogTitle>
             <DialogDescription>
-              Manage public marketplace offer and canonical listing state.
+              Publish this unit on the marketplace and set how it is offered.
             </DialogDescription>
           </DialogHeader>
 

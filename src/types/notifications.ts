@@ -21,7 +21,8 @@ export type NotificationType =
   | "listing:flagged"
   | "team:request"
   | "team:request-decided"
-  | "team:membership-ended";
+  | "team:membership-ended"
+  | "property:claim-decided";
 
 export type NotificationChannel = "in-app" | "email";
 
