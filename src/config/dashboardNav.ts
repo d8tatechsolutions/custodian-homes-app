@@ -4,6 +4,7 @@ import {
   Bell,
   Building2,
   Calculator,
+  Contact,
   CreditCard,
   DoorOpen,
   FileBarChart,
@@ -12,11 +13,14 @@ import {
   Heart,
   History,
   Home,
+  KeyRound,
+  Link2,
   Mail,
   MessagesSquare,
   Search,
   Settings,
   Shield,
+  ShieldQuestion,
   Tags,
   Trash2,
   UserCog,
@@ -99,6 +103,7 @@ const baseSections = [
   { slug: "/tenants", label: "Tenants", icon: Users, group: "people" },
   { slug: "/applications", label: "Applications", icon: FileText, group: "people" },
   { slug: "/move-requests", label: "Move Requests", icon: ArrowLeftRight, group: "people" },
+  { slug: "/leads", label: "Leads", icon: Contact, group: "people" },
   { slug: "/team", label: "Team", icon: UserCog, group: "people" },
   { slug: "/brokers", label: "Brokers", icon: Shield, group: "people" },
   { slug: "/tasks", label: "Tasks & Maintenance", icon: Wrench, group: "operations" },
@@ -114,6 +119,7 @@ const baseSections = [
 const caretakerSections = baseSections.filter(
   (s) =>
     s.slug !== "/tenants" &&
+    s.slug !== "/leads" &&
     s.slug !== "/team" &&
     s.slug !== "/applications" &&
     s.slug !== "/brokers",
@@ -126,6 +132,7 @@ const custodianSections = baseSections.filter((s) =>
     "/tenants",
     "/applications",
     "/move-requests",
+    "/leads",
     "/team",
     "/accounting",
     "/communications",
@@ -139,6 +146,7 @@ const systemAdminSections = baseSections.filter((s) =>
     "",
     "/portfolio",
     "/tenants",
+    "/leads",
     "/communications",
     "/notifications",
     "/accounting",
@@ -174,6 +182,12 @@ export const buildDashboardNav = (role: Exclude<Role, "tenant">): DashNavItem[] 
 
 export const adminNav: DashNavItem[] = [
   ...buildDashboardNav("admin"),
+  {
+    to: "/dashboard/admin/access",
+    label: "Access",
+    icon: KeyRound,
+    group: "administration",
+  },
   {
     to: "/dashboard/admin/commissions",
     label: "Commissions",
@@ -238,6 +252,18 @@ export const systemAdminNav: DashNavItem[] = [
     to: "/dashboard/system-admin/recycle-bin",
     label: "Recycle Bin",
     icon: Trash2,
+    group: "administration",
+  },
+  {
+    to: "/dashboard/system-admin/claims",
+    label: "Property Claims",
+    icon: ShieldQuestion,
+    group: "administration",
+  },
+  {
+    to: "/dashboard/system-admin/attributions",
+    label: "Attributions",
+    icon: Link2,
     group: "administration",
   },
   {

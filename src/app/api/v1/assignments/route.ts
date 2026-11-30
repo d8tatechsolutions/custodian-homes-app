@@ -20,6 +20,7 @@ import {
 import { loadPropertyResource } from "@/lib/policy-resources";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
 import { ManagementAssignment } from "@/models/ManagementAssignment";
+import { User } from "@/models/User";
 
 const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
 
@@ -131,7 +132,31 @@ export async function GET(request: NextRequest) {
     .sort({ createdAt: -1 })
     .lean()) as unknown as AssignmentView[];
 
-  return NextResponse.json({ data: assignments.map(serializeAssignment) });
+  // Names for the people involved, so an owner can read who has access and who
+  // granted or ended it (the Access page). Ids stay in the response as before.
+  const peopleIds = [
+    ...new Set(
+      assignments.flatMap((a) => [a.principalUserId, a.grantedByUserId, a.revokedByUserId]),
+    ),
+  ].filter((id): id is string => typeof id === "string" && isValidObjectId(id));
+  const people = peopleIds.length
+    ? await User.find({ _id: { $in: peopleIds } })
+        .select("name role staffTitle")
+        .lean<{ _id: unknown; name?: string; role?: string; staffTitle?: string }[]>()
+    : [];
+  const personById = new Map(people.map((p) => [String(p._id), p]));
+  const nameOf = (id: unknown) =>
+    typeof id === "string" && id ? personById.get(id)?.name?.trim() || "" : "";
+
+  return NextResponse.json({
+    data: assignments.map((a) => ({
+      ...serializeAssignment(a),
+      principalName: nameOf(a.principalUserId),
+      principalStaffTitle: personById.get(String(a.principalUserId))?.staffTitle ?? "",
+      grantedByName: nameOf(a.grantedByUserId),
+      revokedByName: nameOf(a.revokedByUserId),
+    })),
+  });
 }
 
 export async function POST(request: NextRequest) {
