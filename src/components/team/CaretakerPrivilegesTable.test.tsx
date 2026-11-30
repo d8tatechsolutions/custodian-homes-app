@@ -67,7 +67,7 @@ describe("CaretakerPrivilegesTable", () => {
     mocks.setAgent.mockReset();
   });
 
-  it("renders one switch per configurable privilege (manage_invoices is not exposed)", () => {
+  it("renders a labelled switch for every caretaker privilege the server enforces", () => {
     mocks.list.push(...caretakerRows);
     render(<CaretakerPrivilegesTable />);
 
@@ -75,10 +75,13 @@ describe("CaretakerPrivilegesTable", () => {
     expect(screen.getByText("amka@keja.co")).toBeInTheDocument();
     // Manage tenants is checked by default
     expect(screen.getByRole("switch", { name: "Manage tenants for Amka" })).toBeChecked();
-    // Exactly 5 privilege switches per row — NOT manage_invoices
-    expect(screen.getAllByRole("switch")).toHaveLength(5);
-    expect(screen.getAllByRole("switch", { name: /for Amka/ })).toHaveLength(5);
-    expect(screen.queryByRole("switch", { name: /manage invoices/i })).not.toBeInTheDocument();
+    // All 12 privileges (decision 2026-11-30), each with a visible label.
+    expect(screen.getAllByRole("switch")).toHaveLength(12);
+    expect(screen.getAllByRole("switch", { name: /for Amka/ })).toHaveLength(12);
+    for (const label of ["Manage units", "Manage invoices", "Send messages", "Manage documents"]) {
+      expect(screen.getByRole("switch", { name: `${label} for Amka` })).not.toBeChecked();
+      expect(screen.getByText(label)).toBeVisible();
+    }
   });
 
   it("counts properties in the badge", () => {

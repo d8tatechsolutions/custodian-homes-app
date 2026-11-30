@@ -7,14 +7,6 @@ import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { type CustodianRow, useCustodianMutations, useCustodians } from "@/hooks/use-custodians";
 import { matchesQuery } from "@/lib/search";
 import { RemoveFromTeamButton } from "./RemoveFromTeamButton";
@@ -80,58 +72,50 @@ export const CustodianManager = () => {
             Invite a custodian to help manage your portfolio.
           </p>
         </div>
+      ) : visible.length === 0 ? (
+        <p className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+          No custodians match your search.
+        </p>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Phone</TableHead>
-                <TableHead>Privileges</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {visible.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
-                    No custodians match your search.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                visible.map((c) => (
-                  <TableRow key={c.id}>
-                    <TableCell className="font-medium">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {c.name}
-                        {c.privileges.includes("assign_privileges") && (
-                          <Badge variant="secondary" className="gap-1 text-[10px]">
-                            <ShieldCheck className="h-3 w-3" />
-                            Privileged
-                          </Badge>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{c.email ?? "—"}</TableCell>
-                    <TableCell className="text-muted-foreground">{c.phone || "—"}</TableCell>
-                    <TableCell>
-                      <Switch
-                        aria-label={`Assign privileges for ${c.name}`}
-                        checked={c.privileges.includes("assign_privileges")}
-                        disabled={pending}
-                        onCheckedChange={(checked) => togglePrivileged(c, checked)}
-                      />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <RemoveFromTeamButton userId={c.id} name={c.name} onRemoved={refetch} />
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
+        <ul className="space-y-3">
+          {visible.map((c) => (
+            <li
+              key={c.id}
+              className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-soft md:flex-row md:items-center md:justify-between"
+            >
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-2 font-medium">
+                  <span className="break-words">{c.name}</span>
+                  {c.privileges.includes("assign_privileges") && (
+                    <Badge variant="secondary" className="gap-1 text-[10px]">
+                      <ShieldCheck className="h-3 w-3" />
+                      Privileged
+                    </Badge>
+                  )}
+                </p>
+                <p className="break-all text-sm text-muted-foreground">{c.email ?? "—"}</p>
+                {c.phone && <p className="text-sm text-muted-foreground">{c.phone}</p>}
+              </div>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2 text-sm">
+                  <span>
+                    <span className="font-medium">Assign privileges</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Can set caretaker privileges
+                    </span>
+                  </span>
+                  <Switch
+                    aria-label={`Assign privileges for ${c.name}`}
+                    checked={c.privileges.includes("assign_privileges")}
+                    disabled={pending}
+                    onCheckedChange={(checked) => togglePrivileged(c, checked)}
+                  />
+                </div>
+                <RemoveFromTeamButton userId={c.id} name={c.name} onRemoved={refetch} />
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

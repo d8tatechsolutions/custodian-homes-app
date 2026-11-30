@@ -9,28 +9,52 @@ import { RemoveFromTeamButton } from "@/components/team/RemoveFromTeamButton";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   type CaretakerRow,
   useCaretakers,
   useUpdateCaretakerPrivileges,
   useUpdateCaretakerTitle,
 } from "@/hooks/use-caretakers";
+import type { CaretakerPrivilege } from "@/lib/permissions";
 import { matchesQuery } from "@/lib/search";
 
-const PRIVILEGES = [
-  { key: "create_property", label: "Create property" },
-  { key: "edit_property", label: "Edit property" },
-  { key: "delete_assigned_property", label: "Delete assigned property" },
-  { key: "manage_tenants", label: "Manage tenants" },
-  { key: "manage_tasks", label: "Manage tasks" },
-] as const;
+/**
+ * Every caretaker privilege the server enforces, grouped for the owner. All of
+ * them can be switched on here (decision 2026-11-30); none is on by default.
+ */
+const PRIVILEGE_GROUPS: {
+  title: string;
+  items: { key: CaretakerPrivilege; label: string }[];
+}[] = [
+  {
+    title: "Property",
+    items: [
+      { key: "create_property", label: "Create property" },
+      { key: "edit_property", label: "Edit property" },
+      { key: "delete_assigned_property", label: "Delete assigned property" },
+      { key: "manage_units", label: "Manage units" },
+    ],
+  },
+  {
+    title: "Tenants",
+    items: [
+      { key: "manage_tenants", label: "Manage tenants" },
+      { key: "process_move_requests", label: "Process move requests" },
+      { key: "manage_invoices", label: "Manage invoices" },
+      { key: "manage_complaints", label: "Manage complaints" },
+    ],
+  },
+  {
+    title: "Work and messages",
+    items: [
+      { key: "manage_tasks", label: "Manage tasks" },
+      { key: "manage_announcements", label: "Manage announcements" },
+      { key: "send_messages", label: "Send messages" },
+      { key: "manage_documents", label: "Manage documents" },
+    ],
+  },
+];
+
+const PRIVILEGES = PRIVILEGE_GROUPS.flatMap((g) => g.items);
 
 interface CaretakerPrivilegesTableProps {
   /** Owner/system-admin and privileged custodians may change privileges. */
@@ -113,10 +137,10 @@ export const CaretakerPrivilegesTable = ({
   }
 
   const visible = rows.filter((c) => matchesQuery(query, c.name, c.email, c.phone));
-
-  const allPrivileges = PRIVILEGES.length;
-  const fullAccess = rows.filter((c) => c.privileges.length === allPrivileges).length;
-  const noAccess = rows.filter((c) => c.privileges.length === 0).length;
+  const known = (c: CaretakerRow) =>
+    c.privileges.filter((p) => PRIVILEGES.some((x) => x.key === p));
+  const fullAccess = rows.filter((c) => known(c).length === PRIVILEGES.length).length;
+  const noAccess = rows.filter((c) => known(c).length === 0).length;
 
   return (
     <div className="space-y-4">
@@ -136,100 +160,87 @@ export const CaretakerPrivilegesTable = ({
         placeholder="Search caretakers…"
         className="w-full sm:w-64"
       />
-      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Properties</TableHead>
-              {canSetAgent && <TableHead className="text-center">Managing agent</TableHead>}
-              <TableHead className="text-center">
-                <span className="sr-only">Create property</span>
-              </TableHead>
-              <TableHead className="text-center">
-                <span className="sr-only">Edit property</span>
-              </TableHead>
-              <TableHead className="text-center">
-                <span className="sr-only">Delete assigned property</span>
-              </TableHead>
-              <TableHead className="text-center">
-                <span className="sr-only">Manage tenants</span>
-              </TableHead>
-              <TableHead className="text-center">
-                <span className="sr-only">Manage tasks</span>
-              </TableHead>
-              {canRemove && (
-                <TableHead className="text-right">
-                  <span className="sr-only">Remove from team</span>
-                </TableHead>
-              )}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {visible.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={8 + (canSetAgent ? 1 : 0) + (canRemove ? 1 : 0)}
-                  className="py-8 text-center text-muted-foreground"
-                >
-                  No caretakers match your search.
-                </TableCell>
-              </TableRow>
-            ) : (
-              visible.map((c) => (
-                <TableRow key={c.id}>
-                  <TableCell className="font-medium">
-                    <span className="inline-flex items-center gap-2">
-                      {c.name}
-                      {c.staffTitle === "agent" && <Badge variant="outline">Agent</Badge>}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
+      {visible.length === 0 ? (
+        <p className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+          No caretakers match your search.
+        </p>
+      ) : (
+        <ul className="space-y-4">
+          {visible.map((c) => (
+            <li key={c.id} className="rounded-2xl border border-border bg-card p-5 shadow-soft">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-2 font-medium">
+                    <span className="break-words">{c.name}</span>
+                    {c.staffTitle === "agent" && <Badge variant="outline">Agent</Badge>}
+                  </p>
+                  <p className="break-all text-sm text-muted-foreground">
                     {c.email ?? c.phone ?? "—"}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">{c.propertyCount}</Badge>
-                  </TableCell>
-                  {canSetAgent && (
-                    <TableCell className="text-center">
-                      <Switch
-                        aria-label={`Show ${c.name} as managing agent`}
-                        checked={c.staffTitle === "agent"}
-                        disabled={titlePendingId === c.id}
-                        onCheckedChange={(checked) => toggleAgent(c, checked)}
-                      />
-                    </TableCell>
-                  )}
-                  {PRIVILEGES.map((priv) => (
-                    <TableCell key={priv.key} className="text-center">
-                      <Switch
-                        aria-label={`${priv.label} for ${c.name}`}
-                        checked={c.privileges.includes(priv.key)}
-                        disabled={!canAssign || pendingId === c.id}
-                        onCheckedChange={(checked) => toggle(c, priv.key, checked)}
-                      />
-                    </TableCell>
-                  ))}
-                  {canRemove && (
-                    <TableCell className="text-right">
-                      <RemoveFromTeamButton userId={c.id} name={c.name} onRemoved={refetch} />
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-        <div className="border-t border-border px-4 py-2 text-right">
-          <button
-            type="button"
-            className="text-xs text-muted-foreground hover:text-foreground hover:underline"
-            onClick={refetch}
-          >
-            Refresh
-          </button>
-        </div>
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    <Badge variant="secondary">{c.propertyCount}</Badge>{" "}
+                    {c.propertyCount === 1 ? "property" : "properties"}
+                  </p>
+                </div>
+                {canRemove && (
+                  <div className="shrink-0">
+                    <RemoveFromTeamButton userId={c.id} name={c.name} onRemoved={refetch} />
+                  </div>
+                )}
+              </div>
+
+              {canSetAgent && (
+                <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2.5 text-sm">
+                  <span>
+                    <span className="font-medium">Managing agent</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Shown as Agent instead of Caretaker
+                    </span>
+                  </span>
+                  <Switch
+                    aria-label={`Show ${c.name} as managing agent`}
+                    checked={c.staffTitle === "agent"}
+                    disabled={titlePendingId === c.id}
+                    onCheckedChange={(checked) => toggleAgent(c, checked)}
+                  />
+                </div>
+              )}
+
+              <div className="mt-4 grid gap-4 md:grid-cols-3">
+                {PRIVILEGE_GROUPS.map((group) => (
+                  <fieldset key={group.title} className="min-w-0 space-y-1.5">
+                    <legend className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      {group.title}
+                    </legend>
+                    {group.items.map((priv) => (
+                      <div
+                        key={priv.key}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2 text-sm"
+                      >
+                        <span className="min-w-0">{priv.label}</span>
+                        <Switch
+                          aria-label={`${priv.label} for ${c.name}`}
+                          checked={c.privileges.includes(priv.key)}
+                          disabled={!canAssign || pendingId === c.id}
+                          onCheckedChange={(checked) => toggle(c, priv.key, checked)}
+                        />
+                      </div>
+                    ))}
+                  </fieldset>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="text-right">
+        <button
+          type="button"
+          className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+          onClick={refetch}
+        >
+          Refresh
+        </button>
       </div>
     </div>
   );
