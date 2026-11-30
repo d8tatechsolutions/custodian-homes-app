@@ -67,7 +67,7 @@ const CaretakerSettingsPage = () => {
       roleName="Caretaker"
       nav={nav}
       title="Settings"
-      subtitle="Manage your profile and how you hear from the landlord."
+      subtitle="Manage your profile, your team and how you get notified."
     >
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-border bg-card p-6 shadow-soft">

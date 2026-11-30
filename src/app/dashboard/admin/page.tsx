@@ -22,6 +22,7 @@ import { useProperties } from "@/hooks/use-properties";
 import { useTenants } from "@/hooks/use-tenants";
 import { formatKES, formatPeriod } from "@/lib/format";
 import { propertyTypeLabel } from "@/lib/property-types";
+import { statusLabel } from "@/lib/status-labels";
 
 const AdminDashboard = () => {
   const { properties, loading } = useProperties();
@@ -132,15 +133,15 @@ const AdminDashboard = () => {
               : "No amount data yet"}
           </p>
           <dl className="mt-5 space-y-2 text-sm">
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-3">
               <dt className="text-secondary-foreground/70">Potential monthly rent (snapshot)</dt>
-              <dd className="font-medium">
+              <dd className="whitespace-nowrap font-medium">
                 {amountsLoading ? "…" : formatKES(amounts.potentialMonthlyRent)}
               </dd>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-3">
               <dt className="text-secondary-foreground/70">Contracted rent</dt>
-              <dd className="font-medium">
+              <dd className="whitespace-nowrap font-medium">
                 {amountsLoading ? "…" : formatKES(amounts.contractedRent)}
               </dd>
             </div>
@@ -148,12 +149,14 @@ const AdminDashboard = () => {
           <p className="mt-3 text-xs text-secondary-foreground/60">
             Contracted and collected cover the period above; potential is a current snapshot.
           </p>
-          <div className="mt-6 flex h-24 items-end gap-3">
+          <div className="mt-6 flex h-24 gap-3">
             {amountBars.map((bar) => (
-              <div key={bar.label} className="flex flex-1 flex-col items-center gap-1.5">
-                <div className="flex w-full flex-1 items-end">
+              <div key={bar.label} className="flex h-full flex-1 flex-col items-center gap-1.5">
+                {/* Bars are placed against a box of known height: a percentage height
+                    inside an auto-height flex item resolves to zero. */}
+                <div className="relative w-full flex-1">
                   <div
-                    className="w-full rounded-t-sm gradient-warm transition-all duration-700"
+                    className="absolute inset-x-0 bottom-0 rounded-t-sm gradient-warm transition-all duration-700"
                     style={{
                       height: hasAmounts
                         ? `${Math.max(4, Math.round((bar.value / maxAmount) * 100))}%`
@@ -225,9 +228,7 @@ const AdminDashboard = () => {
                       </div>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Badge variant="outline" className="capitalize">
-                        {p.status}
-                      </Badge>
+                      <Badge variant="outline">{statusLabel(p.status) || "—"}</Badge>
                     </TableCell>
                   </TableRow>
                 ))

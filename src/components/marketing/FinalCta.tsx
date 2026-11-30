@@ -14,13 +14,20 @@ export const FinalCta = () => {
           <p className="mt-4 text-secondary-foreground/70">
             Join tenants, caretakers and owners already using {BRAND.name}.
           </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Button asChild size="lg" className="rounded-full px-6">
+          <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap sm:items-center sm:justify-center">
+            <Button asChild size="lg" className="w-full rounded-full px-6 sm:w-auto">
               <Link href="/properties">
                 Find a Home <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>
-            <Button asChild variant="outline" size="lg" className="rounded-full px-6">
+            {/* Outline buttons take the section's light text colour; set the normal one so
+                the label is readable on the button's light background. */}
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+              className="w-full rounded-full px-6 text-foreground sm:w-auto"
+            >
               <Link href="/auth">Create an account</Link>
             </Button>
           </div>

@@ -56,6 +56,13 @@ const categories: ComplaintCategory[] = [
 
 type Filter = "all" | ComplaintStatus;
 
+const COMPLAINT_FILTER_LABELS = {
+  all: "All",
+  open: "Open",
+  "in-progress": "In progress",
+  resolved: "Resolved",
+} as const;
+
 /** Tenant complaints body — rendered on My Home. */
 export function TenantComplaintsPanel() {
   const { items, refetch } = useComplaints();
@@ -134,10 +141,10 @@ export function TenantComplaintsPanel() {
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
         <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
-          <TabsList>
+          <TabsList className="h-auto flex-wrap">
             {(["all", "open", "in-progress", "resolved"] as const).map((f) => (
               <TabsTrigger key={f} value={f}>
-                {f === "all" ? "All" : f}
+                {COMPLAINT_FILTER_LABELS[f]}
                 <span className="ml-1.5 text-xs text-muted-foreground">{counts[f]}</span>
               </TabsTrigger>
             ))}
@@ -174,8 +181,8 @@ export function TenantComplaintsPanel() {
                   <Wrench className="h-5 w-5" />
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Badge className={`${statusClass[c.status]} capitalize hover:opacity-100`}>
-                    {c.status}
+                  <Badge className={`${statusClass[c.status]} hover:opacity-100`}>
+                    {COMPLAINT_FILTER_LABELS[c.status]}
                   </Badge>
                   <Badge variant="outline" className={`capitalize ${priorityClass[c.priority]}`}>
                     {c.priority}

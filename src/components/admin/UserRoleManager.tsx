@@ -207,7 +207,7 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
-                <TableHead>User Code</TableHead>
+                <TableHead className="whitespace-nowrap">User Code</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Change role</TableHead>
@@ -228,7 +228,7 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
                   const statusBusy = statusPending && statusPendingId === u.id;
                   return (
                     <TableRow key={u.id}>
-                      <TableCell className="font-medium">
+                      <TableCell className="min-w-[10rem] font-medium">
                         <div className="flex flex-wrap items-center gap-2">
                           {u.name || "—"}
                           {isSelf && (
@@ -238,13 +238,24 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="text-muted-foreground">{u.email ?? "—"}</TableCell>
+                      <TableCell className="max-w-[16rem] break-all text-muted-foreground">
+                        {u.email ?? "—"}
+                      </TableCell>
                       <TableCell className="font-mono text-xs">{u.userCode || "—"}</TableCell>
                       <TableCell>
-                        <Badge variant="secondary">{roleLabel(u.role)}</Badge>
+                        <Badge variant="secondary" className="whitespace-nowrap">
+                          {roleLabel(u.role)}
+                        </Badge>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={u.isActive ? "default" : "outline"}>
+                        <Badge
+                          variant="outline"
+                          className={
+                            u.isActive
+                              ? "whitespace-nowrap border-success/40 bg-success/10 text-success"
+                              : "whitespace-nowrap text-muted-foreground"
+                          }
+                        >
                           {u.isActive ? "Active" : "Inactive"}
                         </Badge>
                       </TableCell>

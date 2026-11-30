@@ -5,14 +5,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useNotificationMutations } from "@/hooks/use-notifications";
 import { useUnreadCount } from "@/hooks/use-unread-count";
 import { relativeTime } from "@/lib/format";
@@ -176,18 +168,32 @@ export const NotificationsList = () => {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="font-display text-2xl font-semibold tracking-tight">Notifications</h2>
-          <p className="text-sm text-muted-foreground">
-            {unreadTotal > 0 ? `${unreadTotal} unread` : "You're all caught up"}
-          </p>
-        </div>
+    <div className="space-y-4">
+      {/* The page title already says "Notifications"; this row is the count and actions. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          {unreadTotal > 0 ? `${unreadTotal} unread` : "You're all caught up"}
+        </p>
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-x-1 text-sm">
-            <span className="text-muted-foreground">Unread:</span>
-            <span className="font-medium">{count}</span>
+          <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-card p-1">
+            {[
+              { value: "all", label: "All" },
+              { value: "unread", label: `Unread${count > 0 ? ` (${count})` : ""}` },
+            ].map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={tab === option.value}
+                onClick={() => setTab(option.value as Tab)}
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${
+                  tab === option.value
+                    ? "bg-primary text-primary-foreground shadow-soft"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
           </div>
           {notifications.length > 0 && (
             <Button variant="outline" size="sm" disabled={pending} onClick={handleMarkAllRead}>
@@ -197,91 +203,61 @@ export const NotificationsList = () => {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 rounded-xl border border-border bg-card p-1">
-        {[
-          { value: "all", label: "All" },
-          { value: "unread", label: "Unread" },
-        ].map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            onClick={() => setTab(option.value as Tab)}
-            className={`flex items-center gap-2 rounded-lg border-transparent px-3 py-1.5 text-sm font-medium transition-all ${
-              tab === option.value
-                ? "bg-primary text-primary-foreground shadow-soft"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
-            }`}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-20">Time</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Title</TableHead>
-              <TableHead className="w-40">Body</TableHead>
-              <TableHead className="w-16 text-right">Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filtered.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
-                  {tab === "unread" ? "No unread notifications." : "No notifications yet."}
-                </TableCell>
-              </TableRow>
-            ) : (
-              filtered.map((notification) => {
-                const isUnread = !notification.readAt;
-                return (
-                  <TableRow
-                    key={notification._id}
+        {filtered.length === 0 ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            {tab === "unread" ? "No unread notifications." : "No notifications yet."}
+          </p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {filtered.map((notification) => {
+              const isUnread = !notification.readAt;
+              return (
+                <li key={notification._id}>
+                  <button
+                    type="button"
                     className={cn(
-                      isUnread ? "bg-muted/40" : "",
-                      "group cursor-pointer hover:bg-muted/30",
+                      "flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/30 sm:px-5",
+                      isUnread && "bg-muted/40",
                     )}
                     onClick={() => {
                       void handleMarkRead(notification._id);
                       if (isInAppPath(notification.link)) void router.push(notification.link);
                     }}
                   >
-                    <TableCell className="font-medium text-muted-foreground">
-                      {relativeTime(notification.createdAt)}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={typeVariant(notification.type)} className="capitalize">
-                        {TYPE_LABELS[notification.type]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="font-medium truncate" title={notification.title}>
-                      {notification.title}
-                    </TableCell>
-                    <TableCell
-                      className="text-sm text-muted-foreground truncate"
-                      title={notification.body}
-                    >
-                      {notification.body}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <span
-                        className={cn(
-                          "inline-flex h-2 w-2 shrink-0 rounded-full",
-                          isUnread ? "bg-primary" : "bg-muted-foreground/30",
-                        )}
-                        aria-hidden="true"
-                      />
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
+                    <span
+                      className={cn(
+                        "mt-2 inline-flex h-2 w-2 shrink-0 rounded-full",
+                        isUnread ? "bg-primary" : "bg-muted-foreground/30",
+                      )}
+                      aria-hidden="true"
+                    />
+                    <span className="sr-only">{isUnread ? "Unread: " : ""}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="font-medium">{notification.title}</span>
+                        <Badge
+                          variant={typeVariant(notification.type)}
+                          className="whitespace-nowrap"
+                        >
+                          {TYPE_LABELS[notification.type]}
+                        </Badge>
+                      </span>
+                      {notification.body && (
+                        <span className="mt-0.5 block break-words text-sm text-muted-foreground">
+                          {notification.body}
+                        </span>
+                      )}
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        {relativeTime(notification.createdAt)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
 
       {pagination.totalPages > 1 && (

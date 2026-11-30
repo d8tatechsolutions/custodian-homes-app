@@ -49,7 +49,8 @@ export const PropertyCard = ({
               imageClassName="transition-transform duration-700 ease-out group-hover:scale-105"
             />
           </div>
-          <div className="absolute left-4 top-4 z-10 flex gap-2">
+          {/* Stacked, so the owner action buttons on the right never cover a badge. */}
+          <div className="absolute left-4 top-4 z-10 flex flex-col items-start gap-1.5">
             <Badge
               variant="outline"
               className={cn(
