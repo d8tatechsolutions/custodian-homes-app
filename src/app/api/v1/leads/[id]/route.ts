@@ -51,15 +51,15 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     filter.ownerId = managedOwnerId;
   } else if (user.role === "admin") {
     const scope = await getAdminAssignmentScope(authUser.userId, "lead:read");
+    // An owner always sees the leads they own (a lead saved without a property was
+    // invisible to them), plus leads on properties they manage (decision 2026-11-30).
     const scopes: Record<string, unknown>[] = [];
+    scopes.push({ ownerId: authUser.userId });
     if (scope.propertyScopeIds.length > 0) {
       scopes.push({ propertyId: { $in: scope.propertyScopeIds } });
     }
     if (scope.assignedUnitIds.length > 0) {
       scopes.push({ unitId: { $in: scope.assignedUnitIds } });
-    }
-    if (scopes.length === 0) {
-      return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
     filter.$or = scopes;
   } else if (user.role === "system-admin") {
@@ -127,15 +127,15 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     filter.ownerId = managedOwnerId;
   } else if (user.role === "admin") {
     const scope = await getAdminAssignmentScope(authUser.userId, "lead:manage");
+    // An owner always sees the leads they own (a lead saved without a property was
+    // invisible to them), plus leads on properties they manage (decision 2026-11-30).
     const scopes: Record<string, unknown>[] = [];
+    scopes.push({ ownerId: authUser.userId });
     if (scope.propertyScopeIds.length > 0) {
       scopes.push({ propertyId: { $in: scope.propertyScopeIds } });
     }
     if (scope.assignedUnitIds.length > 0) {
       scopes.push({ unitId: { $in: scope.assignedUnitIds } });
-    }
-    if (scopes.length === 0) {
-      return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
     filter.$or = scopes;
   } else if (user.role === "system-admin") {
@@ -160,6 +160,14 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   if (!allowed[lead.status]?.includes(nextStatus)) {
     return NextResponse.json(
       { error: `Cannot move lead from "${lead.status}" to "${nextStatus}"` },
+      { status: 409 },
+    );
+  }
+
+  // A tenant record needs a property; refuse clearly instead of failing on save.
+  if (nextStatus === "converted" && !lead.propertyId) {
+    return NextResponse.json(
+      { error: "This lead has no property. Add the lead again with a property to convert it." },
       { status: 409 },
     );
   }

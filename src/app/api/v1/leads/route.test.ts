@@ -92,9 +92,13 @@ describe("GET /api/v1/leads", () => {
 
     const res = await GET(buildRequest("/api/v1/leads", { token: signToken(OWNER_ID) }));
     expect(res.status).toBe(200);
-    expect(lead.find).toHaveBeenCalledWith({ $or: [{ propertyId: { $in: [PROP_ID] } }] });
+    expect(lead.find).toHaveBeenCalledWith({
+      $or: [{ ownerId: OWNER_ID }, { propertyId: { $in: [PROP_ID] } }],
+    });
     expect(chain.sort).toHaveBeenCalledWith({ createdAt: -1 });
-    expect(lead.countDocuments).toHaveBeenCalledWith({ $or: [{ propertyId: { $in: [PROP_ID] } }] });
+    expect(lead.countDocuments).toHaveBeenCalledWith({
+      $or: [{ ownerId: OWNER_ID }, { propertyId: { $in: [PROP_ID] } }],
+    });
     const body = await json(res);
     expect(body.data).toHaveLength(1);
   });
@@ -173,8 +177,20 @@ describe("GET /api/v1/leads", () => {
     const res = await GET(buildRequest("/api/v1/leads", { token: signToken(SCOPED_ADMIN_ID) }));
     expect(res.status).toBe(200);
     expect(lead.find).toHaveBeenCalledWith({
-      $or: [{ propertyId: { $in: [PROP_ID] } }],
+      $or: [{ ownerId: SCOPED_ADMIN_ID }, { propertyId: { $in: [PROP_ID] } }],
     });
+  });
+
+  it("shows an owner their own leads even with no property assignments (saved without a property)", async () => {
+    user.findById.mockReturnValue(buildQuery(makeUser({ _id: OWNER_ID, role: "admin" })));
+    managementAssignment.find.mockReturnValue(buildQuery([]));
+    lead.find.mockReturnValue(buildQuery([{ _id: "lead-1", name: "Walk-in", ownerId: OWNER_ID }]));
+    lead.countDocuments.mockResolvedValue(1);
+
+    const res = await GET(buildRequest("/api/v1/leads", { token: signToken(OWNER_ID) }));
+    expect(res.status).toBe(200);
+    expect(lead.find).toHaveBeenCalledWith({ $or: [{ ownerId: OWNER_ID }] });
+    expect((await res.json()).data).toHaveLength(1);
   });
 
   it("applies a status filter", async () => {
@@ -204,7 +220,7 @@ describe("GET /api/v1/leads", () => {
       }),
     );
     expect(lead.find).toHaveBeenCalledWith({
-      $or: [{ propertyId: { $in: [PROP_ID] } }],
+      $or: [{ ownerId: OWNER_ID }, { propertyId: { $in: [PROP_ID] } }],
       status: "contacted",
     });
   });
