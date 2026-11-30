@@ -119,6 +119,39 @@ describe("/api/v1/properties/[id]/claim", () => {
       expect(res.status).toBe(409);
     });
 
+    it("refuses a claim on a property the owner already owns", async () => {
+      user.findById.mockReturnValue(buildQuery(makeUser({ _id: ADMIN_ID, role: "admin" })));
+      property.findOne.mockReturnValue(
+        buildQuery(makeProperty({ _id: PROPERTY_ID, ownerId: ADMIN_ID })),
+      );
+
+      const res = await POST(
+        buildRequest(`/api/v1/properties/${PROPERTY_ID}/claim`, {
+          method: "POST",
+          token: signToken(ADMIN_ID, { role: "admin" }),
+          body: { evidence: "Deed" },
+        }),
+        withParams(PROPERTY_ID),
+      );
+      expect(res.status).toBe(409);
+      expect(propertyClaim.create).not.toHaveBeenCalled();
+    });
+
+    it("refuses evidence longer than 2,000 characters", async () => {
+      user.findById.mockReturnValue(buildQuery(makeUser({ _id: ADMIN_ID, role: "admin" })));
+      property.findOne.mockReturnValue(buildQuery(makeProperty({ _id: PROPERTY_ID })));
+
+      const res = await POST(
+        buildRequest(`/api/v1/properties/${PROPERTY_ID}/claim`, {
+          method: "POST",
+          token: signToken(ADMIN_ID, { role: "admin" }),
+          body: { evidence: "x".repeat(2001) },
+        }),
+        withParams(PROPERTY_ID),
+      );
+      expect(res.status).toBe(400);
+    });
+
     it("creates a property claim and returns 201", async () => {
       user.findById.mockReturnValue(buildQuery(makeUser({ _id: ADMIN_ID, role: "admin" })));
       property.findOne.mockReturnValue(buildQuery(makeProperty({ _id: PROPERTY_ID })));

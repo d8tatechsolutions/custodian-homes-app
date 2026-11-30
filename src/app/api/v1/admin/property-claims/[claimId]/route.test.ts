@@ -18,6 +18,10 @@ vi.mock("@/lib/mongoose", () => ({
 }));
 vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
 vi.mock("@/models/PropertyClaim", () => ({ PropertyClaim: getModelStubs().propertyClaim }));
+vi.mock("@/models/Property", () => ({ Property: getModelStubs().property }));
+const sideEffects = vi.hoisted(() => ({ notify: vi.fn().mockResolvedValue(true), audit: vi.fn() }));
+vi.mock("@/lib/notifications", () => ({ notifyUser: sideEffects.notify }));
+vi.mock("@/lib/audit-records", () => ({ recordAudit: sideEffects.audit }));
 vi.mock("@/models/ManagementAssignment", () => ({
   ManagementAssignment: getModelStubs().managementAssignment,
 }));
@@ -35,6 +39,8 @@ const INVALID_ID = "invalid-id";
 describe("/api/v1/admin/property-claims/[claimId]", () => {
   beforeEach(() => {
     resetModelStubs();
+    sideEffects.notify.mockClear();
+    getModelStubs().property.findById.mockReturnValue(buildQuery({ title: "Sunset Villa" }));
   });
 
   describe("PATCH", () => {
@@ -150,6 +156,14 @@ describe("/api/v1/admin/property-claims/[claimId]", () => {
         }),
         expect.any(Object),
         { upsert: true, returnDocument: "after" },
+      );
+      // The owner who claimed it hears the outcome.
+      expect(sideEffects.notify).toHaveBeenCalledWith(
+        ADMIN_ID,
+        expect.objectContaining({
+          type: "property:claim-decided",
+          title: "Property claim approved",
+        }),
       );
     });
 

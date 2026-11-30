@@ -27,6 +27,7 @@ export const NOTIFICATION_TYPES = [
   "team:request",
   "team:request-decided",
   "team:membership-ended",
+  "property:claim-decided",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

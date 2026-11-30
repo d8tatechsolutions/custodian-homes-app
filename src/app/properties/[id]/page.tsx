@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PropertyMap } from "@/components/PropertyMap";
+import { ClaimPropertyCard } from "@/components/property/ClaimPropertyCard";
 import { PropertyFavoriteButton } from "@/components/property/PropertyFavoriteButton";
 import { PropertyLightbox } from "@/components/property/PropertyLightbox";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -33,6 +34,7 @@ import { formatKES } from "@/lib/format";
 import { isOptimizableImage } from "@/lib/image-hosts";
 import { roleRoute } from "@/lib/role-routes";
 import { applicationFormSchema } from "@/lib/schemas/application";
+import { statusLabel } from "@/lib/status-labels";
 
 const PropertyDetails = () => {
   const { id } = useParams();
@@ -552,7 +554,7 @@ const PropertyDetails = () => {
                   </div>
                 </div>
                 <Badge
-                  className={`capitalize ${
+                  className={`${
                     property.status === "available"
                       ? "bg-success/15 text-success hover:bg-success/20"
                       : property.status === "occupied"
@@ -560,7 +562,7 @@ const PropertyDetails = () => {
                         : "bg-warning/15 text-warning hover:bg-warning/20"
                   }`}
                 >
-                  {property.status}
+                  {statusLabel(property.status)}
                 </Badge>
               </div>
 
@@ -575,6 +577,10 @@ const PropertyDetails = () => {
                     <Button asChild className="w-full rounded-full" size="lg">
                       <Link href={managePath}>Manage this property</Link>
                     </Button>
+                  )}
+                  {/* An owner who doesn't own this property can claim it (system admin reviews). */}
+                  {user?.role === "admin" && property.ownerId !== user.id && (
+                    <ClaimPropertyCard propertyId={property._id} />
                   )}
                 </div>
               )}

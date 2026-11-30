@@ -16,15 +16,18 @@ import { z } from "zod";
 import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
 import { createPropertyClaim } from "@/lib/property-identity";
+import { rateLimit } from "@/lib/rate-limit";
 import { Property } from "@/models/Property";
 import { PropertyClaim } from "@/models/PropertyClaim";
 import { User } from "@/models/User";
 
 const claimInput = z.object({
-  evidence: z.string().trim().min(1, "evidence is required"),
+  evidence: z.string().trim().min(1, "evidence is required").max(2000),
 });
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const limit = await rateLimit(request, { windowMs: 60_000, limit: 5 });
+  if (limit instanceof NextResponse) return limit;
   const { id } = await context.params;
   if (!isValidObjectId(id)) {
     return NextResponse.json({ error: "Invalid property id" }, { status: 400 });
@@ -47,9 +50,14 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const property = await Property.findOne({ _id: id, deletedAt: null }).select("_id title").lean();
+  const property = await Property.findOne({ _id: id, deletedAt: null })
+    .select("_id title ownerId")
+    .lean<{ _id: unknown; title?: string; ownerId?: string } | null>();
   if (!property) {
     return NextResponse.json({ error: "Property not found" }, { status: 404 });
+  }
+  if (property.ownerId === authUser.userId) {
+    return NextResponse.json({ error: "You already own this property" }, { status: 409 });
   }
 
   const body = await request.json().catch(() => null);

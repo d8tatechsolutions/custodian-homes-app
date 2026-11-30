@@ -17,9 +17,13 @@ import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { recordAudit } from "@/lib/audit-records";
 import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
+import { notifyUser } from "@/lib/notifications";
+import { rateLimit } from "@/lib/rate-limit";
 import { ManagementAssignment } from "@/models/ManagementAssignment";
+import { Property } from "@/models/Property";
 import { PropertyClaim } from "@/models/PropertyClaim";
 import { User } from "@/models/User";
 
@@ -65,13 +69,15 @@ const CLAIM_APPROVED_PERMISSIONS = [
 
 const reviewInput = z.object({
   decision: z.enum(["approved", "rejected"]),
-  decisionNote: z.string().trim().optional().default(""),
+  decisionNote: z.string().trim().max(500).optional().default(""),
 });
 
 export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ claimId?: string; id?: string }> },
 ) {
+  const limit = await rateLimit(request, { windowMs: 60_000, limit: 20 });
+  if (limit instanceof NextResponse) return limit;
   const params = await context.params;
   const claimId = params.claimId ?? params.id ?? "";
   if (!isValidObjectId(claimId)) {
@@ -150,6 +156,30 @@ export async function PATCH(
       { upsert: true, returnDocument: "after" },
     );
   }
+
+  // Best-effort: neither the audit entry nor the notice can fail the decision.
+  await recordAudit({
+    actor: { userId: authUser.userId, role: "system-admin" },
+    action: `property.claim-${parsed.data.decision}`,
+    entityType: "property-claim",
+    entityId: claimId,
+    scope: { propertyId: claim.propertyId },
+    after: { status: claim.status, decisionNote: claim.decisionNote },
+  });
+  const property = await Property.findById(claim.propertyId)
+    .select("title")
+    .lean<{ title?: string } | null>();
+  const title = property?.title?.trim() || "the property";
+  const approved = parsed.data.decision === "approved";
+  await notifyUser(claim.claimantUserId, {
+    type: "property:claim-decided",
+    title: approved ? "Property claim approved" : "Property claim not approved",
+    body: approved
+      ? `You can now manage ${title}.${claim.decisionNote ? ` Note: ${claim.decisionNote}` : ""}`
+      : `Your claim on ${title} was not approved.${claim.decisionNote ? ` Reason: ${claim.decisionNote}` : ""}`,
+    link: approved ? "/dashboard/admin/portfolio" : `/properties/${claim.propertyId}`,
+    data: { eventId: `claim:${claimId}:${parsed.data.decision}` },
+  });
 
   return NextResponse.json({ data: claim });
 }
