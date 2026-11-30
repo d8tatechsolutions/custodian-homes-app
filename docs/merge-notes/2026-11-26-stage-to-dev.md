@@ -556,8 +556,31 @@ through join, leave and remove on both.
 - Still without a screen, by design: `/assignments` invites (grant/accept/revoke stay behind
   the Team page) and `/capabilities` (internal).
 
+## Final check, docs and hardening (2026-11-30, last round before client answers)
+
+- **Security:** a dispute can only move credit to a verified broker (and a matching agreement),
+  checked on the server. Custodians can't attach a lead to another owner's property. Lead
+  fields are length-capped; claim and dispute routes use `readJsonBody`.
+- **Notifications:** system admins are told when a property claim arrives
+  (`property:claim-submitted`). History labels added for team, claim, broker and attribution
+  events (they showed as raw codes).
+- **Speed:** indexes for the owner's leads list, the claims queue and the attributions list
+  (Mongoose builds them on start); the broker dashboard loads its lists together instead of one
+  by one; the dispute dialog loads brokers only when opened.
+- **Screens:** empty and loading rows in wide tables stay visible on phones (shared `Table`);
+  the broker sees property names and the real commission terms (a first-month agreement always
+  showed "100%"); Settings badges say Owner/Agent; FAQ heading shown once; tenant move-in and
+  move-out cards and the units table fit phones; sidebar role names are consistent.
+- **Docs:** `README.md`, `docs/PROJECT_STRUCTURE.md` (every model and API area now listed),
+  `CONTRIBUTING.md` (repository, counts, scripts, env vars, Windows notes, the stage → dev →
+  live release path, API checklist pointer) and `.env.example` (`CRON_SECRET`, release flags).
+- **Kept as is (decision):** the home page stats band ("40+ Listings · 95% Happy tenants · 24/7")
+  stays; it is a question for the client.
+
 ## Still open
 
+- **Home page stats** ("40+ Listings · 95% Happy tenants · 24/7 Care support") are hardcoded:
+  client to confirm real figures or remove them.
 - Private files need a paid UploadThing plan. Task photos and receipts rely on unguessable
   links that are only returned to people allowed to see the task.
 - The general rate limiter and the new per-IP ceiling are in memory per server instance.

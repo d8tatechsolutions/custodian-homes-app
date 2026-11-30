@@ -54,3 +54,20 @@ export function scopedBrokerFilter(
   }
   return query;
 }
+
+/** Adds each row's property title (lists show names, not ids). Unknown → "A property". */
+export async function withPropertyTitles<T extends { propertyId?: string }>(
+  rows: T[],
+): Promise<(T & { propertyTitle: string })[]> {
+  const ids = [...new Set(rows.map((r) => r.propertyId).filter((id): id is string => !!id))];
+  const properties = ids.length
+    ? await Property.find({ _id: { $in: ids } })
+        .select("title")
+        .lean<{ _id: unknown; title?: string }[]>()
+    : [];
+  const titleById = new Map(properties.map((p) => [String(p._id), p.title?.trim() || ""]));
+  return rows.map((r) => ({
+    ...r,
+    propertyTitle: (r.propertyId && titleById.get(r.propertyId)) || "A property",
+  }));
+}

@@ -6,7 +6,7 @@ import { systemAdminNav } from "@/config/dashboardNav";
 
 const SystemAdminHistoryPage = () => (
   <DashboardShell
-    roleName="System admin"
+    roleName="System Administrator"
     nav={systemAdminNav}
     title="History"
     subtitle="Every recorded change on the platform. Add notes to explain or correct an entry."

@@ -24,10 +24,15 @@ vi.mock("@/lib/attributions", () => ({
   resolveAttributionDispute: resolveAttributionDisputeMock,
 }));
 vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
+vi.mock("@/models/BrokerProfile", () => ({ BrokerProfile: getModelStubs().brokerProfile }));
+vi.mock("@/models/CommissionAgreement", () => ({
+  CommissionAgreement: getModelStubs().commissionAgreement,
+}));
 
 import { POST } from "@/app/api/v1/admin/attributions/[id]/dispute/route";
 
-const { user } = getModelStubs();
+const { user, brokerProfile } = getModelStubs();
+const NEW_BROKER = makeObjectId("broker-new");
 const SYS_ADMIN_ID = makeObjectId("sysadmin");
 const ADMIN_ID = makeObjectId("admin");
 const ATTR_ID = makeObjectId("attribution");
@@ -96,6 +101,7 @@ describe("POST /api/v1/admin/attributions/[id]/dispute", () => {
     user.findById.mockReturnValue(
       buildQuery(makeUser({ _id: SYS_ADMIN_ID, role: "system-admin" })),
     );
+    brokerProfile.findOne.mockReturnValue(buildQuery({ _id: "profile-1" }));
     resolveAttributionDisputeMock.mockResolvedValue({
       original: { _id: ATTR_ID, status: "disputed" },
       superseding: { _id: "attr-new", status: "confirmed" },
@@ -105,7 +111,7 @@ describe("POST /api/v1/admin/attributions/[id]/dispute", () => {
       buildRequest(`/api/v1/admin/attributions/${ATTR_ID}/dispute`, {
         method: "POST",
         token: signToken(SYS_ADMIN_ID),
-        body: { reason: "Prior broker verified", newBrokerUserId: "broker-new" },
+        body: { reason: "Prior broker verified", newBrokerUserId: NEW_BROKER },
       }),
       withParams(ATTR_ID),
     );
@@ -117,7 +123,28 @@ describe("POST /api/v1/admin/attributions/[id]/dispute", () => {
     expect(resolveAttributionDisputeMock).toHaveBeenCalledWith(
       { userId: SYS_ADMIN_ID, role: "system-admin" },
       ATTR_ID,
-      expect.objectContaining({ reason: "Prior broker verified", newBrokerUserId: "broker-new" }),
+      expect.objectContaining({ reason: "Prior broker verified", newBrokerUserId: NEW_BROKER }),
     );
+  });
+
+  it("refuses to move the credit to an account that is not a verified broker", async () => {
+    user.findById.mockReturnValue(
+      buildQuery(makeUser({ _id: SYS_ADMIN_ID, role: "system-admin" })),
+    );
+    brokerProfile.findOne.mockReturnValue(buildQuery(null));
+
+    const res = await POST(
+      buildRequest(`/api/v1/admin/attributions/${ATTR_ID}/dispute`, {
+        method: "POST",
+        token: signToken(SYS_ADMIN_ID),
+        body: { reason: "Wrong broker", newBrokerUserId: makeObjectId("tenant") },
+      }),
+      withParams(ATTR_ID),
+    );
+    expect(res.status).toBe(400);
+    expect(brokerProfile.findOne).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "verified" }),
+    );
+    expect(resolveAttributionDisputeMock).not.toHaveBeenCalled();
   });
 });

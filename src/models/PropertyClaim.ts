@@ -19,6 +19,8 @@ const propertyClaimSchema = new Schema(
 
 propertyClaimSchema.index({ propertyId: 1, status: 1 });
 propertyClaimSchema.index({ claimantUserId: 1, status: 1 });
+// The system admin's review queue: by status, newest first.
+propertyClaimSchema.index({ status: 1, createdAt: -1 });
 
 export type PropertyClaimDocument = InferSchemaType<typeof propertyClaimSchema>;
 

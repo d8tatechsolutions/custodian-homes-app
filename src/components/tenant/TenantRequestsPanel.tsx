@@ -259,7 +259,7 @@ export function TenantRequestsPanel() {
 
       <div className="mt-8 grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-border bg-card p-4 shadow-soft">
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <h3 className="font-display text-lg">Request a move-out</h3>
               <p className="text-sm text-muted-foreground">
@@ -271,7 +271,7 @@ export function TenantRequestsPanel() {
               </p>
             </div>
             <Button
-              className="rounded-full"
+              className="w-full shrink-0 rounded-full sm:w-auto"
               disabled={createPending || !propertyId || hasPendingMoveOut}
               onClick={requestMoveOut}
             >
@@ -295,7 +295,7 @@ export function TenantRequestsPanel() {
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-4 shadow-soft">
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <h3 className="font-display text-lg">Request a move-in</h3>
               <p className="text-sm text-muted-foreground">
@@ -307,7 +307,7 @@ export function TenantRequestsPanel() {
               </p>
             </div>
             <Button
-              className="rounded-full"
+              className="w-full shrink-0 rounded-full sm:w-auto"
               disabled={
                 createPending || !propertyId || hasPendingMoveIn || availableUnits.length === 0
               }
@@ -348,7 +348,7 @@ export function TenantRequestsPanel() {
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
         <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
-          <TabsList>
+          <TabsList className="h-auto flex-wrap">
             <TabsTrigger value="all">All</TabsTrigger>
             <TabsTrigger value="pending">Pending</TabsTrigger>
             <TabsTrigger value="approved">Approved</TabsTrigger>

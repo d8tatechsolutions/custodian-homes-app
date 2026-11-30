@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { authenticateSession } from "@/lib/auth-scope";
-import { brokerViewScope, scopedBrokerFilter } from "@/lib/broker-view-scope";
+import { brokerViewScope, scopedBrokerFilter, withPropertyTitles } from "@/lib/broker-view-scope";
 import { createCommissionAgreement } from "@/lib/brokers";
 import { BROKER_SCOPE_TYPES, COMMISSION_BASES } from "@/lib/domain-enums";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -49,8 +49,10 @@ export async function GET(request: NextRequest) {
   if (!query) return NextResponse.json({ agreements: [] });
   if (statusParam) query.status = statusParam;
 
-  const agreements = await CommissionAgreement.find(query).sort({ createdAt: -1 }).lean();
-  return NextResponse.json({ agreements });
+  const rows = (await CommissionAgreement.find(query).sort({ createdAt: -1 }).lean()) as Array<{
+    propertyId?: string;
+  }>;
+  return NextResponse.json({ agreements: await withPropertyTitles(rows) });
 }
 
 export async function POST(request: NextRequest) {

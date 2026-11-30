@@ -6,7 +6,7 @@ import { systemAdminNav as nav } from "@/config/dashboardNav";
 
 const SystemAdminCommunicationsPage = () => (
   <DashboardShell
-    roleName="System Admin"
+    roleName="System Administrator"
     nav={nav}
     title="Communications"
     subtitle="Conversations you participate in across the platform."

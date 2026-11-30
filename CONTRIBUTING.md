@@ -5,7 +5,7 @@ procedures, and project-specific development standards. It is written against th
 **actual** repository — every command, path, and convention below was verified in the
 codebase at the time of writing.
 
-> **Repository:** `dev-mwero/keja-yangu` · **Package name:** `custodian-homes`
+> **Repository:** `d8tatechsolutions/custodian-homes-app` · **Package name:** `custodian-homes`
 > **Default branch:** `dev` · **Runtime:** Node.js 22 · **Package manager:** npm
 > (`package-lock.json`)
 
@@ -48,7 +48,7 @@ If a statement is not tagged, it is a direct observation from the audit.
 
 ## 1. Introduction
 
-Custodian Homes (the repository is still named `keja-yangu`) is a Kenyan rental and
+Custodian Homes (earlier named Keja Yangu; some identifiers such as the `keja-token` cookie keep that name) is a Kenyan rental and
 property-management platform. It is a single Next.js application that serves three
 surfaces at once:
 
@@ -72,8 +72,8 @@ branch per developer, one short-lived branch per task.**
 
 ### What this document does not cover
 
-- Release or deployment branching. Deployment is out of scope here; this guide is
-  deliberately limited to the development workflow around `dev`.
+- Deployment operations. The release path (`stage` → `dev` → live) is summarised in §5.0;
+  Vercel and Atlas settings are the project lead's call (see `AGENTS.md`).
 - Product requirements. Feature intent lives in `docs/plans/`.
 - Infrastructure operations. See `docs/runbooks/` and `docker-compose.yml`.
 
@@ -90,7 +90,7 @@ branch per developer, one short-lived branch per task.**
 | UI runtime | React 19 |
 | Styling | Tailwind CSS 4 + `tailwindcss-animate` |
 | Components | shadcn/ui primitives on Radix UI |
-| Icons / motion | `lucide-react`, `framer-motion` |
+| Icons / motion | `lucide-react`; CSS animations (`tailwindcss-animate`) |
 | Forms | `react-hook-form` + `@hookform/resolvers` + Zod 4 |
 | Database | MongoDB via Mongoose 9 |
 | Auth | JWT (`jsonwebtoken`) in an httpOnly cookie, `bcryptjs` hashing |
@@ -115,11 +115,11 @@ tenant | caretaker | custodian | admin | broker | system-admin
 only through the audited CLI (`npm run admin:grant`, backed by
 `scripts/grant-system-admin.ts`).
 
-> ⚠️ **Documentation drift:** `docs/PROJECT_STRUCTURE.md` and the dashboard list in
-> `README.md` still describe an `owner` role and an owner-centric `ownerId` model. Those
-> documents predate the multi-admin/broker revamp. Where they disagree, the code and
-> `docs/plans/multi-admin-revamp-*.md` are authoritative. This is tracked as an open item
-> in [Section 16](#16-new-developer-checklist).
+> The `admin` role is shown to people as **Owner**, and a caretaker with
+> `staffTitle: "agent"` as **Agent** (`lib/role-labels`). `README.md` and
+> `docs/PROJECT_STRUCTURE.md` were brought up to date on 2026-11-30 (§2.2 there lists the
+> entities added since the original catalogue). Where any document and the code disagree,
+> the code wins.
 
 ### 2.3 External integrations and where their config lives
 
@@ -131,12 +131,12 @@ only through the audited CLI (`npm run admin:grant`, backed by
 | Nodemailer | Verification, reset, invites, notification email | `EMAIL_*` |
 | UploadThing | Property image uploads | `UPLOADTHING_TOKEN` |
 
-### 2.4 Scale of the codebase (audit snapshot)
+### 2.4 Scale of the codebase (counted 2026-11-30)
 
-- **117** API route handlers (`src/app/api/**/route.ts`)
-- **247** Vitest test files (colocated `*.test.ts(x)`)
-- **42** Mongoose models in `src/models/` (excluding colocated tests)
-- **100** domain modules in `src/lib/` (excluding colocated tests)
+- **171** API route handlers (`src/app/api/**/route.ts`)
+- **304** Vitest test files (colocated `*.test.ts(x)`)
+- **56** Mongoose models in `src/models/` (excluding colocated tests)
+- **160** domain modules in `src/lib/` (excluding colocated tests)
 
 ---
 
@@ -148,7 +148,7 @@ only through the audited CLI (`npm run admin:grant`, backed by
 .
 ├── .github/workflows/ci.yml     GitHub Actions: lint → typecheck → build → test
 ├── docs/
-│   ├── PROJECT_STRUCTURE.md     codebase map (partially stale — see §2.2)
+│   ├── PROJECT_STRUCTURE.md     codebase map (entities added since are listed in its §2.2)
 │   ├── plans/                   design intent; read before large changes
 │   └── runbooks/                operational procedures (role mgmt, backfills, cutover)
 ├── e2e/                         Playwright specs + auth helpers + README
@@ -159,7 +159,7 @@ only through the audited CLI (`npm run admin:grant`, backed by
 │   ├── components/              feature components + shadcn `ui/` primitives
 │   ├── config/dashboardNav.ts   per-role navigation definition
 │   ├── contexts/                React context providers
-│   ├── data/                    demo/seed fixtures (not the production data source)
+│   ├── data/                    shared types and test fixtures (never shown on real screens)
 │   ├── hooks/                   client data fetching and mutations
 │   ├── lib/                     domain logic, guards, schemas, integrations
 │   ├── models/                  Mongoose schemas
@@ -221,7 +221,11 @@ Dashboard navigation is data-driven from `src/config/dashboardNav.ts`.
 | `chat`, `complaints`, `announcements`, `documents`, `contact` | Communications |
 | `notifications`, `settings`, `users`, `capabilities` | Inbox, preferences, identity |
 | `listings`, `marketplace`, `brokers`, `attribution`, `commissions` | Marketplace and broker domain |
-| `tasks`, `admin`, `recycle-bin`, `search` | Work management and administration |
+| `tasks`, `task-categories`, `task-schedules`, `vendors` | Tasks & Maintenance |
+| `team`, `team-requests`, `caretakers`, `custodians` | Team requests, leave/remove, staff privileges |
+| `admin` (`property-claims`, `attributions`, `signups`, `users`), `recycle-bin`, `search`, `audit` | Administration |
+| `broker-bids`, `broker-enquiries`, `broker-listings`, `listing-flags`, `fx` | Behind release flags |
+| `reports`, `features`, `cron` | Report totals, release flags, the daily job |
 
 `src/app/api/v1/_helpers.ts` and `_service-fees.ts` hold shared route helpers.
 
@@ -241,7 +245,7 @@ The most important modules — treat these as invariants, not utilities:
 | `mongoose-soft-delete.ts` | Soft-delete plugin |
 | `schemas/` | Zod schemas, re-exported from `schemas/index.ts` |
 | `crypto.ts` | AES-256-GCM field encryption for PII |
-| `rate-limit.ts`, `rate-limit-auth.ts` | In-memory rate limiting |
+| `rate-limit.ts`, `rate-limit-auth.ts`, `durable-rate-limit.ts` | Rate limiting: in memory per instance; database-backed for sign-in, sign-up, password reset and public forms |
 | `pagination.ts` | `parsePagination` / `buildPaginationResult` |
 
 ### 3.5 Data layer
@@ -267,8 +271,8 @@ There is no Redux/Zustand/React Query. Client state is handled by:
   and manage loading/error/refresh state.
 - **Session:** `useAuth` (`src/hooks/use-auth.tsx`) backed by `/api/auth/me`.
 - **Contexts:** `src/contexts/` for cross-cutting UI state.
-- **Demo fixtures:** `src/data/*.ts` is UI/demo fallback data, never the production
-  source of truth.
+- **`src/data/*.ts`:** shared types and test fixtures only. No sample data is shown on real
+  screens (`AGENTS.md`).
 
 Do not introduce a global state library without a team decision — it would be a new
 runtime dependency and a cross-cutting architectural change.
@@ -351,6 +355,8 @@ Variable reference (names only — values must never be committed):
 | `NOTIFICATION_RETENTION_DAYS` | No | TTL for notifications (default `90`) |
 | `COMMISSION_PAYOUTS_ENABLED` | No | Execution gate for commission payouts; keep `false` |
 | `ROLE_MANAGEMENT_ENABLED` | No | System-admin role-management surface; keep `false` until the runbook is signed off |
+| `CRON_SECRET` | Production | Bearer token Vercel sends to `/api/v1/cron/daily` |
+| `TASKS_V2_ENABLED` / `BROKER_BIDS_ENABLED` / `FX_DISPLAY_ENABLED` | No | Release flags (`lib/feature-flags`); off in production for now |
 
 Two environment gotchas worth knowing:
 
@@ -400,6 +406,8 @@ Open <http://localhost:3000>.
 | `npm run backfill:chat` | Chat approval-state backfill |
 | `npm run backfill:user-codes` | User-code backfill |
 | `npm run migrate:user-code-index` | User-code index migration |
+| `npm run migrate:invoice-indexes` | Invoice index migration |
+| `npm run migrate:invoices` | Invoice status migration |
 
 ⚠️ `seed:clean` and every `--apply` migration **write to the configured database**.
 Never run them against a shared or production database without explicit sign-off.
@@ -408,7 +416,9 @@ Never run them against a shared or production database without explicit sign-off
 
 These are one-off, idempotent backfills and migrations executed with `tsx`. They:
 
-- load `.env.local` explicitly (`dotenv.config({ path: ".env.local" })`),
+- load `.env.local` explicitly (`dotenv.config({ path: ".env.local" })`). Next.js reads
+  both `.env` and `.env.local`, but most scripts read only `.env.local`: if your settings
+  live in `.env`, a script will not find them,
 - **commonly** default to dry-run and require `--apply` (or an equivalent flag) to
   write — read the script header before running it,
 - declare local schemas instead of importing app models, so they run without the `@/`
@@ -431,6 +441,24 @@ only enables `output: "standalone"` outside Vercel.
 
 ## 5. Git Branching Strategy
 
+### 5.0 Release path in use now: `stage` → `dev` → `main`
+
+✅ **Existing (since 2026-11-24):** the project lead's release work follows this path
+(also in `AGENTS.md`):
+
+1. **`stage`** — work is committed here in small, categorized commits
+   (`fix(security): …`, `feat(tasks): …`, `test: …`, `docs: …`).
+2. **`dev`** — `stage` is merged into `dev` with a merge commit (never squashed). `dev` is
+   the deployed test environment: CI runs Biome, typecheck, build and the tests on it, and
+   Vercel builds a Preview.
+3. **Live** — after CI passes, the `dev` Preview is promoted to production on Vercel
+   (`vercel promote`). `main` is the production branch in Vercel's settings and is meant
+   for the final, real-data line; so far every live release has been promoted from `dev`.
+
+Nothing goes to `dev` or live without the project lead's go-ahead. The personal-branch and
+pull-request workflow below still applies to other contributors: their work reaches
+`dev` through reviewed pull requests.
+
 The team uses a developer-centered workflow built around `dev`. There are exactly three
 kinds of branches you will work with.
 
@@ -442,8 +470,9 @@ reports `HEAD branch: dev`), and CI runs on it.
 - It is the default branch and the common development baseline.
 - It contains integrated, shared contributions.
 - It must remain stable enough for the team to integrate and test against.
-- 📋 **Team convention:** it must not receive direct pushes. All contributions arrive
-  through Pull Requests.
+- 📋 **Team convention:** contributors don't push to it directly; their work arrives through
+  Pull Requests. The one exception is the release merge of `stage` into `dev` (§5.0),
+  done by or with the go-ahead of the project lead.
 
 ### 5.2 Personal developer branches — `dev-username`
 
@@ -551,9 +580,9 @@ sequenceDiagram
 
 ### 5.5 What is explicitly out of scope
 
-This guide covers the development workflow only. It does not define release, hotfix, or
-deployment branch procedures. `main` exists and is used by CI's deploy job, but changes
-to `main` are managed outside this document.
+This guide does not define hotfix procedures. The release path is summarised in §5.0.
+CI runs on `dev` and `main`; its `deploy` job is a placeholder (it only echoes), because
+releases are promoted on Vercel. Changes to `main` are the project lead's call.
 
 ---
 
@@ -588,20 +617,10 @@ Copy-paste sequence for a new developer. Replace `yourname` with your actual han
 
 ### 7.1 Clone the repository
 
-The configured remote is an SSH alias:
-
-```bash
-git clone git@github-sass:dev-mwero/keja-yangu.git
-cd keja-yangu
-```
-
-If your machine does not have the `github-sass` SSH alias configured, use the standard
-GitHub SSH or HTTPS form instead:
-
 ```bash
 # HTTPS
-git clone https://github.com/dev-mwero/keja-yangu.git
-cd keja-yangu
+git clone https://github.com/d8tatechsolutions/custodian-homes-app.git
+cd custodian-homes-app
 ```
 
 ### 7.2 Install dependencies
@@ -642,6 +661,14 @@ npm run test       # vitest run
 ```
 
 All three should pass on a clean `dev`. If they do not, report it before starting work.
+
+On Windows (from `AGENTS.md`):
+
+- Run Vitest from PowerShell, not Git Bash: a `c:` vs `C:` path mismatch loads Vitest twice
+  and every file fails with "failed to find the current suite".
+- With `core.autocrlf=true`, Biome reports every file as misformatted. To see what CI sees,
+  check an LF worktree: `git -c core.autocrlf=false worktree add --detach <dir> stage`.
+- Don't run the test suite and a build at the same time; tests time out.
 
 ### 7.6 Create your personal development branch
 
@@ -799,7 +826,8 @@ When your personal branch holds a stable, coherent set of changes ready for the 
 - Request review from the team.
 - Merge only after approval and a passing pipeline.
 
-This PR is the team's integration point. Every contribution reaches `dev` through it.
+This PR is the team's integration point for contributors. The release merge of `stage`
+into `dev` (§5.0) is the only other way changes reach `dev`.
 
 ---
 
@@ -830,7 +858,8 @@ Every PR should:
 | Test / chore / refactor branch | Personal `dev-username` |
 | Personal development contribution | Shared `dev` |
 
-Nothing targets `dev` directly except a `dev-username → dev` PR.
+Nothing targets `dev` directly except a `dev-username → dev` PR, and the project lead's
+`stage → dev` release merge (§5.0).
 
 ### 9.3 PR title convention
 
@@ -904,7 +933,7 @@ Refs: #
 | --- | --- |
 | `lint-and-build` | `npm ci` → `./node_modules/.bin/biome check .` → `npm run typecheck` → `npm run build` → `npm run test:coverage` |
 | `test` | `npm ci` → `npm run test` |
-| `deploy` | Only on push to `main` (out of scope for this guide) |
+| `deploy` | Only on push to `main`; a placeholder that echoes (live releases are promoted on Vercel, §5.0) |
 
 Note the difference: CI runs `biome check .` **without** `--write`, so formatting drift
 fails the pipeline. Locally, `npm run check` fixes it. Run `npm run check` before
@@ -1107,6 +1136,10 @@ Rules:
 10. **Webhooks:** signature/URL-token auth, no cookie auth. Paystack verifies
     HMAC-SHA512 over the raw body.
 
+The full, current route checklist (rate limit → authenticate → `isValidObjectId` →
+`readJsonBody` + Zod → escape regex input → `publicErrorMessage` → audit) lives in the
+**API route checklist** in `AGENTS.md`. Where the two differ, follow `AGENTS.md`.
+
 ### 11.6 Validation and error handling
 
 - Schemas live in `src/lib/schemas/` and are re-exported from `schemas/index.ts`.
@@ -1131,8 +1164,9 @@ Rules:
 ### 11.8 Authentication and authorization
 
 - Session JWT lives in the httpOnly `keja-token` cookie.
-- `src/proxy.ts` gates `/dashboard/*`; it is the Next 16 replacement for
-  `middleware.ts`. Do not add `middleware.ts`.
+- `src/proxy.ts` gates `/dashboard/*` and, for API calls, enforces same-origin on writes, a
+  1 MB body cap and a per-IP ceiling (payment callbacks, UploadThing and cron are exempt).
+  It is the Next 16 replacement for `middleware.ts`. Do not add `middleware.ts`.
 - API routes re-read the user from MongoDB inside `requirePermission` — do not trust JWT
   claims alone for role or privilege decisions.
 - Authorization actions are a closed union in `src/lib/permissions.ts`. Add a new action
@@ -1192,7 +1226,7 @@ Rules:
 - Helpers in `src/test/utils/`:
   - `factories.ts` — object-id and model factories
   - `model-mocks.ts` — Mongoose model stubs and query builders
-  - `render-with-auth.tsx` — auth-aware render
+  - `assignment-mocks.ts` — ManagementAssignment fixtures for policy tests
   - `api-request.ts` — route-test request helpers
 
 Commands:
@@ -1315,6 +1349,9 @@ optional.
   path that assigns it.
 - Feature flags that gate sensitive surfaces must default to `false`:
   `ROLE_MANAGEMENT_ENABLED`, `COMMISSION_PAYOUTS_ENABLED`.
+- The security rules already in place (sessions, email-link tokens, uploads, in-app
+  links, edge caching) are listed in `AGENTS.md` under "Security rules already in place";
+  keep them.
 
 ### 13.5 Integrations
 
@@ -1477,7 +1514,8 @@ These rules are mandatory. They exist to keep integration stable, make changes
 traceable, and prevent one person's work from silently overwriting another's.
 
 1. `dev` is the shared development branch and the default branch.
-2. Direct pushes to `dev` are prohibited.
+2. Direct pushes to `dev` are prohibited, except the project lead's `stage → dev` release
+   merge (§5.0).
 3. Every developer must maintain their own `dev-username` branch.
 4. Every task must have a dedicated task branch.
 5. Task branches must be created from the developer's personal branch.
@@ -1527,7 +1565,7 @@ traceable, and prevent one person's work from silently overwriting another's.
       `NODE_ENV=development`.
 - [ ] `npm run dev` serves <http://localhost:3000>.
 - [ ] `npm run check`, `npm run typecheck`, and `npm run test` pass on a clean `dev`.
-- [ ] Read `docs/PROJECT_STRUCTURE.md` (noting the stale `owner` role in §2.2) and the
+- [ ] Read `docs/PROJECT_STRUCTURE.md` (its §2.2 lists the newer entities) and the
       matching plan in `docs/plans/` for your first task.
 - [ ] Read `node_modules/next/dist/docs/` for any Next.js 16 API you have not used
       before — this version differs from older Next.js.
@@ -1564,18 +1602,18 @@ These are gaps found during the audit that need a team decision rather than a si
 assumption:
 
 - ⚠️ **Branch protection:** this guide states that direct pushes to `dev` are
-  prohibited, but branch protection cannot be verified from the repository contents. A
-  maintainer should enable protection on `dev` (require PR, require CI, block
-  force-pushes).
+  prohibited (apart from the `stage → dev` release merge), but branch protection cannot
+  be verified from the repository contents. If a maintainer enables protection on `dev`
+  (require PR, require CI, block force-pushes), the release merge must be allowed for the
+  project lead, or done through a `stage → dev` pull request.
 - ⚠️ **PR template:** there is no `.github/pull_request_template.md`. The template in
   §9.4 is a recommendation until one is added.
 - ⚠️ **Commit linting:** Conventional Commits are followed by convention, not enforced
   by tooling. Consider a commit-msg hook or a CI check if drift appears.
 - ⚠️ **Coverage thresholds:** `vitest.config.ts` contains a `TODO` for per-file
   thresholds that are not yet active.
-- ⚠️ **Stale architecture docs:** `docs/PROJECT_STRUCTURE.md` still describes the
-  pre-revamp `owner` role, and `README.md` lists an owner dashboard that no longer
-  exists. Both should be updated or explicitly marked as historical.
+- ✅ **Architecture docs:** `docs/PROJECT_STRUCTURE.md` and `README.md` were brought up to
+  date on 2026-11-30.
 - ⚠️ **`.env.example` default:** it ships `NODE_ENV=production`, which is easy to copy
   into a local `.env.local` by mistake. Consider splitting a `.env.development.example`.
 

@@ -41,6 +41,7 @@ const TYPE_LABELS: Record<AppNotification["type"], string> = {
   "team:request-decided": "Team request answered",
   "team:membership-ended": "Team change",
   "property:claim-decided": "Property claim",
+  "property:claim-submitted": "Claim to review",
 };
 
 type BadgePropsVariant = "default" | "destructive" | "secondary" | "outline";

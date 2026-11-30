@@ -86,6 +86,8 @@ attributionSchema.index(
 attributionSchema.index({ brokerUserId: 1, status: 1 });
 attributionSchema.index({ unitId: 1, status: 1 });
 attributionSchema.index({ propertyId: 1, status: 1 });
+// The system admin's Attributions page lists newest first.
+attributionSchema.index({ createdAt: -1 });
 
 export type AttributionDocument = InferSchemaType<typeof attributionSchema>;
 

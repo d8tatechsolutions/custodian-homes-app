@@ -10,7 +10,10 @@ allocation → leases → invoices → payments → notifications).
   shadcn/ui + Radix, Mongoose 9 / MongoDB, Zod 4 + react-hook-form,
   Vitest + Testing Library, Biome.
 - **Runtime:** one Next.js app serving both the public site, role dashboards,
-  and the REST API under `/api/v1`.
+  and the REST API under `/api/v1`. Deployed on Vercel (functions in `hnd1`, Tokyo,
+  next to the MongoDB Atlas cluster); branches `stage` → `dev` → `main`.
+- **Roles:** tenant, caretaker (shown as Agent with `staffTitle: "agent"`), custodian,
+  admin (shown as **Owner**), broker, system-admin. See `AGENTS.md` for the working rules.
 
 > Before using unfamiliar Next.js 16 APIs, read the matching guide in
 > `node_modules/next/dist/docs/` — App Router conventions differ from older Next
@@ -111,8 +114,50 @@ External integrations:
 | `favourites`, `properties/[id]/view`, `properties/recently-viewed` | Discovery and saved listings |
 | `search`, `amounts` | Dashboard search and money rollups |
 | `recycle-bin` | Restore/purge soft-deleted records (system-admin) |
+| `team`, `team-requests`, `caretakers`, `custodians` | Team requests (accept/decline), leave and remove, staff privileges and titles |
+| `assignments` | Who may act on a property (ManagementAssignment); the Access page reads it |
+| `brokers`, `broker-bids`, `broker-enquiries`, `broker-listings` | Broker profiles and verification, authorizations, agreements, bids, enquiries, own listings |
+| `commissions`, `attribution`, `admin/attributions` | Commission accruals and payouts; who gets credit for a tenancy and disputes |
+| `listings`, `marketplace`, `listing-flags` | Public unit listings, publishing, duplicate-photo flags |
+| `admin/property-claims`, `properties/[id]/claim` | Owners claim an existing property; system admin reviews |
+| `tasks`, `task-categories`, `task-schedules`, `vendors` | Tasks & Maintenance (v1 screens; v2 behind a release flag) |
+| `reports`, `admin/signups` | Report totals and platform sign-ups |
+| `fx` | Daily exchange-rate snapshots (USD display, behind a release flag) |
+| `capabilities` | What the signed-in account may do (internal) |
+| `cron/daily` | Daily job (Vercel cron, `CRON_SECRET`) |
+| `users/lookup` | Find an account by user code (system admin, rate limited, audited) |
+| `audit` | Audit history the actor may see (`lib/audit-view`), and system-admin notes on entries |
+| `features` | Which release flags are on (`lib/feature-flags`) for the screens |
 
 ---
+
+## 2.2 Entities added since the catalogue below was written (current as of 2026-11-30)
+
+Section 3 describes the original core entities in detail. These came later; each one's
+schema is in `src/models/<Name>.ts`.
+
+| Entity | What it holds |
+| --- | --- |
+| `ManagementAssignment` | Who may act on a property, block or unit, with which permissions; the only source of staff access |
+| `TeamMembership` | A person's place on an owner's team: pending request, active, declined, cancelled, removed |
+| `PropertyOwnership` | Legal holders of a property and their share (multi-owner model) |
+| `PropertyClaim` | An owner's claim on an existing property, with evidence and the system admin's decision |
+| `PropertyOperations` | Per-property maintenance settings (cost-approval threshold, common areas) |
+| `Block` | Standalone copy of `Property.blocks[]` so blocks can be queried on their own |
+| `BillingAccount`, `UnitBillingAssignment` | Which billing account (invoice prefix, counters, currency) bills each unit |
+| `Listing`, `ListingPublisher`, `ListingFlag`, `MediaFingerprint` | Public unit listings, who may publish them (owner or broker share code), and duplicate-photo detection |
+| `BrokerProfile` | A broker's agency, licence, payout details; verified by the system admin |
+| `BrokerAuthorization` | A broker allowed to market a property or unit |
+| `CommissionAgreement` | Commission terms for a broker on a property: basis (first month, % of rent, fixed), rate, status |
+| `Attribution` | Which broker (or direct, platform, admin) gets credit for a tenancy; disputes replace a record |
+| `CommissionAccrual`, `CommissionPayout` | Commission earned per payment, and payouts (with USD→KES conversion) |
+| `BrokerBid`, `BrokerEnquiry`, `BrokerListing` | Broker bids for a property, visitor enquiries, a broker's own listings (behind `brokerBids`) |
+| `Task`, `TaskActivity`, `TaskCategory`, `TaskSchedule`, `Vendor` | Tasks & Maintenance: tasks, their history, custom categories, recurring templates, service providers |
+| `ChatRequest` | A message request that must be approved before a chat opens |
+| `ContactMessage` | A message from the public contact form |
+| `AuditEvent`, `AuditNote` | Audit trail of sensitive changes; system-admin notes on an entry |
+| `FxRate` | Daily exchange-rate snapshot |
+| `RateLimitBucket` | Fixed-window request counters for the shared rate limiter |
 
 ## 3. Entity catalogue
 
@@ -758,7 +803,7 @@ flow.
 
 | Helper | Used by | Behaviour |
 | --- | --- | --- |
-| `requirePermission(request, action, { resource })` | Most API routes | Verifies JWT, reloads active user, enforces role/privilege and `ownerId` scope |
+| `requirePermission(request, action, { resource })` | Most API routes | Verifies JWT, reloads active user, checks `isActive`/`tokenVersion`, then the assignment policy (owner rule + active `ManagementAssignment`s) |
 | `requireAuth(request, roles?)` | Simple authenticated routes | JWT + optional role allow-list |
 | `getTenantScope(request)` | Tenants routes | Returns a Mongo filter + role context |
 | `resolveInvoiceActor(request)` | Invoice, amounts, payment-config routes | Role, user id, managing owner, assigned property ids |
@@ -1098,9 +1143,9 @@ models so they run without the `@/` alias.
 
 | Term | Meaning |
 | --- | --- |
-| **Owner** | `User` with role `owner`; root of a portfolio |
-| **Custodian** | Owner delegate bound via `managedByOwnerId` |
-| **Caretaker** | Property-level staff bound via `managedByOwnerId` and `Property.caretakerIds` |
+| **Owner** | `User` with role `admin` (shown as Owner); root of a portfolio |
+| **Custodian** | Owner delegate on that owner's team (`TeamMembership`), acting through `ManagementAssignment` rows |
+| **Caretaker** | Property-level staff on an owner's team, acting through assignments and the privileges the owner switches on (shown as **Agent** with `staffTitle: "agent"`) |
 | **Tenant** | Membership row (`Tenant`) linking a person to a property, optionally to a login (`userId`) |
 | **Unit** | Rentable unit within a block/floor |
 | **Allocation** | The act of placing a tenant in a unit and opening a lease |

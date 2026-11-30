@@ -294,6 +294,36 @@ describe("POST /api/v1/leads", () => {
     expect(lead.create).not.toHaveBeenCalled();
   });
 
+  it("refuses a custodian's lead on another owner's property", async () => {
+    managementAssignment.find.mockReturnValue(
+      buildQuery([
+        {
+          principalUserId: CUSTODIAN_ID,
+          accessRole: "custodian",
+          scopeType: "property",
+          propertyId: makeObjectId("p1"),
+          permissions: ["lead:manage"],
+          status: "active",
+          startsAt: new Date("2026-01-01T00:00:00.000Z"),
+          endsAt: null,
+        },
+      ]),
+    );
+    user.findById.mockReturnValue(buildQuery(makeUser({ _id: CUSTODIAN_ID, role: "custodian" })));
+    property.find.mockReturnValue(buildQuery([{ _id: makeObjectId("p1"), ownerId: OWNER_ID }]));
+    property.findOne.mockReturnValue(buildQuery({ ownerId: makeObjectId("someone-else") }));
+
+    const res = await POST(
+      buildRequest("/api/v1/leads", {
+        method: "POST",
+        token: signToken(CUSTODIAN_ID),
+        body: { name: "Walk In", phone: "+254700000000", propertyId: makeObjectId("other-prop") },
+      }),
+    );
+    expect(res.status).toBe(403);
+    expect(lead.create).not.toHaveBeenCalled();
+  });
+
   it("owner create attributes ownerId and createdBy to the actor", async () => {
     managementAssignment.find.mockReturnValue(
       buildQuery([

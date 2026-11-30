@@ -15,14 +15,14 @@ const SystemAdminAccountingPage = () => {
 
   return (
     <DashboardShell
-      roleName="System Admin"
+      roleName="System Administrator"
       nav={nav}
       title="Accounting"
       subtitle="Platform-wide invoicing and rent collection."
     >
       <InvoicesManager
         nav={nav}
-        roleName="System Admin"
+        roleName="System Administrator"
         canManage
         isStaffScope
         tenantNames={tenantNames}

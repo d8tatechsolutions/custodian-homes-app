@@ -19,6 +19,7 @@ import { adminNav as nav } from "@/config/dashboardNav";
 import { useAuth } from "@/hooks/use-auth";
 import { useSettings } from "@/hooks/use-settings";
 import { isProfileComplete } from "@/lib/profile-completion";
+import { roleLabel } from "@/lib/role-labels";
 import type { UserSettings } from "@/lib/schemas";
 
 interface SettingsItem {
@@ -86,7 +87,7 @@ const AdminSettingsPage = () => {
                 User Code <span className="font-mono text-foreground">{user?.userCode || "—"}</span>
               </p>
               <span className="mt-1 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium capitalize text-primary">
-                {user?.role}
+                {roleLabel(user?.role, user?.staffTitle)}
               </span>
             </div>
           </div>

@@ -19,6 +19,8 @@ vi.mock("@/lib/mongoose", () => ({
 vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
 vi.mock("@/models/Property", () => ({ Property: getModelStubs().property }));
 vi.mock("@/models/PropertyClaim", () => ({ PropertyClaim: getModelStubs().propertyClaim }));
+const notify = vi.hoisted(() => vi.fn().mockResolvedValue(true));
+vi.mock("@/lib/notifications", () => ({ notifyUser: notify }));
 
 import { GET, POST } from "@/app/api/v1/properties/[id]/claim/route";
 
@@ -33,6 +35,8 @@ const INVALID_ID = "invalid-id";
 describe("/api/v1/properties/[id]/claim", () => {
   beforeEach(() => {
     resetModelStubs();
+    notify.mockClear();
+    user.find.mockReturnValue(buildQuery([]));
   });
 
   describe("POST", () => {
@@ -177,6 +181,34 @@ describe("/api/v1/properties/[id]/claim", () => {
       expect(res.status).toBe(201);
       const json = await res.json();
       expect(json.data._id).toBe("claim-1");
+    });
+
+    it("tells the system admins there is a claim to review", async () => {
+      user.findById.mockReturnValue(buildQuery(makeUser({ _id: ADMIN_ID, role: "admin" })));
+      property.findOne.mockReturnValue(
+        buildQuery(makeProperty({ _id: PROPERTY_ID, title: "Sunset Villa" })),
+      );
+      propertyClaim.findOne.mockReturnValue(buildQuery(null));
+      propertyClaim.create.mockResolvedValue({ _id: "claim-2" });
+      user.find.mockReturnValue(buildQuery([{ _id: SYSTEM_ADMIN_ID }]));
+
+      const res = await POST(
+        buildRequest(`/api/v1/properties/${PROPERTY_ID}/claim`, {
+          method: "POST",
+          token: signToken(ADMIN_ID, { role: "admin" }),
+          body: { evidence: "Deed" },
+        }),
+        withParams(PROPERTY_ID),
+      );
+      expect(res.status).toBe(201);
+      expect(user.find).toHaveBeenCalledWith({ role: "system-admin", isActive: true });
+      expect(notify).toHaveBeenCalledWith(
+        SYSTEM_ADMIN_ID,
+        expect.objectContaining({
+          type: "property:claim-submitted",
+          link: "/dashboard/system-admin/claims",
+        }),
+      );
     });
   });
 

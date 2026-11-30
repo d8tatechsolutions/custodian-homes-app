@@ -8,7 +8,7 @@ import { BrokerEnquiriesPanel } from "@/components/brokers/BrokerEnquiriesPanel"
 import { BrokerFindListings } from "@/components/brokers/BrokerFindListings";
 import { BrokerOwnListingsPanel } from "@/components/brokers/BrokerOwnListingsPanel";
 import { BrokerRequestsPanel } from "@/components/brokers/BrokerRequestsPanel";
-import type { StoredTerms } from "@/components/brokers/CommissionTermsFields";
+import { describeTerms, type StoredTerms } from "@/components/brokers/CommissionTermsFields";
 import { DashboardShell } from "@/components/DashboardShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,7 @@ import { brokerNav as nav } from "@/config/dashboardNav";
 import { useAuth } from "@/hooks/use-auth";
 import { useBrokerBids } from "@/hooks/use-broker-bids";
 import { useReleaseFlags } from "@/hooks/use-fx";
-import { formatKES } from "@/lib/format";
+import { formatDate, formatKES } from "@/lib/format";
 
 const LINKABLE_TABS = new Set(["requests", "own", "enquiries", "find"]);
 
@@ -57,6 +57,7 @@ interface AuthorizationView {
   scopeType: string;
   scopeId: string;
   propertyId: string;
+  propertyTitle?: string;
   status: string;
   grantedAt: string;
 }
@@ -64,6 +65,8 @@ interface AgreementView {
   _id: string;
   scopeType: string;
   scopeId: string;
+  propertyTitle?: string;
+  currency?: string;
   basis: string;
   rateBps: number;
   fixedAmountMinor: number;
@@ -85,6 +88,9 @@ interface CommissionView {
   netMinor: number;
   status: string;
 }
+
+const scopeLabel = (scopeType: string) =>
+  scopeType === "unit" ? "One unit" : scopeType === "block" ? "One block" : "Whole property";
 
 const errorText = (err: unknown, fallback: string) =>
   err instanceof Error && err.message ? err.message : fallback;
@@ -141,42 +147,24 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
         }
       }
 
-      // Fetch authorizations
-      const authRes = await fetch("/api/v1/brokers/authorizations");
-      if (authRes.ok) {
-        const authData = await authRes.json();
-        setAuthorizations(authData.authorizations || []);
-      }
-
-      // Fetch agreements
-      const agrRes = await fetch("/api/v1/brokers/agreements");
-      if (agrRes.ok) {
-        const agrData = await agrRes.json();
-        setAgreements(agrData.agreements || []);
-      }
-
-      if (!verified) return;
-
-      // Fetch listings
-      const listRes = await fetch("/api/v1/brokers/listings");
-      if (listRes.ok) {
-        const listData = await listRes.json();
-        setListings(listData.listings || []);
-      }
-
-      // Fetch redacted attributed prospects
-      const prospectRes = await fetch("/api/v1/brokers/prospects");
-      if (prospectRes.ok) {
-        const prospectData = await prospectRes.json();
-        setProspects(prospectData.prospects || []);
-      }
-
-      // Fetch commission accruals
-      const commissionRes = await fetch("/api/v1/brokers/commissions");
-      if (commissionRes.ok) {
-        const commissionData = await commissionRes.json();
-        setCommissions(commissionData.data || []);
-      }
+      // The rest don't depend on each other: request them together (they used to
+      // run one after another). The last three only once the profile is verified.
+      const readJson = async (path: string) => {
+        const res = await fetch(path);
+        return res.ok ? res.json() : null;
+      };
+      const [authData, agrData, listData, prospectData, commissionData] = await Promise.all([
+        readJson("/api/v1/brokers/authorizations"),
+        readJson("/api/v1/brokers/agreements"),
+        verified ? readJson("/api/v1/brokers/listings") : null,
+        verified ? readJson("/api/v1/brokers/prospects") : null,
+        verified ? readJson("/api/v1/brokers/commissions") : null,
+      ]);
+      if (authData) setAuthorizations(authData.authorizations || []);
+      if (agrData) setAgreements(agrData.agreements || []);
+      if (listData) setListings(listData.listings || []);
+      if (prospectData) setProspects(prospectData.prospects || []);
+      if (commissionData) setCommissions(commissionData.data || []);
     } catch (err) {
       console.error(err);
       toast.error("Failed to load broker information");
@@ -665,23 +653,31 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Scope</TableHead>
-                      <TableHead>Scope ID</TableHead>
-                      <TableHead>Property ID</TableHead>
-                      <TableHead>Granted Date</TableHead>
+                      <TableHead>Property</TableHead>
+                      <TableHead>Applies to</TableHead>
+                      <TableHead>Granted</TableHead>
                       <TableHead>Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {authorizations.map((a) => (
                       <TableRow key={a._id}>
-                        <TableCell className="font-medium capitalize">{a.scopeType}</TableCell>
-                        <TableCell className="font-mono text-xs">{a.scopeId}</TableCell>
-                        <TableCell className="font-mono text-xs">{a.propertyId}</TableCell>
-                        <TableCell>{new Date(a.grantedAt).toLocaleDateString()}</TableCell>
+                        <TableCell className="font-medium">
+                          {a.propertyTitle || "A property"}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          {scopeLabel(a.scopeType)}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          {formatDate(a.grantedAt)}
+                        </TableCell>
                         <TableCell>
                           <Badge variant={a.status === "active" ? "default" : "destructive"}>
-                            {a.status}
+                            {a.status === "active"
+                              ? "Active"
+                              : a.status === "revoked"
+                                ? "Revoked"
+                                : a.status}
                           </Badge>
                         </TableCell>
                       </TableRow>
@@ -707,9 +703,8 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Scope</TableHead>
-                      <TableHead>Basis</TableHead>
-                      <TableHead>Rate / Amount</TableHead>
+                      <TableHead>Property</TableHead>
+                      <TableHead>Commission</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead className="text-right">Action</TableHead>
                     </TableRow>
@@ -717,17 +712,13 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                   <TableBody>
                     {agreements.map((agr) => (
                       <TableRow key={agr._id}>
-                        <TableCell className="font-medium capitalize">
-                          {agr.scopeType} ({agr.scopeId})
+                        <TableCell className="font-medium">
+                          {agr.propertyTitle || "A property"}
+                          {agr.scopeType === "unit" ? " · one unit" : ""}
                         </TableCell>
-                        <TableCell className="capitalize">{agr.basis.replace(/_/g, " ")}</TableCell>
-                        <TableCell>
-                          {agr.basis === "percentage_of_rent"
-                            ? `${(agr.rateBps ?? 0) / 100}%`
-                            : agr.basis === "fixed"
-                              ? formatKES((agr.fixedAmountMinor ?? 0) / 100)
-                              : "100% of 1st Month Rent"}
-                        </TableCell>
+                        {/* The real terms: first-month agreements carry their own % (was always
+                            shown as 100%, even for a 0% agreement). */}
+                        <TableCell>{describeTerms(agr as StoredTerms)}</TableCell>
                         <TableCell>
                           <Badge
                             variant={
@@ -738,7 +729,11 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                                   : "destructive"
                             }
                           >
-                            {agr.status}
+                            {agr.status === "active"
+                              ? "Active"
+                              : agr.status === "draft"
+                                ? "Waiting for you"
+                                : "Ended"}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">

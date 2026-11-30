@@ -35,6 +35,8 @@ const leadSchema = new Schema(
 // Scoped reads: an owner's portfolio, newest first.
 leadSchema.index({ ownerId: 1, status: 1 });
 leadSchema.index({ ownerId: 1, createdAt: -1 });
+// An owner's list also matches leads on properties they manage (newest first).
+leadSchema.index({ propertyId: 1, createdAt: -1 });
 // A phone may recur across unrelated leads; no unique constraint.
 leadSchema.index({ phone: 1 });
 softDeletePlugin(leadSchema);

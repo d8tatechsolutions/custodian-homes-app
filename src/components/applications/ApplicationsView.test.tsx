@@ -105,7 +105,8 @@ describe("ApplicationsView search", () => {
     mocks.state.loading = true;
     render(<ApplicationsView nav={[]} roleName="Owner" />);
 
-    const cell = screen.getByText("Loading applications…");
+    // The message sits in a wrapper pinned to the visible width; the cell spans the row.
+    const cell = screen.getByText("Loading applications…").closest("td");
     expect(cell).toHaveAttribute("colspan", "8");
   });
 

@@ -1,3 +1,4 @@
+import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
@@ -7,6 +8,7 @@ import { buildPaginationResult, parsePagination } from "@/lib/pagination";
 import { authenticate, getAdminAssignmentScope, requirePermission } from "@/lib/permissions";
 import { leadInput } from "@/lib/schemas";
 import { Lead } from "@/models/Lead";
+import { Property } from "@/models/Property";
 import { User } from "@/models/User";
 
 export async function GET(request: NextRequest) {
@@ -130,6 +132,19 @@ export async function POST(request: NextRequest) {
     }
   } else {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  // Staff may only attach a lead to a property of the owner they work for, so a lead
+  // never lands in another owner's list.
+  if ((user.role === "custodian" || user.role === "caretaker") && parsed.data.propertyId) {
+    const property = isValidObjectId(parsed.data.propertyId)
+      ? await Property.findOne({ _id: parsed.data.propertyId, deletedAt: null })
+          .select("ownerId")
+          .lean<{ ownerId?: string } | null>()
+      : null;
+    if (!property || String(property.ownerId ?? "") !== ownerId) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
   }
 
   const lead = await Lead.create({

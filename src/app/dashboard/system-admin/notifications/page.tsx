@@ -6,7 +6,7 @@ import { systemAdminNav } from "@/config/dashboardNav";
 
 const SystemAdminNotificationsPage = () => (
   <DashboardShell
-    roleName="System admin"
+    roleName="System Administrator"
     nav={systemAdminNav}
     title="Notifications"
     subtitle="Your in-app notifications — payments, leases, complaints, and more."
