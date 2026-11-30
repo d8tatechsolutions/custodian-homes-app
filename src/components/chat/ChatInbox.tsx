@@ -4,6 +4,7 @@ import { ArrowLeft, Mail, MessagesSquare, Plus, Send } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { LoadError } from "@/components/common/LoadError";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +26,7 @@ import {
   useThreadMessages,
 } from "@/hooks/use-chat";
 import { relativeTime } from "@/lib/format";
+import { isAccessNotice } from "@/lib/not-assigned";
 import { matchesQuery } from "@/lib/search";
 import type { ChatRequest, ChatThread, ChatThreadStatus } from "@/types/communications";
 
@@ -81,7 +83,7 @@ export function ChatInbox({
   searchPlaceholder = "Search conversations…",
   footerNote,
 }: ChatInboxProps) {
-  const { items, markThreadRead, bumpThread, refetch } = useChatThreads();
+  const { items, error: threadsError, markThreadRead, bumpThread, refetch } = useChatThreads();
   const { items: requests, loading: requestsLoading, refetch: refetchRequests } = useChatRequests();
   const { approve, decline, pending: deciding } = useChatRequestMutations();
   const [tab, setTab] = useState<InboxTab>("conversations");
@@ -161,6 +163,9 @@ export function ChatInbox({
       toast.error(err instanceof Error ? err.message : "Failed to start conversation");
     }
   };
+
+  // No access to messages (a caretaker without "Send messages"): a calm notice, not an empty inbox.
+  if (isAccessNotice(threadsError)) return <LoadError message={threadsError} />;
 
   return (
     <>

@@ -100,7 +100,10 @@ export function PropertyUnitsTable({
 }: Props) {
   const { units, loading, error, refetch } = useUnits({ propertyId }, { fetchAll: true });
   const { updateUnit, deleteUnit, pending } = useUnitMutations();
-  const { unassignedTenants, loading: tenantsLoading } = usePropertyTenants(propertyId);
+  const { unassignedTenants, loading: tenantsLoading } = usePropertyTenants(propertyId, {
+    // The tenant picker is only used by the unit actions.
+    enabled: canManage,
+  });
   const { assignUnit, pending: assignPending, vacateUnit } = useTenantMutations();
   const [editing, setEditing] = useState<Unit | null>(null);
   const [assigningUnit, setAssigningUnit] = useState<Unit | null>(null);
@@ -118,15 +121,19 @@ export function PropertyUnitsTable({
 
   // Refetch when the parent bumps refreshKey. The initial render is skipped —
   // the hook already fetches on mount.
+  // `refetch` changes identity between renders, so keep it in a ref: depending
+  // on it directly re-ran this effect and loaded every unit twice.
   const firstRun = useRef(true);
+  const refetchRef = useRef(refetch);
+  refetchRef.current = refetch;
   useEffect(() => {
     void refreshKey;
     if (firstRun.current) {
       firstRun.current = false;
       return;
     }
-    refetch();
-  }, [refreshKey, refetch]);
+    refetchRef.current();
+  }, [refreshKey]);
 
   // Window the table body so large portfolios (up to ~2,000 units) only
   // mount the visible rows. Rows are measured dynamically.
@@ -321,7 +328,7 @@ export function PropertyUnitsTable({
                                     unit.floorLabel ||
                                     (unit.floorLevel === 0 ? "Ground" : String(unit.floorLevel)),
                                 },
-                                { label: "Status", value: unit.status },
+                                { label: "Status", value: statusLabel(unit.status) },
                                 { label: "Bedrooms", value: seat(unit.beds) },
                                 { label: "Bathrooms", value: seat(unit.baths) },
                                 { label: "Rent", value: formatKES(effectiveFor(unit)) },
@@ -339,8 +346,10 @@ export function PropertyUnitsTable({
                             </Badge>
                           </div>
                         </TableCell>
-                        <TableCell className="text-muted-foreground">{unit.blockName}</TableCell>
-                        <TableCell className="text-muted-foreground">
+                        <TableCell className="whitespace-nowrap text-muted-foreground">
+                          {unit.blockName}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap text-muted-foreground">
                           {unit.floorLabel || (unit.floorLevel === 0 ? "Ground" : unit.floorLevel)}
                         </TableCell>
                         <TableCell>
@@ -352,49 +361,53 @@ export function PropertyUnitsTable({
                         <TableCell className="text-right tabular-nums">
                           {seat(unit.baths)}
                         </TableCell>
-                        <TableCell>{formatKES(effectiveFor(unit))}</TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          {formatKES(effectiveFor(unit))}
+                        </TableCell>
                         {canManage && (
                           <TableCell className="text-right">
-                            {unit.status === "available" && (
+                            <div className="flex justify-end gap-1">
+                              {unit.status === "available" && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Assign tenant to ${unit.name}`}
+                                  onClick={() => {
+                                    setSelectedTenantId("");
+                                    setAssigningUnit(unit);
+                                  }}
+                                >
+                                  <UserPlus className="h-4 w-4" />
+                                </Button>
+                              )}
+                              {unit.tenantId.length > 0 && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Unassign tenant from ${unit.name}`}
+                                  onClick={() => setVacatingUnit(unit)}
+                                >
+                                  <UserMinus className="h-4 w-4" />
+                                </Button>
+                              )}
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                aria-label={`Assign tenant to ${unit.name}`}
-                                onClick={() => {
-                                  setSelectedTenantId("");
-                                  setAssigningUnit(unit);
-                                }}
+                                aria-label={`Edit ${unit.name}`}
+                                onClick={() => openEdit(unit)}
                               >
-                                <UserPlus className="h-4 w-4" />
+                                <Pencil className="h-4 w-4" />
                               </Button>
-                            )}
-                            {unit.tenantId.length > 0 && (
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                aria-label={`Unassign tenant from ${unit.name}`}
-                                onClick={() => setVacatingUnit(unit)}
+                                aria-label={`Delete ${unit.name}`}
+                                disabled={unit.status === "occupied"}
+                                onClick={() => remove(unit)}
                               >
-                                <UserMinus className="h-4 w-4" />
+                                <Trash2 className="h-4 w-4" />
                               </Button>
-                            )}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Edit ${unit.name}`}
-                              onClick={() => openEdit(unit)}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Delete ${unit.name}`}
-                              disabled={unit.status === "occupied"}
-                              onClick={() => remove(unit)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                            </div>
                           </TableCell>
                         )}
                       </TableRow>

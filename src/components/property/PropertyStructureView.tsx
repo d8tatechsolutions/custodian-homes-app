@@ -79,9 +79,11 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
   const [editing, setEditing] = useState(false);
   const [unitsRefreshKey, setUnitsRefreshKey] = useState(0);
   const { user } = useAuth();
-  // Caretakers and agents need the "Edit property" privilege; the server checks again.
-  const canSetStatus =
-    user?.role !== "caretaker" || (user.privileges ?? []).includes("edit_property");
+  // Caretakers and agents only see what their privileges allow; the server checks again.
+  // "Edit property" covers status and structure; "Manage units" covers fees and unit actions.
+  const caretakerPrivileges = user?.role === "caretaker" ? (user.privileges ?? []) : null;
+  const canEditProperty = !caretakerPrivileges || caretakerPrivileges.includes("edit_property");
+  const canManageUnits = !caretakerPrivileges || caretakerPrivileges.includes("manage_units");
 
   const loadCounts = useCallback(async () => {
     try {
@@ -220,7 +222,7 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
             </div>
           )}
 
-          {property && canSetStatus && (
+          {property && canEditProperty && (
             <PropertyStatusControl property={property} onChange={setProperty} />
           )}
 
@@ -232,7 +234,7 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
                   Blocks, floors and how many units each floor holds.
                 </p>
               </div>
-              {!editing && (
+              {!editing && canEditProperty && (
                 <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
                   <Pencil className="mr-1 h-4 w-4" /> Edit
                 </Button>
@@ -270,9 +272,11 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
             )}
           </section>
 
-          <section className="space-y-3">
-            <ServiceFeesManager propertyId={propertyId} />
-          </section>
+          {canManageUnits && (
+            <section className="space-y-3">
+              <ServiceFeesManager propertyId={propertyId} />
+            </section>
+          )}
 
           <section className="space-y-3">
             <div>
@@ -288,6 +292,7 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
               propertyPurpose={property?.purpose}
               refreshKey={unitsRefreshKey}
               onChanged={loadCounts}
+              canManage={canManageUnits}
             />
           </section>
         </div>

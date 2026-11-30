@@ -119,8 +119,8 @@ export function MoveRequestsView({ nav, roleName, canDecide = true }: Props) {
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
             {MOVE_REQUEST_STATUSES.map((s) => (
-              <SelectItem key={s} value={s} className="capitalize">
-                {s}
+              <SelectItem key={s} value={s}>
+                {s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " ")}
               </SelectItem>
             ))}
           </SelectContent>

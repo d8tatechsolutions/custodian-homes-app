@@ -4,7 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => {
   const emptyList: never[] = [];
   return {
-    currentUser: { id: "me", name: "Carl", email: "carl@keja.co" } as Record<string, unknown>,
+    currentUser: {
+      id: "me",
+      name: "Carl",
+      email: "carl@keja.co",
+      privileges: ["manage_tenants"],
+    } as Record<string, unknown>,
     useAuth: () => ({ user: mocks.currentUser }),
     useCaretakerNav: () => emptyList,
     properties: [] as unknown[],
@@ -70,6 +75,18 @@ describe("caretaker dashboard", () => {
       "href",
       "/dashboard/caretaker/applications",
     );
+  });
+
+  it("hides tenants and applications from a caretaker without Manage tenants", () => {
+    const saved = mocks.currentUser;
+    mocks.currentUser = { ...saved, privileges: [] };
+    mocks.propertiesError = null;
+    mocks.tenantsError = null;
+    render(<CaretakerDashboard />);
+    expect(screen.queryByText("Pending requests")).toBeNull();
+    expect(screen.queryByText("Tenants")).toBeNull();
+    expect(screen.getByText("Assigned properties")).toBeInTheDocument();
+    mocks.currentUser = saved;
   });
 
   it("explains when the caretaker has no property yet", () => {

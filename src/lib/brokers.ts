@@ -329,7 +329,7 @@ export async function revokeBrokerAuthorization(
 
 export async function listBrokerAuthorizations(filter: {
   brokerId?: string;
-  propertyId?: string;
+  propertyId?: string | { $in: string[] };
   status?: BrokerAuthStatus;
 }) {
   await connectToDatabase();

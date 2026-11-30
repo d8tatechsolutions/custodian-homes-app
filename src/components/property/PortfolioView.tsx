@@ -16,6 +16,7 @@ import { useOpenedOnce } from "@/hooks/use-opened-once";
 import { useProperties } from "@/hooks/use-properties";
 import { formatKES } from "@/lib/format";
 import { matchesQuery } from "@/lib/search";
+import { statusLabel } from "@/lib/status-labels";
 
 type Filter = "all" | "available" | "occupied" | "maintenance";
 
@@ -74,10 +75,10 @@ export const PortfolioView = ({
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
         <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
-          <TabsList>
+          <TabsList className="h-auto flex-wrap">
             {(["all", "available", "occupied", "maintenance"] as const).map((f) => (
               <TabsTrigger key={f} value={f}>
-                {f === "all" ? "All" : f}
+                {f === "all" ? "All" : statusLabel(f)}
                 <span className="ml-1.5 text-xs text-muted-foreground">{counts[f]}</span>
               </TabsTrigger>
             ))}

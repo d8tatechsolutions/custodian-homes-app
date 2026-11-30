@@ -9,15 +9,20 @@ import type { DashboardDocument } from "@/types/communications";
  * client-side mock (metadata rows carry no content) — the page reads the
  * denormalized `name`/`size`/`uploadedBy` fields unchanged.
  */
-export function useDocuments() {
+export function useDocuments({ enabled = true }: { enabled?: boolean } = {}) {
   const [items, setItems] = useState<DashboardDocument[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
   const query = useMemo(() => "?limit=100", []);
 
   useEffect(() => {
+    // Off for people who may not see documents, so nothing is requested.
+    if (!enabled) {
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     void reload;
     const fetchItems = async () => {
@@ -42,7 +47,7 @@ export function useDocuments() {
     return () => {
       cancelled = true;
     };
-  }, [query, reload]);
+  }, [query, reload, enabled]);
 
   const refetch = useCallback(() => setReload((n) => n + 1), []);
 

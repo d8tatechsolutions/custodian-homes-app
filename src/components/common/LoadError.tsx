@@ -1,11 +1,37 @@
-import { Building2 } from "lucide-react";
-import { isNotAssignedMessage } from "@/lib/not-assigned";
+import { Building2, Lock } from "lucide-react";
+import { isNoAccessMessage, isNotAssignedMessage, NO_ACCESS_MESSAGE } from "@/lib/not-assigned";
 import { cn } from "@/lib/utils";
+
+function Notice({
+  icon: Icon,
+  title,
+  body,
+  className,
+}: {
+  icon: typeof Building2;
+  title: string;
+  body: string;
+  className?: string;
+}) {
+  return (
+    <div
+      role="status"
+      className={cn(
+        "rounded-2xl border border-dashed border-border bg-card/50 p-8 text-center",
+        className,
+      )}
+    >
+      <Icon className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
+      <p className="mt-3 font-display text-lg">{title}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{body}</p>
+    </div>
+  );
+}
 
 /**
  * Shows why a list could not load. A custodian or caretaker who has not been
- * added to a property yet gets a calm notice instead of a red error; anything
- * else keeps the error look.
+ * added to a property yet, or who lacks access to this section, gets a calm
+ * notice instead of a red error; anything else keeps the error look.
  */
 export const LoadError = ({
   message,
@@ -16,18 +42,11 @@ export const LoadError = ({
 }) => {
   if (!message) return null;
   if (isNotAssignedMessage(message)) {
+    return <Notice icon={Building2} title="No property yet" body={message} className={className} />;
+  }
+  if (isNoAccessMessage(message)) {
     return (
-      <div
-        role="status"
-        className={cn(
-          "rounded-2xl border border-dashed border-border bg-card/50 p-8 text-center",
-          className,
-        )}
-      >
-        <Building2 className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
-        <p className="mt-3 font-display text-lg">No property yet</p>
-        <p className="mt-1 text-sm text-muted-foreground">{message}</p>
-      </div>
+      <Notice icon={Lock} title="No access yet" body={NO_ACCESS_MESSAGE} className={className} />
     );
   }
   return (

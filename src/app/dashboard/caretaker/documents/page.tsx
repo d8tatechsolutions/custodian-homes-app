@@ -3,6 +3,7 @@
 import { FileStack, FileText, FileUser, SearchX } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { LoadError } from "@/components/common/LoadError";
 import { DashboardShell } from "@/components/DashboardShell";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
@@ -22,14 +23,19 @@ import { useDocuments } from "@/hooks/use-documents";
 import { useProperties } from "@/hooks/use-properties";
 import { useTenants } from "@/hooks/use-tenants";
 import { formatDate } from "@/lib/format";
+import { NO_ACCESS_MESSAGE } from "@/lib/not-assigned";
 import { matchesQuery } from "@/lib/search";
 
 const CaretakerDocumentsPage = () => {
   const nav = useCaretakerNav();
   const { user } = useAuth();
   const { properties } = useProperties();
-  const { tenants, loading: tenantsLoading } = useTenants();
-  const { items, loading: documentsLoading } = useDocuments();
+  // This page lists tenants and their files: it needs both "Manage tenants" and
+  // "Manage documents". Without them nothing is requested and a calm notice shows.
+  const privileges = user?.privileges ?? [];
+  const canView = privileges.includes("manage_tenants") && privileges.includes("manage_documents");
+  const { tenants, loading: tenantsLoading } = useTenants(undefined, { enabled: canView });
+  const { items, loading: documentsLoading } = useDocuments({ enabled: canView });
   const [query, setQuery] = useState("");
 
   const allowedPropertyIds = useMemo(
@@ -61,6 +67,19 @@ const CaretakerDocumentsPage = () => {
   const withoutDocuments = scopedTenants.length - withDocuments;
 
   const loading = tenantsLoading || documentsLoading;
+
+  if (!canView) {
+    return (
+      <DashboardShell
+        roleName="Caretaker"
+        nav={nav}
+        title="Tenant documents"
+        subtitle="Check that every tenant has their paperwork on file."
+      >
+        <LoadError message={NO_ACCESS_MESSAGE} />
+      </DashboardShell>
+    );
+  }
 
   return (
     <DashboardShell

@@ -206,7 +206,7 @@ const AdminTasksPage = () => {
                       {t.priority}
                     </Badge>
                     <Badge variant="outline" className={statusClass[t.status as TaskStatus]}>
-                      {t.status}
+                      {t.status === "in-progress" ? "In progress" : t.status}
                     </Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">

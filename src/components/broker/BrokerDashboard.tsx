@@ -120,9 +120,13 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
     try {
       // Fetch profile
       const profRes = await fetch("/api/v1/brokers/profile");
+      // Listings, prospects and commissions are refused (403) until an administrator
+      // verifies the profile, so they are only requested once it is verified.
+      let verified = false;
       if (profRes.ok) {
         const profData = await profRes.json();
         setProfile(profData.profile);
+        verified = profData.profile?.status === "verified";
         setAgencyName(profData.profile.agencyName || "");
         setLicenseNumber(profData.profile.licenseNumber || "");
         setPhone(profData.profile.phone || "");
@@ -150,6 +154,8 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
         const agrData = await agrRes.json();
         setAgreements(agrData.agreements || []);
       }
+
+      if (!verified) return;
 
       // Fetch listings
       const listRes = await fetch("/api/v1/brokers/listings");

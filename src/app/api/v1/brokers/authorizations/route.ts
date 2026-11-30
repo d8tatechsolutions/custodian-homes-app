@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { authenticateSession } from "@/lib/auth-scope";
+import { brokerViewScope, scopedBrokerFilter } from "@/lib/broker-view-scope";
 import { authorizeBroker, listBrokerAuthorizations } from "@/lib/brokers";
 import { BROKER_SCOPE_TYPES, type BrokerAuthStatus } from "@/lib/domain-enums";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -35,12 +36,17 @@ export async function GET(request: NextRequest) {
   // A plain string from the URL (never an operator object); unknown values match nothing.
   const statusParam = request.nextUrl.searchParams.get("status") as BrokerAuthStatus | null;
 
-  // If user is a broker, restrict to their own authorizations
-  const filterBrokerId = user.role === "broker" ? auth.userId : (brokerIdParam ?? undefined);
-
+  // Scoped to what the actor may see (lib/broker-view-scope); other roles get 403.
+  // This list used to return every owner's authorizations to any signed-in account.
+  const scope = await brokerViewScope(auth.userId, user.role);
+  if (scope.kind === "forbidden") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  const query = scopedBrokerFilter(scope, { brokerId: brokerIdParam, propertyId: propertyIdParam });
+  if (!query) return NextResponse.json({ authorizations: [] });
   const authorizations = await listBrokerAuthorizations({
-    brokerId: filterBrokerId,
-    propertyId: propertyIdParam ?? undefined,
+    brokerId: query.brokerId as string | undefined,
+    propertyId: query.propertyId as string | { $in: string[] } | undefined,
     status: statusParam ?? undefined,
   });
 

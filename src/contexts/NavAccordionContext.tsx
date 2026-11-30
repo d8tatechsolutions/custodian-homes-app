@@ -30,7 +30,10 @@ export const NavAccordionProvider = ({
     } else {
       try {
         const stored = window.localStorage.getItem(STORAGE_KEY);
-        if (stored !== null) setOpenGroup(stored);
+        // Child effects run first: the dashboard has already opened the group of the
+        // current page. The saved group only fills in when nothing is open yet;
+        // overwriting it showed the previous page's group after a reload.
+        if (stored !== null) setOpenGroup((current) => current ?? stored);
       } catch {
         setOpenGroup(null);
       }

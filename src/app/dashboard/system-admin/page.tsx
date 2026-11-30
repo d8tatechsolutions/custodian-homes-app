@@ -19,6 +19,7 @@ import { useCaretakers } from "@/hooks/use-caretakers";
 import { useProperties } from "@/hooks/use-properties";
 import { useTenants } from "@/hooks/use-tenants";
 import { propertyTypeLabel } from "@/lib/property-types";
+import { statusLabel } from "@/lib/status-labels";
 
 const initials = (name?: string) =>
   (name ?? "")
@@ -169,9 +170,7 @@ const SystemAdminDashboard = () => {
                       </div>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Badge variant="outline" className="capitalize">
-                        {p.status}
-                      </Badge>
+                      <Badge variant="outline">{statusLabel(p.status) || "—"}</Badge>
                     </TableCell>
                   </TableRow>
                 ))
