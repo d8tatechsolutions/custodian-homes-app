@@ -19,10 +19,16 @@ A modern property rental and tenant management platform built with Next.js, Type
 ## Features
 
 ### Dashboards
-- **Owner** — Portfolio overview, property distribution, revenue tracking, tenant/caretaker/custodian management
-- **Custodian** — Owner-delegated portfolio management (owner-like scope for a single owner)
-- **Caretaker** — Assigned properties, tenant requests, status updates
-- **Tenant** — Application tracking, unit details, payment history, move-out requests
+- **Owner** (the `admin` role) — Portfolio, units, tenants, applications, move requests, leads,
+  team (requests, privileges, removal), brokers (authorizations, commission agreements,
+  attributions), tasks, accounting, reports, access history
+- **Custodian** — Owner-delegated portfolio management for one owner's team, including leads
+- **Caretaker / Agent** — Assigned properties; tasks, tenants, messages, documents and more as the
+  owner switches each of 12 privileges on
+- **Tenant** — Applications, my home, requests, payments, messages, documents, favourites
+- **Broker** — Profile and verification, authorized listings, prospects, commissions
+- **System admin** — Platform overview, users and roles, property claims, attributions and
+  disputes, property types, recycle bin, commissions
 
 ### Property structure
 - Property types: **apartment, villa, bungalow**
@@ -32,7 +38,7 @@ A modern property rental and tenant management platform built with Next.js, Type
 - Curated **amenities** with normalization/dedupe
 
 ### Core
-- Role-based JWT authentication (owner, custodian, caretaker, tenant, system-admin)
+- Role-based JWT authentication (owner, custodian, caretaker, tenant, broker, system-admin)
 - Owner-scoped **custodian** role (owner-delegated; cannot manage other owners)
 - **Move requests** (move-in / move-out) with approval that occupies/frees units
   and opens/ends leases
@@ -41,7 +47,8 @@ A modern property rental and tenant management platform built with Next.js, Type
 - Sign in with email or phone number
 - Protected dashboard routes with AuthGuard
 - Property listings with search, filters, and pagination
-- Rate-limited API endpoints (in-memory)
+- Rate-limited API endpoints (in memory per server instance; sign-in, sign-up, password reset and
+  public forms also use a database-backed limiter shared by every instance)
 - **Dashboard notifications** — unread in-app notifications (payments, overdue invoices, lease expiry, complaints, chat replies, announcements, move requests) surface via a bell on every dashboard with an unread count badge and mark-as-read
 - Responsive design with mobile navigation
 - Dark/light theme support
@@ -91,9 +98,9 @@ Open [http://localhost:3000](http://localhost:3000).
 - `PATCH /api/v1/units/[id]` — Update status/rent/name/occupant (`unit:manage`; 409 on in-block name clash)
 - `DELETE /api/v1/units/[id]` — Delete a vacant unit (`unit:manage`; 409 while occupied)
 - `GET /api/v1/custodians` — List an owner's custodians (owner/system-admin only)
-- `POST /api/v1/custodians` — Invite or link a custodian bound to an owner (owner/system-admin; rate-limited 20/min)
+- `POST /api/v1/custodians` — Invite a custodian: an existing account gets a team request it must accept; a new account joins the team when activated (owner/system-admin; rate-limited 20/min)
 - `PATCH /api/v1/custodians/[id]` — Update a custodian's profile or grant `assign_privileges` (managing owner/system-admin)
-- `DELETE /api/v1/custodians/[id]` — Revoke a custodian (unlinks from owner and deactivates; owner/system-admin)
+- `DELETE /api/v1/custodians/[id]` — Owner: remove the custodian from the team (access ends, account stays active). System admin: deactivate the account
 - `GET /api/v1/move-requests` — List move-requests scoped per role (`status` filter)
 - `POST /api/v1/move-requests` — File a move-in/move-out request (occupying tenant, owner, custodian, or privileged caretaker)
 - `PATCH /api/v1/move-requests/[id]` — Decide a move-request (`move-request:manage`; approval occupies/frees the unit and opens/ends the lease)
@@ -105,7 +112,14 @@ Open [http://localhost:3000](http://localhost:3000).
 - `DELETE /api/v1/tenants/[id]` — Delete tenant (same scope as tenant list)
 - `GET /api/v1/caretakers` — List caretakers with privileges (owner, custodian scoped to their owner, or system-admin)
 - `GET /api/v1/users/search` — Exact case-insensitive email or exact phone match (owner/system-admin; caretakers with `manage_tenants`; returns `id, name, email, role, isActive, hasVerifiedEmail`)
-- `POST /api/v1/caretakers` — Invite or link a caretaker by email or phone; phone-only creates an active, verified account and returns a one-time password (owner, custodian, or system-admin; rate-limited 20/min)
+- `POST /api/v1/caretakers` — Invite a caretaker by email or phone: an existing account gets a team request; phone-only creates an active, verified account and returns a one-time password (owner, custodian, or system-admin; rate-limited 20/min)
+- `GET /api/v1/team-requests`, `POST|DELETE /api/v1/team-requests/[id]` — Team requests sent and received; accept, decline or cancel
+- `GET /api/v1/team`, `POST /api/v1/team/leave`, `DELETE /api/v1/team/members/[id]` — Whose team you're on, leave it, or remove a member (access to that owner's properties ends; open tasks go back by the owner-fallback rule)
+- `GET|POST /api/v1/leads`, `GET|PATCH /api/v1/leads/[id]` — Leads for owners, custodians and the system admin (new → contacted → approved/rejected → converted)
+- `POST /api/v1/properties/[id]/claim`, `GET /api/v1/admin/property-claims`, `PATCH /api/v1/admin/property-claims/[claimId]` — Owners claim a property; the system admin reviews
+- `GET /api/v1/assignments?propertyId=` — Who may act on a property (with names), for the owner's Access page
+- `GET /api/v1/brokers/agreements`, `POST /api/v1/brokers/agreements/[id]/terminate` — Commission agreements (scoped: broker own, owner own properties, system admin all)
+- `GET /api/v1/admin/attributions`, `POST /api/v1/admin/attributions/[id]/dispute` — Who gets credit for a tenancy; system admin resolves disputes
 - `PUT /api/v1/caretakers/[id]/privileges` — Set caretaker privileges (owner/system-admin, or a privileged custodian scoped to their owner; rate-limited 20/min)
 - `GET /api/v1/leases` — List leases (`lease:manage`; owner-scoped)
 - `POST /api/v1/leases` — Create lease (`lease:manage`; validates tenant/property, rate-limited 20/min)
@@ -147,16 +161,16 @@ Open [http://localhost:3000](http://localhost:3000).
 - `GET /api/auth/me` — Get current user
 - `GET /api/auth/logout` — Sign out
 
-### Invite-or-link onboarding
+### Invite and team-request onboarding
 
-Tenants, custodians, and caretakers can join by either signing up first (and
-being linked by email) or being invited first:
+Tenants, custodians, and caretakers can join by either signing up first or being
+invited first:
 
 - `POST /api/v1/tenants` links the tenant to an existing active, verified user
   by email, otherwise creates the tenant with an empty `userId` and emails an
   invite to `/auth`. The tenant's later email verification binds `Tenant.userId`.
-- `POST /api/v1/caretakers` links an existing user (binding `managedByOwnerId`,
-  409 if already bound to a different owner) or pre-creates an inactive,
+- `POST /api/v1/caretakers` sends an existing account a team request (nothing on
+  that account changes until they accept; one owner's team at a time) or pre-creates an inactive,
   unverified caretaker user with a random unguessable password hash plus an
   invite email carrying a verification token. When that person later signs up
   with the same email, the signup flow adopts the pre-created account instead
@@ -182,12 +196,14 @@ sit behind any cookie/session auth. Local development requires a public tunnel
 ```
 src/
 ├── app/
-│   ├── api/v1/properties/    # REST API routes
+│   ├── api/v1/               # REST API routes (see docs/PROJECT_STRUCTURE.md §2.1)
 │   ├── auth/                 # Auth routes (signin, verify, logout)
 │   ├── dashboard/
-│   │   ├── owner/            # Owner dashboard + sub-pages
+│   │   ├── admin/            # Owner dashboard + sub-pages (role `admin`, shown as Owner)
 │   │   ├── custodian/        # Custodian dashboard + sub-pages
-│   │   ├── caretaker/        # Caretaker dashboard + sub-pages
+│   │   ├── caretaker/        # Caretaker / Agent dashboard + sub-pages
+│   │   ├── broker/           # Broker workspace
+│   │   ├── system-admin/     # Platform administration
 │   │   └── tenant/           # Tenant dashboard + sub-pages
 │   └── properties/           # Public property listings
 ├── components/               # Reusable UI components
@@ -196,7 +212,7 @@ src/
 ├── models/                   # Mongoose schemas (Property, Unit, MoveRequest, User, …)
 ├── hooks/                    # Custom React hooks
 ├── test/                     # Test setup files
-└── proxy.ts                  # Next.js middleware
+└── proxy.ts                  # Next.js 16 proxy (same-origin, body cap, per-IP ceiling)
 ```
 
 ## Environment Variables
@@ -227,15 +243,18 @@ UPLOADTHING_TOKEN=
 
 | Role | Dashboard | Access |
 |------|-----------|--------|
-| Admin | `/dashboard/admin` | Portfolio, accounting, reports; manages custodians, caretakers and tenants |
-| Custodian | `/dashboard/custodian` | Admin-delegated portfolio management for a single portfolio; cannot manage other portfolios |
-| Caretaker | `/dashboard/caretaker` | Assigned properties, tenant requests; read-only unless granted privileges |
-| Tenant | `/dashboard/tenant` | Applications, payments, complaints, move-out requests |
-| system-admin | `/dashboard/system-admin` | Full control over properties, tenants, and caretaker privileges |
+| Owner (`admin`) | `/dashboard/admin` | Portfolio, tenants, team, brokers, leads, tasks, accounting, reports, access |
+| Custodian | `/dashboard/custodian` | Owner-delegated management of one owner's portfolio; cannot manage other owners |
+| Caretaker / Agent | `/dashboard/caretaker` | Assigned properties; everything else as the owner's privileges allow |
+| Tenant | `/dashboard/tenant` | Applications, my home, requests, payments, messages, documents |
+| Broker | `/dashboard/broker` | Profile, authorized listings, prospects, commissions (after verification) |
+| System admin | `/dashboard/system-admin` | Platform-wide: users, claims, attributions, property types, recycle bin |
 
-Caretakers are read-only by default. Owners grant granular privileges — create
-property, edit property, delete assigned property, manage tenants, manage
-invoices — from the team page; system-admin applies to all caretakers.
+Caretakers are read-only by default. Owners switch on any of 12 privileges from the
+Team page (create, edit and delete property; manage units, tenants, move requests,
+invoices, complaints, tasks, announcements, messages and documents). People join an
+owner's team only by accepting a team request, are on one owner's team at a time, and can
+leave or be removed (access ends; the account stays active).
 Custodians are **owner-delegates**: bound to one owner via `managedByOwnerId`
 and scoped to that owner's portfolio. They can invite caretakers but cannot
 invite, edit, or revoke other custodians. Owners can mark a custodian as
@@ -252,13 +271,19 @@ Email verification is required for email-based accounts.
 
 ## Deployment
 
-### Docker
+### Vercel (production)
+Production runs on Vercel, with functions in `hnd1` (Tokyo) next to the MongoDB Atlas
+cluster (`vercel.json`). Work is committed on `stage`, merged to `dev` (a Preview
+deployment), then promoted to production. See `AGENTS.md` and `CONTRIBUTING.md`.
+
+### Docker (local only)
 ```bash
 docker-compose up --build
 ```
 
 ### GitHub Actions
-CI/CD pipeline runs on push to `dev` and `main` branches.
+CI runs Biome, typecheck, build and the test suite on pushes and pull requests to `dev`
+and `main`.
 
 ## License
 
