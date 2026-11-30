@@ -24,6 +24,7 @@ import { useProperties } from "@/hooks/use-properties";
 import { useTenants } from "@/hooks/use-tenants";
 import { formatDate } from "@/lib/format";
 import { isNotAssignedMessage } from "@/lib/not-assigned";
+import { statusLabel } from "@/lib/status-labels";
 
 /**
  * Caretaker overview. Everything here comes from the server, already limited
@@ -38,12 +39,19 @@ const CaretakerDashboard = () => {
   // Same rule as the portfolio page, so both show the same numbers.
   const selfId = user?.id ?? "";
   const properties = listed.filter((p) => (p.caretakerIds ?? []).includes(selfId));
-  const { tenants, loading: tenantsLoading, error: tenantsError } = useTenants();
+  // Tenants and applications need the "Manage tenants" privilege; without it the server
+  // refuses them, so they are neither requested nor shown.
+  const canTenants = (user?.privileges ?? []).includes("manage_tenants");
+  const {
+    tenants,
+    loading: tenantsLoading,
+    error: tenantsError,
+  } = useTenants(undefined, { enabled: canTenants });
   const {
     applications,
     loading: requestsLoading,
     error: requestsError,
-  } = useApplications({ status: "pending" });
+  } = useApplications({ status: "pending" }, { enabled: canTenants });
 
   const occupied = properties.filter((p) => p.status === "occupied").length;
   const vacant = properties.filter((p) => p.status === "available").length;
@@ -62,19 +70,21 @@ const CaretakerDashboard = () => {
       subtitle="Manage your properties and tenant requests."
     >
       <TeamRequestsInbox />
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className={`grid gap-4 ${canTenants ? "md:grid-cols-4" : "md:grid-cols-3"}`}>
         <StatCard
           label="Assigned properties"
           value={loading ? "…" : properties.length}
           icon={Building2}
           href="/dashboard/caretaker/portfolio"
         />
-        <StatCard
-          label="Tenants"
-          value={tenantsLoading ? "…" : activeTenants}
-          icon={Users}
-          href="/dashboard/caretaker/tenants"
-        />
+        {canTenants && (
+          <StatCard
+            label="Tenants"
+            value={tenantsLoading ? "…" : activeTenants}
+            icon={Users}
+            href="/dashboard/caretaker/tenants"
+          />
+        )}
         <StatCard
           label="Occupied"
           value={loading ? "…" : occupied}
@@ -93,71 +103,73 @@ const CaretakerDashboard = () => {
         <LoadError message={notAssignedMessage} className="mt-10" />
       ) : (
         <>
-          <div className="mt-10">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-              <h2 className="font-display text-2xl font-semibold tracking-tight">
-                Pending requests
-              </h2>
-              <Button asChild variant="outline" size="sm" className="rounded-full">
-                <Link href="/dashboard/caretaker/applications">
-                  Review applications
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-            </div>
-            <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Applicant</TableHead>
-                    <TableHead>Property</TableHead>
-                    <TableHead>Submitted</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {requestsLoading ? (
+          {canTenants && (
+            <div className="mt-10">
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                <h2 className="font-display text-2xl font-semibold tracking-tight">
+                  Pending requests
+                </h2>
+                <Button asChild variant="outline" size="sm" className="rounded-full">
+                  <Link href="/dashboard/caretaker/applications">
+                    Review applications
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
+              <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
-                        Loading requests…
-                      </TableCell>
+                      <TableHead>Applicant</TableHead>
+                      <TableHead>Property</TableHead>
+                      <TableHead>Submitted</TableHead>
                     </TableRow>
-                  ) : applications.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
-                        All caught up — no pending requests.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    applications.slice(0, 5).map((a) => (
-                      <TableRow key={a.id}>
-                        <TableCell className="font-medium">
-                          <TitleCell
-                            detail={{
-                              title: a.applicantName,
-                              fields: [
-                                { label: "Email", value: a.applicantEmail },
-                                { label: "Property", value: a.propertyTitle ?? "—" },
-                                ...(a.unitName ? [{ label: "Unit", value: a.unitName }] : []),
-                              ],
-                            }}
-                          >
-                            {a.applicantName}
-                          </TitleCell>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {a.propertyTitle ?? "—"}
-                          {a.unitName ? ` · ${a.unitName}` : ""}
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {formatDate(a.submittedAt)}
+                  </TableHeader>
+                  <TableBody>
+                    {requestsLoading ? (
+                      <TableRow>
+                        <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
+                          Loading requests…
                         </TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+                    ) : applications.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
+                          All caught up — no pending requests.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      applications.slice(0, 5).map((a) => (
+                        <TableRow key={a.id}>
+                          <TableCell className="font-medium">
+                            <TitleCell
+                              detail={{
+                                title: a.applicantName,
+                                fields: [
+                                  { label: "Email", value: a.applicantEmail },
+                                  { label: "Property", value: a.propertyTitle ?? "—" },
+                                  ...(a.unitName ? [{ label: "Unit", value: a.unitName }] : []),
+                                ],
+                              }}
+                            >
+                              {a.applicantName}
+                            </TitleCell>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {a.propertyTitle ?? "—"}
+                            {a.unitName ? ` · ${a.unitName}` : ""}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {formatDate(a.submittedAt)}
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="mt-10">
             <h2 className="mb-4 font-display text-2xl font-semibold tracking-tight">
@@ -201,9 +213,7 @@ const CaretakerDashboard = () => {
                           </TableCell>
                           <TableCell className="text-muted-foreground">{p.location}</TableCell>
                           <TableCell>
-                            <Badge variant="outline" className="capitalize">
-                              {p.status}
-                            </Badge>
+                            <Badge variant="outline">{statusLabel(p.status) || "—"}</Badge>
                           </TableCell>
                         </TableRow>
                       ))

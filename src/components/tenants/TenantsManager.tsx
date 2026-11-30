@@ -4,6 +4,7 @@ import { CheckCircle2, Clock, Copy, DoorOpen, Loader2, Plus, Users } from "lucid
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { CountryCodeSelect } from "@/components/account/CountryCodeSelect";
+import { LoadError } from "@/components/common/LoadError";
 import { TitleCell } from "@/components/common/TitleCell";
 import { DashboardShell } from "@/components/DashboardShell";
 import { SearchInput } from "@/components/SearchInput";
@@ -58,6 +59,7 @@ import {
 } from "@/hooks/use-tenants";
 import { useUnits } from "@/hooks/use-units";
 import { formatDate } from "@/lib/format";
+import { isAccessNotice } from "@/lib/not-assigned";
 import { DEFAULT_COUNTRY, formatPhone, isValidE164, parsePhone, toE164 } from "@/lib/phone";
 import { matchesQuery } from "@/lib/search";
 
@@ -305,6 +307,20 @@ export const TenantsManager = ({
     }
   };
 
+  // No access to tenants (e.g. a caretaker without "Manage tenants"): a calm notice only.
+  if (isAccessNotice(error)) {
+    return (
+      <DashboardShell
+        roleName={roleName}
+        nav={nav}
+        title="Tenants"
+        subtitle="Manage the tenants across your properties."
+      >
+        <LoadError message={error} />
+      </DashboardShell>
+    );
+  }
+
   return (
     <DashboardShell
       roleName={roleName}
@@ -367,7 +383,7 @@ export const TenantsManager = ({
         {loading ? (
           <p className="text-muted-foreground">Loading tenants…</p>
         ) : error ? (
-          <p className="text-destructive">{error}</p>
+          <LoadError message={error} />
         ) : visible.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
             <Users className="mx-auto h-8 w-8 text-muted-foreground" />

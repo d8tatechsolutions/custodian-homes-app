@@ -35,7 +35,7 @@ import { useCaretakerNav } from "@/hooks/use-caretaker-nav";
 import { useProperties } from "@/hooks/use-properties";
 import { useTaskMutations, useTasks } from "@/hooks/use-tasks";
 import { formatDate } from "@/lib/format";
-import { isNotAssignedMessage } from "@/lib/not-assigned";
+import { isAccessNotice } from "@/lib/not-assigned";
 import { matchesQuery } from "@/lib/search";
 
 const statusClass: Record<TaskStatus, string> = {
@@ -141,52 +141,54 @@ const CaretakerTasksPage = () => {
       title="Tasks & Maintenance"
       subtitle="Keep maintenance work moving across your properties."
     >
-      <div className="grid gap-4 md:grid-cols-3">
-        <StatCard label="Open" value={openCount} icon={ClipboardList} />
-        <StatCard label="In progress" value={inProgressCount} icon={Clock} />
-        <StatCard label="Completed" value={doneCount} icon={CheckCircle2} />
-      </div>
+      {!isAccessNotice(error) && (
+        <>
+          <div className="grid gap-4 md:grid-cols-3">
+            <StatCard label="Open" value={openCount} icon={ClipboardList} />
+            <StatCard label="In progress" value={inProgressCount} icon={Clock} />
+            <StatCard label="Completed" value={doneCount} icon={CheckCircle2} />
+          </div>
 
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <TaskViewToggle view={view} onChange={setView} />
-          {view === "list" && (
-            <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
-              <TabsList>
-                {(["open", "in-progress", "done"] as const).map((f) => (
-                  <TabsTrigger key={f} value={f}>
-                    {f === "open" ? "Open" : f === "done" ? "Completed" : "In progress"}
-                    <span className="ml-1.5 text-xs text-muted-foreground">{counts[f]}</span>
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <SearchInput
-            value={query}
-            onChange={setQuery}
-            placeholder="Search tasks…"
-            className="w-full sm:w-56"
-          />
-          {!isNotAssignedMessage(error) && (
-            <Button className="rounded-full" onClick={() => setOpen(true)}>
-              <Plus className="h-4 w-4" />
-              New task
-            </Button>
-          )}
-        </div>
-      </div>
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex min-w-0 flex-wrap items-center gap-3">
+              <TaskViewToggle view={view} onChange={setView} />
+              {view === "list" && (
+                <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
+                  <TabsList>
+                    {(["open", "in-progress", "done"] as const).map((f) => (
+                      <TabsTrigger key={f} value={f}>
+                        {f === "open" ? "Open" : f === "done" ? "Completed" : "In progress"}
+                        <span className="ml-1.5 text-xs text-muted-foreground">{counts[f]}</span>
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </Tabs>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <SearchInput
+                value={query}
+                onChange={setQuery}
+                placeholder="Search tasks…"
+                className="w-full sm:w-56"
+              />
+              <Button className="rounded-full" onClick={() => setOpen(true)}>
+                <Plus className="h-4 w-4" />
+                New task
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
 
       {loading && (
         <div className="mt-6 flex items-center gap-2 text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading tasks…
         </div>
       )}
-      <LoadError message={error} className="mt-6" />
+      <LoadError message={error} className={isAccessNotice(error) ? undefined : "mt-6"} />
 
-      {view === "board" ? (
+      {isAccessNotice(error) ? null : view === "board" ? (
         <div className="mt-6">
           {!loading && (
             <LegacyTaskBoard
@@ -228,7 +230,7 @@ const CaretakerTasksPage = () => {
                   <Badge
                     className={`${statusClass[task.status as TaskStatus]} capitalize hover:opacity-100`}
                   >
-                    {task.status}
+                    {task.status === "in-progress" ? "In progress" : task.status}
                   </Badge>
                 </div>
                 <h3 className="mt-3 font-display text-lg font-semibold leading-snug">

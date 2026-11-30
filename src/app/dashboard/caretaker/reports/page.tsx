@@ -13,11 +13,22 @@ import { useCaretakerNav } from "@/hooks/use-caretaker-nav";
 import { useProperties } from "@/hooks/use-properties";
 import { useTaskSummary } from "@/hooks/use-task-summary";
 import { formatKES, formatPeriod, toISODate } from "@/lib/format";
+import { statusLabel } from "@/lib/status-labels";
+
+const STAT_COLUMNS: Record<number, string> = {
+  1: "md:grid-cols-1",
+  2: "md:grid-cols-2",
+  3: "md:grid-cols-3",
+  4: "md:grid-cols-4",
+};
 
 const CaretakerReportsPage = () => {
   const nav = useCaretakerNav();
   const { user } = useAuth();
   const privileged = user?.privileges?.includes("manage_invoices") ?? false;
+  // Task numbers need "Manage tasks"; without it the server refuses them, so the
+  // task cards are hidden rather than showing zeros.
+  const canTasks = user?.privileges?.includes("manage_tasks") ?? false;
 
   const { properties, loading } = useProperties({ caretakerId: user?.id });
   const mine = useMemo(
@@ -25,8 +36,8 @@ const CaretakerReportsPage = () => {
     [properties, user?.id],
   );
   // Exact totals from the server (the task list stops at one page of 100).
-  const taskSummary = useTaskSummary();
-  const { amounts, error: invoicesError } = useAmounts();
+  const taskSummary = useTaskSummary({ enabled: canTasks });
+  const { amounts, error: invoicesError } = useAmounts(undefined, { enabled: privileged });
 
   const doneTasks = taskSummary.done;
   const openTasks = taskSummary.pending;
@@ -84,13 +95,17 @@ const CaretakerReportsPage = () => {
         </Button>
       </div>
 
-      <div className={`mt-6 grid gap-4 ${privileged ? "md:grid-cols-4" : "md:grid-cols-2"}`}>
-        <StatCard
-          label="Tasks completed"
-          value={doneTasks}
-          hint={`${openTasks} still open`}
-          icon={CheckCircle2}
-        />
+      <div
+        className={`mt-6 grid gap-4 ${STAT_COLUMNS[1 + (canTasks ? 1 : 0) + (privileged ? 2 : 0)]}`}
+      >
+        {canTasks && (
+          <StatCard
+            label="Tasks completed"
+            value={doneTasks}
+            hint={`${openTasks} still open`}
+            icon={CheckCircle2}
+          />
+        )}
         {privileged && (
           <>
             <StatCard
@@ -111,34 +126,36 @@ const CaretakerReportsPage = () => {
       </div>
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">
-        <section className="rounded-2xl border border-border bg-card p-6 shadow-soft">
-          <h3 className="font-display text-lg font-semibold">Task completion</h3>
-          <div className="mt-4 space-y-3 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Completed</span>
-              <span className="font-medium">{doneTasks}</span>
+        {canTasks && (
+          <section className="rounded-2xl border border-border bg-card p-6 shadow-soft">
+            <h3 className="font-display text-lg font-semibold">Task completion</h3>
+            <div className="mt-4 space-y-3 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Completed</span>
+                <span className="font-medium">{doneTasks}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">In progress</span>
+                <span className="font-medium">{taskSummary.inProgress}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Open</span>
+                <span className="font-medium">{taskSummary.open}</span>
+              </div>
+              <div className="relative h-2 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-success"
+                  style={{
+                    width:
+                      taskSummary.total > 0
+                        ? `${Math.round((doneTasks / taskSummary.total) * 100)}%`
+                        : "0%",
+                  }}
+                />
+              </div>
             </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">In progress</span>
-              <span className="font-medium">{taskSummary.inProgress}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Open</span>
-              <span className="font-medium">{taskSummary.open}</span>
-            </div>
-            <div className="relative h-2 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-success"
-                style={{
-                  width:
-                    taskSummary.total > 0
-                      ? `${Math.round((doneTasks / taskSummary.total) * 100)}%`
-                      : "0%",
-                }}
-              />
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {privileged && (
           <section className="rounded-2xl border border-border bg-card p-6 shadow-soft">
@@ -186,9 +203,7 @@ const CaretakerReportsPage = () => {
             mine.map((p) => (
               <div key={p._id} className="flex items-center justify-between text-sm">
                 <span className="font-medium">{p.title}</span>
-                <Badge variant="outline" className="capitalize">
-                  {p.status}
-                </Badge>
+                <Badge variant="outline">{statusLabel(p.status) || "—"}</Badge>
               </div>
             ))
           )}

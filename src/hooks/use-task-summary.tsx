@@ -12,13 +12,18 @@ const EMPTY: TaskSummary = { total: 0, byStatus: {} };
 /**
  * Exact task totals by status over everything the signed-in person may see
  * (`GET /api/v1/tasks?summary=1`). Reports use this instead of counting one
- * page of the task list, which stopped at 100.
+ * page of the task list, which stopped at 100. Pass `enabled: false` when the
+ * person may not see tasks, so nothing is requested.
  */
-export function useTaskSummary() {
+export function useTaskSummary({ enabled = true }: { enabled?: boolean } = {}) {
   const [summary, setSummary] = useState<TaskSummary>(EMPTY);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     fetch("/api/v1/tasks?summary=1")
       .then(async (res) => {
@@ -33,7 +38,7 @@ export function useTaskSummary() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [enabled]);
 
   const count = (status: string) => summary.byStatus[status] ?? 0;
   const done = count("done");

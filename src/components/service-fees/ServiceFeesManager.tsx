@@ -34,6 +34,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useOpenedOnce } from "@/hooks/use-opened-once";
 import {
   createServiceFee,
   disableServiceFee,
@@ -72,8 +73,11 @@ interface Props {
 
 export function ServiceFeesManager({ propertyId }: Props) {
   const { items, loading, error, refetch } = usePropertyServiceFees(propertyId);
-  const { units } = useUnits({ propertyId }, { fetchAll: true });
   const [dialogOpen, setDialogOpen] = useState(false);
+  // The unit picker lives in the dialog: load units the first time it opens
+  // (the units table on the same page loads its own copy).
+  const dialogOpened = useOpenedOnce(dialogOpen);
+  const { units } = useUnits({ propertyId }, { fetchAll: true, enabled: dialogOpened });
   const [editing, setEditing] = useState<ServiceFeeItem | null>(null);
   const [pendingItemId, setPendingItemId] = useState<string | null>(null);
 

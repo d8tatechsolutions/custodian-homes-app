@@ -56,9 +56,12 @@ const EMPTY_SUMMARY: AmountSummary = {
  * The server derives the portfolio from the session, so `ownerId` is only
  * meaningful for a system-admin impersonating a specific owner.
  */
-export function useAmounts(filters?: AmountsFilters) {
+export function useAmounts(
+  filters?: AmountsFilters,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   const [amounts, setAmounts] = useState<AmountSummary>(EMPTY_SUMMARY);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
@@ -72,6 +75,11 @@ export function useAmounts(filters?: AmountsFilters) {
   }, [filters?.ownerId, filters?.period, filters?.propertyId]);
 
   useEffect(() => {
+    // Off for people who may not see amounts, so nothing is requested.
+    if (!enabled) {
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     void reload;
     const fetchAmounts = async () => {
@@ -96,7 +104,7 @@ export function useAmounts(filters?: AmountsFilters) {
     return () => {
       cancelled = true;
     };
-  }, [query, reload]);
+  }, [query, reload, enabled]);
 
   const refetch = useCallback(() => setReload((n) => n + 1), []);
 
