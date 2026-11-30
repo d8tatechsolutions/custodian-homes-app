@@ -22,7 +22,8 @@ export type NotificationType =
   | "team:request"
   | "team:request-decided"
   | "team:membership-ended"
-  | "property:claim-decided";
+  | "property:claim-decided"
+  | "property:claim-submitted";
 
 export type NotificationChannel = "in-app" | "email";
 

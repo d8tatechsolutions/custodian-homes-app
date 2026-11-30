@@ -13,8 +13,10 @@ import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { readJsonBody } from "@/app/api/v1/_helpers";
 import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
+import { notifyUser } from "@/lib/notifications";
 import { createPropertyClaim } from "@/lib/property-identity";
 import { rateLimit } from "@/lib/rate-limit";
 import { Property } from "@/models/Property";
@@ -60,7 +62,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     return NextResponse.json({ error: "You already own this property" }, { status: 409 });
   }
 
-  const body = await request.json().catch(() => null);
+  const body = await readJsonBody(request);
   const parsed = claimInput.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
@@ -86,6 +88,28 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   }
 
   const claim = await createPropertyClaim(authUser.userId, id, parsed.data.evidence);
+
+  // Tell the system admins there is a claim to review (best-effort; never fails the claim).
+  let reviewers: { _id: unknown }[] = [];
+  try {
+    reviewers = await User.find({ role: "system-admin", isActive: true })
+      .select("_id")
+      .lean<{ _id: unknown }[]>();
+  } catch {
+    reviewers = [];
+  }
+  const title = property.title?.trim() || "a property";
+  await Promise.all(
+    reviewers.map((r) =>
+      notifyUser(String(r._id), {
+        type: "property:claim-submitted",
+        title: "A property claim to review",
+        body: `An owner says ${title} is theirs.`,
+        link: "/dashboard/system-admin/claims",
+        data: { eventId: `claim:${String((claim as { _id?: unknown })?._id ?? id)}:submitted` },
+      }),
+    ),
+  );
 
   return NextResponse.json({ data: claim }, { status: 201 });
 }
