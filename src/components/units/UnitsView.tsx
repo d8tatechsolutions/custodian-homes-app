@@ -440,14 +440,18 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                             {unitPurpose(unit)}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-muted-foreground">
+                        <TableCell className="min-w-[10rem] text-muted-foreground">
                           {propertyById[unit.propertyId]?.title ?? "—"}
                         </TableCell>
-                        <TableCell className="text-muted-foreground">{unit.blockName}</TableCell>
-                        <TableCell className="text-muted-foreground">
+                        <TableCell className="whitespace-nowrap text-muted-foreground">
+                          {unit.blockName}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap text-muted-foreground">
                           {unit.floorLabel || (unit.floorLevel === 0 ? "Ground" : unit.floorLevel)}
                         </TableCell>
-                        <TableCell>KES {baseRent(unit).toLocaleString()}</TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          KES {baseRent(unit).toLocaleString()}
+                        </TableCell>
                         <TableCell>
                           <Badge variant={STATUS_VARIANT[unit.status]}>
                             {statusLabel(unit.status)}
@@ -455,54 +459,56 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                         </TableCell>
                         {canManage && (
                           <TableCell className="text-right">
-                            {unit.status === "available" && (
+                            <div className="flex justify-end gap-1">
+                              {unit.status === "available" && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Assign tenant to ${unit.name}`}
+                                  onClick={() => {
+                                    setSelectedTenantId("");
+                                    setAssigningUnit(unit);
+                                  }}
+                                >
+                                  <UserPlus className="h-4 w-4" />
+                                </Button>
+                              )}
+                              {unit.tenantId.length > 0 && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Unassign tenant from ${unit.name}`}
+                                  onClick={() => setVacatingUnit(unit)}
+                                >
+                                  <UserMinus className="h-4 w-4" />
+                                </Button>
+                              )}
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                aria-label={`Assign tenant to ${unit.name}`}
-                                onClick={() => {
-                                  setSelectedTenantId("");
-                                  setAssigningUnit(unit);
-                                }}
+                                aria-label={`Marketplace listing for ${unit.name}`}
+                                title="Marketplace Listing"
+                                onClick={() => openListingModal(unit)}
                               >
-                                <UserPlus className="h-4 w-4" />
+                                <Globe className="h-4 w-4" />
                               </Button>
-                            )}
-                            {unit.tenantId.length > 0 && (
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                aria-label={`Unassign tenant from ${unit.name}`}
-                                onClick={() => setVacatingUnit(unit)}
+                                aria-label={`Edit ${unit.name}`}
+                                onClick={() => openEdit(unit)}
                               >
-                                <UserMinus className="h-4 w-4" />
+                                <Pencil className="h-4 w-4" />
                               </Button>
-                            )}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Marketplace listing for ${unit.name}`}
-                              title="Marketplace Listing"
-                              onClick={() => openListingModal(unit)}
-                            >
-                              <Globe className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Edit ${unit.name}`}
-                              onClick={() => openEdit(unit)}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              disabled={unit.status === "occupied"}
-                              onClick={() => remove(unit)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                disabled={unit.status === "occupied"}
+                                onClick={() => remove(unit)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
                           </TableCell>
                         )}
                       </TableRow>

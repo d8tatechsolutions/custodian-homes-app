@@ -11,7 +11,7 @@ const SystemAdminPropertyStructurePage = () => {
     <PropertyStructureView
       propertyId={id}
       nav={systemAdminNav}
-      roleName="System Admin"
+      roleName="System Administrator"
       backHref="/dashboard/system-admin/portfolio"
     />
   );

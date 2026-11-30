@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils";
 
 const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-auto">
+    // A size container, so a full-width message row can match the visible width (below).
+    <div className="@container relative w-full overflow-auto">
       <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props} />
     </div>
   ),
@@ -71,12 +72,21 @@ TableHead.displayName = "TableHead";
 const TableCell = React.forwardRef<
   HTMLTableCellElement,
   React.TdHTMLAttributes<HTMLTableCellElement>
->(({ className, ...props }, ref) => (
+>(({ className, children, ...props }, ref) => (
   <td
     ref={ref}
     className={cn("p-4 align-middle [&:has([role=checkbox])]:pr-0", className)}
     {...props}
-  />
+  >
+    {/* A cell spanning several columns is a message row ("No applications.", "Loading…").
+        In a table wider than the phone it was centred across the whole table, so half of
+        it sat off-screen; keep it pinned to the visible width while the table scrolls. */}
+    {props.colSpan && props.colSpan > 1 ? (
+      <div className="sticky left-4 w-[calc(100cqw-2rem)]">{children}</div>
+    ) : (
+      children
+    )}
+  </td>
 ));
 TableCell.displayName = "TableCell";
 

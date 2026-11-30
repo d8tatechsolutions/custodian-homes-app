@@ -37,20 +37,25 @@ const jsonLd = {
   })),
 };
 
-export const Faq = () => {
+/**
+ * The FAQ list. On the home page it carries its own section heading; the FAQ page
+ * passes `asPage` so the list's heading is the page's only heading (it was shown twice).
+ */
+export const Faq = ({ asPage = false }: { asPage?: boolean }) => {
+  const Heading = asPage ? "h1" : "h2";
   return (
-    <section className="border-t border-border">
+    <section className={asPage ? "" : "border-t border-border"}>
       <script
         type="application/ld+json"
         // biome-ignore lint/security/noDangerouslySetInnerHtml: static, trusted content
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <div className="container py-20">
+      <div className={asPage ? "container pb-12 pt-16 md:pt-24" : "container py-20"}>
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-medium uppercase tracking-widest text-primary">FAQ</p>
-          <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-balance md:text-5xl">
-            Questions, answered.
-          </h2>
+          <Heading className="mt-2 font-display text-3xl font-semibold tracking-tight text-balance md:text-5xl">
+            {asPage ? "Frequently asked questions" : "Questions, answered."}
+          </Heading>
         </div>
         <div className="mx-auto mt-12 max-w-3xl divide-y divide-border rounded-2xl border border-border bg-card">
           {faqs.map((f) => (
