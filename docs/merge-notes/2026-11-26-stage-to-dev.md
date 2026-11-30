@@ -577,6 +577,43 @@ through join, leave and remove on both.
 - **Kept as is (decision):** the home page stats band ("40+ Listings · 95% Happy tenants · 24/7")
   stays; it is a question for the client.
 
+## Exact unit counts and saving homes without an account (2026-11-30, lead-approved)
+
+Decisions (project lead, 2026-11-30): "Vacant" means vacant **units**; exact counts show on
+public listings, Portfolio cards, dashboard totals and dashboard property tables; the word is
+"Units"; a property's own status stays manual. Signed-out visitors can save homes and units on
+their device; when a **tenant** signs in, those are added to the account and cleared from the
+device; other roles leave them on the device.
+
+- **Unit counts:** `GET /api/v1/units?summary=1` returns exact counts by status, in total and per
+  property, scoped exactly like the units list (tenant: own tenancy property; owner: assignments;
+  staff: assignment scope; broker 403). With nothing in scope it returns zero counts, not an
+  empty page. `lib/unit-counts` adds `unitsTotal` / `unitsVacant` to public property rows
+  (listings, recently viewed, favourites; a saved home that is no longer public shows none).
+  Cards read "3 of 10 units vacant"; staff cards add occupied and under-maintenance counts.
+  Owner, system admin, custodian and caretaker dashboards, the caretaker portfolio and both
+  reports pages count units (occupancy = occupied units ÷ all units); the property tables gain
+  a "Vacant units" column. The property filter chips on Portfolio still count properties by
+  their manual status.
+- **Fix:** the property list hook asked for the default 10 rows; it now asks for 100, so owners
+  with more than 10 properties see them all.
+- **Privacy:** one list of hidden fields for every public property response
+  (`PUBLIC_PROPERTY_FIELDS` in `lib/public-property`): owner, creator, staff ids, the
+  duplicate-detection hash, merge target, lifecycle and soft-delete fields.
+- **Hardening:** the units list rejects invalid `propertyId` / `blockId` / `tenantId` and an
+  unknown `status` with 400 (they reached the database as is).
+- **Device saves:** `lib/device-saves` keeps only ids (at most 50 homes and 50 units) in the
+  browser. The heart saves there when signed out (it used to send people to sign in). A new
+  public **Saved** page (`/saved`, not indexed, linked in the header when signed out) lists them
+  through `POST /api/v1/saved/lookup`, which returns only what the public listing page shows:
+  published, vacant homes and vacant units on them, with the same fields. `DeviceSavesSync`
+  (root layout) calls `POST /api/v1/favourites/merge` once per sign-in for tenants: it only
+  adds, skips anything already saved, applies the same rules as saving one at a time, and
+  returns how many were new ("Added 2 saved homes to your account"). The device list is cleared
+  only after the account has them; if the request fails they stay and are tried again later.
+  Both routes are rate-limited, accept at most 50 valid ids per kind, and reject unknown
+  fields and operator objects.
+
 ## Still open
 
 - **Home page stats** ("40+ Listings · 95% Happy tenants · 24/7 Care support") are hardcoded:

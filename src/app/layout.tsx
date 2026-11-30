@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import "@/app/globals.css";
+import { DeviceSavesSync } from "@/components/favourites/DeviceSavesSync";
 import { PwaRegister } from "@/components/pwa/PwaRegister";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { THEME_BOOT_SCRIPT, THEME_COLORS } from "@/components/theme-colors";
@@ -113,7 +114,10 @@ export default function RootLayout({
       </head>
       <body suppressHydrationWarning>
         <ThemeProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>
+            <DeviceSavesSync />
+            {children}
+          </AuthProvider>
         </ThemeProvider>
         <Toaster position="top-right" richColors />
         <PwaRegister />

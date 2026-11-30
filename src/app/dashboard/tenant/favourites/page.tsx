@@ -11,6 +11,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UnitFavoriteButton } from "@/components/units/UnitFavoriteButton";
 import { tenantNav } from "@/config/dashboardNav";
 import type { Property } from "@/data/properties";
+import { useAccountSavesVersion } from "@/hooks/use-device-saved";
 import { formatKES } from "@/lib/format";
 
 interface FavouriteProperty {
@@ -27,6 +28,8 @@ interface FavouriteProperty {
   beds: number;
   baths: number;
   area: number;
+  unitsTotal?: number;
+  unitsVacant?: number;
 }
 
 interface FavouriteUnit {
@@ -67,6 +70,8 @@ const toCardProperty = (property: FavouriteProperty): Property => ({
   beds: property.beds,
   baths: property.baths,
   area: property.area,
+  unitsTotal: property.unitsTotal,
+  unitsVacant: property.unitsVacant,
 });
 
 const statusClass: Record<FavouriteUnit["status"], string> = {
@@ -87,8 +92,11 @@ export default function TenantFavouritesPage() {
   const [unitError, setUnitError] = useState<string | null>(null);
   const [unitPage, setUnitPage] = useState(1);
   const [unitTotalPages, setUnitTotalPages] = useState(0);
+  // Homes saved on this device before signing in are added to the account; reload when that lands.
+  const accountVersion = useAccountSavesVersion();
 
   useEffect(() => {
+    void accountVersion; // fetch again after device saves join the account
     let cancelled = false;
     setPropertyLoading(true);
     fetch(`/api/v1/favourites?page=${propertyPage}&limit=12`)
@@ -113,9 +121,10 @@ export default function TenantFavouritesPage() {
     return () => {
       cancelled = true;
     };
-  }, [propertyPage]);
+  }, [propertyPage, accountVersion]);
 
   useEffect(() => {
+    void accountVersion; // fetch again after device saves join the account
     if (tab !== "units") return;
     let cancelled = false;
     setUnitLoading(true);
@@ -141,7 +150,7 @@ export default function TenantFavouritesPage() {
     return () => {
       cancelled = true;
     };
-  }, [tab, unitPage]);
+  }, [tab, unitPage, accountVersion]);
 
   return (
     <DashboardShell

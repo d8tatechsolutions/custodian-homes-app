@@ -10,17 +10,20 @@ import { adminNav as nav } from "@/config/dashboardNav";
 import { useAmounts } from "@/hooks/use-amounts";
 import { useProperties } from "@/hooks/use-properties";
 import { useTaskSummary } from "@/hooks/use-task-summary";
+import { useUnitSummary } from "@/hooks/use-unit-summary";
 import { formatKES, formatPeriod, toISODate } from "@/lib/format";
 import { propertyTypeLabel } from "@/lib/property-types";
 
 const AdminReportsPage = () => {
-  const { properties, loading } = useProperties();
+  const { properties } = useProperties();
   const { amounts } = useAmounts();
   // Exact totals from the server (the task list stops at one page of 100).
   const taskSummary = useTaskSummary();
 
   const occupied = properties.filter((p) => p.status === "occupied").length;
-  const occupancy = properties.length > 0 ? Math.round((occupied / properties.length) * 100) : 0;
+  // Occupancy counts units, not properties (decision 2026-11-30).
+  const units = useUnitSummary();
+  const occupancy = units.total > 0 ? Math.round((units.occupied / units.total) * 100) : 0;
   const billed = amounts.rentBilled;
   const collected = amounts.rentCollected;
   const outstanding = amounts.rentOutstanding;
@@ -41,6 +44,10 @@ const AdminReportsPage = () => {
         properties: properties.length,
         occupied,
         occupancyPercent: occupancy,
+        units: units.total,
+        unitsOccupied: units.occupied,
+        unitsVacant: units.available,
+        unitsUnderMaintenance: units.maintenance,
         potentialMonthlyRent: amounts.potentialMonthlyRent,
         occupiedMonthlyRent: amounts.occupiedMonthlyRent,
         contractedRent: amounts.contractedRent,
@@ -86,9 +93,13 @@ const AdminReportsPage = () => {
       <div className="grid gap-4 md:grid-cols-4">
         <StatCard
           label="Occupancy rate"
-          value={loading ? "…" : `${occupancy}%`}
+          value={units.loading ? "…" : `${occupancy}%`}
           icon={TrendingUp}
-          hint={loading ? "…" : `${occupied} of ${properties.length} properties`}
+          hint={
+            units.loading
+              ? "…"
+              : `${units.occupied} of ${units.total} units occupied · ${units.available} vacant`
+          }
         />
         <StatCard
           label="Collection rate"

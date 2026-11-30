@@ -1,5 +1,6 @@
 /** @vitest-environment node */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PUBLIC_PROPERTY_FIELDS } from "@/lib/public-property";
 import { buildRequest, signToken, withParams } from "@/test/utils/api-request";
 import { makeObjectId, makeProperty, makeUser } from "@/test/utils/factories";
 import { buildQuery, getModelStubs, resetModelStubs } from "@/test/utils/model-mocks";
@@ -125,7 +126,7 @@ describe("GET /api/v1/properties/[id]", () => {
       withParams(PROPERTY_ID),
     );
     expect(res.status).toBe(200);
-    expect(chain.select).toHaveBeenCalledWith("-ownerId -createdById -__v");
+    expect(chain.select).toHaveBeenCalledWith(PUBLIC_PROPERTY_FIELDS);
     const body = await json(res);
     expect((body.data as { status?: string }).status).toBe("available");
   });
@@ -264,7 +265,7 @@ describe("GET /api/v1/properties/[id]", () => {
       withParams(PROPERTY_ID),
     );
     expect(res.status).toBe(200);
-    expect(chain.select).toHaveBeenCalledWith("-ownerId -createdById -__v");
+    expect(chain.select).toHaveBeenCalledWith(PUBLIC_PROPERTY_FIELDS);
     const body = await json(res);
     expect((body.data as { status?: string }).status).toBe("available");
   });

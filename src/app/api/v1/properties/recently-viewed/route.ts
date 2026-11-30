@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
 import { requireAuth } from "@/lib/permissions";
+import { PUBLIC_PROPERTY_FIELDS } from "@/lib/public-property";
+import { withUnitCounts } from "@/lib/unit-counts";
 import { Property } from "@/models/Property";
 import { PropertyView } from "@/models/PropertyView";
 
@@ -30,7 +32,7 @@ export async function GET(request: NextRequest) {
           published: true,
           deletedAt: null,
         })
-          .select("-ownerId -createdById -__v")
+          .select(PUBLIC_PROPERTY_FIELDS)
           .lean()
       : [];
   const propertyById = new Map(properties.map((property) => [String(property._id), property]));
@@ -41,5 +43,5 @@ export async function GET(request: NextRequest) {
     })
     .filter((property) => property !== null);
 
-  return NextResponse.json({ data });
+  return NextResponse.json({ data: await withUnitCounts(data) });
 }

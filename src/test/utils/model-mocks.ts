@@ -111,6 +111,8 @@ export function resetModelStubs() {
   // empty portfolio rather than `undefined` so unstubbed staff flows do not
   // crash on `.select()`.
   stubs.property.find.mockReturnValue(buildQuery([]));
+  // Unit counts on property lists (`lib/unit-counts`) default to "no units".
+  stubs.unit.find.mockReturnValue(buildQuery([]));
   // Nobody is on a team unless a test says so.
   stubs.teamMembership.find.mockReturnValue(buildQuery([]));
   stubs.teamMembership.findOne.mockReturnValue(buildQuery(null));

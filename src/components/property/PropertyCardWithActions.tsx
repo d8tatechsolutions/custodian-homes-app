@@ -10,6 +10,7 @@ import { PropertyCard } from "@/components/PropertyCard";
 import { Button } from "@/components/ui/button";
 import { useOpenedOnce } from "@/hooks/use-opened-once";
 import type { Property } from "@/hooks/use-properties";
+import type { UnitStatusCounts } from "@/hooks/use-unit-summary";
 
 interface PropertyCardWithActionsProps {
   property: Property;
@@ -18,6 +19,8 @@ interface PropertyCardWithActionsProps {
   allowCaretakerIds?: boolean;
   systemAdmin?: boolean;
   onChanged?: () => void;
+  /** Unit counts by status for this property (staff see the full breakdown). */
+  unitCounts?: UnitStatusCounts;
 }
 
 export const PropertyCardWithActions = ({
@@ -27,6 +30,7 @@ export const PropertyCardWithActions = ({
   allowCaretakerIds = true,
   systemAdmin = false,
   onChanged,
+  unitCounts,
 }: PropertyCardWithActionsProps) => {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -61,6 +65,11 @@ export const PropertyCardWithActions = ({
           beds: property.beds,
           baths: property.baths,
           area: property.area,
+          unitsTotal: unitCounts?.total ?? property.unitsTotal,
+          unitsVacant: unitCounts?.available ?? property.unitsVacant,
+          ...(unitCounts
+            ? { unitsOccupied: unitCounts.occupied, unitsMaintenance: unitCounts.maintenance }
+            : {}),
         }}
       />
       {showActions && (

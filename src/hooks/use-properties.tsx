@@ -102,6 +102,9 @@ export interface Property {
   area: number;
   published: boolean;
   blocks: PropertyBlock[];
+  /** Units in the property and how many are vacant (added by the list API). */
+  unitsTotal?: number;
+  unitsVacant?: number;
 }
 
 export interface PropertyInput {
@@ -152,7 +155,9 @@ export function useProperties(filters?: PropertyFilters) {
     const fetchProperties = async () => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/v1/properties${query}`);
+        // The list API pages at 10 by default; ask for its maximum (100) so totals
+        // and listings aren't cut at the first 10 properties.
+        const res = await fetch(`/api/v1/properties${query}${query ? "&" : "?"}limit=100`);
         const json = await res.json();
         if (cancelled) return;
         if (res.ok) {

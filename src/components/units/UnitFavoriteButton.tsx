@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { useAccountSavesVersion, useDeviceSaved } from "@/hooks/use-device-saved";
 
 interface UnitFavoriteButtonProps {
   unitId: string;
@@ -13,13 +14,17 @@ interface UnitFavoriteButtonProps {
 }
 
 export function UnitFavoriteButton({ unitId, onChange }: UnitFavoriteButtonProps) {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
+  // Signed out: the heart saves on this device; a tenant's sign-in adds these to the account.
+  const accountVersion = useAccountSavesVersion();
+  const [deviceSaved, setDeviceSaved] = useDeviceSaved("units", unitId);
   const validUnitId = /^[a-f\d]{24}$/i.test(unitId);
   const [favourited, setFavourited] = useState(false);
   const [loading, setLoading] = useState(Boolean(user));
 
   useEffect(() => {
+    void accountVersion; // fetch again after device saves join the account
     if (!user || !validUnitId) {
       setFavourited(false);
       setLoading(false);
@@ -48,13 +53,19 @@ export function UnitFavoriteButton({ unitId, onChange }: UnitFavoriteButtonProps
     return () => {
       cancelled = true;
     };
-  }, [unitId, user, validUnitId]);
+  }, [unitId, user, validUnitId, accountVersion]);
 
   const toggle = async () => {
     if (!validUnitId) return;
     if (!user) {
-      const from = window.location.pathname + window.location.search;
-      router.push(`/auth?from=${encodeURIComponent(from)}`);
+      const next = setDeviceSaved(!deviceSaved);
+      onChange?.(next);
+      if (next) {
+        toast.success("Unit saved on this device", {
+          description: "Sign in to keep it on all your devices.",
+          action: { label: "View saved", onClick: () => router.push("/saved") },
+        });
+      }
       return;
     }
 
@@ -89,15 +100,16 @@ export function UnitFavoriteButton({ unitId, onChange }: UnitFavoriteButtonProps
   };
 
   if (!validUnitId) return null;
+  const shown = user ? favourited : deviceSaved;
 
   return (
     <Button
       type="button"
       variant="secondary"
       size="icon"
-      aria-label={favourited ? "Remove unit from favourites" : "Add unit to favourites"}
-      aria-pressed={favourited}
-      disabled={loading}
+      aria-label={shown ? "Remove unit from favourites" : "Add unit to favourites"}
+      aria-pressed={shown}
+      disabled={authLoading || loading}
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -105,7 +117,7 @@ export function UnitFavoriteButton({ unitId, onChange }: UnitFavoriteButtonProps
       }}
       className="rounded-full shadow-soft"
     >
-      <Heart className={favourited ? "fill-current text-destructive" : ""} />
+      <Heart className={shown ? "fill-current text-destructive" : ""} />
     </Button>
   );
 }

@@ -90,6 +90,8 @@ re-implement them.
 - In-app notification links must pass `isInAppPath` (`lib/in-app-path`).
 - Public marketplace responses may use `PUBLIC_EDGE_CACHE` (`lib/edge-cache`). Never use it on
   a response that depends on who is signed in.
+- Public property responses select `PUBLIC_PROPERTY_FIELDS` (`lib/public-property`); don't
+  write a projection by hand.
 
 ## Domain notes
 
@@ -105,6 +107,12 @@ re-implement them.
   assignments, moves open tasks by the owner-fallback rule and never deactivates the account.
 - Statuses are stored as `available` / `occupied` / `maintenance` and shown as Vacant /
   Occupied / Under maintenance (`lib/status-labels`).
+- "Vacant" counts are **units**: dashboards, reports and cards use `useUnitSummary`
+  (`GET /api/v1/units?summary=1`) or `withUnitCounts` (`lib/unit-counts`), never a count of
+  properties. A property's own status stays manual.
+- Favourites: signed out, the heart saves ids on the device (`lib/device-saves`, page `/saved`).
+  When a tenant signs in, `DeviceSavesSync` adds them to the account (add-only) and clears the
+  device; other roles keep them on the device.
 - An unassigned task on a property with no active caretaker, agent or custodian goes to the
   owner (`ownerFallbackAssignee`). Every task needs a property.
 - Tasks & Maintenance v2, broker bids and FX display are behind release flags

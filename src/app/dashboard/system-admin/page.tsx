@@ -18,6 +18,7 @@ import { systemAdminNav as nav } from "@/config/dashboardNav";
 import { useCaretakers } from "@/hooks/use-caretakers";
 import { useProperties } from "@/hooks/use-properties";
 import { useTenants } from "@/hooks/use-tenants";
+import { useUnitSummary } from "@/hooks/use-unit-summary";
 import { propertyTypeLabel } from "@/lib/property-types";
 import { statusLabel } from "@/lib/status-labels";
 
@@ -36,8 +37,13 @@ const SystemAdminDashboard = () => {
   const { caretakers } = useCaretakers();
 
   const total = properties.length;
-  const occupied = properties.filter((p) => p.status === "occupied").length;
-  const occupancy = total > 0 ? Math.round((occupied / total) * 100) : 0;
+  // Occupancy and vacancy count units (decision 2026-11-30), not whole properties.
+  const units = useUnitSummary();
+  const occupancy = units.total > 0 ? Math.round((units.occupied / units.total) * 100) : 0;
+  const vacantOf = (id: string) => {
+    const c = units.byProperty[id];
+    return c ? `${c.available} / ${c.total}` : "—";
+  };
 
   const typeCounts = new Map<string, number>();
   for (const property of properties) {
@@ -79,8 +85,13 @@ const SystemAdminDashboard = () => {
         />
         <StatCard
           label="Occupancy"
-          value={propertiesLoading ? "..." : `${occupancy}%`}
+          value={units.loading ? "..." : `${occupancy}%`}
           icon={TrendingUp}
+          hint={
+            units.loading
+              ? "…"
+              : `${units.occupied} of ${units.total} units occupied · ${units.available} vacant`
+          }
           href="/dashboard/system-admin/portfolio"
         />
       </div>
@@ -129,6 +140,7 @@ const SystemAdminDashboard = () => {
                 <TableHead>Title</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Location</TableHead>
+                <TableHead className="whitespace-nowrap">Vacant units</TableHead>
                 <TableHead>Caretakers</TableHead>
                 <TableHead className="text-right">Status</TableHead>
               </TableRow>
@@ -136,13 +148,13 @@ const SystemAdminDashboard = () => {
             <TableBody>
               {propertiesLoading ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
+                  <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                     Loading properties...
                   </TableCell>
                 </TableRow>
               ) : properties.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
+                  <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                     No properties found.
                   </TableCell>
                 </TableRow>
@@ -156,6 +168,9 @@ const SystemAdminDashboard = () => {
                     </TableCell>
                     <TableCell className="capitalize text-muted-foreground">{p.type}</TableCell>
                     <TableCell className="text-muted-foreground">{p.location}</TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums">
+                      {vacantOf(p._id)}
+                    </TableCell>
                     <TableCell>
                       <div className="flex -space-x-2">
                         {(p.caretakerIds ?? []).map((id) => (

@@ -1,26 +1,80 @@
-import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: null, loading: false }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
+import { PropertyCard } from "@/components/PropertyCard";
+import type { Property } from "@/data/properties";
+
+const base: Property = {
+  id: "a".repeat(24),
+  title: "Test Property",
+  type: "apartment",
+  location: "Test Location",
+  price: 1000,
+  description: "Test desc",
+  images: ["/test.jpg"],
+  amenities: ["Wi-Fi"],
+  status: "available",
+  published: true,
+  ownerId: "o1",
+  caretakerIds: [],
+  beds: 2,
+  baths: 1,
+  area: 50,
+};
 
 describe("PropertyCard", () => {
-  it("renders property details correctly", () => {
-    const property = {
-      id: "p1",
-      title: "Test Property",
-      type: "apartment" as const,
-      location: "Test Location",
-      price: 1000,
-      description: "Test desc",
-      images: ["/test.jpg"],
-      amenities: ["Wi-Fi"],
-      status: "available" as const,
-      ownerId: "o1",
-      caretakerIds: ["c1"],
-      beds: 2,
-      baths: 1,
-      area: 50,
-    };
+  it("renders the title and location", () => {
+    render(<PropertyCard property={base} />);
+    expect(screen.getByRole("heading", { name: "Test Property" })).toBeInTheDocument();
+    expect(screen.getByText("Test Location")).toBeInTheDocument();
+  });
 
-    expect(property.title).toBe("Test Property");
-    expect(property.price).toBe(1000);
-    expect(property.status).toBe("available");
+  it("shows the exact number of vacant units", () => {
+    const { container } = render(
+      <PropertyCard property={{ ...base, unitsTotal: 12, unitsVacant: 4 }} />,
+    );
+    expect(container.textContent).toContain("4 of 12 units vacant");
+    expect(container.textContent).not.toContain("occupied");
+  });
+
+  it("says 'unit' for a single unit", () => {
+    const { container } = render(
+      <PropertyCard property={{ ...base, unitsTotal: 1, unitsVacant: 1 }} />,
+    );
+    expect(container.textContent).toContain("1 of 1 unit vacant");
+  });
+
+  it("shows nothing for a property without units", () => {
+    const { container } = render(
+      <PropertyCard property={{ ...base, unitsTotal: 0, unitsVacant: 0 }} />,
+    );
+    expect(container.textContent).not.toContain("vacant");
+  });
+
+  it("staff cards add occupied and under-maintenance counts, hiding zeros", () => {
+    const { container, rerender } = render(
+      <PropertyCard
+        property={{
+          ...base,
+          unitsTotal: 10,
+          unitsVacant: 3,
+          unitsOccupied: 6,
+          unitsMaintenance: 1,
+        }}
+      />,
+    );
+    expect(container.textContent).toContain("3 of 10 units vacant");
+    expect(container.textContent).toContain("6 occupied");
+    expect(container.textContent).toContain("1 under maintenance");
+    rerender(
+      <PropertyCard
+        property={{ ...base, unitsTotal: 6, unitsVacant: 6, unitsOccupied: 0, unitsMaintenance: 0 }}
+      />,
+    );
+    expect(container.textContent).not.toContain("occupied");
+    expect(container.textContent).not.toContain("maintenance");
   });
 });
