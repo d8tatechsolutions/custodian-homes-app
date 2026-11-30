@@ -31,6 +31,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useCaretakerNav } from "@/hooks/use-caretaker-nav";
 import { useOpenedOnce } from "@/hooks/use-opened-once";
 import { type Property, useProperties } from "@/hooks/use-properties";
+import { useUnitSummary } from "@/hooks/use-unit-summary";
 import { formatKES } from "@/lib/format";
 import { matchesQuery } from "@/lib/search";
 
@@ -66,9 +67,23 @@ const CaretakerPortfolioPage = () => {
   const mine = properties.filter((p) => (p.caretakerIds ?? []).includes(selfId));
   const visibleProperties = mine.filter((p) => matchesQuery(query, p.title, p.location));
 
-  const occupied = mine.filter((p) => p.status === "occupied").length;
-  const vacant = mine.filter((p) => p.status === "available").length;
-  const maintenance = mine.filter((p) => p.status === "maintenance").length;
+  // Exact unit counts (decision 2026-11-30), over the properties on this page.
+  const units = useUnitSummary();
+  const unitTotals = mine.reduce(
+    (sum, p) => {
+      const c = units.byProperty[p._id];
+      if (!c) return sum;
+      return {
+        total: sum.total + c.total,
+        occupied: sum.occupied + c.occupied,
+        available: sum.available + c.available,
+        maintenance: sum.maintenance + c.maintenance,
+      };
+    },
+    { total: 0, occupied: 0, available: 0, maintenance: 0 },
+  );
+  const unitValue = (n: number) => (units.loading ? "…" : n);
+  const unitHint = units.loading ? undefined : `of ${unitTotals.total} units`;
 
   const handleEdit = (property: Property) => {
     const ownerApproved = property.ownerId === (user?.managedByOwnerId ?? "");
@@ -101,9 +116,24 @@ const CaretakerPortfolioPage = () => {
           value={loading ? "…" : visibleProperties.length}
           icon={Building2}
         />
-        <StatCard label="Occupied" value={occupied} icon={CheckCircle2} />
-        <StatCard label="Vacant" value={vacant} icon={DoorOpen} />
-        <StatCard label="Maintenance" value={maintenance} icon={Wrench} />
+        <StatCard
+          label="Occupied units"
+          value={unitValue(unitTotals.occupied)}
+          hint={unitHint}
+          icon={CheckCircle2}
+        />
+        <StatCard
+          label="Vacant units"
+          value={unitValue(unitTotals.available)}
+          hint={unitHint}
+          icon={DoorOpen}
+        />
+        <StatCard
+          label="Units under maintenance"
+          value={unitValue(unitTotals.maintenance)}
+          hint={unitHint}
+          icon={Wrench}
+        />
       </div>
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
@@ -180,6 +210,18 @@ const CaretakerPortfolioPage = () => {
                           <MapPin className="h-3.5 w-3.5" />
                           {p.location}
                         </p>
+                        {(units.byProperty[p._id]?.total ?? 0) > 0 && (
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            <span className="font-medium text-foreground">
+                              {units.byProperty[p._id].available} of {units.byProperty[p._id].total}{" "}
+                              units vacant
+                            </span>
+                            {units.byProperty[p._id].occupied > 0 &&
+                              ` · ${units.byProperty[p._id].occupied} occupied`}
+                            {units.byProperty[p._id].maintenance > 0 &&
+                              ` · ${units.byProperty[p._id].maintenance} under maintenance`}
+                          </p>
+                        )}
                         <div className="mt-4 flex items-center gap-4 border-t border-border pt-3 text-xs text-muted-foreground">
                           <span className="flex items-center gap-1">
                             <BedDouble className="h-3.5 w-3.5" />

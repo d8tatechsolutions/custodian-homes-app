@@ -18,6 +18,8 @@ interface RecentlyViewedProperty {
   beds: number;
   baths: number;
   area: number;
+  unitsTotal?: number;
+  unitsVacant?: number;
 }
 
 export function RecentlyViewedProperties() {
@@ -74,6 +76,8 @@ export function RecentlyViewedProperties() {
               beds: property.beds,
               baths: property.baths,
               area: property.area,
+              unitsTotal: property.unitsTotal,
+              unitsVacant: property.unitsVacant,
             }}
           />
         ))}

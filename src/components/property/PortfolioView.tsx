@@ -14,6 +14,7 @@ import type { DashNavItem } from "@/config/dashboardNav";
 import { useAmounts } from "@/hooks/use-amounts";
 import { useOpenedOnce } from "@/hooks/use-opened-once";
 import { useProperties } from "@/hooks/use-properties";
+import { useUnitSummary } from "@/hooks/use-unit-summary";
 import { formatKES } from "@/lib/format";
 import { matchesQuery } from "@/lib/search";
 import { statusLabel } from "@/lib/status-labels";
@@ -35,6 +36,8 @@ export const PortfolioView = ({
 }: PortfolioViewProps) => {
   const { properties, loading, refetch } = useProperties();
   const { amounts } = useAmounts();
+  // Exact unit counts (decision 2026-11-30): "Vacant" counts vacant units, not properties.
+  const units = useUnitSummary();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -63,8 +66,24 @@ export const PortfolioView = ({
     >
       <div className="grid gap-4 md:grid-cols-4">
         <StatCard label="Properties" value={loading ? "…" : properties.length} icon={Building2} />
-        <StatCard label="Occupied" value={counts.occupied} icon={CheckCircle2} />
-        <StatCard label="Vacant" value={counts.available} icon={DoorOpen} />
+        <StatCard
+          label="Occupied units"
+          value={units.loading ? "…" : units.occupied}
+          hint={units.loading ? undefined : `of ${units.total} units`}
+          icon={CheckCircle2}
+        />
+        <StatCard
+          label="Vacant units"
+          value={units.loading ? "…" : units.available}
+          hint={
+            units.loading
+              ? undefined
+              : units.maintenance > 0
+                ? `${units.maintenance} under maintenance`
+                : `of ${units.total} units`
+          }
+          icon={DoorOpen}
+        />
         <StatCard
           label="Potential Monthly Rent"
           value={formatKES(amounts.potentialMonthlyRent)}
@@ -117,6 +136,7 @@ export const PortfolioView = ({
               <PropertyCardWithActions
                 key={p._id}
                 property={p}
+                unitCounts={units.byProperty[p._id]}
                 canEdit
                 canDelete
                 allowCaretakerIds={canSetCaretakerIds}

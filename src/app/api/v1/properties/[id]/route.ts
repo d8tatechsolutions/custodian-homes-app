@@ -21,6 +21,7 @@ import {
   validatePropertyStaffAssignments,
 } from "@/lib/property-staff";
 import { isActivePropertyTypeKey } from "@/lib/property-type-store";
+import { PUBLIC_PROPERTY_FIELDS } from "@/lib/public-property";
 import { isPropertyImageUrl, MAX_PROPERTY_IMAGES, PROPERTY_IMAGE_ERROR } from "@/lib/upload-rules";
 import { Property } from "@/models/Property";
 import { Tenant } from "@/models/Tenant";
@@ -63,7 +64,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     actor = doc?.isActive ? { _id: String(doc._id), role: doc.role } : null;
   }
 
-  const PUBLIC_PROJECTION = "-ownerId -createdById -__v";
+  const PUBLIC_PROJECTION = PUBLIC_PROPERTY_FIELDS;
 
   let property: { status?: string; _id?: unknown } | null = null;
   if (!actor) {

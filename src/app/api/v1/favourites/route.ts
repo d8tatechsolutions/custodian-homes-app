@@ -7,6 +7,8 @@ import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
 import { buildPaginationResult, parsePagination } from "@/lib/pagination";
 import { requireAuth } from "@/lib/permissions";
+import { PUBLIC_PROPERTY_FIELDS } from "@/lib/public-property";
+import { withUnitCounts } from "@/lib/unit-counts";
 import { Property } from "@/models/Property";
 import { PropertyFavorite } from "@/models/PropertyFavorite";
 
@@ -49,7 +51,7 @@ export async function GET(request: NextRequest) {
           _id: { $in: propertyIds },
           deletedAt: null,
         })
-          .select("-ownerId -createdById -__v")
+          .select(PUBLIC_PROPERTY_FIELDS)
           .lean()
       : [];
   const propertyById = new Map(properties.map((p) => [String(p._id), p]));
@@ -65,7 +67,21 @@ export async function GET(request: NextRequest) {
     })
     .filter(Boolean);
 
-  return NextResponse.json(buildPaginationResult(data, total, page, limit));
+  return NextResponse.json(
+    buildPaginationResult(
+      // Counts only for homes still public; a saved home the owner unpublished shows none.
+      (
+        await withUnitCounts(data as Array<{ _id?: unknown; published?: boolean; status?: string }>)
+      ).map((row) =>
+        row.published && row.status === "available"
+          ? row
+          : { ...row, unitsTotal: 0, unitsVacant: 0 },
+      ),
+      total,
+      page,
+      limit,
+    ),
+  );
 }
 
 export async function POST(request: NextRequest) {

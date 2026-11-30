@@ -17,6 +17,7 @@ vi.mock("@/lib/mongoose", () => ({
   connectToDatabase: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock("@/models/Property", () => ({ Property: getModelStubs().property }));
+vi.mock("@/models/Unit", () => ({ Unit: getModelStubs().unit }));
 vi.mock("@/models/PropertyView", () => ({ PropertyView: getModelStubs().propertyView }));
 
 import { GET } from "@/app/api/v1/properties/recently-viewed/route";

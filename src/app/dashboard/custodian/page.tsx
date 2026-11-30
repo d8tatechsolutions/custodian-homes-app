@@ -8,14 +8,14 @@ import { TeamRequestsInbox } from "@/components/team/TeamRequestsInbox";
 import { Button } from "@/components/ui/button";
 import { custodianNav as nav } from "@/config/dashboardNav";
 import { useProperties } from "@/hooks/use-properties";
-import { useUnits } from "@/hooks/use-units";
+import { useUnitSummary } from "@/hooks/use-unit-summary";
 
 const CustodianDashboard = () => {
   const { properties, loading } = useProperties();
-  const { units, loading: unitsLoading } = useUnits();
-
-  const occupied = units.filter((u) => u.status === "occupied").length;
-  const occupancy = units.length > 0 ? Math.round((occupied / units.length) * 100) : 0;
+  // Exact counts over every unit in scope (the units list stops at its first page).
+  const units = useUnitSummary();
+  const unitsLoading = units.loading;
+  const occupancy = units.total > 0 ? Math.round((units.occupied / units.total) * 100) : 0;
 
   return (
     <DashboardShell
@@ -39,14 +39,20 @@ const CustodianDashboard = () => {
           href="/dashboard/custodian/portfolio"
         />
         <StatCard
-          label="Units"
-          value={unitsLoading ? "..." : units.length}
+          label="Vacant units"
+          value={unitsLoading ? "..." : units.available}
+          hint={unitsLoading ? undefined : `of ${units.total} units`}
           icon={DoorOpen}
           href="/dashboard/custodian/units"
         />
         <StatCard
           label="Occupied units"
-          value={unitsLoading ? "..." : occupied}
+          value={unitsLoading ? "..." : units.occupied}
+          hint={
+            unitsLoading || units.maintenance === 0
+              ? undefined
+              : `${units.maintenance} under maintenance`
+          }
           icon={CheckCircle2}
           href="/dashboard/custodian/units"
         />

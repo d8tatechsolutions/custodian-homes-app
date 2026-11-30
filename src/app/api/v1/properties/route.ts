@@ -29,7 +29,9 @@ import {
 } from "@/lib/property-staff";
 import { isActivePropertyTypeKey } from "@/lib/property-type-store";
 import { publicErrorMessage } from "@/lib/public-error";
+import { PUBLIC_PROPERTY_FIELDS } from "@/lib/public-property";
 import { blockInput, MAX_UNITS_PER_PROPERTY } from "@/lib/schemas/structure";
+import { withUnitCounts } from "@/lib/unit-counts";
 import { buildUnitInserts, countRequestedUnits, validateBlockLayouts } from "@/lib/units";
 import { isPropertyImageUrl, MAX_PROPERTY_IMAGES, PROPERTY_IMAGE_ERROR } from "@/lib/upload-rules";
 import { Block } from "@/models/Block";
@@ -121,14 +123,16 @@ export async function GET(request: NextRequest) {
   const publicListing = async () => {
     const available = await Promise.all([
       Property.find({ status: "available", published: true })
-        .select("-ownerId -createdById -caretakerIds -__v")
+        .select(PUBLIC_PROPERTY_FIELDS)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .lean(),
       Property.countDocuments({ status: "available", published: true }),
     ]);
-    return NextResponse.json(buildPaginationResult(available[0], available[1], page, limit));
+    return NextResponse.json(
+      buildPaginationResult(await withUnitCounts(available[0]), available[1], page, limit),
+    );
   };
 
   if (!authUser) {
@@ -202,7 +206,9 @@ export async function GET(request: NextRequest) {
       ...property,
       ...(staffMap.get(String(property._id)) ?? { caretakerIds: [], custodianIds: [] }),
     }));
-    return NextResponse.json(buildPaginationResult(withStaff, total, page, limit));
+    return NextResponse.json(
+      buildPaginationResult(await withUnitCounts(withStaff), total, page, limit),
+    );
   } else if (actorDoc.role === "custodian" || actorDoc.role === "caretaker") {
     // Assignment-only scoping: staff without an active assignment see nothing.
     const staffScope = await getStaffAssignmentScope(
@@ -239,7 +245,9 @@ export async function GET(request: NextRequest) {
     ...(staffMap.get(String(property._id)) ?? { caretakerIds: [], custodianIds: [] }),
   }));
 
-  return NextResponse.json(buildPaginationResult(withStaff, total, page, limit));
+  return NextResponse.json(
+    buildPaginationResult(await withUnitCounts(withStaff), total, page, limit),
+  );
 }
 
 export async function POST(request: NextRequest) {

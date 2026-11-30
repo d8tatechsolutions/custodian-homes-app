@@ -15,6 +15,44 @@ const statusStyles: Record<Property["status"], string> = {
   maintenance: "bg-warning/15 text-warning border-warning/40",
 };
 
+/**
+ * The exact number of vacant units (decision 2026-11-30): "4 of 12 units vacant" on
+ * public cards; staff cards add occupied and under maintenance when not zero. Nothing for a property
+ * without units.
+ */
+function UnitCountsLine({ property }: { property: Property }) {
+  const total = property.unitsTotal ?? 0;
+  if (total === 0) return null;
+  const vacant = property.unitsVacant ?? 0;
+  const staff = property.unitsOccupied !== undefined;
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+      <span className="flex items-center gap-1.5">
+        <span className="h-2 w-2 shrink-0 rounded-full bg-success" aria-hidden="true" />
+        <span>
+          <span className="font-semibold">{vacant}</span>
+          <span className="text-muted-foreground">
+            {" "}
+            of {total} {total === 1 ? "unit" : "units"} vacant
+          </span>
+        </span>
+      </span>
+      {staff && (
+        <>
+          {(property.unitsOccupied ?? 0) > 0 && (
+            <span className="text-muted-foreground">{property.unitsOccupied} occupied</span>
+          )}
+          {(property.unitsMaintenance ?? 0) > 0 && (
+            <span className="text-muted-foreground">
+              {property.unitsMaintenance} under maintenance
+            </span>
+          )}
+        </>
+      )}
+    </p>
+  );
+}
+
 export const PropertyCard = ({
   property,
   showFavouriteButton,
@@ -87,6 +125,7 @@ export const PropertyCard = ({
             <MapPin className="h-3.5 w-3.5" />
             <span>{property.location}</span>
           </div>
+          <UnitCountsLine property={property} />
           <div className="flex items-center gap-4 pt-1 text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
               <BedDouble className="h-3.5 w-3.5" />

@@ -265,3 +265,110 @@ describe("GET /api/v1/units", () => {
     expect(unit.find).not.toHaveBeenCalled();
   });
 });
+
+describe("GET /api/v1/units?summary=1", () => {
+  beforeEach(() => {
+    resetModelStubs();
+  });
+
+  it("401 when unauthenticated", async () => {
+    const res = await GET(buildRequest("/api/v1/units", { query: { summary: "1" } }));
+    expect(res.status).toBe(401);
+  });
+
+  it("403 for a broker", async () => {
+    const BROKER_ID = makeObjectId("summary-broker");
+    user.findById.mockReturnValue(buildQuery(makeUser({ _id: BROKER_ID, role: "broker" })));
+    const res = await GET(
+      buildRequest("/api/v1/units", { token: signToken(BROKER_ID), query: { summary: "1" } }),
+    );
+    expect(res.status).toBe(403);
+    expect(unit.find).not.toHaveBeenCalled();
+  });
+
+  it("counts every unit in the owner's scope, in total and per property", async () => {
+    const p1 = makeObjectId("summary-p1");
+    const p2 = makeObjectId("summary-p2");
+    user.findById.mockReturnValue(buildQuery(makeUser({ _id: OWNER_ID, role: "admin" })));
+    managementAssignment.find.mockReturnValue(
+      buildQuery([
+        {
+          accessRole: "admin",
+          scopeType: "property",
+          propertyId: p1,
+          permissions: ["unit:read"],
+          status: "active",
+          startsAt: null,
+          endsAt: null,
+        },
+      ]),
+    );
+    unit.find.mockReturnValue(
+      buildQuery([
+        { propertyId: p1, status: "available" },
+        { propertyId: p1, status: "available" },
+        { propertyId: p1, status: "occupied" },
+        { propertyId: p2, status: "maintenance" },
+      ]),
+    );
+
+    const res = await GET(
+      buildRequest("/api/v1/units", { token: signToken(OWNER_ID), query: { summary: "1" } }),
+    );
+    const body = (await res.json()) as { data: Record<string, unknown> };
+
+    expect(res.status).toBe(200);
+    expect(unit.find).toHaveBeenCalledWith({ $or: [{ propertyId: { $in: [p1] } }] });
+    expect(unit.countDocuments).not.toHaveBeenCalled();
+    expect(body.data).toEqual({
+      total: 4,
+      available: 2,
+      occupied: 1,
+      maintenance: 1,
+      byProperty: {
+        [p1]: { total: 3, available: 2, occupied: 1, maintenance: 0 },
+        [p2]: { total: 1, available: 0, occupied: 0, maintenance: 1 },
+      },
+    });
+  });
+
+  it("returns zero counts (not an empty page) when nothing is in scope", async () => {
+    user.findById.mockReturnValue(buildQuery(makeUser({ _id: OWNER_ID, role: "admin" })));
+    const res = await GET(
+      buildRequest("/api/v1/units", { token: signToken(OWNER_ID), query: { summary: "1" } }),
+    );
+    const body = (await res.json()) as { data: unknown };
+    expect(body.data).toEqual({
+      total: 0,
+      available: 0,
+      occupied: 0,
+      maintenance: 0,
+      byProperty: {},
+    });
+    expect(unit.find).not.toHaveBeenCalled();
+  });
+
+  it("returns zero counts for a tenant with no tenancy", async () => {
+    user.findById.mockReturnValue(buildQuery(makeUser({ _id: TENANT_ID, role: "tenant" })));
+    tenant.find.mockReturnValue(buildQuery([]));
+    const res = await GET(
+      buildRequest("/api/v1/units", { token: signToken(TENANT_ID), query: { summary: "1" } }),
+    );
+    expect(((await res.json()) as { data: { total: number } }).data.total).toBe(0);
+  });
+
+  it.each([
+    ["propertyId", "not-an-id"],
+    ["blockId", "x"],
+    ["tenantId", "x"],
+    ["status", "vacant"],
+  ])("400 for an invalid %s", async (key, value) => {
+    const SYS = makeObjectId("summary-sys");
+    user.findById.mockReturnValue(buildQuery(makeUser({ _id: SYS, role: "system-admin" })));
+    const res = await GET(
+      buildRequest("/api/v1/units", { token: signToken(SYS), query: { [key]: value } }),
+    );
+    expect(res.status).toBe(400);
+    expect(unit.find).not.toHaveBeenCalled();
+  });
+});

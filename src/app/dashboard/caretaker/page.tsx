@@ -22,6 +22,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useCaretakerNav } from "@/hooks/use-caretaker-nav";
 import { useProperties } from "@/hooks/use-properties";
 import { useTenants } from "@/hooks/use-tenants";
+import { useUnitSummary } from "@/hooks/use-unit-summary";
 import { formatDate } from "@/lib/format";
 import { isNotAssignedMessage } from "@/lib/not-assigned";
 import { statusLabel } from "@/lib/status-labels";
@@ -53,8 +54,12 @@ const CaretakerDashboard = () => {
     error: requestsError,
   } = useApplications({ status: "pending" }, { enabled: canTenants });
 
-  const occupied = properties.filter((p) => p.status === "occupied").length;
-  const vacant = properties.filter((p) => p.status === "available").length;
+  // Occupied and vacant count units on the assigned properties (decision 2026-11-30).
+  const units = useUnitSummary();
+  const vacantOf = (id: string) => {
+    const c = units.byProperty[id];
+    return c ? `${c.available} / ${c.total}` : "—";
+  };
   const activeTenants = tenants.filter((t) => t.status === "active").length;
   // The server answers "not assigned yet" to staff with no property at all.
   const notAssignedMessage = [error, tenantsError, requestsError].find(isNotAssignedMessage);
@@ -86,14 +91,22 @@ const CaretakerDashboard = () => {
           />
         )}
         <StatCard
-          label="Occupied"
-          value={loading ? "…" : occupied}
+          label="Occupied units"
+          value={units.loading ? "…" : units.occupied}
+          hint={units.loading ? undefined : `of ${units.total} units`}
           icon={CheckCircle2}
           href="/dashboard/caretaker/portfolio"
         />
         <StatCard
-          label="Vacant"
-          value={loading ? "…" : vacant}
+          label="Vacant units"
+          value={units.loading ? "…" : units.available}
+          hint={
+            units.loading
+              ? undefined
+              : units.maintenance > 0
+                ? `${units.maintenance} under maintenance`
+                : `of ${units.total} units`
+          }
           icon={DoorOpen}
           href="/dashboard/caretaker/portfolio"
         />
@@ -128,13 +141,13 @@ const CaretakerDashboard = () => {
                   <TableBody>
                     {requestsLoading ? (
                       <TableRow>
-                        <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
+                        <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
                           Loading requests…
                         </TableCell>
                       </TableRow>
                     ) : applications.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
+                        <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
                           All caught up — no pending requests.
                         </TableCell>
                       </TableRow>
@@ -184,19 +197,20 @@ const CaretakerDashboard = () => {
                     <TableRow>
                       <TableHead>Property</TableHead>
                       <TableHead>Location</TableHead>
+                      <TableHead className="whitespace-nowrap">Vacant units</TableHead>
                       <TableHead>Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {loading ? (
                       <TableRow>
-                        <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
+                        <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
                           Loading properties…
                         </TableCell>
                       </TableRow>
                     ) : properties.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
+                        <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
                           No properties assigned.
                         </TableCell>
                       </TableRow>
@@ -212,6 +226,9 @@ const CaretakerDashboard = () => {
                             </Link>
                           </TableCell>
                           <TableCell className="text-muted-foreground">{p.location}</TableCell>
+                          <TableCell className="whitespace-nowrap tabular-nums">
+                            {vacantOf(p._id)}
+                          </TableCell>
                           <TableCell>
                             <Badge variant="outline">{statusLabel(p.status) || "—"}</Badge>
                           </TableCell>

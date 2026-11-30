@@ -17,6 +17,7 @@ vi.mock("@/lib/mongoose", () => ({
   connectToDatabase: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock("@/models/Property", () => ({ Property: getModelStubs().property }));
+vi.mock("@/models/Unit", () => ({ Unit: getModelStubs().unit }));
 vi.mock("@/models/PropertyFavorite", () => ({
   PropertyFavorite: getModelStubs().propertyFavorite,
 }));
@@ -55,6 +56,34 @@ describe("/api/v1/favourites", () => {
     expect(body.data[0]._id).toBe(PROPERTY_ID);
     expect(body.pagination).toMatchObject({ page: 1, limit: 5, total: 1 });
     expect(propertyFavorite.find).toHaveBeenCalledWith({ userId: USER_ID });
+  });
+
+  it("shows unit counts only for saved homes that are still public", async () => {
+    const HIDDEN_ID = makeObjectId("favourite-hidden");
+    propertyFavorite.find.mockReturnValue(
+      buildQuery([
+        { propertyId: PROPERTY_ID, createdAt: new Date("2026-01-02") },
+        { propertyId: HIDDEN_ID, createdAt: new Date("2026-01-01") },
+      ]),
+    );
+    propertyFavorite.countDocuments.mockResolvedValue(2);
+    property.find.mockReturnValue(
+      buildQuery([
+        makeProperty({ _id: PROPERTY_ID, published: true, status: "available" }),
+        makeProperty({ _id: HIDDEN_ID, published: false, status: "available" }),
+      ]),
+    );
+    getModelStubs().unit.find.mockReturnValue(
+      buildQuery([
+        { propertyId: PROPERTY_ID, status: "available" },
+        { propertyId: HIDDEN_ID, status: "available" },
+      ]),
+    );
+
+    const body = await (await GET(buildRequest("/api/v1/favourites", { token: TOKEN }))).json();
+
+    expect(body.data[0]).toMatchObject({ _id: PROPERTY_ID, unitsTotal: 1, unitsVacant: 1 });
+    expect(body.data[1]).toMatchObject({ _id: HIDDEN_ID, unitsTotal: 0, unitsVacant: 0 });
   });
 
   it("rejects an invalid property id", async () => {

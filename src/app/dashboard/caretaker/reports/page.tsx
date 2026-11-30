@@ -12,6 +12,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useCaretakerNav } from "@/hooks/use-caretaker-nav";
 import { useProperties } from "@/hooks/use-properties";
 import { useTaskSummary } from "@/hooks/use-task-summary";
+import { useUnitSummary } from "@/hooks/use-unit-summary";
 import { formatKES, formatPeriod, toISODate } from "@/lib/format";
 import { statusLabel } from "@/lib/status-labels";
 
@@ -45,14 +46,34 @@ const CaretakerReportsPage = () => {
   const collected = amounts.rentCollected;
   const outstanding = amounts.rentOutstanding;
   const collectionRate = billed > 0 ? Math.round((collected / billed) * 100) : 0;
-  const occupiedUnits = mine.filter((p) => p.status === "occupied").length;
-  const occupancy = mine.length > 0 ? Math.round((occupiedUnits / mine.length) * 100) : 0;
+  // Occupancy counts units on the properties in this report (decision 2026-11-30).
+  const units = useUnitSummary();
+  const unitTotals = mine.reduce(
+    (sum, p) => {
+      const c = units.byProperty[p._id];
+      return c
+        ? {
+            total: sum.total + c.total,
+            occupied: sum.occupied + c.occupied,
+            available: sum.available + c.available,
+          }
+        : sum;
+    },
+    { total: 0, occupied: 0, available: 0 },
+  );
+  const occupancy =
+    unitTotals.total > 0 ? Math.round((unitTotals.occupied / unitTotals.total) * 100) : 0;
 
   const exportJson = () => {
     const report = {
       generatedAt: new Date().toISOString(),
       caretaker: user?.name ?? "Caretaker",
-      portfolio: mine.map((p) => ({ title: p.title, status: p.status })),
+      portfolio: mine.map((p) => ({
+        title: p.title,
+        status: p.status,
+        units: units.byProperty[p._id]?.total ?? 0,
+        unitsVacant: units.byProperty[p._id]?.available ?? 0,
+      })),
       tasks: { completed: doneTasks, open: openTasks, total: taskSummary.total },
       ...(privileged
         ? {
@@ -119,8 +140,12 @@ const CaretakerReportsPage = () => {
         )}
         <StatCard
           label="Occupancy"
-          value={`${occupancy}%`}
-          hint={loading ? "…" : `${occupiedUnits}/${mine.length} properties`}
+          value={loading || units.loading ? "…" : `${occupancy}%`}
+          hint={
+            loading || units.loading
+              ? "…"
+              : `${unitTotals.occupied} of ${unitTotals.total} units occupied · ${unitTotals.available} vacant`
+          }
           icon={TrendingUp}
         />
       </div>
@@ -201,9 +226,19 @@ const CaretakerReportsPage = () => {
             <p className="text-sm text-muted-foreground">No properties assigned.</p>
           ) : (
             mine.map((p) => (
-              <div key={p._id} className="flex items-center justify-between text-sm">
-                <span className="font-medium">{p.title}</span>
-                <Badge variant="outline">{statusLabel(p.status) || "—"}</Badge>
+              <div key={p._id} className="flex items-center justify-between gap-3 text-sm">
+                <span className="min-w-0 font-medium">
+                  {p.title}
+                  {(units.byProperty[p._id]?.total ?? 0) > 0 && (
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {units.byProperty[p._id].available} of {units.byProperty[p._id].total} units
+                      vacant
+                    </span>
+                  )}
+                </span>
+                <Badge variant="outline" className="shrink-0">
+                  {statusLabel(p.status) || "—"}
+                </Badge>
               </div>
             ))
           )}
