@@ -40,6 +40,7 @@ const PROPERTY_ID = makeObjectId("property");
 describe("/api/v1/brokers/agreements", () => {
   beforeEach(() => {
     resetModelStubs();
+    property.find.mockReturnValue(buildQuery([]));
   });
 
   describe("GET", () => {

@@ -26,6 +26,8 @@ vi.mock("@/models/BrokerProfile", () => ({
 vi.mock("@/models/BrokerAuthorization", () => ({
   BrokerAuthorization: getModelStubs().brokerAuthorization,
 }));
+// Lists carry the property title (lib/broker-view-scope withPropertyTitles).
+vi.mock("@/models/Property", () => ({ Property: getModelStubs().property }));
 
 import { GET, POST } from "@/app/api/v1/brokers/authorizations/route";
 
@@ -37,6 +39,7 @@ const PROPERTY_ID = makeObjectId("property");
 describe("/api/v1/brokers/authorizations", () => {
   beforeEach(() => {
     resetModelStubs();
+    getModelStubs().property.find.mockReturnValue(buildQuery([]));
   });
 
   describe("GET", () => {
@@ -67,6 +70,23 @@ describe("/api/v1/brokers/authorizations", () => {
       expect(brokerAuthorization.find).toHaveBeenCalledWith(
         expect.objectContaining({ brokerId: BROKER_ID }),
       );
+    });
+
+    it("shows the property name, not its id", async () => {
+      user.findById.mockReturnValue(buildQuery(makeUser({ _id: BROKER_ID, role: "broker" })));
+      brokerAuthorization.find.mockReturnValue(
+        buildQuery([
+          { _id: "auth-1", brokerId: BROKER_ID, propertyId: PROPERTY_ID, status: "active" },
+        ]),
+      );
+      getModelStubs().property.find.mockReturnValue(
+        buildQuery([{ _id: PROPERTY_ID, title: "Sunset Villa" }]),
+      );
+
+      const res = await GET(
+        buildRequest("/api/v1/brokers/authorizations", { token: signToken(BROKER_ID) }),
+      );
+      expect((await res.json()).authorizations[0].propertyTitle).toBe("Sunset Villa");
     });
   });
 
