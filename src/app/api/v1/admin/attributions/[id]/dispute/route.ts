@@ -7,6 +7,7 @@ import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
 import type { Role } from "@/lib/permissions";
 import { publicErrorMessage } from "@/lib/public-error";
+import { rateLimit } from "@/lib/rate-limit";
 import { User } from "@/models/User";
 
 const disputeInput = z.object({
@@ -17,6 +18,8 @@ const disputeInput = z.object({
 });
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const limit = await rateLimit(request, { windowMs: 60_000, limit: 20 });
+  if (limit instanceof NextResponse) return limit;
   const auth = await authenticateSession(request);
   if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

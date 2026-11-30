@@ -3,6 +3,8 @@
 import { Check, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { AttributionsPanel } from "@/components/brokers/AttributionsPanel";
+import { BrokerAgreementsPanel } from "@/components/brokers/BrokerAgreementsPanel";
 import { OwnerBrokerRequestsSection } from "@/components/brokers/OwnerBrokerRequestsSection";
 import { DashboardShell } from "@/components/DashboardShell";
 import { Badge } from "@/components/ui/badge";
@@ -68,9 +70,12 @@ export default function AdminBrokersPage() {
   const [commissionBasis, setCommissionBasis] = useState<
     "first_month_rent" | "percentage_of_rent" | "fixed"
   >("first_month_rent");
-  const [rateBps, setRateBps] = useState(1000); // 10%
+  // First-month agreements start at 100% (the whole first month); the owner can change it.
+  const [rateBps, setRateBps] = useState(10000);
   const [fixedAmount, setFixedAmount] = useState(10000);
   const [submittingAuth, setSubmittingAuth] = useState(false);
+  // Bumped after authorizing a broker, so the agreements tab shows the new agreement.
+  const [agreementsKey, setAgreementsKey] = useState(0);
 
   const fetchBrokersAndAuths = useCallback(async () => {
     try {
@@ -132,6 +137,15 @@ export default function AdminBrokersPage() {
       toast.error("Scope ID is required");
       return;
     }
+    // Commission is rate × rent: a 0% rate pays the broker nothing (decision 2026-11-30).
+    if (commissionBasis !== "fixed" && !(rateBps >= 100 && rateBps <= 10000)) {
+      toast.error("Enter a commission rate between 1% and 100%");
+      return;
+    }
+    if (commissionBasis === "fixed" && !(fixedAmount > 0)) {
+      toast.error("Enter a fixed commission amount above 0");
+      return;
+    }
 
     try {
       setSubmittingAuth(true);
@@ -163,7 +177,7 @@ export default function AdminBrokersPage() {
           scopeId: effectiveScopeId,
           propertyId: selectedPropertyId,
           basis: commissionBasis,
-          rateBps: commissionBasis === "percentage_of_rent" ? rateBps : 0,
+          rateBps: commissionBasis === "fixed" ? 0 : rateBps,
           fixedAmountMinor: commissionBasis === "fixed" ? fixedAmount * 100 : 0,
           autoActivate: true,
         }),
@@ -177,6 +191,7 @@ export default function AdminBrokersPage() {
       toast.success("Broker authorized and commission terms assigned");
       setAuthDialogOpen(false);
       fetchBrokersAndAuths();
+      setAgreementsKey((k) => k + 1);
     } catch (err) {
       toast.error(errorText(err, "Failed to complete authorization"));
     } finally {
@@ -209,6 +224,11 @@ export default function AdminBrokersPage() {
   };
 
   const verifiedBrokers = brokers.filter((b) => b.status === "verified");
+  const brokerName = (userId: string) => {
+    const b = brokers.find((x) => x.userId === userId);
+    return b?.agencyName?.trim() || b?.email || "A broker";
+  };
+  const propertyTitle = (id: string) => properties.find((p) => p._id === id)?.title ?? "A property";
 
   return (
     <DashboardShell
@@ -322,21 +342,30 @@ export default function AdminBrokersPage() {
                         id="basisSelect"
                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                         value={commissionBasis}
-                        onChange={(e) =>
-                          setCommissionBasis(
-                            e.target.value as "first_month_rent" | "percentage_of_rent" | "fixed",
-                          )
-                        }
+                        onChange={(e) => {
+                          const next = e.target.value as
+                            | "first_month_rent"
+                            | "percentage_of_rent"
+                            | "fixed";
+                          setCommissionBasis(next);
+                          // Sensible starting rates: the whole first month, or 10% of rent.
+                          if (next === "first_month_rent") setRateBps(10000);
+                          if (next === "percentage_of_rent") setRateBps(1000);
+                        }}
                       >
-                        <option value="first_month_rent">First Month Rent (100%)</option>
+                        <option value="first_month_rent">Share of the first month's rent</option>
                         <option value="percentage_of_rent">Percentage of Collected Rent</option>
                         <option value="fixed">Fixed One-off Amount</option>
                       </select>
                     </div>
 
-                    {commissionBasis === "percentage_of_rent" && (
+                    {commissionBasis !== "fixed" && (
                       <div className="space-y-2">
-                        <Label htmlFor="rateInput">Rate (%)</Label>
+                        <Label htmlFor="rateInput">
+                          {commissionBasis === "first_month_rent"
+                            ? "% of the first month's rent"
+                            : "% of rent collected"}
+                        </Label>
                         <Input
                           id="rateInput"
                           type="number"
@@ -377,10 +406,24 @@ export default function AdminBrokersPage() {
         </div>
 
         <Tabs defaultValue="authorizations" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 max-w-sm">
+          <TabsList className="h-auto flex-wrap">
             <TabsTrigger value="authorizations">Active Authorizations</TabsTrigger>
+            <TabsTrigger value="agreements">Commission agreements</TabsTrigger>
+            <TabsTrigger value="attributions">Attributions</TabsTrigger>
             <TabsTrigger value="brokers">Registered Brokers</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="agreements" className="mt-6">
+            <BrokerAgreementsPanel
+              brokerName={brokerName}
+              propertyTitle={propertyTitle}
+              refreshKey={agreementsKey}
+            />
+          </TabsContent>
+
+          <TabsContent value="attributions" className="mt-6">
+            <AttributionsPanel />
+          </TabsContent>
 
           <TabsContent value="authorizations" className="mt-6">
             <div className="rounded-xl border border-border bg-card">

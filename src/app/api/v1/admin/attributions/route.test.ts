@@ -18,6 +18,8 @@ vi.mock("@/lib/mongoose", () => ({
 }));
 vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
 vi.mock("@/models/Attribution", () => ({ Attribution: getModelStubs().attribution }));
+vi.mock("@/models/Property", () => ({ Property: getModelStubs().property }));
+vi.mock("@/models/Unit", () => ({ Unit: getModelStubs().unit }));
 
 import { GET } from "@/app/api/v1/admin/attributions/route";
 
@@ -28,6 +30,10 @@ const BROKER_ID = makeObjectId("broker");
 describe("GET /api/v1/admin/attributions", () => {
   beforeEach(() => {
     resetModelStubs();
+    // Names added to each row (property, unit, broker).
+    for (const m of [getModelStubs().property, getModelStubs().unit, getModelStubs().user]) {
+      m.find.mockReturnValue(buildQuery([]));
+    }
   });
 
   it("returns 401 when unauthenticated", async () => {
