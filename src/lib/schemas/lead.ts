@@ -2,14 +2,14 @@ import { z } from "zod";
 import { LEAD_STATUSES } from "@/lib/domain-enums";
 
 export const leadInput = z.object({
-  name: z.string().trim().min(1, "Name is required"),
-  phone: z.string().trim().min(1, "Phone is required"),
-  email: z.string().trim().email("Invalid email").optional().or(z.literal("")),
-  propertyId: z.string().trim().min(1).optional(),
-  unitId: z.string().trim().min(1).optional(),
+  name: z.string().trim().min(1, "Name is required").max(120),
+  phone: z.string().trim().min(1, "Phone is required").max(30),
+  email: z.string().trim().max(120).email("Invalid email").optional().or(z.literal("")),
+  propertyId: z.string().trim().min(1).max(64).optional(),
+  unitId: z.string().trim().min(1).max(64).optional(),
   status: z.enum(LEAD_STATUSES).optional(),
-  source: z.string().trim().optional(),
-  notes: z.string().trim().optional(),
+  source: z.string().trim().max(100).optional(),
+  notes: z.string().trim().max(1000).optional(),
 });
 
 export type LeadInput = z.infer<typeof leadInput>;

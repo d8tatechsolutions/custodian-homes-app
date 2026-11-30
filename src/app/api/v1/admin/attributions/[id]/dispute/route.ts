@@ -2,12 +2,15 @@ import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { readJsonBody } from "@/app/api/v1/_helpers";
 import { resolveAttributionDispute } from "@/lib/attributions";
 import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
 import type { Role } from "@/lib/permissions";
 import { publicErrorMessage } from "@/lib/public-error";
 import { rateLimit } from "@/lib/rate-limit";
+import { BrokerProfile } from "@/models/BrokerProfile";
+import { CommissionAgreement } from "@/models/CommissionAgreement";
 import { User } from "@/models/User";
 
 const disputeInput = z.object({
@@ -39,13 +42,40 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const body = await request.json().catch(() => null);
+  const body = await readJsonBody(request);
   const parsed = disputeInput.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Invalid dispute payload", issues: parsed.error.flatten() },
       { status: 400 },
     );
+  }
+
+  // Credit can only move to a verified broker, and only to an agreement that exists for
+  // that broker; the page offers only those, and the server checks it too.
+  const { newBrokerUserId, newAgreementId } = parsed.data;
+  if (newBrokerUserId) {
+    const broker = isValidObjectId(newBrokerUserId)
+      ? await BrokerProfile.findOne({ userId: newBrokerUserId, status: "verified" })
+          .select("_id")
+          .lean()
+      : null;
+    if (!broker) {
+      return NextResponse.json({ error: "Pick a verified broker" }, { status: 400 });
+    }
+  }
+  if (newAgreementId) {
+    const agreement = isValidObjectId(newAgreementId)
+      ? await CommissionAgreement.findById(newAgreementId).select("brokerId").lean<{
+          brokerId?: string;
+        } | null>()
+      : null;
+    if (!agreement || (newBrokerUserId && agreement.brokerId !== newBrokerUserId)) {
+      return NextResponse.json(
+        { error: "That agreement doesn't match the broker" },
+        { status: 400 },
+      );
+    }
   }
 
   try {

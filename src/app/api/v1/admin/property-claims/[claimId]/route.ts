@@ -17,6 +17,7 @@ import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { readJsonBody } from "@/app/api/v1/_helpers";
 import { recordAudit } from "@/lib/audit-records";
 import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -109,7 +110,7 @@ export async function PATCH(
     return NextResponse.json({ error: `Claim is already ${claim.status}` }, { status: 409 });
   }
 
-  const body = await request.json().catch(() => null);
+  const body = await readJsonBody(request);
   const parsed = reviewInput.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
