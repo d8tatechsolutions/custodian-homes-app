@@ -54,6 +54,12 @@ const {
   writeAuditEventStub: vi.fn(),
 }));
 
+const policy = vi.hoisted(() => ({
+  authorize: vi.fn(),
+  loadPropertyResource: vi.fn(),
+}));
+vi.mock("@/lib/authorization", () => ({ authorize: policy.authorize }));
+vi.mock("@/lib/policy-resources", () => ({ loadPropertyResource: policy.loadPropertyResource }));
 vi.mock("@/lib/mongoose", () => ({
   connectToDatabase: vi.fn().mockResolvedValue(undefined),
 }));
@@ -191,6 +197,32 @@ describe("Broker domain services", () => {
           },
         ),
       ).rejects.toThrow("Cannot authorize unverified");
+    });
+
+    it("checks an owner against the property's owner, so owners can authorize on their own property", async () => {
+      brokerProfileStub.findOne.mockReturnValue(buildQuery({ status: "verified" }));
+      brokerAuthorizationStub.findOne.mockReturnValue(buildQuery(null));
+      brokerAuthorizationStub.create.mockResolvedValue({ _id: "auth-1" });
+      brokerAuthorizationStub.findById.mockReturnValue(
+        buildQuery({ _id: "auth-1", brokerId: "b-1", status: "active" }),
+      );
+      policy.loadPropertyResource.mockResolvedValue({
+        ok: true,
+        resource: { propertyId: "prop-1", ownerId: "owner-1" },
+      });
+      policy.authorize.mockResolvedValue({ allowed: true, reason: "owner" });
+
+      const res = await authorizeBroker(
+        { userId: "owner-1", role: "admin" },
+        { brokerId: "b-1", scopeType: "property", scopeId: "prop-1", propertyId: "prop-1" },
+      );
+
+      expect(res.status).toBe("active");
+      expect(policy.authorize).toHaveBeenCalledWith(
+        "owner-1",
+        "broker:authorize",
+        expect.objectContaining({ propertyId: "prop-1", ownerId: "owner-1" }),
+      );
     });
 
     it("authorizes verified broker when actor is system-admin", async () => {
