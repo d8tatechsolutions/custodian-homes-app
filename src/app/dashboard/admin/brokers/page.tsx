@@ -32,6 +32,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { adminNav as nav } from "@/config/dashboardNav";
 import { useAuth } from "@/hooks/use-auth";
 import { useProperties } from "@/hooks/use-properties";
+import { formatDate } from "@/lib/format";
 
 interface BrokerRow {
   _id: string;
@@ -442,10 +443,10 @@ export default function AdminBrokersPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Broker ID</TableHead>
-                      <TableHead>Scope</TableHead>
-                      <TableHead>Property ID</TableHead>
-                      <TableHead>Granted Date</TableHead>
+                      <TableHead>Broker</TableHead>
+                      <TableHead>Property</TableHead>
+                      <TableHead>Applies to</TableHead>
+                      <TableHead>Granted</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead className="text-right">Action</TableHead>
                     </TableRow>
@@ -453,15 +454,32 @@ export default function AdminBrokersPage() {
                   <TableBody>
                     {authorizations.map((a) => (
                       <TableRow key={a._id}>
-                        <TableCell className="font-mono text-xs">{a.brokerId}</TableCell>
-                        <TableCell className="capitalize">
-                          {a.scopeType} ({a.scopeId})
+                        <TableCell className="font-medium">{brokerName(a.brokerId)}</TableCell>
+                        <TableCell>{propertyTitle(a.propertyId)}</TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          {a.scopeType === "unit"
+                            ? "One unit"
+                            : a.scopeType === "block"
+                              ? "One block"
+                              : "Whole property"}
                         </TableCell>
-                        <TableCell className="font-mono text-xs">{a.propertyId}</TableCell>
-                        <TableCell>{new Date(a.grantedAt).toLocaleDateString()}</TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          {formatDate(a.grantedAt)}
+                        </TableCell>
                         <TableCell>
-                          <Badge variant={a.status === "active" ? "default" : "destructive"}>
-                            {a.status}
+                          <Badge
+                            variant="outline"
+                            className={
+                              a.status === "active"
+                                ? "whitespace-nowrap border-success/40 bg-success/10 text-success"
+                                : "whitespace-nowrap text-muted-foreground"
+                            }
+                          >
+                            {a.status === "active"
+                              ? "Active"
+                              : a.status === "revoked"
+                                ? "Revoked"
+                                : a.status}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">

@@ -158,7 +158,9 @@ export function PropertyClaimsReview() {
                   <dd className="min-w-0 break-words">
                     {c.claimantName}
                     {c.claimantEmail && (
-                      <span className="break-all text-muted-foreground"> · {c.claimantEmail}</span>
+                      <span className="block break-all text-muted-foreground">
+                        {c.claimantEmail}
+                      </span>
                     )}
                   </dd>
                 </div>
