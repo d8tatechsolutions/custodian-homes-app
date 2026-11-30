@@ -23,10 +23,16 @@ vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
 vi.mock("@/models/CommissionAgreement", () => ({
   CommissionAgreement: getModelStubs().commissionAgreement,
 }));
+vi.mock("@/models/Property", () => ({ Property: getModelStubs().property }));
+const scopeMock = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/permissions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/permissions")>()),
+  getAdminAssignmentScope: scopeMock,
+}));
 
 import { GET, POST } from "@/app/api/v1/brokers/agreements/route";
 
-const { user, commissionAgreement } = getModelStubs();
+const { user, commissionAgreement, property } = getModelStubs();
 const ADMIN_ID = makeObjectId("admin");
 const BROKER_ID = makeObjectId("broker");
 const PROPERTY_ID = makeObjectId("property");
@@ -64,6 +70,45 @@ describe("/api/v1/brokers/agreements", () => {
       expect(commissionAgreement.find).toHaveBeenCalledWith(
         expect.objectContaining({ brokerId: BROKER_ID }),
       );
+    });
+
+    it("refuses roles that hold no agreements (tenant, caretaker, custodian)", async () => {
+      for (const role of ["tenant", "caretaker", "custodian"] as const) {
+        const id = makeObjectId(role);
+        user.findById.mockReturnValue(buildQuery(makeUser({ _id: id, role })));
+        const res = await GET(
+          buildRequest("/api/v1/brokers/agreements", { token: signToken(id, { role }) }),
+        );
+        expect(res.status).toBe(403);
+      }
+      expect(commissionAgreement.find).not.toHaveBeenCalled();
+    });
+
+    it("limits an owner to agreements on properties they own or manage", async () => {
+      user.findById.mockReturnValue(buildQuery(makeUser({ _id: ADMIN_ID, role: "admin" })));
+      property.find.mockReturnValue(buildQuery([{ _id: PROPERTY_ID }]));
+      scopeMock.mockResolvedValue({ propertyScopeIds: ["managed-1"], assignedUnitIds: [] });
+      commissionAgreement.find.mockReturnValue(buildQuery([]));
+
+      const res = await GET(
+        buildRequest("/api/v1/brokers/agreements", {
+          token: signToken(ADMIN_ID, { role: "admin" }),
+        }),
+      );
+      expect(res.status).toBe(200);
+      expect(commissionAgreement.find).toHaveBeenCalledWith({
+        propertyId: { $in: [PROPERTY_ID, "managed-1"] },
+      });
+
+      // Asking for someone else's property returns nothing.
+      commissionAgreement.find.mockClear();
+      const other = await GET(
+        buildRequest("/api/v1/brokers/agreements?propertyId=elsewhere", {
+          token: signToken(ADMIN_ID, { role: "admin" }),
+        }),
+      );
+      expect((await other.json()).agreements).toEqual([]);
+      expect(commissionAgreement.find).not.toHaveBeenCalled();
     });
   });
 

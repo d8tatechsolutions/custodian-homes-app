@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { authenticateSession } from "@/lib/auth-scope";
+import { brokerViewScope, scopedBrokerFilter } from "@/lib/broker-view-scope";
 import { createCommissionAgreement } from "@/lib/brokers";
 import { BROKER_SCOPE_TYPES, COMMISSION_BASES } from "@/lib/domain-enums";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -39,14 +40,13 @@ export async function GET(request: NextRequest) {
   const propertyIdParam = request.nextUrl.searchParams.get("propertyId");
   const statusParam = request.nextUrl.searchParams.get("status");
 
-  const query: Record<string, unknown> = {};
-  if (user.role === "broker") {
-    query.brokerId = auth.userId;
-  } else if (brokerIdParam) {
-    query.brokerId = brokerIdParam;
+  // Scoped to what the actor may see (lib/broker-view-scope); other roles get 403.
+  const scope = await brokerViewScope(auth.userId, user.role);
+  if (scope.kind === "forbidden") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-
-  if (propertyIdParam) query.propertyId = propertyIdParam;
+  const query = scopedBrokerFilter(scope, { brokerId: brokerIdParam, propertyId: propertyIdParam });
+  if (!query) return NextResponse.json({ agreements: [] });
   if (statusParam) query.status = statusParam;
 
   const agreements = await CommissionAgreement.find(query).sort({ createdAt: -1 }).lean();
