@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { useAccountSavesVersion, useDeviceSaved } from "@/hooks/use-device-saved";
 
 interface PropertyFavoriteButtonProps {
   propertyId: string;
@@ -18,13 +19,17 @@ export function PropertyFavoriteButton({
   canAdd = true,
   onChange,
 }: PropertyFavoriteButtonProps) {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
+  // Signed out: the heart saves on this device; a tenant's sign-in adds these to the account.
+  const accountVersion = useAccountSavesVersion();
+  const [deviceSaved, setDeviceSaved] = useDeviceSaved("properties", propertyId);
   const validPropertyId = /^[a-f\d]{24}$/i.test(propertyId);
   const [favourited, setFavourited] = useState(false);
   const [loading, setLoading] = useState(Boolean(user));
 
   useEffect(() => {
+    void accountVersion; // fetch again after device saves join the account
     if (!user || !validPropertyId) {
       setFavourited(false);
       setLoading(false);
@@ -53,12 +58,19 @@ export function PropertyFavoriteButton({
     return () => {
       cancelled = true;
     };
-  }, [propertyId, user, validPropertyId]);
+  }, [propertyId, user, validPropertyId, accountVersion]);
 
   const toggle = async () => {
     if (!validPropertyId) return;
     if (!user) {
-      router.push(`/auth?from=/properties/${propertyId}`);
+      const next = setDeviceSaved(!deviceSaved);
+      onChange?.(next);
+      if (next) {
+        toast.success("Home saved on this device", {
+          description: "Sign in to keep it on all your devices.",
+          action: { label: "View saved", onClick: () => router.push("/saved") },
+        });
+      }
       return;
     }
 
@@ -93,15 +105,16 @@ export function PropertyFavoriteButton({
   };
 
   if (!validPropertyId) return null;
+  const shown = user ? favourited : deviceSaved;
 
   return (
     <Button
       type="button"
       variant="secondary"
       size="icon"
-      aria-label={favourited ? "Remove from favourites" : "Add to favourites"}
-      aria-pressed={favourited}
-      disabled={loading || (!canAdd && !favourited)}
+      aria-label={shown ? "Remove from favourites" : "Add to favourites"}
+      aria-pressed={shown}
+      disabled={authLoading || loading || (!canAdd && !shown)}
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -109,7 +122,7 @@ export function PropertyFavoriteButton({
       }}
       className="rounded-full shadow-soft"
     >
-      <Heart className={favourited ? "fill-current text-destructive" : ""} />
+      <Heart className={shown ? "fill-current text-destructive" : ""} />
     </Button>
   );
 }
