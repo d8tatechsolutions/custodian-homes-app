@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { authenticateSession } from "@/lib/auth-scope";
-import { brokerViewScope, scopedBrokerFilter } from "@/lib/broker-view-scope";
+import { brokerViewScope, scopedBrokerFilter, withPropertyTitles } from "@/lib/broker-view-scope";
 import { authorizeBroker, listBrokerAuthorizations } from "@/lib/brokers";
 import { BROKER_SCOPE_TYPES, type BrokerAuthStatus } from "@/lib/domain-enums";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -50,7 +50,9 @@ export async function GET(request: NextRequest) {
     status: statusParam ?? undefined,
   });
 
-  return NextResponse.json({ authorizations });
+  return NextResponse.json({
+    authorizations: await withPropertyTitles(authorizations as Array<{ propertyId?: string }>),
+  });
 }
 
 export async function POST(request: NextRequest) {

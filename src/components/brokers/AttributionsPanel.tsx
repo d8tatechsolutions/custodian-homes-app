@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useOpenedOnce } from "@/hooks/use-opened-once";
 import { formatDate } from "@/lib/format";
 
 type Source = "broker" | "direct" | "platform" | "admin";
@@ -100,8 +101,10 @@ export function AttributionsPanel({ canDispute = false }: { canDispute?: boolean
   }, [load]);
 
   // Only the system admin picks a replacement broker; offer verified brokers only.
+  // Loaded the first time the dispute dialog opens, not with the page.
+  const dialogOpened = useOpenedOnce(!!disputing);
   useEffect(() => {
-    if (!canDispute) return;
+    if (!canDispute || !dialogOpened) return;
     fetch("/api/v1/brokers?status=verified&limit=100")
       .then(async (res) => {
         if (!res.ok) return;
@@ -116,7 +119,7 @@ export function AttributionsPanel({ canDispute = false }: { canDispute?: boolean
         );
       })
       .catch(() => undefined);
-  }, [canDispute]);
+  }, [canDispute, dialogOpened]);
 
   const resolve = async () => {
     if (!disputing) return;
