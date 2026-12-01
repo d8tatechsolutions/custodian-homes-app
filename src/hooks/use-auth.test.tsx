@@ -79,3 +79,48 @@ describe("AuthProvider session check", () => {
     expect((init.headers as Record<string, string>)["x-app-mode"]).toBe("standalone");
   });
 });
+
+describe("repeat taps", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function SignOutButton() {
+    const { signOut, loading } = useAuth();
+    if (loading) return <p>loading</p>;
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          void signOut();
+          void signOut();
+          void signOut();
+        }}
+      >
+        out
+      </button>
+    );
+  }
+
+  it("a triple tap on sign out sends one request and shows one message", async () => {
+    const { toast } = await import("sonner");
+    vi.mocked(toast.success).mockClear();
+    const fetchMock = vi.fn(async (url: string) =>
+      url.includes("logout") ? json(200, { ok: true }) : json(200, { user: OLIVE }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <AuthProvider>
+        <SignOutButton />
+      </AuthProvider>,
+    );
+    const button = await screen.findByText("out");
+    await act(async () => {
+      button.click();
+    });
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Signed out successfully"));
+    const logouts = fetchMock.mock.calls.filter(([url]) => String(url).includes("logout"));
+    expect(logouts).toHaveLength(1);
+    expect(
+      vi.mocked(toast.success).mock.calls.filter(([m]) => m === "Signed out successfully"),
+    ).toHaveLength(1);
+  });
+});

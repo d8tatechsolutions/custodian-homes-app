@@ -198,7 +198,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [refresh]);
 
-  const signIn = async (identifier: string, password: string): Promise<AuthUser> => {
+  // One request at a time per action: repeat taps while one is running share
+  // its result (one request, one message), so a triple tap signs out once.
+  const inFlightRef = useRef(new Map<string, Promise<unknown>>());
+  const once = <T,>(key: string, run: () => Promise<T>): Promise<T> => {
+    const running = inFlightRef.current.get(key) as Promise<T> | undefined;
+    if (running) return running;
+    const next = run().finally(() => inFlightRef.current.delete(key));
+    inFlightRef.current.set(key, next);
+    return next;
+  };
+
+  const signIn = (identifier: string, password: string): Promise<AuthUser> =>
+    once("signin", () => signInNow(identifier, password));
+
+  const signInNow = async (identifier: string, password: string): Promise<AuthUser> => {
     try {
       const res = await fetch("/api/auth", {
         method: "POST",
@@ -228,7 +242,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const signUp = async (
+  const signUp = (
+    name: string,
+    email: string,
+    password: string,
+    role: Role,
+    details: { phone: string; nationalId: string },
+  ) => once("signup", () => signUpNow(name, email, password, role, details));
+
+  const signUpNow = async (
     name: string,
     email: string,
     password: string,
@@ -264,7 +286,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const resendVerification = async (email: string) => {
+  const resendVerification = (email: string) => once("resend", () => resendNow(email));
+
+  const resendNow = async (email: string) => {
     try {
       const res = await fetch("/api/auth", {
         method: "POST",
@@ -307,7 +331,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const signOut = async () => {
+  const signOut = () => once("signout", signOutNow);
+
+  const signOutNow = async () => {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } catch {
