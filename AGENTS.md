@@ -157,6 +157,9 @@ re-implement them.
   page must work at 390px width with no sideways scroll.
 - Dialogs and sheets scroll within the screen height, and dropdown lists never run past the
   screen edge (`components/ui/select`).
+- Menus: groups always show in the order set in `dashboardNav` (`NAV_GROUPS`); give each link
+  a group, never rely on list position. Every menu keeps Browse (Find a Home, Marketplace
+  behind its flag). The footer bar (`FooterBar`: © + language switch) is on every page.
 - Dashboard pages are added to `src/config/dashboardNav.ts` and guarded by
   `lib/role-routes.ts`. The server still enforces access on every API call.
 - Toasts: use `sonner` (`toast.success` / `toast.error`); it is the only toaster mounted.
