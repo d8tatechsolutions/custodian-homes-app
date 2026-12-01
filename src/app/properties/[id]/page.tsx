@@ -29,12 +29,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { UnitFavoriteButton } from "@/components/units/UnitFavoriteButton";
 import { useApplicationMutations, useApplications } from "@/hooks/use-applications";
 import { useAuth } from "@/hooks/use-auth";
+import { HOME_RELATION_LABELS, useHomeRelation } from "@/hooks/use-my-homes";
 import { type PropertyUnit, useProperty } from "@/hooks/use-properties";
 import { useToast } from "@/hooks/use-toast";
 import { unitKindLabel } from "@/lib/building";
 import { purposeLabel } from "@/lib/domain-enums";
-import { blockLabel, floorName } from "@/lib/floor-names";
+import { blockLabel, defaultFloorName, floorName } from "@/lib/floor-names";
 import { formatKES } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { isOptimizableImage } from "@/lib/image-hosts";
 import { roleRoute } from "@/lib/role-routes";
 import { applicationFormSchema } from "@/lib/schemas/application";
@@ -48,6 +50,8 @@ const PropertyDetails = () => {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const { toast } = useToast();
   const { user } = useAuth();
+  const t = useT();
+  const relation = useHomeRelation(propertyId);
   const userId = user?.id;
   const router = useRouter();
   const { create } = useApplicationMutations();
@@ -89,13 +93,13 @@ const PropertyDetails = () => {
     fetch(`/api/v1/properties/${propertyId}/unit-summary`)
       .then(async (response) => {
         const body = await response.json();
-        if (!response.ok) throw new Error(body.error || "Could not load unit summary");
+        if (!response.ok) throw new Error(body.error || t("Could not load unit summary"));
         if (!cancelled) setUnitSummary(body.data);
       })
       .catch((error: unknown) => {
         if (!cancelled) {
           setUnitSummaryError(
-            error instanceof Error ? error.message : "Could not load unit summary",
+            error instanceof Error ? error.message : t("Could not load unit summary"),
           );
         }
       });
@@ -104,13 +108,15 @@ const PropertyDetails = () => {
       fetch(`/api/v1/properties/${propertyId}/view`, { method: "POST" })
         .then(async (response) => {
           const body = await response.json();
-          if (!response.ok) throw new Error(body.error || "Could not update recently viewed homes");
+          if (!response.ok) {
+            throw new Error(body.error || t("Could not update recently viewed homes"));
+          }
         })
         .catch((error: unknown) => {
           if (!cancelled) {
             toast({
-              title: "Could not update recently viewed homes",
-              description: error instanceof Error ? error.message : "Please try again.",
+              title: t("Could not update recently viewed homes"),
+              description: error instanceof Error ? error.message : t("Please try again."),
               variant: "destructive",
             });
           }
@@ -120,7 +126,7 @@ const PropertyDetails = () => {
     return () => {
       cancelled = true;
     };
-  }, [propertyId, userId, toast]);
+  }, [propertyId, userId, toast, t]);
 
   const loadUnitDetails = async () => {
     if (
@@ -140,7 +146,7 @@ const PropertyDetails = () => {
     try {
       const response = await fetch(`/api/v1/properties/${loadingPropertyId}?includeUnits=all`);
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error || "Could not load units");
+      if (!response.ok) throw new Error(body.error || t("Could not load units"));
       setUnitDetailsByProperty((current) => ({
         ...current,
         [loadingPropertyId]: body.data.units ?? [],
@@ -148,7 +154,7 @@ const PropertyDetails = () => {
     } catch (error) {
       setUnitErrorsByProperty((current) => ({
         ...current,
-        [loadingPropertyId]: error instanceof Error ? error.message : "Could not load units",
+        [loadingPropertyId]: error instanceof Error ? error.message : t("Could not load units"),
       }));
     } finally {
       setUnitLoadingByProperty((current) => ({ ...current, [loadingPropertyId]: false }));
@@ -169,7 +175,7 @@ const PropertyDetails = () => {
       <div className="min-h-dvh bg-background">
         <SiteHeader />
         <div className="container py-32 text-center">
-          <p className="text-muted-foreground">Loading property…</p>
+          <p className="text-muted-foreground">{t("Loading property…")}</p>
         </div>
       </div>
     );
@@ -180,9 +186,9 @@ const PropertyDetails = () => {
       <div className="min-h-dvh bg-background">
         <SiteHeader />
         <div className="container py-32 text-center">
-          <h1 className="font-display text-3xl">Property not found</h1>
+          <h1 className="font-display text-3xl">{t("Property not found")}</h1>
           <Button asChild className="mt-6">
-            <Link href="/properties">Back to listings</Link>
+            <Link href="/properties">{t("Back to listings")}</Link>
           </Button>
         </div>
       </div>
@@ -197,10 +203,16 @@ const PropertyDetails = () => {
   // Only tenants (and signed-out visitors, who are asked to sign in) can apply.
   // Owners, staff, brokers and the platform admin browse without the buttons;
   // the server refuses their applications anyway.
-  const canApply = !user || user.role === "tenant";
+  // The tenant who already lives here goes to their home instead of applying.
+  const livesHere = relation === "livedIn";
+  const canApply = (!user || user.role === "tenant") && !livesHere;
+  // Owners, the staff who manage it, and the platform admin manage it from here.
   const managePath =
     user &&
-    (user.role === "system-admin" || (user.role === "admin" && property.ownerId === user.id))
+    (user.role === "system-admin" ||
+      relation === "owned" ||
+      (user.role === "admin" && property.ownerId === user.id) ||
+      (relation === "managed" && user.role !== "tenant" && user.role !== "broker"))
       ? `${roleRoute[user.role]}/portfolio/${property._id}/structure`
       : null;
 
@@ -213,24 +225,24 @@ const PropertyDetails = () => {
 
     if (!user) {
       toast({
-        title: "Please sign in",
-        description: "You need a tenant account to submit an application.",
+        title: t("Please sign in"),
+        description: t("You need a tenant account to submit an application."),
       });
       router.push(`/auth?from=/properties/${property._id}`);
       return;
     }
     if (user.role !== "tenant") {
       toast({
-        title: "Tenants only",
-        description: "Only tenant accounts can apply for a home.",
+        title: t("Tenants only"),
+        description: t("Only tenant accounts can apply for a home."),
         variant: "destructive",
       });
       return;
     }
     if (alreadyPending) {
       toast({
-        title: "Already submitted",
-        description: "You already have a pending application for this home.",
+        title: t("Already submitted"),
+        description: t("You already have a pending application for this home."),
       });
       return;
     }
@@ -256,10 +268,13 @@ const PropertyDetails = () => {
         message: result.data.message,
       });
       toast({
-        title: "Application submitted",
+        title: t("Application submitted"),
         description: selectedUnit
-          ? `Your request for unit ${selectedUnit.name} at ${property.title} is now pending.`
-          : `Your request for ${property.title} is now pending.`,
+          ? t("Your request for unit {unit} at {title} is now pending.", {
+              unit: selectedUnit.name,
+              title: property.title,
+            })
+          : t("Your request for {title} is now pending.", { title: property.title }),
       });
       setOpen(false);
       setForm({ name: "", email: "", message: "" });
@@ -267,7 +282,7 @@ const PropertyDetails = () => {
       router.push("/dashboard/tenant/requests");
     } catch (err) {
       toast({
-        title: "Could not submit application",
+        title: t("Could not submit application"),
         description: err instanceof Error ? err.message : undefined,
         variant: "destructive",
       });
@@ -283,7 +298,7 @@ const PropertyDetails = () => {
           href="/properties"
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="h-4 w-4" /> Back to properties
+          <ArrowLeft className="h-4 w-4" /> {t("Back to properties")}
         </Link>
 
         <div className="mt-6 grid gap-10 lg:grid-cols-12">
@@ -292,7 +307,7 @@ const PropertyDetails = () => {
             <button
               type="button"
               onClick={() => setLightboxOpen(true)}
-              aria-label="Open photo gallery"
+              aria-label={t("Open photo gallery")}
               className="group block w-full overflow-hidden rounded-3xl shadow-elevated"
             >
               <div className="aspect-[16/10] bg-muted relative">
@@ -345,6 +360,11 @@ const PropertyDetails = () => {
               <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight md:text-5xl text-balance">
                 {property.title}
               </h1>
+              {relation && (
+                <Badge className="mt-3 rounded-full border-transparent bg-primary text-primary-foreground">
+                  {t(HOME_RELATION_LABELS[relation])}
+                </Badge>
+              )}
               {property.status === "available" && property.published && (
                 <div className="mt-4">
                   <PropertyFavoriteButton propertyId={property._id} />
@@ -357,28 +377,30 @@ const PropertyDetails = () => {
               <div className="mt-6 flex flex-wrap gap-6 text-sm">
                 <span className="inline-flex items-center gap-2">
                   <BedDouble className="h-4 w-4 text-primary" />
-                  {property.beds} bed
+                  {t("{n} bed", { n: property.beds })}
                 </span>
                 <span className="inline-flex items-center gap-2">
                   <Bath className="h-4 w-4 text-primary" />
-                  {property.baths} bath
+                  {t("{n} bath", { n: property.baths })}
                 </span>
-                <span className="inline-flex items-center gap-2">
-                  <Maximize2 className="h-4 w-4 text-primary" />
-                  {property.area} m²
-                </span>
+                {property.area > 0 && (
+                  <span className="inline-flex items-center gap-2">
+                    <Maximize2 className="h-4 w-4 text-primary" />
+                    {property.area} m²
+                  </span>
+                )}
               </div>
 
               <Tabs defaultValue="overview" className="mt-10">
                 <TabsList className="rounded-full">
                   <TabsTrigger value="overview" className="rounded-full">
-                    Overview
+                    {t("Overview")}
                   </TabsTrigger>
                   <TabsTrigger value="amenities" className="rounded-full">
-                    Amenities
+                    {t("Amenities")}
                   </TabsTrigger>
                   <TabsTrigger value="location" className="rounded-full">
-                    Location
+                    {t("Location")}
                   </TabsTrigger>
                 </TabsList>
                 <TabsContent value="overview" className="mt-6">
@@ -410,7 +432,7 @@ const PropertyDetails = () => {
                 id="available-units-heading"
                 className="font-display text-2xl font-semibold tracking-tight"
               >
-                Units
+                {t("Units")}
               </h2>
               {unitSummaryError && (
                 <p role="alert" className="mt-3 text-sm text-destructive">
@@ -421,23 +443,26 @@ const PropertyDetails = () => {
                 <div className="mt-4 space-y-4 rounded-2xl border border-border bg-card p-4">
                   <div className="flex flex-wrap gap-2 text-sm">
                     <span className="rounded-full bg-muted px-3 py-1">
-                      {unitSummary.totalUnits} total units
+                      {t("{n} total units", { n: unitSummary.totalUnits })}
                     </span>
                     <span className="rounded-full bg-success/15 px-3 py-1 text-success">
-                      {unitSummary.byStatus.available} available
+                      {t("{n} vacant", { n: unitSummary.byStatus.available })}
                     </span>
                     {unitSummary.byStatus.occupied > 0 && (
                       <span className="rounded-full bg-muted px-3 py-1 text-muted-foreground">
-                        {unitSummary.byStatus.occupied} occupied
+                        {t("{n} occupied", { n: unitSummary.byStatus.occupied })}
                       </span>
                     )}
                     {unitSummary.byStatus.maintenance > 0 && (
                       <span className="rounded-full bg-warning/15 px-3 py-1 text-warning">
-                        {unitSummary.byStatus.maintenance} under maintenance
+                        {t("{n} under maintenance", { n: unitSummary.byStatus.maintenance })}
                       </span>
                     )}
                   </div>
-                  <ul className="grid gap-2 sm:grid-cols-2" aria-label="Unit availability by floor">
+                  <ul
+                    className="grid gap-2 sm:grid-cols-2"
+                    aria-label={t("Unit availability by floor")}
+                  >
                     {unitSummary.floors.map((floor) => (
                       <li
                         key={`${floor.block ?? "none"}-${floor.level}-${floor.label}`}
@@ -445,25 +470,37 @@ const PropertyDetails = () => {
                       >
                         <span className="font-medium">
                           {floor.block ? `${blockLabel(floor.block)} · ` : ""}
-                          {floor.label}
+                          {floor.label === defaultFloorName(floor.level)
+                            ? defaultFloorName(floor.level, null, t)
+                            : t(floor.label)}
                         </span>
                         {floor.use && floor.use !== "residential" && (
                           <span className="ml-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                            {purposeLabel(floor.use)}
+                            {t(purposeLabel(floor.use))}
                           </span>
                         )}
                         <span className="text-muted-foreground">
                           {" "}
-                          · {floor.available} of {floor.total} available
+                          ·{" "}
+                          {t("{available} of {total} vacant", {
+                            available: floor.available,
+                            total: floor.total,
+                          })}
                         </span>
                       </li>
                     ))}
                   </ul>
                   {(unitSummary.parking?.length ?? 0) > 0 && (
                     <p className="mt-2 text-sm text-muted-foreground">
-                      Parking:{" "}
+                      {t("Parking")}:{" "}
                       {unitSummary.parking
-                        ?.map((p) => (p.block ? `${blockLabel(p.block)} · ${p.label}` : p.label))
+                        ?.map((p) => {
+                          const level =
+                            p.label === defaultFloorName(p.level)
+                              ? defaultFloorName(p.level, null, t)
+                              : p.label;
+                          return p.block ? `${blockLabel(p.block)} · ${level}` : level;
+                        })
                         .join(", ")}
                     </p>
                   )}
@@ -471,7 +508,7 @@ const PropertyDetails = () => {
               )}
               {property.status !== "available" ? (
                 <p className="mt-3 text-muted-foreground">
-                  This home is not accepting applications right now.
+                  {t("This home is not accepting applications right now.")}
                 </p>
               ) : (
                 <details
@@ -481,10 +518,10 @@ const PropertyDetails = () => {
                   }}
                 >
                   <summary className="cursor-pointer text-sm font-medium text-primary">
-                    {canApply ? "View and request a specific unit" : "View units"}
+                    {canApply ? t("View and request a specific unit") : t("View units")}
                   </summary>
                   {unitsLoading && (
-                    <p className="mt-3 text-sm text-muted-foreground">Loading units...</p>
+                    <p className="mt-3 text-sm text-muted-foreground">{t("Loading units…")}</p>
                   )}
                   {unitsError && (
                     <p role="alert" className="mt-3 text-sm text-destructive">
@@ -493,8 +530,9 @@ const PropertyDetails = () => {
                   )}
                   {unitsLoaded && unitDetails.length === 0 && (
                     <p className="mt-3 text-muted-foreground">
-                      No units are listed right now. Submit a general request and the caretaker will
-                      suggest one.
+                      {t(
+                        "No units are listed right now. Submit a general request and the caretaker will suggest one.",
+                      )}
                     </p>
                   )}
                   {unitsLoaded && unitDetails.length > 0 && (
@@ -507,22 +545,24 @@ const PropertyDetails = () => {
                           <div className="flex items-start justify-between gap-2">
                             <div>
                               <div className="font-display text-lg font-semibold">
-                                {unit.houseStyle ? unit.name : `Unit ${unit.name}`}
+                                {unit.houseStyle
+                                  ? unit.name
+                                  : t("Unit {name}", { name: unit.name })}
                               </div>
                               <div className="text-xs text-muted-foreground">
                                 {unit.blockName ? blockLabel(unit.blockName) : ""}
                                 {!unit.houseStyle &&
-                                  `${unit.blockName ? " · " : ""}${floorName(unit.floorLevel, unit.floorLabel)}`}
+                                  `${unit.blockName ? " · " : ""}${floorName(unit.floorLevel, unit.floorLabel, null, t)}`}
                               </div>
-                              {unitKindLabel(unit) && (
+                              {unitKindLabel(unit, t) && (
                                 <div className="mt-0.5 text-xs font-medium text-foreground/80">
-                                  {unitKindLabel(unit)}
+                                  {unitKindLabel(unit, t)}
                                 </div>
                               )}
                             </div>
                             <div className="flex items-start gap-2">
                               <Badge variant="outline" className="rounded-full">
-                                {statusLabel(unit.status)}
+                                {t(statusLabel(unit.status))}
                               </Badge>
                               <UnitFavoriteButton unitId={unit._id} />
                             </div>
@@ -531,15 +571,15 @@ const PropertyDetails = () => {
                             {formatKES(unit.rent ?? property.price)}
                             <span className="text-xs font-normal text-muted-foreground">
                               {" "}
-                              / month
+                              {t("/ month")}
                             </span>
                           </div>
                           <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
                             <span className="inline-flex items-center gap-1">
-                              <BedDouble className="h-3.5 w-3.5" /> {unit.beds} bed
+                              <BedDouble className="h-3.5 w-3.5" /> {t("{n} bed", { n: unit.beds })}
                             </span>
                             <span className="inline-flex items-center gap-1">
-                              <Bath className="h-3.5 w-3.5" /> {unit.baths} bath
+                              <Bath className="h-3.5 w-3.5" /> {t("{n} bath", { n: unit.baths })}
                             </span>
                             {unit.area > 0 && (
                               <span className="inline-flex items-center gap-1">
@@ -552,14 +592,16 @@ const PropertyDetails = () => {
                               size="sm"
                               className="rounded-full"
                               disabled={alreadyPending || unit.status !== "available"}
-                              aria-label={`Request ${unit.name}`}
+                              aria-label={t("Request {name}", { name: unit.name })}
                               onClick={() => {
                                 setSelectedUnit(unit);
                                 setOpen(true);
                               }}
                             >
                               <Send className="mr-2 h-3.5 w-3.5" />
-                              {unit.status === "available" ? "Request this unit" : "Not available"}
+                              {unit.status === "available"
+                                ? t("Request this unit")
+                                : t("Not available")}
                             </Button>
                           )}
                         </li>
@@ -577,10 +619,10 @@ const PropertyDetails = () => {
               <div className="flex items-baseline justify-between">
                 <div>
                   <div className="text-xs uppercase tracking-widest text-muted-foreground">
-                    Monthly
+                    {t("Monthly")}
                   </div>
                   <div className="font-display text-3xl font-semibold">
-                    KES {property.price.toLocaleString()}
+                    {formatKES(property.price)}
                   </div>
                 </div>
                 <Badge
@@ -592,24 +634,34 @@ const PropertyDetails = () => {
                         : "bg-warning/15 text-warning hover:bg-warning/20"
                   }`}
                 >
-                  {statusLabel(property.status)}
+                  {t(statusLabel(property.status))}
                 </Badge>
               </div>
 
               {!canApply && (
                 <div className="mt-6 space-y-3">
                   <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-                    {managePath
-                      ? "You manage this property."
-                      : "Only tenant accounts can apply for a home."}
+                    {livesHere
+                      ? t("You live here.")
+                      : relation === "owned" ||
+                          (user?.role === "admin" && property.ownerId === user.id)
+                        ? t("This is your property.")
+                        : managePath
+                          ? t("You manage this property.")
+                          : t("Only tenant accounts can apply for a home.")}
                   </p>
+                  {livesHere && (
+                    <Button asChild className="w-full rounded-full" size="lg">
+                      <Link href="/dashboard/tenant/home">{t("Go to my home")}</Link>
+                    </Button>
+                  )}
                   {managePath && (
                     <Button asChild className="w-full rounded-full" size="lg">
-                      <Link href={managePath}>Manage this property</Link>
+                      <Link href={managePath}>{t("Manage this property")}</Link>
                     </Button>
                   )}
                   {/* An owner who doesn't own this property can claim it (system admin reviews). */}
-                  {user?.role === "admin" && property.ownerId !== user.id && (
+                  {user?.role === "admin" && property.ownerId !== user.id && !relation && (
                     <ClaimPropertyCard propertyId={property._id} />
                   )}
                 </div>
@@ -631,31 +683,34 @@ const PropertyDetails = () => {
                     >
                       <Send className="mr-2 h-4 w-4" />
                       {property.status !== "available"
-                        ? "Not available"
+                        ? t("Not available")
                         : alreadyPending
-                          ? "Application pending"
-                          : "Apply for this home"}
+                          ? t("Application pending")
+                          : t("Apply for this home")}
                     </Button>
                   </DialogTrigger>
                   <DialogContent>
                     <DialogHeader>
                       <DialogTitle className="font-display text-2xl">
                         {selectedUnit
-                          ? `Request ${selectedUnit.name} · ${property.title}`
-                          : `Apply for ${property.title}`}
+                          ? t("Request {unit} · {title}", {
+                              unit: selectedUnit.name,
+                              title: property.title,
+                            })
+                          : t("Apply for {title}", { title: property.title })}
                       </DialogTitle>
                       <DialogDescription>
-                        Send a quick request. The caretaker will review within 24 hours.
+                        {t("Send a quick request. The caretaker will review within 24 hours.")}
                       </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleApply} className="space-y-4">
                       <div>
-                        <Label htmlFor="name">Full name</Label>
+                        <Label htmlFor="name">{t("Full name")}</Label>
                         <Input
                           id="name"
                           required
                           maxLength={100}
-                          placeholder="Your name"
+                          placeholder={t("Your name")}
                           value={form.name}
                           onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                         />
@@ -664,7 +719,7 @@ const PropertyDetails = () => {
                         )}
                       </div>
                       <div>
-                        <Label htmlFor="email">Email</Label>
+                        <Label htmlFor="email">{t("Email")}</Label>
                         <Input
                           id="email"
                           type="email"
@@ -679,11 +734,11 @@ const PropertyDetails = () => {
                         )}
                       </div>
                       <div>
-                        <Label htmlFor="msg">Message</Label>
+                        <Label htmlFor="msg">{t("Message")}</Label>
                         <Textarea
                           id="msg"
                           maxLength={500}
-                          placeholder="Move-in date, questions…"
+                          placeholder={t("Move-in date, questions…")}
                           value={form.message}
                           onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
                         />
@@ -693,7 +748,7 @@ const PropertyDetails = () => {
                       </div>
                       <DialogFooter>
                         <Button type="submit" className="w-full rounded-full" disabled={submitting}>
-                          {submitting ? "Submitting…" : "Submit request"}
+                          {submitting ? t("Submitting…") : t("Submit request")}
                         </Button>
                       </DialogFooter>
                     </form>
@@ -703,13 +758,15 @@ const PropertyDetails = () => {
 
               <div className="mt-6 space-y-3 border-t border-border pt-6 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Type</span>
+                  <span className="text-muted-foreground">{t("Type")}</span>
                   <span className="font-medium capitalize">{property.type}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Area</span>
-                  <span className="font-medium">{property.area} m²</span>
-                </div>
+                {property.area > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">{t("Area")}</span>
+                    <span className="font-medium">{property.area} m²</span>
+                  </div>
+                )}
               </div>
             </div>
           </aside>

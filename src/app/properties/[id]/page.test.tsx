@@ -161,7 +161,7 @@ describe("Property details page", () => {
     mocks.user = { id: "o1", role: "admin", name: "Olive Owner", email: "olive@home.co" };
     render(<PropertyDetails />);
     expect(screen.queryByRole("button", { name: /Apply for this home/ })).toBeNull();
-    expect(screen.getByText("You manage this property.")).toBeInTheDocument();
+    expect(screen.getByText("This is your property.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Manage this property" })).toHaveAttribute(
       "href",
       "/dashboard/admin/portfolio/prop-1/structure",
@@ -177,5 +177,28 @@ describe("Property details page", () => {
     expect(screen.queryByRole("button", { name: /Apply for this home/ })).toBeNull();
     expect(screen.getByText("Only tenant accounts can apply for a home.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Manage this property" })).toBeNull();
+  });
+  it("the tenant who lives here sees Your home and Go to my home instead of Apply", async () => {
+    mocks.user = { id: "u-lives-here", role: "tenant", name: "Baraka", email: "baraka@home.co" };
+    const base = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).includes("/users/me/homes")
+          ? {
+              ok: true,
+              json: async () => ({ data: { owned: [], managed: [], livedIn: ["prop-1"] } }),
+            }
+          : base(input),
+      ),
+    );
+    render(<PropertyDetails />);
+    expect(await screen.findByText("Your home")).toBeInTheDocument();
+    expect(screen.getByText("You live here.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to my home" })).toHaveAttribute(
+      "href",
+      "/dashboard/tenant/home",
+    );
+    expect(screen.queryByRole("button", { name: /Apply for this home/ })).toBeNull();
   });
 });

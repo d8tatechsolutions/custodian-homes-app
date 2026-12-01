@@ -1,3 +1,5 @@
+import { plainText, type Translate } from "@/lib/i18n/plain";
+
 /**
  * Building vocabulary (decisions 2026-12-01), shared by the editor, the bulk
  * generator, the server and every screen that names a floor or a unit.
@@ -138,22 +140,25 @@ export const HOUSE_STYLE_STOREYS: Record<HouseStyle, number> = {
 export const MAX_BEDS_PER_ROOM = 6;
 
 /** What a unit is, in a few words: "Maisonette · 2 storeys · 3 bedroom + DSQ", "Duplex · 2 bedroom". */
-export function unitKindLabel(unit: {
-  layout?: UnitLayout | null;
-  hasDsq?: boolean | null;
-  houseStyle?: HouseStyle | null;
-  storeys?: number | null;
-  spanFloors?: number | null;
-}): string {
+export function unitKindLabel(
+  unit: {
+    layout?: UnitLayout | null;
+    hasDsq?: boolean | null;
+    houseStyle?: HouseStyle | null;
+    storeys?: number | null;
+    spanFloors?: number | null;
+  },
+  t: Translate = plainText,
+): string {
   const parts: string[] = [];
   if (unit.houseStyle) {
-    parts.push(HOUSE_STYLE_LABELS[unit.houseStyle]);
-    if ((unit.storeys ?? 1) > 1) parts.push(`${unit.storeys} storeys`);
+    parts.push(t(HOUSE_STYLE_LABELS[unit.houseStyle]));
+    if ((unit.storeys ?? 1) > 1) parts.push(t("{n} storeys", { n: unit.storeys ?? 1 }));
   }
-  if (unit.spanFloors === 3) parts.push("Triplex");
-  else if (unit.spanFloors === 2) parts.push("Duplex");
-  const layout = unit.layout ? UNIT_LAYOUT_LABELS[unit.layout] : "";
-  if (layout) parts.push(unit.hasDsq ? `${layout} + DSQ` : layout);
-  else if (unit.hasDsq) parts.push("With DSQ");
+  if (unit.spanFloors === 3) parts.push(t("Triplex"));
+  else if (unit.spanFloors === 2) parts.push(t("Duplex"));
+  const layout = unit.layout ? t(UNIT_LAYOUT_LABELS[unit.layout]) : "";
+  if (layout) parts.push(unit.hasDsq ? t("{layout} + DSQ", { layout }) : layout);
+  else if (unit.hasDsq) parts.push(t("With DSQ"));
   return parts.join(" · ");
 }

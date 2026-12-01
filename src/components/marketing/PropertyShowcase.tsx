@@ -48,7 +48,7 @@ export const PropertyShowcase = () => {
         ) : featured.length > 0 ? (
           <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             {featured.map((p) => (
-              <PropertyCard key={p.id} property={p} />
+              <PropertyCard showRelation key={p.id} property={p} />
             ))}
           </div>
         ) : (
