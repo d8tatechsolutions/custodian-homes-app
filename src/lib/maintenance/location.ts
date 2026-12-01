@@ -1,3 +1,4 @@
+import { floorName as namedFloor } from "@/lib/floor-names";
 import type { TaskLocationKind } from "@/lib/maintenance/enums";
 
 export interface LocationInput {
@@ -40,7 +41,7 @@ interface CommonAreaShape {
 }
 
 export function floorName(floor: { level: number; label?: string }): string {
-  return floor.label || (floor.level === 0 ? "Ground" : `Floor ${floor.level}`);
+  return namedFloor(floor.level, floor.label);
 }
 
 /**

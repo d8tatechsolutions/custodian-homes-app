@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { MarketingShell } from "@/components/MarketingShell";
 import { PropertyMap } from "@/components/PropertyMap";
 import { ClaimPropertyCard } from "@/components/property/ClaimPropertyCard";
 import { PropertyFavoriteButton } from "@/components/property/PropertyFavoriteButton";
@@ -30,6 +31,9 @@ import { useApplicationMutations, useApplications } from "@/hooks/use-applicatio
 import { useAuth } from "@/hooks/use-auth";
 import { type PropertyUnit, useProperty } from "@/hooks/use-properties";
 import { useToast } from "@/hooks/use-toast";
+import { unitKindLabel } from "@/lib/building";
+import { purposeLabel } from "@/lib/domain-enums";
+import { blockLabel, floorName } from "@/lib/floor-names";
 import { formatKES } from "@/lib/format";
 import { isOptimizableImage } from "@/lib/image-hosts";
 import { roleRoute } from "@/lib/role-routes";
@@ -64,7 +68,9 @@ const PropertyDetails = () => {
       available: number;
       occupied: number;
       maintenance: number;
+      use?: string;
     }>;
+    parking?: Array<{ block: string | null; level: number; label: string }>;
   } | null>(null);
   const [unitSummaryError, setUnitSummaryError] = useState<string | null>(null);
   const [unitDetailsByProperty, setUnitDetailsByProperty] = useState<
@@ -271,8 +277,7 @@ const PropertyDetails = () => {
   };
 
   return (
-    <div className="min-h-dvh bg-background">
-      <SiteHeader />
+    <MarketingShell>
       <div className="container py-8">
         <Link
           href="/properties"
@@ -421,12 +426,16 @@ const PropertyDetails = () => {
                     <span className="rounded-full bg-success/15 px-3 py-1 text-success">
                       {unitSummary.byStatus.available} available
                     </span>
-                    <span className="rounded-full bg-muted px-3 py-1 text-muted-foreground">
-                      {unitSummary.byStatus.occupied} occupied
-                    </span>
-                    <span className="rounded-full bg-warning/15 px-3 py-1 text-warning">
-                      {unitSummary.byStatus.maintenance} maintenance
-                    </span>
+                    {unitSummary.byStatus.occupied > 0 && (
+                      <span className="rounded-full bg-muted px-3 py-1 text-muted-foreground">
+                        {unitSummary.byStatus.occupied} occupied
+                      </span>
+                    )}
+                    {unitSummary.byStatus.maintenance > 0 && (
+                      <span className="rounded-full bg-warning/15 px-3 py-1 text-warning">
+                        {unitSummary.byStatus.maintenance} under maintenance
+                      </span>
+                    )}
                   </div>
                   <ul className="grid gap-2 sm:grid-cols-2" aria-label="Unit availability by floor">
                     {unitSummary.floors.map((floor) => (
@@ -435,9 +444,14 @@ const PropertyDetails = () => {
                         className="rounded-xl border border-border px-3 py-2 text-sm"
                       >
                         <span className="font-medium">
-                          {floor.block ? `Block ${floor.block} · ` : ""}
-                          {floor.label === "Ground" ? "Ground floor" : `Floor ${floor.label}`}
+                          {floor.block ? `${blockLabel(floor.block)} · ` : ""}
+                          {floor.label}
                         </span>
+                        {floor.use && floor.use !== "residential" && (
+                          <span className="ml-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                            {purposeLabel(floor.use)}
+                          </span>
+                        )}
                         <span className="text-muted-foreground">
                           {" "}
                           · {floor.available} of {floor.total} available
@@ -445,6 +459,14 @@ const PropertyDetails = () => {
                       </li>
                     ))}
                   </ul>
+                  {(unitSummary.parking?.length ?? 0) > 0 && (
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      Parking:{" "}
+                      {unitSummary.parking
+                        ?.map((p) => (p.block ? `${blockLabel(p.block)} · ${p.label}` : p.label))
+                        .join(", ")}
+                    </p>
+                  )}
                 </div>
               )}
               {property.status !== "available" ? (
@@ -485,16 +507,22 @@ const PropertyDetails = () => {
                           <div className="flex items-start justify-between gap-2">
                             <div>
                               <div className="font-display text-lg font-semibold">
-                                Unit {unit.name}
+                                {unit.houseStyle ? unit.name : `Unit ${unit.name}`}
                               </div>
                               <div className="text-xs text-muted-foreground">
-                                {unit.blockName ? `Block ${unit.blockName} · ` : ""}
-                                Floor {unit.floorLabel || unit.floorLevel}
+                                {unit.blockName ? blockLabel(unit.blockName) : ""}
+                                {!unit.houseStyle &&
+                                  `${unit.blockName ? " · " : ""}${floorName(unit.floorLevel, unit.floorLabel)}`}
                               </div>
+                              {unitKindLabel(unit) && (
+                                <div className="mt-0.5 text-xs font-medium text-foreground/80">
+                                  {unitKindLabel(unit)}
+                                </div>
+                              )}
                             </div>
                             <div className="flex items-start gap-2">
-                              <Badge variant="outline" className="rounded-full capitalize">
-                                {unit.status}
+                              <Badge variant="outline" className="rounded-full">
+                                {statusLabel(unit.status)}
                               </Badge>
                               <UnitFavoriteButton unitId={unit._id} />
                             </div>
@@ -513,9 +541,11 @@ const PropertyDetails = () => {
                             <span className="inline-flex items-center gap-1">
                               <Bath className="h-3.5 w-3.5" /> {unit.baths} bath
                             </span>
-                            <span className="inline-flex items-center gap-1">
-                              <Maximize2 className="h-3.5 w-3.5" /> {unit.area} m²
-                            </span>
+                            {unit.area > 0 && (
+                              <span className="inline-flex items-center gap-1">
+                                <Maximize2 className="h-3.5 w-3.5" /> {unit.area} m²
+                              </span>
+                            )}
                           </div>
                           {canApply && (
                             <Button
@@ -680,10 +710,6 @@ const PropertyDetails = () => {
                   <span className="text-muted-foreground">Area</span>
                   <span className="font-medium">{property.area} m²</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Caretakers</span>
-                  <span className="font-medium">{property.caretakerIds?.length ?? 0}</span>
-                </div>
               </div>
             </div>
           </aside>
@@ -698,7 +724,7 @@ const PropertyDetails = () => {
           onIndexChange={setActive}
         />
       </div>
-    </div>
+    </MarketingShell>
   );
 };
 

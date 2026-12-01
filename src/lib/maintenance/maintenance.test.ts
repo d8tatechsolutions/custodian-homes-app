@@ -304,7 +304,7 @@ describe("location", () => {
         null,
         [],
       ),
-    ).toMatchObject({ label: "Block A › Ground" });
+    ).toMatchObject({ label: "Block A › Ground floor" });
     expect(
       resolveTaskLocation("p-1", { kind: "block", blockId: "b-1" }, property, null, []),
     ).toMatchObject({

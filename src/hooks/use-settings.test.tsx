@@ -76,7 +76,7 @@ describe("useSettings", () => {
 
     let okay = true;
     await act(async () => {
-      okay = await result.current.update({ language: "fr" });
+      okay = await result.current.update({ language: "sw" });
     });
     expect(okay).toBe(false);
     expect(result.current.settings).toEqual({ ...DEFAULT_SETTINGS, theme: "dark" });

@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LanguageToggle } from "@/components/i18n/LanguageToggle";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { useReleaseFlags } from "@/hooks/use-fx";
+import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 import { MobileNav } from "./MobileNav";
@@ -28,10 +31,13 @@ const dashboardLinks: Record<string, { href: string; label: string }> = {
 export const SiteHeader = () => {
   const pathname = usePathname();
   const { user } = useAuth();
+  const t = useT();
+  const { flags } = useReleaseFlags();
 
   // Signed out: "Saved" lists the homes saved on this device (tenants use their Favourites page).
   const links = [
     ...publicLinks,
+    ...(flags.brokerBids ? [{ href: "/marketplace", label: "Marketplace" }] : []),
     ...(user?.role ? [dashboardLinks[user.role]] : [{ href: "/saved", label: "Saved" }]),
   ];
 
@@ -45,27 +51,35 @@ export const SiteHeader = () => {
               key={l.href}
               href={l.href}
               className={cn(
-                "rounded-full px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
+                "rounded-full px-3 py-2 text-sm font-medium lg:px-4 text-muted-foreground transition-colors hover:text-foreground",
                 pathname === l.href && "bg-muted text-foreground",
               )}
             >
-              {l.label}
+              {t(l.label)}
             </Link>
           ))}
         </nav>
         <div className="flex items-center gap-2">
+          <LanguageToggle className="hidden sm:inline-flex" />
           <ThemeToggle className="hidden sm:inline-flex" />
           {user ? (
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-              <Link href={dashboardLinks[user.role]?.href ?? "/dashboard/tenant"}>Dashboard</Link>
+              <Link href={dashboardLinks[user.role]?.href ?? "/dashboard/tenant"}>
+                {t("Dashboard")}
+              </Link>
             </Button>
           ) : (
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-              <Link href="/auth">Sign in</Link>
+              <Link href="/auth">{t("Sign in")}</Link>
             </Button>
           )}
-          <Button asChild size="sm" className="hidden rounded-full sm:inline-flex">
-            <Link href="/properties">Find a Home</Link>
+          {/* Tablets show "Find a Home" in the menu links; the button returns on wide screens. */}
+          <Button
+            asChild
+            size="sm"
+            className="hidden rounded-full sm:inline-flex md:hidden lg:inline-flex"
+          >
+            <Link href="/properties">{t("Find a Home")}</Link>
           </Button>
           <MobileNav
             links={links}

@@ -4,8 +4,8 @@ import { Bath, BedDouble, MapPin, Search, SlidersHorizontal } from "lucide-react
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { MarketingShell } from "@/components/MarketingShell";
 import { PropertyCard } from "@/components/PropertyCard";
-import { SiteHeader } from "@/components/SiteHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,8 +18,10 @@ import {
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import type { Property } from "@/data/properties";
+import { useReleaseFlags } from "@/hooks/use-fx";
 import { useProperties } from "@/hooks/use-properties";
 import { usePropertyTypes } from "@/hooks/use-property-types";
+import { useT } from "@/lib/i18n/client";
 import { isOptimizableImage } from "@/lib/image-hosts";
 import type { PublicListingProjection } from "@/lib/listings";
 
@@ -27,12 +29,18 @@ const UNITS_LIMIT = 20;
 
 const Properties = () => {
   const [view, setView] = useState<"buildings" | "units">("buildings");
+  const { flags } = useReleaseFlags();
+  const t = useT();
+  // "?view=units" (links from unit pages) opens the Units tab.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("view") === "units") setView("units");
+  }, []);
 
   // Buildings state
   const [q, setQ] = useState("");
   const [type, setType] = useState("all");
   const [maxPrice, setMaxPrice] = useState(250000);
-  const { properties: apiProperties } = useProperties();
+  const { properties: apiProperties } = useProperties({ publicOnly: true });
   const { types: propertyTypes } = usePropertyTypes();
   const typeFilters = useMemo(
     () => [
@@ -121,17 +129,25 @@ const Properties = () => {
   };
 
   return (
-    <div className="min-h-dvh bg-background">
-      <SiteHeader />
+    <MarketingShell>
       <div className="container py-10">
         <div className="mb-6 max-w-3xl">
-          <p className="text-sm font-medium uppercase tracking-widest text-primary">Browse</p>
+          <p className="text-sm font-medium uppercase tracking-widest text-primary">
+            {t("Browse")}
+          </p>
           <h1 className="mt-2 font-display text-3xl font-bold tracking-tight md:text-5xl">
-            Find your next home.
+            {t("Find your next home.")}
           </h1>
           <p className="mt-2 text-muted-foreground md:text-lg">
-            Browse buildings or drill down to individual units.
+            {t("Browse buildings or drill down to individual units.")}
           </p>
+          {flags.brokerBids && (
+            <p className="mt-2 text-sm">
+              <Link href="/marketplace" className="font-medium text-primary hover:underline">
+                {t("See homes listed by agents and brokers on the Marketplace")} →
+              </Link>
+            </p>
+          )}
         </div>
 
         <div className="mb-6 inline-flex rounded-full border border-border bg-card p-1">
@@ -144,7 +160,7 @@ const Properties = () => {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Buildings
+            {t("Buildings")}
           </button>
           <button
             type="button"
@@ -155,7 +171,7 @@ const Properties = () => {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            Units
+            {t("Units")}
           </button>
         </div>
 
@@ -429,7 +445,7 @@ const Properties = () => {
           </>
         )}
       </div>
-    </div>
+    </MarketingShell>
   );
 };
 

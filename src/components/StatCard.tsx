@@ -28,14 +28,14 @@ export const StatCard = ({ label, value, hint, icon: Icon, href }: Props) => {
   const text = String(value);
   const card = (
     <div
-      className={`group relative h-full overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-soft transition-all hover:shadow-elevated ${
+      className={`group relative h-full overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-soft sm:p-5 transition-all hover:shadow-elevated ${
         href ? "cursor-pointer" : ""
       }`}
     >
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 pt-0.5 text-sm text-muted-foreground">{label}</p>
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform group-hover:scale-110">
-          <Icon className="h-5 w-5" />
+        <p className="min-w-0 pt-0.5 text-xs text-muted-foreground sm:text-sm">{label}</p>
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform group-hover:scale-110 sm:h-10 sm:w-10">
+          <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
         </div>
       </div>
       <p

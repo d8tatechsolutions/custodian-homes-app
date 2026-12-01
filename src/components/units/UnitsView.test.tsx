@@ -195,21 +195,24 @@ describe("UnitsView assignment", () => {
     const user = userEvent.setup();
     render(<UnitsView nav={[]} roleName="Owner" />);
 
-    expect(screen.getByText("storage")).toBeInTheDocument();
+    expect(screen.getByText("Store room")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Edit A1" }));
 
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getAllByRole("combobox")[0]);
-    await user.click(await screen.findByRole("option", { name: "commercial" }));
+    await user.click(await screen.findByRole("option", { name: "Shops" }));
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
     await waitFor(() =>
-      expect(mocks.updateUnit).toHaveBeenCalledWith("u1", {
-        name: "A1",
-        status: "available",
-        purpose: "commercial",
-        rent: 10000,
-      }),
+      expect(mocks.updateUnit).toHaveBeenCalledWith(
+        "u1",
+        expect.objectContaining({
+          name: "A1",
+          status: "available",
+          purpose: "commercial",
+          rent: 10000,
+        }),
+      ),
     );
   });
 

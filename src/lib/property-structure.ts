@@ -1,19 +1,38 @@
 import { Types } from "mongoose";
+import {
+  type BlockKind,
+  type DsqMode,
+  FLOOR_SPECIAL_LABELS,
+  type FloorSpecial,
+  type HouseStyle,
+  type NumberingStyle,
+  UNIT_LAYOUT_DEFAULTS,
+  type UnitLayout,
+} from "@/lib/building";
 import type { PropertyPurpose } from "@/lib/domain-enums";
 import {
   DuplexLayoutError,
   type FloorLayout,
+  normalizeSpan,
   normalizeUnitDuplex,
   resolveBlockLayout,
   type UpperFloorMode,
 } from "@/lib/duplex-layout";
+import { defaultFloorName } from "@/lib/floor-names";
+import {
+  floorNaming,
+  floorUnitDetails,
+  topSpanIndex,
+  type UnitDetails,
+  wantsSeparateDsq,
+} from "@/lib/floor-units";
 import {
   MAX_UNITS_PER_PROPERTY,
   type PersistedBlock,
   type StructureBlockInput,
   type UnitInsert,
 } from "@/lib/schemas/structure";
-import { defaultDuplexUnitName, defaultUnitName, letterLabel } from "@/lib/unit-naming";
+import { dsqUnitName, duplexUnitName, letterLabel, unitName } from "@/lib/unit-naming";
 
 /**
  * Reconciles a property's persisted `blocks` structure with an edited payload,
@@ -40,11 +59,35 @@ export interface ExistingUnit {
   status: string;
   /** ID of the secondary floor for duplex units (empty if single-floor). */
   secondaryFloorId?: string;
-  /** Floors this unit spans today (1 = simplex, 2 = duplex). */
+  /** Floors this unit spans today (1 = simplex, 2 = duplex, 3 = triplex). */
   spanFloors?: number;
+  /** Every floor above its own a duplex/triplex reaches. */
+  spanFloorIds?: string[];
+  /** A servant quarter let on its own: the letter of its home. Empty otherwise. */
+  dsqOf?: string;
   /** Array of occupant user ids. Empty = vacant. */
   tenantId?: string[];
 }
+
+/** The block's naming choices and kind, falling back to what is saved. */
+function blockSourceFor(
+  spec: StructureBlockInput,
+  existing: PersistedBlock | undefined,
+): { numbering: NumberingStyle; unitPrefix: string; kind: BlockKind } {
+  return {
+    numbering: spec.numbering ?? existing?.numbering ?? "letters",
+    unitPrefix: spec.unitPrefix ?? existing?.unitPrefix ?? "",
+    kind: spec.kind ?? existing?.kind ?? "building",
+  };
+}
+
+/** Floors above its own that a unit reaches (older units only carry secondaryFloorId). */
+function reachedFloors(unit: ExistingUnit): string[] {
+  if (unit.spanFloorIds && unit.spanFloorIds.length > 0) return unit.spanFloorIds;
+  return unit.secondaryFloorId ? [unit.secondaryFloorId] : [];
+}
+
+const isDsq = (unit: ExistingUnit) => (unit.dsqOf ?? "").length > 0;
 
 export interface NextFloor {
   _id: Types.ObjectId;
@@ -56,6 +99,14 @@ export interface NextFloor {
   duplex: boolean | null;
   unitDuplex: (boolean | null)[];
   upperFloorMode: UpperFloorMode;
+  special: FloorSpecial | null;
+  unitLayout: UnitLayout | null;
+  unitArea: number | null;
+  spanLevels: number;
+  bedsPerRoom: number;
+  dsq: DsqMode;
+  houseStyle: HouseStyle | null;
+  houseStoreys: number | null;
 }
 
 export interface NextBlock {
@@ -65,6 +116,9 @@ export interface NextBlock {
   rentOverride: number | null;
   purpose: PropertyPurpose | null;
   duplex: boolean;
+  numbering: NumberingStyle;
+  kind: BlockKind;
+  unitPrefix: string;
   floors: NextFloor[];
 }
 
@@ -78,6 +132,9 @@ export interface UnitUpdate {
   spanFloors: number;
   secondaryFloorId: string;
   secondaryFloorLevel: number;
+  spanFloorIds: string[];
+  /** Set when the floor's unit type, size, DSQ or house details changed: vacant units only. */
+  details?: UnitDetails;
 }
 
 export interface StructurePlanInput {
@@ -174,19 +231,19 @@ export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
       );
       if (units.some(isOccupied)) {
         throw new StructureError(
-          `Floor ${floor.level} in block "${block.name}" has occupied units and cannot be removed.`,
+          `${defaultFloorName(floor.level)} in block "${block.name}" has occupied units and cannot be removed.`,
         );
       }
       // Duplex: a unit on an adjacent floor may span into this floor.
       const spanningUnits = existingUnits.filter(
         (unit) =>
           !deletedUnitIds.has(String(unit._id)) &&
-          unit.secondaryFloorId === floorId &&
+          reachedFloors(unit).includes(floorId) &&
           isOccupied(unit),
       );
       if (spanningUnits.length > 0) {
         throw new StructureError(
-          `Floor ${floor.level} in block "${block.name}" is occupied by a duplex unit spanning from an adjacent floor and cannot be removed.`,
+          `${defaultFloorName(floor.level)} in block "${block.name}" is occupied by a duplex or triplex unit from a floor below and cannot be removed.`,
         );
       }
       // Delete units directly on this floor.
@@ -197,7 +254,7 @@ export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
       // Delete duplex units that span into this floor (from adjacent floor).
       for (const unit of existingUnits) {
         if (deletedUnitIds.has(String(unit._id))) continue;
-        if (unit.secondaryFloorId !== floorId) continue;
+        if (!reachedFloors(unit).includes(floorId)) continue;
         unitDeletes.push(String(unit._id));
         deletedUnitIds.add(String(unit._id));
       }
@@ -210,6 +267,7 @@ export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
     const blockId = existingBlock ? String(existingBlock._id) : String(new Types.ObjectId());
 
     const blockDuplex = spec.duplex ?? existingBlock?.duplex ?? false;
+    const blockSource = blockSourceFor(spec, existingBlock);
 
     const existingFloors = spec.floors.map((floorSpec) =>
       existingBlock && floorSpec.id
@@ -235,6 +293,7 @@ export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
             duplex: floorSpec.duplex != null ? floorSpec.duplex : (existingFloor?.duplex ?? null),
             unitDuplex: floorSpec.unitDuplex ?? existingFloor?.unitDuplex ?? [],
             upperFloorMode: floorSpec.upperFloorMode ?? existingFloor?.upperFloorMode ?? null,
+            spanLevels: floorSpec.spanLevels ?? existingFloor?.spanLevels ?? 2,
           };
         }),
         blockDuplex,
@@ -269,23 +328,64 @@ export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
       // Units this floor materialises (duplexes from below may take slots).
       const desired = layout.count;
 
-      // Secondary floor for duplex units (the floor above in the same block).
-      const nextFloorId = floorIndex + 1 < floorIds.length ? floorIds[floorIndex + 1] : null;
-      const nextFloorLevel =
-        floorIndex + 1 < spec.floors.length ? spec.floors[floorIndex + 1].level : null;
+      // Floor values the payload omits fall back to what is saved.
+      const pick = <K extends keyof NextFloor>(key: K, fallback: NextFloor[K]): NextFloor[K] => {
+        const fromSpec = (floorSpec as Record<string, unknown>)[key];
+        if (fromSpec !== undefined) return (fromSpec ?? fallback) as NextFloor[K];
+        const saved = (existingFloor as Record<string, unknown> | undefined)?.[key];
+        return (saved ?? fallback) as NextFloor[K];
+      };
+      const special = pick("special", null);
+      const unitLayout = pick("unitLayout", null);
+      const unitArea = pick("unitArea", null);
+      const spanLevels = normalizeSpan(pick("spanLevels", 2));
+      const bedsPerRoom = Math.max(1, Number(pick("bedsPerRoom", 1)) || 1);
+      const dsq = pick("dsq", "none");
+      const houseStyle = pick("houseStyle", null);
+      const houseStoreys = pick("houseStoreys", null);
+      const source = { special, unitLayout, unitArea, bedsPerRoom, dsq, houseStyle, houseStoreys };
+      const naming = floorNaming(blockSource, source);
+      const start = floorUnitDetails(blockSource, source);
+      const separateDsq = wantsSeparateDsq(blockSource, source);
+
+      // The highest floor a duplex (1 up) or triplex (2 up) here reaches.
+      const topIndex = topSpanIndex(floorIndex, layout.span, spec.floors.length);
+      const topLevel = topIndex == null ? null : spec.floors[topIndex].level;
+      const topSpecial =
+        topIndex == null
+          ? null
+          : (spec.floors[topIndex].special ?? existingFloors[topIndex]?.special ?? null);
+      const spanned = topIndex == null ? [] : floorIds.slice(floorIndex + 1, topIndex + 1);
+      // Units show the floor's name: its own label, else "Penthouse" / "Rooftop".
+      const unitFloorLabel = label.trim() || (special ? FLOOR_SPECIAL_LABELS[special] : "");
+      // The floor's unit details changed: vacant units on it follow.
+      const detailsChanged =
+        existingFloor != null &&
+        ((existingFloor.unitLayout ?? null) !== (unitLayout ?? null) ||
+          (existingFloor.unitArea ?? null) !== (unitArea ?? null) ||
+          (existingFloor.bedsPerRoom ?? 1) !== bedsPerRoom ||
+          (existingFloor.dsq ?? "none") !== dsq ||
+          (existingFloor.houseStyle ?? null) !== (houseStyle ?? null) ||
+          (existingFloor.houseStoreys ?? null) !== (houseStoreys ?? null) ||
+          (existingBlock?.kind ?? "building") !== blockSource.kind);
 
       const spanFor = (position: number) =>
-        layout.duplexFlags[position] === true && nextFloorId != null && nextFloorLevel != null
-          ? { spanFloors: 2, secondaryFloorId: nextFloorId, secondaryFloorLevel: nextFloorLevel }
-          : { spanFloors: 1, secondaryFloorId: "", secondaryFloorLevel: 0 };
+        layout.duplexFlags[position] === true && topLevel != null && spanned.length > 0
+          ? {
+              spanFloors: spanned.length + 1,
+              secondaryFloorId: spanned[0],
+              secondaryFloorLevel: spec.floors[floorIndex + 1].level,
+              spanFloorIds: spanned,
+            }
+          : { spanFloors: 1, secondaryFloorId: "", secondaryFloorLevel: 0, spanFloorIds: [] };
 
       const nameFor = (position: number): string => {
         const custom = floorSpec.unitNames?.[position]?.trim();
         if (custom && custom.length > 0) return reserveName(custom);
         const generated =
-          layout.duplexFlags[position] === true && nextFloorLevel != null
-            ? defaultDuplexUnitName(floorSpec.level, nextFloorLevel, position)
-            : defaultUnitName(floorSpec.level, position);
+          layout.duplexFlags[position] === true && topLevel != null
+            ? duplexUnitName(floorSpec.level, topLevel, position, naming, topSpecial)
+            : unitName(floorSpec.level, position, naming);
         return reserveName(generated);
       };
 
@@ -296,19 +396,55 @@ export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
         blockName: spec.name,
         floorId,
         floorLevel: floorSpec.level,
-        floorLabel: label,
+        floorLabel: unitFloorLabel,
         name: nameFor(position),
         letter: letterLabel(position),
         status: "available",
         rent: null,
         purpose: null,
+        ...start,
         ...spanFor(position),
         tenantId: [],
       });
 
+      const dsqInsertFor = (homeLetter: string, homeName: string): UnitInsert => ({
+        propertyId,
+        ownerId,
+        blockId,
+        blockName: spec.name,
+        floorId,
+        floorLevel: floorSpec.level,
+        floorLabel: unitFloorLabel,
+        name: reserveName(dsqUnitName(homeName)),
+        letter: `${homeLetter}-DSQ`,
+        status: "available",
+        rent: null,
+        purpose: "residential",
+        layout: "dsq",
+        beds: UNIT_LAYOUT_DEFAULTS.dsq.beds,
+        baths: UNIT_LAYOUT_DEFAULTS.dsq.baths,
+        area: 0,
+        hasDsq: false,
+        dsqOf: homeLetter,
+        houseStyle: null,
+        storeys: null,
+        spanFloors: 1,
+        secondaryFloorId: "",
+        secondaryFloorLevel: 0,
+        spanFloorIds: [],
+        tenantId: [],
+      });
+
+      // Homes on the floor after this change, by letter, for their DSQs.
+      const homes: { letter: string; name: string }[] = [];
+      const floorUnits = (unitsByFloor.get(floorId) ?? []).filter(
+        (unit) => !deletedUnitIds.has(String(unit._id)),
+      );
+      const existingDsqs = floorUnits.filter(isDsq);
+
       if (existingFloor) {
-        const sorted = (unitsByFloor.get(floorId) ?? [])
-          .filter((unit) => !deletedUnitIds.has(String(unit._id)))
+        const sorted = floorUnits
+          .filter((unit) => !isDsq(unit))
           .sort((a, b) => letterIndex(a.letter) - letterIndex(b.letter));
 
         if (desired < sorted.length) {
@@ -316,7 +452,7 @@ export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
           if (removable.some(isOccupied)) {
             const reason =
               layout.takenByBelow > 0
-                ? ` (${layout.takenByBelow} slot(s) are taken by duplex units from the floor below)`
+                ? ` (${layout.takenByBelow} slot(s) are taken by duplex or triplex units from below)`
                 : "";
             throw new StructureError(
               `Cannot reduce units on floor ${floorSpec.level} below its ${sorted.filter(isOccupied).length} occupied unit(s)${reason}.`,
@@ -335,28 +471,68 @@ export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
           const span = spanFor(position);
           if (isOccupied(unit) && span.spanFloors !== (unit.spanFloors ?? 1)) {
             throw new StructureError(
-              `Unit "${unit.name}" is occupied and cannot be switched between duplex and simplex. Move the tenant out first.`,
+              `Unit "${unit.name}" is occupied and cannot be switched between single-floor, duplex and triplex. Move the tenant out first.`,
             );
           }
+          homes.push({ letter: unit.letter, name: unit.name });
           unitUpdates.push({
             id: String(unit._id),
             blockId,
             blockName: spec.name,
             floorId,
             floorLevel: floorSpec.level,
-            floorLabel: label,
+            floorLabel: unitFloorLabel,
             ...span,
+            ...(detailsChanged && !isOccupied(unit) ? { details: start } : {}),
           });
         });
 
         for (let position = surviving.length; position < desired; position += 1) {
-          unitCreates.push(insertFor(position));
+          const insert = insertFor(position);
+          homes.push({ letter: insert.letter, name: insert.name });
+          unitCreates.push(insert);
         }
       } else {
         // Brand-new floor.
         for (let position = 0; position < desired; position += 1) {
-          unitCreates.push(insertFor(position));
+          const insert = insertFor(position);
+          homes.push({ letter: insert.letter, name: insert.name });
+          unitCreates.push(insert);
         }
+      }
+
+      // Servant quarters let separately: one per home, removed with its home or
+      // when the floor no longer lets them separately.
+      const wanted = new Set(separateDsq ? homes.map((home) => home.letter) : []);
+      for (const unit of existingDsqs) {
+        const of = unit.dsqOf ?? "";
+        if (wanted.has(of)) {
+          wanted.delete(of);
+          unitUpdates.push({
+            id: String(unit._id),
+            blockId,
+            blockName: spec.name,
+            floorId,
+            floorLevel: floorSpec.level,
+            floorLabel: unitFloorLabel,
+            spanFloors: 1,
+            secondaryFloorId: "",
+            secondaryFloorLevel: 0,
+            spanFloorIds: [],
+          });
+          continue;
+        }
+        if (isOccupied(unit)) {
+          throw new StructureError(
+            `Servant quarter "${unit.name}" is occupied and cannot be removed. Move the tenant out first.`,
+          );
+        }
+        unitDeletes.push(String(unit._id));
+        deletedUnitIds.add(String(unit._id));
+        usedNames.delete(unit.name.trim().toLowerCase());
+      }
+      for (const home of homes) {
+        if (wanted.has(home.letter)) unitCreates.push(dsqInsertFor(home.letter, home.name));
       }
 
       return {
@@ -374,6 +550,14 @@ export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
           layout.count,
         ),
         upperFloorMode: layout.upperFloorMode,
+        special,
+        unitLayout,
+        unitArea,
+        spanLevels,
+        bedsPerRoom,
+        dsq,
+        houseStyle,
+        houseStoreys,
       };
     });
 
@@ -384,6 +568,9 @@ export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
       rentOverride: spec.rentOverride ?? null,
       purpose: spec.purpose ?? null,
       duplex: blockDuplex,
+      numbering: blockSource.numbering,
+      kind: blockSource.kind,
+      unitPrefix: blockSource.unitPrefix,
       floors,
     };
   });

@@ -28,9 +28,10 @@ describe("letterLabel", () => {
 });
 
 describe("floorPrefix", () => {
-  it("uses G for ground and below", () => {
+  it("uses G for the ground floor and B1, B2… for basements", () => {
     expect(floorPrefix(0)).toBe("G");
-    expect(floorPrefix(-1)).toBe("G");
+    expect(floorPrefix(-1)).toBe("B1");
+    expect(floorPrefix(-2)).toBe("B2");
   });
 
   it("uses the digit for upper floors", () => {

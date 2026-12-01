@@ -1,13 +1,37 @@
 import { z } from "zod";
 import {
+  BLOCK_KINDS,
+  type BlockKind,
+  DSQ_MODES,
+  type DsqMode,
+  FLOOR_SPECIALS,
+  type FloorSpecial,
+  HOUSE_STYLES,
+  type HouseStyle,
+  isValidLevel,
+  MAX_BEDS_PER_ROOM,
+  NUMBERING_STYLES,
+  type NumberingStyle,
+  UNIT_LAYOUTS,
+  UNIT_PREFIX_PATTERN,
+  type UnitLayout,
+} from "@/lib/building";
+import {
   DEFAULT_PROPERTY_PURPOSE,
+  holdsUnits,
   PROPERTY_PURPOSES,
   type PropertyPurpose,
 } from "@/lib/domain-enums";
 import { UPPER_FLOOR_MODES, type UpperFloorMode } from "@/lib/duplex-layout";
+import { defaultFloorName, MAX_FLOOR_LEVEL, MIN_FLOOR_LEVEL } from "@/lib/floor-names";
 
 export const floorInput = z.object({
-  level: z.coerce.number().int().min(-5).max(200),
+  // Whole floors from Basement 5 to Floor 200, or the Mezzanine (0.5).
+  level: z.coerce
+    .number()
+    .min(MIN_FLOOR_LEVEL)
+    .max(MAX_FLOOR_LEVEL)
+    .refine(isValidLevel, { message: "A floor is a whole number, or the mezzanine (0.5)" }),
   label: z.string().trim().max(60).optional(),
   rentOverride: z.coerce.number().nonnegative().nullable().optional(),
   purpose: z.enum(PROPERTY_PURPOSES).nullable().optional(),
@@ -21,6 +45,21 @@ export const floorInput = z.object({
   unitDuplex: z.array(z.boolean().nullable()).max(200).optional(),
   // How duplexes that start on this floor affect the floor above.
   upperFloorMode: z.enum(UPPER_FLOOR_MODES).nullable().optional(),
+  /** The block's top level as Penthouse or Rooftop. */
+  special: z.enum(FLOOR_SPECIALS).nullable().optional(),
+  /** What new units on this floor are, and their size (m²). */
+  unitLayout: z.enum(UNIT_LAYOUTS).nullable().optional(),
+  unitArea: z.coerce.number().min(0).max(100_000).nullable().optional(),
+  /** Duplexes span 2 floors; triplexes 3. */
+  spanLevels: z
+    .union([z.literal(2), z.literal(3)])
+    .nullable()
+    .optional(),
+  /** Hostel rooms: beds per room, each let as its own unit (1 = not a hostel). */
+  bedsPerRoom: z.coerce.number().int().min(1).max(MAX_BEDS_PER_ROOM).nullable().optional(),
+  dsq: z.enum(DSQ_MODES).nullable().optional(),
+  houseStyle: z.enum(HOUSE_STYLES).nullable().optional(),
+  houseStoreys: z.coerce.number().int().min(1).max(3).nullable().optional(),
 });
 
 export const blockInput = z.object({
@@ -31,9 +70,134 @@ export const blockInput = z.object({
   // Block-level duplex default: when true, every unit on every floor spans
   // to the floor above. Individual floors can override via floor.duplex.
   duplex: z.boolean().optional(),
+  numbering: z.enum(NUMBERING_STYLES).optional(),
+  kind: z.enum(BLOCK_KINDS).optional(),
+  unitPrefix: z
+    .string()
+    .trim()
+    .regex(UNIT_PREFIX_PATTERN, "A prefix is up to 6 letters, digits or dashes")
+    .optional(),
 });
 
-export const propertyBlocksInput = z.array(blockInput).max(50);
+/**
+ * Rules across a block's floors (decision 2026-12-01): one floor per level, and
+ * a parking floor (its own use, or its block's) holds no units and no duplexes.
+ */
+export function structureProblems(
+  blocks: {
+    name: string;
+    purpose?: PropertyPurpose | null;
+    duplex?: boolean;
+    kind?: BlockKind | null;
+    floors: {
+      level: number;
+      purpose?: PropertyPurpose | null;
+      unitsPerFloor?: number;
+      unitNames?: string[];
+      duplex?: boolean | null;
+      special?: FloorSpecial | null;
+      spanLevels?: number | null;
+      bedsPerRoom?: number | null;
+    }[];
+  }[],
+): string[] {
+  const problems: string[] = [];
+  for (const block of blocks) {
+    // An estate of houses: one row of houses on the ground, nothing else.
+    if (block.kind === "houses") {
+      const ground = block.floors.filter((floor) => floor.level === 0);
+      if (block.floors.length !== 1 || ground.length !== 1) {
+        problems.push(`${block.name} is a group of houses, so it has one row at ground level.`);
+      }
+      for (const floor of block.floors) {
+        if ((floor.duplex ?? block.duplex ?? false) === true) {
+          problems.push(
+            `${block.name}: houses set their storeys instead of duplexes. Turn duplex off.`,
+          );
+        }
+        if ((floor.bedsPerRoom ?? 1) > 1) {
+          problems.push(`${block.name}: houses can't be hostel rooms.`);
+        }
+        if (!holdsUnits(floor.purpose ?? block.purpose ?? null)) {
+          problems.push(`${block.name}: houses can't be parking.`);
+        }
+      }
+      continue;
+    }
+    const seen = new Set<number>();
+    for (const floor of block.floors) {
+      const name = `${block.name}, ${defaultFloorName(floor.level)}`;
+      if (seen.has(floor.level)) problems.push(`${name} is listed twice.`);
+      seen.add(floor.level);
+      const use = floor.purpose ?? block.purpose ?? null;
+      if (!holdsUnits(use)) {
+        if ((floor.unitsPerFloor ?? 0) > 0 || (floor.unitNames?.length ?? 0) > 0) {
+          problems.push(`${name} is parking, so it has no units. Set its units to 0.`);
+        }
+        if (floor.duplex === true) problems.push(`${name} is parking and can't hold duplexes.`);
+      }
+      // Hostel floors: rooms of N beds, each bed let on its own.
+      const beds = floor.bedsPerRoom ?? 1;
+      if (beds > 1) {
+        const slots = floor.unitsPerFloor ?? 0;
+        if (slots % beds !== 0) {
+          problems.push(
+            `${name} has rooms of ${beds} beds, so its bed spaces must be a multiple of ${beds}.`,
+          );
+        }
+        if ((floor.duplex ?? block.duplex ?? false) === true) {
+          problems.push(`${name} is hostel rooms and can't hold duplexes.`);
+        }
+      }
+    }
+    // A duplex spans into the floor above: that floor can't be parking.
+    const byLevel = [...block.floors].sort((a, b) => a.level - b.level);
+    // Penthouse / Rooftop: only the block's top level, and only one.
+    const top = byLevel[byLevel.length - 1];
+    for (const floor of byLevel) {
+      if (floor.special && floor !== top) {
+        problems.push(
+          `${block.name}: only the top level can be the ${floor.special === "penthouse" ? "Penthouse" : "Rooftop"}.`,
+        );
+      }
+    }
+    byLevel.forEach((floor, i) => {
+      const duplex = floor.duplex ?? block.duplex ?? false;
+      const ownUse = floor.purpose ?? block.purpose ?? null;
+      if (!duplex || !holdsUnits(ownUse)) return;
+      // A duplex reaches 1 floor up, a triplex 2: none of them can be parking.
+      const kind = floor.spanLevels === 3 ? "triplexes" : "duplexes";
+      const reached = byLevel.slice(i + 1, i + (floor.spanLevels === 3 ? 3 : 2));
+      if (reached.some((above) => !holdsUnits(above.purpose ?? block.purpose ?? null))) {
+        problems.push(
+          `${block.name}: ${kind} on ${defaultFloorName(floor.level)} can't reach into a parking floor above. Turn duplex off for that floor.`,
+        );
+      }
+    });
+  }
+  return problems;
+}
+
+function checkStructure(blocks: Parameters<typeof structureProblems>[0], ctx: z.RefinementCtx) {
+  for (const message of structureProblems(blocks)) ctx.addIssue({ code: "custom", message });
+}
+
+/**
+ * Floors are stored lowest first: the next floor in the list is the floor above
+ * (duplexes span into it), so a basement added last must still come first.
+ */
+export function sortFloorsByLevel<B extends { floors: { level: number }[] }>(blocks: B[]): B[] {
+  return blocks.map((block) => ({
+    ...block,
+    floors: [...block.floors].sort((a, b) => a.level - b.level),
+  }));
+}
+
+export const propertyBlocksInput = z
+  .array(blockInput)
+  .max(50)
+  .superRefine(checkStructure)
+  .transform(sortFloorsByLevel);
 
 /**
  * Structure-update payload. Identical in shape to the create payload, except
@@ -52,7 +216,11 @@ export const structureBlockInput = blockInput.extend({
 });
 
 export const structureUpdateInput = z.object({
-  blocks: z.array(structureBlockInput).max(50),
+  blocks: z
+    .array(structureBlockInput)
+    .max(50)
+    .superRefine(checkStructure)
+    .transform(sortFloorsByLevel),
 });
 
 export type FloorInput = z.infer<typeof floorInput>;
@@ -75,6 +243,14 @@ export interface PersistedFloor {
   duplex?: boolean | null;
   unitDuplex?: (boolean | null)[];
   upperFloorMode?: UpperFloorMode | null;
+  special?: FloorSpecial | null;
+  unitLayout?: UnitLayout | null;
+  unitArea?: number | null;
+  spanLevels?: number | null;
+  bedsPerRoom?: number | null;
+  dsq?: DsqMode | null;
+  houseStyle?: HouseStyle | null;
+  houseStoreys?: number | null;
 }
 
 export interface PersistedBlock {
@@ -83,6 +259,9 @@ export interface PersistedBlock {
   rentOverride?: number | null;
   purpose?: PropertyPurpose | null;
   duplex?: boolean;
+  numbering?: NumberingStyle;
+  kind?: BlockKind;
+  unitPrefix?: string;
   floors: PersistedFloor[];
 }
 
@@ -99,6 +278,17 @@ export interface UnitInsert {
   status: "available";
   rent: number | null;
   purpose?: PropertyPurpose | null;
+  /** Bedsitter … 4 bedroom, from the floor (homes only). */
+  layout?: UnitLayout | null;
+  beds?: number;
+  baths?: number;
+  area?: number;
+  hasDsq?: boolean;
+  dsqOf?: string;
+  houseStyle?: HouseStyle | null;
+  storeys?: number | null;
+  /** Every floor above its own a duplex/triplex reaches. */
+  spanFloorIds?: string[];
   /** Number of floors this unit spans (1 = normal, 2 = duplex). */
   spanFloors: number;
   /** ID of the secondary floor (empty if single-floor). */

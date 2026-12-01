@@ -1,6 +1,8 @@
 import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { T } from "@/components/i18n/T";
+import { HeroFeatured } from "@/components/marketing/HeroFeatured";
 import { Button } from "@/components/ui/button";
 import { BRAND } from "@/lib/brand";
 
@@ -10,29 +12,32 @@ export const Hero = () => {
       <div className="container grid gap-12 py-12 md:grid-cols-12 md:gap-8 md:py-24">
         <div className="flex flex-col justify-center md:col-span-6 lg:col-span-7">
           <div className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-soft">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary" />A new way to live, rent and
-            manage
+            <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+            <T>A new way to live, rent and manage</T>
           </div>
 
           <h1 className="mt-6 font-display text-5xl font-semibold leading-[1.05] tracking-tight text-balance md:text-7xl lg:text-[5.5rem]">
-            Find a home that{" "}
+            <T>Find a home that</T>{" "}
             <span className="relative inline-block">
               <span className="bg-gradient-to-br from-primary to-primary-glow bg-clip-text text-transparent italic">
-                feels right
+                <T>feels right</T>
               </span>
             </span>
           </h1>
 
           <p className="mt-6 max-w-xl text-lg text-muted-foreground text-balance">
-            {BRAND.name} brings tenants and property managers together on one calm, modern platform.
-            Discover rooms, apartments and entire buildings — and manage them with ease.
+            <T vars={{ brand: BRAND.name }}>
+              {
+                "{brand} brings tenants and property managers together on one calm, modern platform. Discover rooms, apartments and entire buildings — and manage them with ease."
+              }
+            </T>
           </p>
 
           {/* Phones: two equal full-width buttons, stacked. Wider screens: side by side. */}
           <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap sm:items-center">
             <Button asChild size="lg" className="w-full rounded-full px-6 sm:w-auto">
               <Link href="/properties">
-                Find a Home <ArrowRight className="ml-2 h-4 w-4" />
+                <T>Find a Home</T> <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>
             <Button
@@ -42,7 +47,9 @@ export const Hero = () => {
               className="w-full rounded-full px-6 sm:w-auto"
             >
               {/* Everyone who runs homes: owners, custodians, caretakers, agents, brokers. */}
-              <Link href="/dashboard">Manage Properties</Link>
+              <Link href="/dashboard">
+                <T>Manage Properties</T>
+              </Link>
             </Button>
           </div>
         </div>
@@ -58,23 +65,7 @@ export const Hero = () => {
               className="h-full w-full object-cover"
             />
             <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-foreground/60 to-transparent" />
-            <div className="absolute bottom-5 left-5 right-5 rounded-2xl bg-background/95 p-4 shadow-elevated backdrop-blur">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl gradient-warm text-primary-foreground">
-                  <span className="font-display text-lg font-bold">C</span>
-                </div>
-                <div className="flex-1">
-                  <div className="text-xs text-muted-foreground">Featured</div>
-                  <div className="font-medium">Terracotta Loft, Westlands</div>
-                </div>
-                <Link
-                  href="/properties/p2"
-                  className="rounded-full bg-foreground px-3 py-1.5 text-xs font-medium text-background"
-                >
-                  View
-                </Link>
-              </div>
-            </div>
+            <HeroFeatured />
           </div>
           <div
             aria-hidden="true"

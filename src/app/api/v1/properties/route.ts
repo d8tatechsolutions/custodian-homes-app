@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { normalizeAmenities } from "@/lib/amenities";
-import { DEFAULT_PROPERTY_PURPOSE, PROPERTY_PURPOSES } from "@/lib/domain-enums";
+import { UNIT_PURPOSES } from "@/lib/domain-enums";
 import {
   DuplexLayoutError,
   normalizeUnitDuplex,
@@ -30,7 +30,7 @@ import {
 import { isActivePropertyTypeKey } from "@/lib/property-type-store";
 import { publicErrorMessage } from "@/lib/public-error";
 import { PUBLIC_PROPERTY_FIELDS } from "@/lib/public-property";
-import { blockInput, MAX_UNITS_PER_PROPERTY } from "@/lib/schemas/structure";
+import { MAX_UNITS_PER_PROPERTY, propertyBlocksInput } from "@/lib/schemas/structure";
 import { withUnitCounts } from "@/lib/unit-counts";
 import { buildUnitInserts, countRequestedUnits, validateBlockLayouts } from "@/lib/units";
 import { isPropertyImageUrl, MAX_PROPERTY_IMAGES, PROPERTY_IMAGE_ERROR } from "@/lib/upload-rules";
@@ -97,12 +97,13 @@ const propertyInput = z.object({
   amenities: z.array(z.string()).optional(),
   status: z.enum(["available", "occupied", "maintenance"]).optional(),
   dateCompleted: z.coerce.date().nullable().optional(),
-  purpose: z.enum(PROPERTY_PURPOSES).optional().default(DEFAULT_PROPERTY_PURPOSE),
+  // A whole property is never "parking" (that is a floor use).
+  purpose: z.enum(UNIT_PURPOSES).optional().default("residential"),
   caretakerIds: z.array(z.string()).optional(),
   custodianIds: z.array(z.string()).optional(),
   targetOwnerId: z.string().optional(),
   description: z.string().optional(),
-  blocks: z.array(blockInput).max(50).optional(),
+  blocks: propertyBlocksInput.optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -135,7 +136,8 @@ export async function GET(request: NextRequest) {
     );
   };
 
-  if (!authUser) {
+  // Public pages ask for the public listing whoever is signed in.
+  if (!authUser || searchParams.get("scope") === "public") {
     return publicListing();
   }
 
@@ -409,6 +411,9 @@ export async function POST(request: NextRequest) {
       rentOverride: block.rentOverride ?? null,
       purpose: block.purpose ?? null,
       duplex: block.duplex ?? false,
+      numbering: block.numbering ?? "letters",
+      kind: block.kind ?? "building",
+      unitPrefix: block.unitPrefix ?? "",
       floors: block.floors.map((floor) => ({
         level: floor.level,
         label: floor.label ?? "",
@@ -418,6 +423,14 @@ export async function POST(request: NextRequest) {
         duplex: floor.duplex ?? null,
         unitDuplex: normalizeUnitDuplex(floor.unitDuplex, floor.unitsPerFloor ?? 0),
         upperFloorMode: normalizeUpperFloorMode(floor.upperFloorMode),
+        special: floor.special ?? null,
+        unitLayout: floor.unitLayout ?? null,
+        unitArea: floor.unitArea ?? null,
+        spanLevels: floor.spanLevels ?? 2,
+        bedsPerRoom: floor.bedsPerRoom ?? 1,
+        dsq: floor.dsq ?? "none",
+        houseStyle: floor.houseStyle ?? null,
+        houseStoreys: floor.houseStoreys ?? null,
       })),
     })),
   });

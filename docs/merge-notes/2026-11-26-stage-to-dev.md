@@ -638,6 +638,91 @@ device; other roles leave them on the device.
   field over 20,000 characters, list over 2,000 items, object over 500 fields or nesting
   deeper than 32 (`lib/body-limits`). This covers all ~100 free-text fields at once.
 
+## Clean sweep: settings, notifications, Kiswahili, landing page and security (2026-12-01, lead-approved)
+
+Decisions (project lead, 2026-12-01): build every settings switch as its name says; SMS through
+Africa's Talking for urgent notices; marketing = a Monday new-homes email plus system-admin
+announcements; English + Kiswahili (French dropped); the hero shows the newest real listing;
+footer social icons link to each platform's home page until our accounts exist; settings are
+split into sub-pages for every role.
+
+- **Security:**
+  - **Account takeover closed:** `PATCH /api/v1/users/me` set a new password for any signed-in
+    session without the current one. It now does so only for an invited account within 30
+    minutes of opening its own email link (`passwordSetupUntil`), and never once a password was
+    chosen (`passwordSetAt`, recorded on sign-up, sign-in, reset and change). First-set also ends
+    other sessions.
+  - **New `/api/auth/security`:** change password (current one required) and sign out other
+    devices; both bump `tokenVersion` and keep this device signed in.
+  - The public share-link endpoint no longer returns the broker's account id, agreement id or
+    listing/property ids, and checks the unit id.
+  - Images over plain `http:` are no longer allowed by the content policy (live listings are
+    all https). `/saved` is kept out of robots; `/auth` is no longer in the sitemap.
+  - A broker share link opened in a new tab without `rel="noopener"`; fixed.
+- **Bugs:**
+  - The hero card ("Terracotta Loft, Westlands") was made up and opened `/properties/p2` (404).
+    It now shows the newest published, vacant home.
+  - Signed-in owners and staff saw only their own homes on the public "Find a Home" page and the
+    landing page (`?scope=public` added; public pages use it).
+  - Rent-overdue notices only went out when someone opened an invoice list. The daily job now
+    sends them (last 60 days; each invoice once).
+  - The role cards on the landing page linked to dashboards signed-out visitors can't open;
+    they now open sign-up with the role chosen (`/auth?tab=signup&role=…`).
+  - Emails used the old blue brand colour; they now match the site's terracotta.
+- **Settings for every role:** `/dashboard/<role>/settings` lists Profile, Sign-in & security,
+  Notifications, Language, and Payments (owners), Your team (custodians, caretakers) or
+  Business profile (brokers). System admins and brokers had no Settings before.
+- **Notifications that do what they say:** Email (all email); the role switch (owner "Portfolio
+  alerts", custodian/tenant "Complaint updates", caretaker "Tenant requests") controls those
+  emails; SMS for payments received, rent overdue, tasks assigned and move-ins approved (needs
+  `AT_USERNAME`, `AT_API_KEY`, optional `AT_SENDER_ID` in Vercel); Marketing emails (Monday
+  digest, admin announcements on the system admin's Communications page, signed one-click
+  unsubscribe incl. List-Unsubscribe headers).
+- **Kiswahili:** public pages, sign-in, menus, page titles, settings, the install prompt, cards and
+  the saved page; EN | SW switch in the header and phone menu. Remaining dashboard screens and
+  emails follow in the next release; Terms and Privacy stay English until reviewed.
+- **Landing page and footer:** footer regrouped (Explore · Company · Legal, three columns at every
+  width), filler lines removed, seven social icons (Simple Icons 16.39, CC0; LinkedIn's own mark).
+- **Install prompt:** iOS 26 steps shortened to fit two lines.
+- **Floors and uses (decision 2026-12-01):** level 0 is the Ground floor, below it Basement 1–5
+  (units B1A, B2A…), above it Floor 1, 2… (units 1A, 2A…); one place names floors
+  (`lib/floor-names`). Before, a basement showed as "Floor -1" and its units were named "GA",
+  clashing with the ground floor. Uses: Homes, Shops (stored as `commercial`), Offices,
+  Parking, Storage, Other (`PURPOSE_LABELS`). A parking floor or block holds no units and no
+  duplexes (checked in the editor and on the server, `structureProblems`); units and whole
+  properties can't be "parking". Floors are stored lowest first (the next floor is the one a
+  duplex reaches into), whatever order the editor sends. The editor has Add floor above / Add
+  basement, shows each level's name and lists floors top first. Bulk generate adds basements
+  (with their use) and shops or offices from the ground up to a chosen floor, homes above;
+  duplexes only between home floors. Listing cards count by use ("Homes: 3 of 12 vacant ·
+  Shops: 1 of 4 vacant"); the property page tags shop/office floors and lists parking floors.
+  Owners listing a property for sale: not now (brokers already can).
+- **Screens:** phone menu lists every group open (a one-link group such as Overview is a plain
+  link); stat cards are two per row on phones; tenants without a home no longer see complaint
+  counters or move-out/move-in buttons they can't use; Find a Home and property pages have the
+  site footer; "Block Block A" fixed; zero status chips and the public "Caretakers" count removed.
+  Marketplace (agent and broker listings) is linked from the menu and Find a Home once broker
+  listings are switched on; unit pages link back to Find a Home → Units.
+- **Building types and the generator (decisions 2026-12-01):** the generator describes a
+  building the way an architect does ("B2 + G + M + 5 + PH": basements, ground floor,
+  mezzanine, upper floors, penthouse or rooftop), with shops, stalls or offices on the lower
+  floors and homes above, and adds it as a new block (existing blocks are never replaced).
+  Every floor can set its unit type (single room, bedsitter, studio, 1–5+ bedroom) and size.
+  New, each editable per floor afterwards:
+  - **Duplexes and triplexes:** a home spans 2 or 3 floors (named "1A-3A"); every floor it
+    reaches is recorded, and none of them can be removed while it is let.
+  - **Servant quarters (DSQ):** the owner chooses per floor of homes — none, included with
+    each home ("2 bedroom + DSQ"), or let separately as its own unit ("1A-DSQ"). Separate
+    DSQs are added and removed with their home; an occupied one blocks the change.
+  - **Hostel rooms:** rooms of 2–6 beds, each bed let on its own ("1A-1", "1A-2"); bed
+    spaces must fill whole rooms; no duplexes.
+  - **Houses:** a block can be an estate or compound of houses ("House 1", or the block's
+    prefix), each with a style (bungalow, maisonette, townhouse, villa), storeys and DSQ.
+  - **Unit numbering** per block (1A or 101, optional prefix); **stalls** are a use.
+  Unit tables and the public property page show what each unit is ("Duplex · 3 bedroom +
+  DSQ", "Maisonette · 2 storeys"). The public unit card also showed "Floor -1" / "Floor
+  Ground floor", a raw "available" status and "0 m²"; fixed.
+
 ## Still open
 
 - **Home page stats** ("40+ Listings · 95% Happy tenants · 24/7 Care support") are hardcoded:

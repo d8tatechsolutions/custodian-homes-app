@@ -12,6 +12,7 @@ import { UnitFavoriteButton } from "@/components/units/UnitFavoriteButton";
 import { tenantNav } from "@/config/dashboardNav";
 import type { Property } from "@/data/properties";
 import { useAccountSavesVersion } from "@/hooks/use-device-saved";
+import { blockLabel, floorName } from "@/lib/floor-names";
 import { formatKES } from "@/lib/format";
 
 interface FavouriteProperty {
@@ -30,6 +31,7 @@ interface FavouriteProperty {
   area: number;
   unitsTotal?: number;
   unitsVacant?: number;
+  unitsByUse?: Partial<Record<string, { total: number; vacant: number }>>;
 }
 
 interface FavouriteUnit {
@@ -72,6 +74,7 @@ const toCardProperty = (property: FavouriteProperty): Property => ({
   area: property.area,
   unitsTotal: property.unitsTotal,
   unitsVacant: property.unitsVacant,
+  unitsByUse: property.unitsByUse,
 });
 
 const statusClass: Record<FavouriteUnit["status"], string> = {
@@ -253,8 +256,8 @@ export default function TenantFavouritesPage() {
                   <div>
                     <h2 className="font-display text-lg font-semibold">Unit {unit.name}</h2>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {unit.blockName ? `Block ${unit.blockName} · ` : ""}
-                      {unit.floorLabel ? unit.floorLabel : `Floor ${unit.floorLevel}`}
+                      {unit.blockName ? `${blockLabel(unit.blockName)} · ` : ""}
+                      {floorName(unit.floorLevel, unit.floorLabel)}
                     </p>
                     <Link
                       href={`/properties/${unit.property._id}`}

@@ -6,8 +6,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ListingSourceLabel } from "@/components/brokers/ListingSourceLabel";
 import { MarketplaceBrokerListings } from "@/components/brokers/MarketplaceBrokerListings";
+import { MarketingShell } from "@/components/MarketingShell";
 import { UsdHint } from "@/components/money/Money";
-import { SiteHeader } from "@/components/SiteHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,9 +59,8 @@ export default function MarketplacePage() {
   }, [search, propertyType, county, maxRent]);
 
   return (
-    <div className="min-h-dvh bg-background">
-      <SiteHeader />
-      <main className="container py-10">
+    <MarketingShell>
+      <div className="container py-10">
         <div className="mb-8 max-w-3xl">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
             <Sparkles className="h-3.5 w-3.5" />
@@ -211,7 +210,7 @@ export default function MarketplacePage() {
           </div>
         )}
         <MarketplaceBrokerListings county={county} maxPrice={maxRent} search={search} />
-      </main>
-    </div>
+      </div>
+    </MarketingShell>
   );
 }

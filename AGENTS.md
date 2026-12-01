@@ -108,6 +108,16 @@ re-implement them.
   for "whose team is this person on"; data scoping stays assignment-based. Leaving or
   removal goes through `endTeamPlace` (`lib/team-leave`): it ends all of that owner's
   assignments, moves open tasks by the owner-fallback rule and never deactivates the account.
+- Floors: level 0 = Ground floor, negative = Basement N (units BNA), positive = Floor N. Name
+  floors and blocks only with `lib/floor-names` (`floorName`, `blockLabel`). Floors are stored
+  lowest first. Uses (`PURPOSE_LABELS`): Homes, Shops (`commercial`), Offices, Parking,
+  Storage, Other; parking floors hold no units (`structureProblems`).
+- Units are made in three places that must agree: create (`lib/units`), structure edits
+  (`lib/property-structure`) and the editor preview (`lib/structure-preview`). All three take
+  names and details from `lib/floor-units` and layouts from `lib/duplex-layout`. Duplexes span
+  2 floors, triplexes 3 (`spanLevels`, `spanFloorIds`); DSQs are included (`hasDsq`) or
+  separate units (`dsqOf`); hostel floors let beds (`bedsPerRoom`); a `kind: "houses"` block
+  is one ground row of houses. Describe units with `unitKindLabel` (`lib/building`).
 - Statuses are stored as `available` / `occupied` / `maintenance` and shown as Vacant /
   Occupied / Under maintenance (`lib/status-labels`).
 - "Vacant" counts are **units**: dashboards, reports and cards use `useUnitSummary`
@@ -128,6 +138,19 @@ re-implement them.
 - Emails shown to users use `BRAND.emails.info`. Contact-form messages go to
   `BRAND.emails.support` (`lib/brand`).
 
+- Passwords: a new password without the current one is accepted only for 30 minutes after an
+  invited account opens its own email link (`passwordSetupUntil`, never after `passwordSetAt`
+  is set). Everyone else changes it at `/api/auth/security` (current password required; ends
+  every other session). Never add another route that sets `passwordHash` without these checks.
+- Notification switches (`lib/notification-preferences`): in-app always; email unless off;
+  the role's alerts switch (`moderationReminders`) gates that role's alert emails; SMS
+  (`lib/sms`, Africa's Talking, off until `AT_USERNAME`/`AT_API_KEY` are set) only for the
+  urgent types; marketing email (`lib/marketing-digest`) only with the switch on and always
+  with the signed unsubscribe link. All of it goes through `notifyUser`.
+- Kiswahili: English text is the key (`lib/i18n`, dictionary `lib/i18n/sw.ts`). Client code
+  uses `useT()`, server components `<T>…</T>`; missing keys show English. The language lives
+  in the `ch-lang` cookie and the account's settings. Legal pages stay English until reviewed.
+
 ## UI conventions
 
 - Build from `src/components/ui` (shadcn/Radix) and the shared shells (`DashboardShell`). Every
@@ -144,6 +167,9 @@ re-implement them.
   yet" answer (`lib/not-assigned`) into a calm notice for staff with no property, and a plain
   "Forbidden" into "No access yet". Don't request what a caretaker's privileges don't allow:
   hooks take `{ enabled }`, and pages hide buttons the person can't use.
+- Settings: every role has `/dashboard/<role>/settings` (a list) and
+  `/dashboard/<role>/settings/<section>` sub-pages, defined once in
+  `components/settings/settings-config`. Add a section there, not a new page.
 - Caretaker privileges: all 12 in `CARETAKER_PRIVILEGES` are switchable on the Team page.
 - No sample data on real screens: `src/data` is for types and tests, not for what users see.
 - Phones: use `dvh` heights and `env(safe-area-inset-*)` padding on anything fixed or sticky.

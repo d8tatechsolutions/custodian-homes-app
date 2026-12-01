@@ -41,11 +41,7 @@ import {
   usePropertyMutations,
 } from "@/hooks/use-properties";
 import { usePropertyTypes } from "@/hooks/use-property-types";
-import {
-  DEFAULT_PROPERTY_PURPOSE,
-  PROPERTY_PURPOSES,
-  type PropertyPurpose,
-} from "@/lib/domain-enums";
+import { PURPOSE_LABELS, UNIT_PURPOSES, type UnitPurpose } from "@/lib/domain-enums";
 import { mergeImageUrls } from "@/lib/images";
 import { propertyTypeLabel } from "@/lib/property-types";
 import { statusLabel } from "@/lib/status-labels";
@@ -64,7 +60,7 @@ const formSchema = z.object({
   baths: z.number().int().min(0, "Baths cannot be negative"),
   area: z.number().min(0, "Area cannot be negative"),
   status: z.enum(["available", "occupied", "maintenance"]),
-  purpose: z.enum(PROPERTY_PURPOSES),
+  purpose: z.enum(UNIT_PURPOSES),
   dateCompleted: z.string().optional(),
   caretakerIds: z.array(z.string()),
   custodianIds: z.array(z.string()),
@@ -134,7 +130,9 @@ export const PropertyDialog = ({
       baths: property?.baths ?? 0,
       area: property?.area ?? 0,
       status: property?.status ?? "available",
-      purpose: property?.purpose ?? DEFAULT_PROPERTY_PURPOSE,
+      // Parking is a floor use; a property saved as parking opens as homes.
+      purpose:
+        property?.purpose && property.purpose !== "parking" ? property.purpose : "residential",
       dateCompleted: property?.dateCompleted ? property.dateCompleted.slice(0, 10) : "",
       caretakerIds: property?.caretakerIds ?? [],
       custodianIds: property?.custodianIds ?? [],
@@ -354,15 +352,15 @@ export const PropertyDialog = ({
               <Label htmlFor="property-purpose">Property Purpose</Label>
               <Select
                 value={watch("purpose")}
-                onValueChange={(val) => setValue("purpose", val as PropertyPurpose)}
+                onValueChange={(val) => setValue("purpose", val as UnitPurpose)}
               >
                 <SelectTrigger id="property-purpose" aria-label="Property Purpose">
                   <SelectValue placeholder="Select purpose" />
                 </SelectTrigger>
                 <SelectContent>
-                  {PROPERTY_PURPOSES.map((p) => (
-                    <SelectItem key={p} value={p} className="capitalize">
-                      {p}
+                  {UNIT_PURPOSES.map((p) => (
+                    <SelectItem key={p} value={p}>
+                      {PURPOSE_LABELS[p]}
                     </SelectItem>
                   ))}
                 </SelectContent>

@@ -110,7 +110,7 @@ const CaretakerPortfolioPage = () => {
       title="My portfolio"
       subtitle="Every property under your care at a glance."
     >
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 md:grid-cols-4 md:[&>*:last-child:nth-child(odd)]:col-span-1">
         <StatCard
           label="Assigned"
           value={loading ? "…" : visibleProperties.length}

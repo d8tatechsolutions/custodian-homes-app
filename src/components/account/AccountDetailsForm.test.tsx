@@ -14,16 +14,19 @@ const baseUser: AuthUser = {
   nationalId: "12345678",
 };
 
-const setup = (overrides: Partial<AuthUser> = {}, onSave = vi.fn().mockResolvedValue(true)) => {
-  const onSignOut = vi.fn();
+const setup = (
+  overrides: Partial<AuthUser> = {},
+  onSave = vi.fn().mockResolvedValue(true),
+  canSetPassword = false,
+) => {
   render(
     <AccountDetailsForm
       user={{ ...baseUser, ...overrides }}
       onSave={onSave}
-      onSignOut={onSignOut}
+      canSetPassword={canSetPassword}
     />,
   );
-  return { onSave, onSignOut };
+  return { onSave };
 };
 
 describe("AccountDetailsForm", () => {
@@ -82,10 +85,22 @@ describe("AccountDetailsForm", () => {
     );
   });
 
-  it("calls sign out", () => {
-    const { onSignOut } = setup();
-    fireEvent.click(screen.getByRole("button", { name: /sign out/i }));
-    expect(onSignOut).toHaveBeenCalled();
+  it("asks for a first password only when the account may set one", async () => {
+    setup();
+    expect(screen.queryByLabelText("Set password")).toBeNull();
+    const onSave = vi.fn().mockResolvedValue(true);
+    setup({}, onSave, true);
+    fireEvent.change(screen.getByLabelText("Set password"), { target: { value: "longenough1" } });
+    fireEvent.click(screen.getAllByRole("button", { name: /save changes/i })[1]);
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ password: "longenough1" })),
+    );
+  });
+
+  it("has no sign-out or password buttons (they live under Sign-in & security)", () => {
+    setup();
+    expect(screen.queryByRole("button", { name: /sign out/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /reset password/i })).toBeNull();
   });
 
   it("shows a pre-existing WhatsApp number and starts with the toggle off", () => {

@@ -1,109 +1,84 @@
 import Link from "next/link";
-
+import { T } from "@/components/i18n/T";
+import { SocialLinks } from "@/components/SocialLinks";
 import { BRAND } from "@/lib/brand";
 import { Logo } from "./Logo";
 
-const footerLinks: { label: string; href: string }[] = [
-  { label: "About", href: "/about" },
-  { label: "Pricing", href: "/pricing" },
-  { label: "FAQ", href: "/faq" },
-  { label: "Contact", href: "/contact" },
-  { label: "Terms", href: "/terms" },
-  { label: "Privacy", href: "/privacy" },
-];
-
-const productLinks: { label: string; href: string }[] = [
-  { label: "Find a home", href: "/properties" },
-  { label: "For owners", href: "/dashboard/admin" },
-  { label: "Sign in", href: "/auth" },
+const GROUPS: { title: string; links: { label: string; href: string }[] }[] = [
+  {
+    title: "Explore",
+    links: [
+      { label: "Find a home", href: "/properties" },
+      { label: "Saved homes", href: "/saved" },
+      { label: "Pricing", href: "/pricing" },
+      { label: "List your property", href: "/auth?tab=signup&role=admin" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { label: "About", href: "/about" },
+      { label: "FAQ", href: "/faq" },
+      { label: "Contact", href: "/contact" },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { label: "Terms", href: "/terms" },
+      { label: "Privacy", href: "/privacy" },
+    ],
+  },
 ];
 
 export const SiteFooter = () => {
   const year = new Date().getFullYear();
   return (
     <footer className="border-t border-border bg-background">
-      <div className="container py-12 md:py-16">
-        <div className="grid gap-10 md:grid-cols-12">
-          <div className="md:col-span-5">
+      <div className="container py-12 md:py-14">
+        <div className="grid gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-4">
             <Logo />
-            <p className="mt-4 max-w-sm text-sm text-muted-foreground">
-              {BRAND.tagline}. {BRAND.name} brings tenants, caretakers, and owners together on one
-              calm, modern platform.
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
+              <T>{`${BRAND.tagline}. Homes to rent, and the tools to run them, in one place.`}</T>
             </p>
-            <p className="mt-4 text-sm text-muted-foreground">
-              Support:{" "}
-              <a
-                href={`mailto:${BRAND.emails.info}`}
-                className="font-medium text-foreground hover:text-primary"
-              >
-                {BRAND.emails.info}
-              </a>
-            </p>
+            <a
+              href={`mailto:${BRAND.emails.info}`}
+              className="mt-4 inline-block text-sm font-medium text-foreground hover:text-primary"
+            >
+              {BRAND.emails.info}
+            </a>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 md:col-span-7 md:grid-cols-3">
-            <div>
-              <h3 className="text-sm font-semibold text-foreground">Product</h3>
-              <ul className="mt-3 space-y-2">
-                {productLinks.map((l) => (
-                  <li key={l.href}>
-                    <Link
-                      href={l.href}
-                      className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      {l.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-foreground">Company</h3>
-              <ul className="mt-3 space-y-2">
-                {footerLinks.slice(0, 4).map((l) => (
-                  <li key={l.href}>
-                    <Link
-                      href={l.href}
-                      className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      {l.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-foreground">Legal</h3>
-              <ul className="mt-3 space-y-2">
-                {footerLinks.slice(4).map((l) => (
-                  <li key={l.href}>
-                    <Link
-                      href={l.href}
-                      className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      {l.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
+          {/* Three short columns side by side on every width (they fit at 390px). */}
+          <nav aria-label="Footer" className="grid grid-cols-3 gap-6 lg:col-span-8 lg:gap-8">
+            {GROUPS.map((group) => (
+              <div key={group.title}>
+                <h3 className="text-sm font-semibold text-foreground">
+                  <T>{group.title}</T>
+                </h3>
+                <ul className="mt-3 space-y-2.5">
+                  {group.links.map((l) => (
+                    <li key={l.href}>
+                      <Link
+                        href={l.href}
+                        className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                      >
+                        <T>{l.label}</T>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-border pt-6 text-sm text-muted-foreground md:flex-row">
-          <p>
-            &copy; {year} {BRAND.name}. Crafted with care.
+        <div className="mt-10 flex flex-col-reverse items-center justify-between gap-4 border-t border-border pt-6 sm:flex-row">
+          <p className="text-sm text-muted-foreground">
+            © {year} {BRAND.name}
           </p>
-          <p className="flex items-center gap-3">
-            <span>Where home begins.</span>
-            <a
-              href="https://x.com/custodianhomes"
-              className="transition-colors hover:text-foreground"
-              aria-label="X (Twitter)"
-            >
-              @custodianhomes
-            </a>
-          </p>
+          <SocialLinks className="justify-center" />
         </div>
       </div>
     </footer>

@@ -1,17 +1,21 @@
 import type { BlockInputPayload } from "@/hooks/use-properties";
 import { buildLayoutUnitNames, type FloorLayout, resolveBlockLayout } from "@/lib/duplex-layout";
+import { floorNaming, topSpanIndex, wantsSeparateDsq } from "@/lib/floor-units";
+import { dsqUnitName } from "@/lib/unit-naming";
 
 /**
  * Client-side mirror of the server's structure resolution, for editors and
- * previews. It resolves through the same `resolveBlockLayout` the create and
- * reconcile flows use, so what the UI shows (and blocks) is exactly what the
- * server would accept and materialise.
+ * previews. It resolves through the same `resolveBlockLayout` and the same
+ * naming (lib/floor-units) the create and reconcile flows use, so what the UI
+ * shows (and blocks) is exactly what the server would accept and materialise.
  */
 
 export interface PreviewFloor {
   layout: FloorLayout;
-  /** Unit names in position order, duplexes as `3A-4A`. */
+  /** Unit names in position order, duplexes as `3A-4A`, triplexes as `3A-5A`. */
   names: string[];
+  /** Servant quarters let separately, one per home (`1A-DSQ`). */
+  dsqNames: string[];
 }
 
 export interface PreviewBlock {
@@ -31,19 +35,30 @@ export function previewBlock(block: BlockInputPayload): PreviewBlock {
   });
   return {
     error: errors[0] ?? null,
-    floors: layouts.map((layout, index) => ({
-      layout,
-      names: buildLayoutUnitNames(
-        block.floors[index].level,
-        index + 1 < block.floors.length ? block.floors[index + 1].level : null,
+    floors: layouts.map((layout, index) => {
+      const floor = block.floors[index];
+      const top = topSpanIndex(index, layout.span, block.floors.length);
+      const names = buildLayoutUnitNames(
+        floor.level,
+        top == null ? null : block.floors[top].level,
         layout.duplexFlags,
-        block.floors[index].unitNames,
-      ),
-    })),
+        floor.unitNames,
+        floorNaming(block, floor),
+        top == null ? null : (block.floors[top].special ?? null),
+      );
+      return {
+        layout,
+        names,
+        dsqNames: wantsSeparateDsq(block, floor) ? names.map(dsqUnitName) : [],
+      };
+    }),
   };
 }
 
-/** Units a payload block materialises (after duplexes take slots above). */
+/** Units a payload block materialises (after duplexes take slots above), DSQs included. */
 export function countPreviewUnits(block: BlockInputPayload): number {
-  return previewBlock(block).floors.reduce((sum, floor) => sum + floor.layout.count, 0);
+  return previewBlock(block).floors.reduce(
+    (sum, floor) => sum + floor.layout.count + floor.dsqNames.length,
+    0,
+  );
 }

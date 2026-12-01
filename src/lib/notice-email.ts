@@ -19,8 +19,8 @@ export interface NoticeEmailInput {
 const TEXT_PRIMARY = "#1e293b";
 const TEXT_SECONDARY = "#475569";
 const MUTED = "#64748b";
-const BRAND = "#143E6B";
-const BRAND_LIGHT = "#1e5a9b";
+const BRAND = "#AD4829"; // site terracotta, as in lib/email
+const BRAND_LIGHT = "#C9613A";
 const BORDER = "#e2e8f0";
 
 export function noticeEmailContent(input: NoticeEmailInput): string {

@@ -62,9 +62,59 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 export const APPLICATION_DECISION_STATUSES = ["approved", "rejected"] as const;
 export type ApplicationDecisionStatus = (typeof APPLICATION_DECISION_STATUSES)[number];
 
-export const PROPERTY_PURPOSES = ["residential", "commercial", "storage", "other"] as const;
+/**
+ * What a property, block, floor or unit is used for (decision 2026-12-01).
+ * "commercial" is shown as Shops (the value predates offices and parking, so
+ * stored data keeps working). Parking is a floor use only: a parking floor has
+ * no units and no rent. Labels: `PURPOSE_LABELS`.
+ */
+export const PROPERTY_PURPOSES = [
+  "residential",
+  "commercial",
+  "stall",
+  "office",
+  "parking",
+  "storage",
+  "other",
+] as const;
 export type PropertyPurpose = (typeof PROPERTY_PURPOSES)[number];
 export const DEFAULT_PROPERTY_PURPOSE: PropertyPurpose = "residential";
+
+/** Uses a unit (or a whole property) can have: every use except parking. */
+export const UNIT_PURPOSES = PROPERTY_PURPOSES.filter(
+  (p): p is Exclude<PropertyPurpose, "parking"> => p !== "parking",
+);
+export type UnitPurpose = (typeof UNIT_PURPOSES)[number];
+
+export const PURPOSE_LABELS: Record<PropertyPurpose, string> = {
+  residential: "Homes",
+  commercial: "Shops",
+  stall: "Stalls & kiosks",
+  office: "Offices",
+  parking: "Parking",
+  storage: "Storage",
+  other: "Other",
+};
+
+/** Singular, for one unit ("Shop GA"). */
+export const PURPOSE_UNIT_LABELS: Record<PropertyPurpose, string> = {
+  residential: "Home",
+  commercial: "Shop",
+  stall: "Stall",
+  office: "Office",
+  parking: "Parking",
+  storage: "Store room",
+  other: "Other",
+};
+
+export function purposeLabel(purpose: string | null | undefined): string {
+  return PURPOSE_LABELS[purpose as PropertyPurpose] ?? PURPOSE_LABELS.residential;
+}
+
+/** A floor (or block) used for parking holds no units. */
+export function holdsUnits(purpose: string | null | undefined): boolean {
+  return purpose !== "parking";
+}
 
 export const LEAD_STATUSES = ["new", "contacted", "approved", "rejected", "converted"] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];

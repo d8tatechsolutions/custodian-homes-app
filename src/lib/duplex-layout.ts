@@ -1,4 +1,6 @@
-import { defaultDuplexUnitName, defaultUnitName } from "@/lib/unit-naming";
+import type { FloorSpecial } from "@/lib/building";
+import { defaultFloorName } from "@/lib/floor-names";
+import { duplexUnitName, type NamingOptions, unitName } from "@/lib/unit-naming";
 
 /**
  * Duplex / simplex layout resolution.
@@ -44,6 +46,8 @@ export interface LayoutFloorSpec {
   unitDuplex?: (boolean | null | undefined)[] | null;
   /** How duplexes starting on this floor affect the floor above. */
   upperFloorMode?: UpperFloorMode | null;
+  /** Floors each multi-level unit on this floor spans: 2 (duplex, default) or 3 (triplex). */
+  spanLevels?: number | null;
 }
 
 export interface FloorLayout {
@@ -58,8 +62,15 @@ export interface FloorLayout {
   upperFloorMode: UpperFloorMode;
   /** Units the floor below took from this floor (`consume` / `full`). */
   takenByBelow: number;
-  /** Whether this floor has a floor above it in the block. */
+  /** Whether this floor has enough floors above it for its duplexes (or triplexes). */
   hasFloorAbove: boolean;
+  /** Floors each multi-level unit here spans (2 duplex, 3 triplex). */
+  span: number;
+}
+
+/** 2 for duplex, 3 for triplex. */
+export function normalizeSpan(value: unknown): 2 | 3 {
+  return value === 3 ? 3 : 2;
 }
 
 export class DuplexLayoutError extends Error {
@@ -76,7 +87,7 @@ export function normalizeUpperFloorMode(value: unknown): UpperFloorMode {
 }
 
 function floorName(level: number): string {
-  return level <= 0 ? "Ground floor" : `Floor ${level}`;
+  return defaultFloorName(level);
 }
 
 export interface ResolveBlockLayoutOptions {
@@ -97,7 +108,9 @@ export interface ResolveBlockLayoutOptions {
 
 /**
  * Resolve every floor of one block, in array order (index + 1 is the floor
- * above, matching how duplex units pick their secondary floor).
+ * above, matching how duplex units pick their secondary floor). A floor's
+ * multi-level units span `spanLevels` floors (2 duplex, 3 triplex); floors
+ * they reach lose slots as their `upperFloorMode` says.
  */
 export function resolveBlockLayout(
   floors: LayoutFloorSpec[],
@@ -113,28 +126,34 @@ export function resolveBlockLayout(
 
   floors.forEach((floor, index) => {
     const requested = Math.max(0, Math.floor(Number(floor.unitsPerFloor ?? 0) || 0));
-    const below = index > 0 ? layouts[index - 1] : null;
+    const span = normalizeSpan(floor.spanLevels);
 
+    // Duplexes (1 floor up) and triplexes (2 floors up) from the floors below
+    // that reach this floor take its slots, as their floor's mode says.
     let count = requested;
     let takenByBelow = 0;
-    if (below && below.duplexCount > 0) {
+    for (let b = 0; b < index; b++) {
+      const below = layouts[b];
+      if (below.duplexCount === 0 || b + below.span - 1 < index) continue;
       if (below.upperFloorMode === "consume") {
-        if (below.duplexCount > requested) {
+        if (below.duplexCount > count) {
           fail(
-            `${floorName(floor.level)}${where} has ${requested} unit slot(s) but ${below.duplexCount} duplex unit(s) from ${floorName(below.level).toLowerCase()} span into it. Increase its slots or reduce the duplexes below.`,
+            `${floorName(floor.level)}${where} has ${count} unit slot(s) but ${below.duplexCount} ${below.span === 3 ? "triplex" : "duplex"} unit(s) from ${floorName(below.level).toLowerCase()} reach into it. Increase its slots or reduce the units below.`,
           );
         }
-        count = Math.max(0, requested - below.duplexCount);
-        takenByBelow = Math.min(requested, below.duplexCount);
+        takenByBelow += Math.min(count, below.duplexCount);
+        count = Math.max(0, count - below.duplexCount);
       } else if (below.upperFloorMode === "full") {
+        takenByBelow += count;
         count = 0;
-        takenByBelow = requested;
       }
     }
 
-    const hasFloorAbove = index + 1 < floors.length;
+    const hasFloorAbove = index + span - 1 < floors.length;
     if (options.strictFloorDuplex && floor.duplex === true && !hasFloorAbove) {
-      fail(`Floor ${floor.level}${where} is marked duplex but has no floor above to span into.`);
+      fail(
+        `${defaultFloorName(floor.level)}${where} is marked duplex but has no floor above to span into.`,
+      );
     }
     const floorDefault = floor.duplex ?? blockDuplex ?? false;
 
@@ -158,6 +177,7 @@ export function resolveBlockLayout(
       upperFloorMode: normalizeUpperFloorMode(floor.upperFloorMode),
       takenByBelow,
       hasFloorAbove,
+      span,
     });
   });
 
@@ -173,13 +193,15 @@ export function buildLayoutUnitNames(
   nextLevel: number | null,
   duplexFlags: boolean[],
   customNames?: string[],
+  naming: NamingOptions = {},
+  nextSpecial: FloorSpecial | null = null,
 ): string[] {
   return duplexFlags.map((isDuplex, index) => {
     const custom = customNames?.[index]?.trim();
     if (custom && custom.length > 0) return custom;
     return isDuplex && nextLevel != null
-      ? defaultDuplexUnitName(level, nextLevel, index)
-      : defaultUnitName(level, index);
+      ? duplexUnitName(level, nextLevel, index, naming, nextSpecial)
+      : unitName(level, index, naming);
   });
 }
 

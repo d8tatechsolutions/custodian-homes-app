@@ -4,8 +4,10 @@ import { Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { LanguageToggle } from "@/components/i18n/LanguageToggle";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 
@@ -24,11 +26,12 @@ export const MobileNav = ({
 }) => {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const t = useT();
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu">
+        <Button variant="ghost" size="icon" className="md:hidden" aria-label={t("Open menu")}>
           <Menu className="h-5 w-5" />
         </Button>
       </SheetTrigger>
@@ -55,15 +58,19 @@ export const MobileNav = ({
                       : "text-muted-foreground hover:bg-muted hover:text-foreground",
                   )}
                 >
-                  {l.label}
+                  {t(l.label)}
                 </Link>
               );
             })}
         </nav>
-        <div className="mt-4 border-t border-border p-4">
+        <div className="mt-4 space-y-4 border-t border-border p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">{t("Language")}</span>
+            <LanguageToggle />
+          </div>
           <Button asChild className="w-full rounded-full" onClick={() => setOpen(false)}>
             <Link href={dashboardHref ?? "/auth"}>
-              {dashboardHref ? "Go to dashboard" : "Sign in"}
+              {t(dashboardHref ? "Go to dashboard" : "Sign in")}
             </Link>
           </Button>
         </div>

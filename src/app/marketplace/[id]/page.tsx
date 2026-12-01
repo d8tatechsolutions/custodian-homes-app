@@ -188,7 +188,7 @@ export default function ListingDetailPage() {
             This unit listing may have been leased, paused, or withdrawn.
           </p>
           <Button asChild className="mt-6">
-            <Link href="/marketplace">Browse Other Units</Link>
+            <Link href="/properties?view=units">Browse Other Units</Link>
           </Button>
         </div>
       </div>
@@ -206,7 +206,7 @@ export default function ListingDetailPage() {
       <SiteHeader />
       <div className="container py-8">
         <Link
-          href="/marketplace"
+          href="/properties?view=units"
           className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />

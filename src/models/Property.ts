@@ -1,5 +1,14 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
 import {
+  BLOCK_KINDS,
+  DSQ_MODES,
+  FLOOR_SPECIALS,
+  HOUSE_STYLES,
+  MAX_BEDS_PER_ROOM,
+  NUMBERING_STYLES,
+  UNIT_LAYOUTS,
+} from "@/lib/building";
+import {
   DEFAULT_PROPERTY_PURPOSE,
   PROPERTY_LIFECYCLE_STATES,
   PROPERTY_PURPOSES,
@@ -25,6 +34,20 @@ const floorSchema = new Schema(
     // How duplexes that start on this floor affect the floor above
     // (keep | consume | full). See lib/duplex-layout.ts.
     upperFloorMode: { type: String, enum: [...UPPER_FLOOR_MODES], default: "keep" },
+    // Top level marked Penthouse or Rooftop (null = an ordinary floor).
+    special: { type: String, enum: [...FLOOR_SPECIALS, null], default: null },
+    // What new units on this floor are (homes), and their size in m².
+    unitLayout: { type: String, enum: [...UNIT_LAYOUTS, null], default: null },
+    unitArea: { type: Number, min: 0, default: null },
+    // Multi-level homes on this floor span 2 floors (duplex) or 3 (triplex).
+    spanLevels: { type: Number, enum: [2, 3], default: 2 },
+    // Hostel rooms: each room has this many beds, each let as its own unit.
+    bedsPerRoom: { type: Number, min: 1, max: MAX_BEDS_PER_ROOM, default: 1 },
+    // Servant quarters: none, included with each home, or its own unit per home.
+    dsq: { type: String, enum: [...DSQ_MODES], default: "none" },
+    // Houses blocks: style and storeys of every house.
+    houseStyle: { type: String, enum: [...HOUSE_STYLES, null], default: null },
+    houseStoreys: { type: Number, min: 1, max: 3, default: null },
   },
   { _id: true },
 );
@@ -39,6 +62,11 @@ const blockSchema = new Schema(
     purpose: { type: String, enum: [...PROPERTY_PURPOSES, null], default: null },
     // When true, every unit on every floor of this block spans to the floor above (duplex).
     duplex: { type: Boolean, default: false },
+    // Unit numbering: letters (1A, GA) or door numbers (101, G01), with a prefix.
+    numbering: { type: String, enum: [...NUMBERING_STYLES], default: "letters" },
+    // A building (floors) or an estate of houses (each house one unit).
+    kind: { type: String, enum: [...BLOCK_KINDS], default: "building" },
+    unitPrefix: { type: String, trim: true, default: "" },
     floors: { type: [floorSchema], default: [] },
   },
   { _id: true },

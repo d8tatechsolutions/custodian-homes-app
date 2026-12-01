@@ -5,10 +5,12 @@ import { useMemo } from "react";
 import { PropertyCard } from "@/components/PropertyCard";
 import { Button } from "@/components/ui/button";
 import { useProperties } from "@/hooks/use-properties";
+import { useT } from "@/lib/i18n/client";
 
 /** Up to three real, published, available homes (same source as the Properties page). */
 export const PropertyShowcase = () => {
-  const { properties, loading } = useProperties();
+  const { properties, loading } = useProperties({ publicOnly: true });
+  const t = useT();
   const featured = useMemo(
     () =>
       properties
@@ -23,16 +25,18 @@ export const PropertyShowcase = () => {
       <div className="container py-20">
         <div className="mb-10 flex items-end justify-between gap-4">
           <div>
-            <p className="text-sm font-medium uppercase tracking-widest text-primary">Featured</p>
+            <p className="text-sm font-medium uppercase tracking-widest text-primary">
+              {t("Featured")}
+            </p>
             <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight md:text-5xl">
-              Homes worth a closer look
+              {t("Homes worth a closer look")}
             </h2>
           </div>
           <Link
             href="/properties"
             className="hidden items-center gap-1 text-sm font-medium text-foreground hover:text-primary md:inline-flex"
           >
-            View all <span aria-hidden="true">→</span>
+            {t("View all")} <span aria-hidden="true">→</span>
           </Link>
         </div>
         {loading ? (
@@ -49,12 +53,12 @@ export const PropertyShowcase = () => {
           </div>
         ) : (
           <p className="text-muted-foreground">
-            New homes are listed regularly. Browse everything that's available now.
+            {t("New homes are listed regularly. Browse everything that's available now.")}
           </p>
         )}
         <div className="mt-10 text-center md:hidden">
           <Button asChild variant="outline" className="rounded-full">
-            <Link href="/properties">View all properties</Link>
+            <Link href="/properties">{t("View all properties")}</Link>
           </Button>
         </div>
       </div>

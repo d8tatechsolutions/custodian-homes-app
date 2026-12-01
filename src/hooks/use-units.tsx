@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { HouseStyle, UnitLayout } from "@/lib/building";
 import type { PropertyPurpose, UnitStatus } from "@/lib/domain-enums";
 
 export type { PropertyPurpose, UnitStatus };
@@ -19,10 +20,20 @@ export interface Unit {
   status: UnitStatus;
   purpose?: PropertyPurpose | null;
   rent: number | null;
+  /** Bedsitter … 4 bedroom (homes), or null. */
+  layout?: UnitLayout | null;
   beds: number;
   baths: number;
   area: number;
   tenantId: string[];
+  /** Comes with a servant quarter. */
+  hasDsq?: boolean;
+  /** A servant quarter let on its own: its home's letter. */
+  dsqOf?: string;
+  houseStyle?: HouseStyle | null;
+  storeys?: number | null;
+  /** 1 single floor, 2 duplex, 3 triplex. */
+  spanFloors?: number;
 }
 
 export interface UnitFilters {
@@ -56,6 +67,7 @@ export interface UnitInput {
   beds?: number;
   baths?: number;
   area?: number;
+  layout?: UnitLayout | null;
   name?: string;
 }
 

@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { normalizeAmenities } from "@/lib/amenities";
-import { PROPERTY_PURPOSES } from "@/lib/domain-enums";
+import { UNIT_PURPOSES } from "@/lib/domain-enums";
 import { getPropertyStaffIds } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
 import { asSoftDeleteModel } from "@/lib/mongoose-soft-delete";
@@ -43,7 +43,7 @@ const propertyUpdate = z.object({
   amenities: z.array(z.string()).optional(),
   status: z.enum(["available", "occupied", "maintenance"]).optional(),
   dateCompleted: z.coerce.date().nullable().optional(),
-  purpose: z.enum(PROPERTY_PURPOSES).optional(),
+  purpose: z.enum(UNIT_PURPOSES).optional(),
   published: z.boolean().optional(),
   caretakerIds: z.array(z.string()).optional(),
   custodianIds: z.array(z.string()).optional(),
@@ -113,7 +113,9 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
           ...(includeAllUnits ? {} : { status: "available" }),
           deletedAt: null,
         })
-          .select("name letter floorLevel floorLabel blockName rent beds baths area status")
+          .select(
+            "name letter floorLevel floorLabel blockName rent beds baths area status layout hasDsq houseStyle storeys spanFloors",
+          )
           .sort({ floorLevel: 1, name: 1 })
           .lean();
 

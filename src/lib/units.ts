@@ -1,11 +1,13 @@
+import { FLOOR_SPECIAL_LABELS, UNIT_LAYOUT_DEFAULTS } from "@/lib/building";
 import {
   buildLayoutUnitNames,
   type LayoutFloorSpec,
   resolveBlockLayout,
 } from "@/lib/duplex-layout";
+import { floorNaming, floorUnitDetails, topSpanIndex, wantsSeparateDsq } from "@/lib/floor-units";
 import type { BlockInput, PersistedBlock, UnitInsert } from "@/lib/schemas/structure";
 import { MAX_UNITS_PER_PROPERTY } from "@/lib/schemas/structure";
-import { assertUniqueUnitNames, letterLabel } from "@/lib/unit-naming";
+import { assertUniqueUnitNames, dsqUnitName, letterLabel } from "@/lib/unit-naming";
 
 function layoutFloorsFor(block: PersistedBlock | undefined, spec: BlockInput): LayoutFloorSpec[] {
   return spec.floors.map((floorSpec, floorIndex) => {
@@ -16,6 +18,7 @@ function layoutFloorsFor(block: PersistedBlock | undefined, spec: BlockInput): L
       duplex: floorSpec.duplex != null ? floorSpec.duplex : (persisted?.duplex ?? null),
       unitDuplex: floorSpec.unitDuplex ?? persisted?.unitDuplex ?? [],
       upperFloorMode: floorSpec.upperFloorMode ?? persisted?.upperFloorMode ?? null,
+      spanLevels: floorSpec.spanLevels ?? persisted?.spanLevels ?? 2,
     };
   });
 }
@@ -25,8 +28,10 @@ function layoutFloorsFor(block: PersistedBlock | undefined, spec: BlockInput): L
  * property's saved `blocks` array (subdoc ids), `specs` is the validated create
  * payload; they are zipped by index.
  *
- * Duplex vs simplex is resolved per unit (unit -> floor -> block) and the floor
- * above a duplex follows the floor's `upperFloorMode` — see lib/duplex-layout.ts.
+ * Duplex vs simplex is resolved per unit (unit -> floor -> block) and the floors
+ * above a duplex/triplex follow the floor's `upperFloorMode` — see
+ * lib/duplex-layout.ts. Names, types, DSQs, hostel beds and houses come from
+ * lib/floor-units, shared with the structure editor and its preview.
  */
 export function buildUnitInserts(
   propertyId: string,
@@ -44,22 +49,42 @@ export function buildUnitInserts(
     const layouts = resolveBlockLayout(layoutFloorsFor(block, spec), blockDuplex, {
       blockName: spec.name,
     });
+    const blockSource = {
+      numbering: spec.numbering ?? block.numbering,
+      unitPrefix: spec.unitPrefix ?? block.unitPrefix,
+      kind: spec.kind ?? block.kind,
+    };
 
     const blockNames: string[] = [];
     block.floors.forEach((floor, floorIndex) => {
       const layout = layouts[floorIndex];
       if (!layout) return;
-      const nextFloor = floorIndex + 1 < block.floors.length ? block.floors[floorIndex + 1] : null;
+      const floorSpec = spec.floors[floorIndex];
+      const source = { ...floor, ...floorSpec };
+      const topIndex = topSpanIndex(floorIndex, layout.span, block.floors.length);
+      const topFloor = topIndex == null ? null : block.floors[topIndex];
       const names = buildLayoutUnitNames(
         floor.level,
-        nextFloor?.level ?? null,
+        topFloor?.level ?? null,
         layout.duplexFlags,
-        spec.floors[floorIndex]?.unitNames,
+        floorSpec?.unitNames,
+        floorNaming(blockSource, source),
+        (topIndex == null ? null : spec.floors[topIndex]?.special) ?? topFloor?.special ?? null,
       );
+      const details = floorUnitDetails(blockSource, source);
+      const special = source.special ?? null;
+      const floorLabel =
+        (floor.label ?? "").trim() || (special ? FLOOR_SPECIAL_LABELS[special] : "");
+      // Floors above the unit's own that a duplex (1) or triplex (2) reaches.
+      const spanned =
+        topIndex == null
+          ? []
+          : block.floors.slice(floorIndex + 1, topIndex + 1).map((fl) => String(fl._id));
       blockNames.push(...names);
 
       names.forEach((name, unitIndex) => {
-        const isDuplex = layout.duplexFlags[unitIndex] === true && nextFloor != null;
+        const multi = layout.duplexFlags[unitIndex] === true && spanned.length > 0;
+        const letter = letterLabel(unitIndex);
         inserts.push({
           propertyId,
           ownerId,
@@ -67,17 +92,51 @@ export function buildUnitInserts(
           blockName: block.name,
           floorId: String(floor._id),
           floorLevel: floor.level,
-          floorLabel: floor.label ?? "",
+          floorLabel,
           name,
-          letter: letterLabel(unitIndex),
+          letter,
           status: "available",
           rent: null,
           purpose: null,
-          spanFloors: isDuplex ? 2 : 1,
-          secondaryFloorId: isDuplex ? String(nextFloor?._id ?? "") : "",
-          secondaryFloorLevel: isDuplex ? (nextFloor?.level ?? 0) : 0,
+          ...details,
+          spanFloors: multi ? spanned.length + 1 : 1,
+          secondaryFloorId: multi ? spanned[0] : "",
+          secondaryFloorLevel: multi ? (block.floors[floorIndex + 1]?.level ?? 0) : 0,
+          spanFloorIds: multi ? spanned : [],
           tenantId: [],
         });
+        // A servant quarter let on its own, next to its home.
+        if (wantsSeparateDsq(blockSource, source)) {
+          const dsqName = dsqUnitName(name);
+          blockNames.push(dsqName);
+          inserts.push({
+            propertyId,
+            ownerId,
+            blockId: String(block._id),
+            blockName: block.name,
+            floorId: String(floor._id),
+            floorLevel: floor.level,
+            floorLabel,
+            name: dsqName,
+            letter: `${letter}-DSQ`,
+            status: "available",
+            rent: null,
+            purpose: "residential",
+            layout: "dsq",
+            beds: UNIT_LAYOUT_DEFAULTS.dsq.beds,
+            baths: UNIT_LAYOUT_DEFAULTS.dsq.baths,
+            area: 0,
+            hasDsq: false,
+            dsqOf: letter,
+            houseStyle: null,
+            storeys: null,
+            spanFloors: 1,
+            secondaryFloorId: "",
+            secondaryFloorLevel: 0,
+            spanFloorIds: [],
+            tenantId: [],
+          });
+        }
       });
     });
     // Unit names are unique per block.

@@ -246,7 +246,7 @@ describe("PropertyDialog", () => {
 
     const purposeTrigger = screen.getByRole("combobox", { name: "Property Purpose" });
     await user.click(purposeTrigger);
-    await user.click(await screen.findByRole("option", { name: "commercial" }));
+    await user.click(await screen.findByRole("option", { name: "Shops" }));
 
     fireEvent.change(screen.getByLabelText("Date Completed"), { target: { value: "2024-06-15" } });
     fireEvent.click(screen.getByRole("button", { name: "Create property" }));

@@ -251,100 +251,111 @@ export function TenantRequestsPanel() {
 
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 md:grid-cols-3 md:[&>*:last-child:nth-child(odd)]:col-span-1">
         <StatCard label="Total requests" value={rows.length} icon={FileText} />
         <StatCard label="Pending review" value={pendingCount} icon={Clock} />
         <StatCard label="Approved" value={approvedCount} icon={CheckCircle2} />
       </div>
 
-      <div className="mt-8 grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-soft">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <h3 className="font-display text-lg">Request a move-out</h3>
-              <p className="text-sm text-muted-foreground">
-                {occupiedUnit
-                  ? `You are currently in unit ${occupiedUnit.name} (${occupiedUnit.blockName}).`
-                  : propertyId
-                    ? "We could not auto-detect your unit; submit anyway and your manager will confirm."
-                    : "You have no tenancy on record."}
-              </p>
-            </div>
-            <Button
-              className="w-full shrink-0 rounded-full sm:w-auto"
-              disabled={createPending || !propertyId || hasPendingMoveOut}
-              onClick={requestMoveOut}
-            >
-              <LogOut className="mr-2 h-4 w-4" /> Request move-out
-            </Button>
-          </div>
-          {propertyId && !hasPendingMoveOut && (
-            <Textarea
-              className="mt-3"
-              rows={2}
-              placeholder="Optional note (e.g. intended move-out date)…"
-              value={moveOutNote}
-              onChange={(e) => setMoveOutNote(e.target.value)}
-            />
-          )}
-          {hasPendingMoveOut && (
-            <p className="mt-3 text-xs text-muted-foreground">
-              You already have a pending move-out request.
-            </p>
-          )}
+      {/* Move requests need a home with us; without one, say so once instead of
+          showing two buttons that can't be used. */}
+      {!propertyId ? (
+        <div className="mt-8 rounded-2xl border border-dashed border-border bg-card/50 p-6 text-center">
+          <p className="font-display text-lg">Move requests open once you have a home</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Apply for a home; when you've moved in, you can ask to move units or move out here.
+          </p>
         </div>
-
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-soft">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <h3 className="font-display text-lg">Request a move-in</h3>
-              <p className="text-sm text-muted-foreground">
-                {availableUnits.length > 0
-                  ? `${availableUnits.length} unit(s) available at your property.`
-                  : propertyId
-                    ? "No vacant units available at your property right now."
-                    : "You have no tenancy on record."}
-              </p>
+      ) : (
+        <div className="mt-8 grid gap-4 lg:grid-cols-2">
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-soft">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h3 className="font-display text-lg">Request a move-out</h3>
+                <p className="text-sm text-muted-foreground">
+                  {occupiedUnit
+                    ? `You are currently in unit ${occupiedUnit.name} (${occupiedUnit.blockName}).`
+                    : propertyId
+                      ? "We could not auto-detect your unit; submit anyway and your manager will confirm."
+                      : "You have no tenancy on record."}
+                </p>
+              </div>
+              <Button
+                className="w-full shrink-0 rounded-full sm:w-auto"
+                disabled={createPending || !propertyId || hasPendingMoveOut}
+                onClick={requestMoveOut}
+              >
+                <LogOut className="mr-2 h-4 w-4" /> Request move-out
+              </Button>
             </div>
-            <Button
-              className="w-full shrink-0 rounded-full sm:w-auto"
-              disabled={
-                createPending || !propertyId || hasPendingMoveIn || availableUnits.length === 0
-              }
-              onClick={requestMoveIn}
-            >
-              <LogIn className="mr-2 h-4 w-4" /> Request move-in
-            </Button>
-          </div>
-          {propertyId && !hasPendingMoveIn && availableUnits.length > 0 && (
-            <div className="mt-3 space-y-2">
-              <Select value={moveInUnitId} onValueChange={setMoveInUnitId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Choose a unit" />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableUnits.map((u) => (
-                    <SelectItem key={u._id} value={u._id}>
-                      {u.name} ({u.blockName})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            {propertyId && !hasPendingMoveOut && (
               <Textarea
+                className="mt-3"
                 rows={2}
-                placeholder="Optional note…"
-                value={moveInNote}
-                onChange={(e) => setMoveInNote(e.target.value)}
+                placeholder="Optional note (e.g. intended move-out date)…"
+                value={moveOutNote}
+                onChange={(e) => setMoveOutNote(e.target.value)}
               />
+            )}
+            {hasPendingMoveOut && (
+              <p className="mt-3 text-xs text-muted-foreground">
+                You already have a pending move-out request.
+              </p>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-soft">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h3 className="font-display text-lg">Request a move-in</h3>
+                <p className="text-sm text-muted-foreground">
+                  {availableUnits.length > 0
+                    ? `${availableUnits.length} unit(s) available at your property.`
+                    : propertyId
+                      ? "No vacant units available at your property right now."
+                      : "You have no tenancy on record."}
+                </p>
+              </div>
+              <Button
+                className="w-full shrink-0 rounded-full sm:w-auto"
+                disabled={
+                  createPending || !propertyId || hasPendingMoveIn || availableUnits.length === 0
+                }
+                onClick={requestMoveIn}
+              >
+                <LogIn className="mr-2 h-4 w-4" /> Request move-in
+              </Button>
             </div>
-          )}
-          {hasPendingMoveIn && (
-            <p className="mt-3 text-xs text-muted-foreground">
-              You already have a pending move-in request.
-            </p>
-          )}
+            {propertyId && !hasPendingMoveIn && availableUnits.length > 0 && (
+              <div className="mt-3 space-y-2">
+                <Select value={moveInUnitId} onValueChange={setMoveInUnitId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a unit" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableUnits.map((u) => (
+                      <SelectItem key={u._id} value={u._id}>
+                        {u.name} ({u.blockName})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Textarea
+                  rows={2}
+                  placeholder="Optional note…"
+                  value={moveInNote}
+                  onChange={(e) => setMoveInNote(e.target.value)}
+                />
+              </div>
+            )}
+            {hasPendingMoveIn && (
+              <p className="mt-3 text-xs text-muted-foreground">
+                You already have a pending move-in request.
+              </p>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
         <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>

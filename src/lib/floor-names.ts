@@ -1,0 +1,57 @@
+import { FLOOR_SPECIAL_LABELS, type FloorSpecial, MEZZANINE_LEVEL } from "@/lib/building";
+
+/**
+ * Floor names (decision 2026-12-01): the ground floor is level 0, levels below
+ * it are basements, levels above it are numbered floors, 0.5 is the mezzanine,
+ * and a block's top level may be its Penthouse or Rooftop.
+ *
+ *   level  2  → "Floor 2"        short "2"   units 2A, 2B… (or 201, 202…)
+ *   level 0.5 → "Mezzanine"      short "M"   units MA… (or M01…)
+ *   level  0  → "Ground floor"   short "G"   units GA… (or G01…)
+ *   level -1  → "Basement 1"     short "B1"  units B1A… (or B101…)
+ *
+ * A floor's own label (set by the owner) always wins. Use these everywhere a
+ * floor is named, so no screen calls a basement "Floor -1".
+ */
+export const MIN_FLOOR_LEVEL = -5;
+export const MAX_FLOOR_LEVEL = 200;
+
+export function defaultFloorName(level: number, special?: FloorSpecial | null): string {
+  if (special) return FLOOR_SPECIAL_LABELS[special];
+  if (level === MEZZANINE_LEVEL) return "Mezzanine";
+  if (level === 0) return "Ground floor";
+  if (level < 0) return `Basement ${Math.abs(Math.trunc(level))}`;
+  return `Floor ${Math.trunc(level)}`;
+}
+
+/** The owner's label, or the default name. */
+export function floorName(
+  level: number,
+  label?: string | null,
+  special?: FloorSpecial | null,
+): string {
+  const own = label?.trim();
+  return own ? own : defaultFloorName(level, special);
+}
+
+/** Short form for tight spaces and unit names: "B1", "G", "M", "3", "PH", "R". */
+export function floorShortName(level: number, special?: FloorSpecial | null): string {
+  if (special === "penthouse") return "PH";
+  if (special === "rooftop") return "R";
+  if (level === MEZZANINE_LEVEL) return "M";
+  if (level === 0) return "G";
+  if (level < 0) return `B${Math.abs(Math.trunc(level))}`;
+  return String(Math.trunc(level));
+}
+
+/** Floors listed top to bottom, as you see a building (highest first). */
+export function compareFloorsTopDown(a: { level: number }, b: { level: number }): number {
+  return b.level - a.level;
+}
+
+/** "Block A" for a block named "A" or "Block A" (never "Block Block A"). */
+export function blockLabel(name: string | null | undefined): string {
+  const own = (name ?? "").trim();
+  if (!own) return "";
+  return /^block\b/i.test(own) ? own : `Block ${own}`;
+}

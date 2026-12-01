@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react";
+import { T } from "@/components/i18n/T";
 
 const faqs = [
   {
@@ -54,20 +55,24 @@ export const Faq = ({ asPage = false }: { asPage?: boolean }) => {
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-medium uppercase tracking-widest text-primary">FAQ</p>
           <Heading className="mt-2 font-display text-3xl font-semibold tracking-tight text-balance md:text-5xl">
-            {asPage ? "Frequently asked questions" : "Questions, answered."}
+            <T>{asPage ? "Frequently asked questions" : "Questions, answered."}</T>
           </Heading>
         </div>
         <div className="mx-auto mt-12 max-w-3xl divide-y divide-border rounded-2xl border border-border bg-card">
           {faqs.map((f) => (
             <details key={f.q} className="group px-6 py-4">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left font-medium text-foreground [&::-webkit-details-marker]:hidden">
-                <span>{f.q}</span>
+                <span>
+                  <T>{f.q}</T>
+                </span>
                 <ChevronDown
                   className="h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180"
                   aria-hidden="true"
                 />
               </summary>
-              <p className="mt-3 text-sm text-muted-foreground">{f.a}</p>
+              <p className="mt-3 text-sm text-muted-foreground">
+                <T>{f.a}</T>
+              </p>
             </details>
           ))}
         </div>

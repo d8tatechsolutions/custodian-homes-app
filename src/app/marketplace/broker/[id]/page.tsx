@@ -74,7 +74,7 @@ export default function BrokerListingPage() {
             This listing is no longer available
           </h1>
           <Button asChild className="mt-6 rounded-full">
-            <Link href="/marketplace">Browse the marketplace</Link>
+            <Link href="/properties?view=units">Browse homes</Link>
           </Button>
         </main>
       </div>
@@ -86,7 +86,7 @@ export default function BrokerListingPage() {
       <SiteHeader />
       <main className="container py-8">
         <Link
-          href="/marketplace"
+          href="/properties?view=units"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" /> Marketplace

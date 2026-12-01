@@ -9,6 +9,8 @@ import {
   sendNotificationEmail,
 } from "@/lib/email";
 import { formatKES, formatPeriod } from "@/lib/format";
+import { type RecipientPreferences, wantsEmail, wantsSms } from "@/lib/notification-preferences";
+import { isSmsConfigured, sendSms, smsText } from "@/lib/sms";
 import { Invoice } from "@/models/Invoice";
 import { ManagementAssignment } from "@/models/ManagementAssignment";
 import {
@@ -83,9 +85,13 @@ export async function notifyUser(userId: string, input: NotifyUserInput): Promis
     const channels = input.channels ?? ["in-app"];
     const dedupeKey = resolveDedupeKey(input.type, data);
 
-    let recipient: { role?: string; email?: string } | null = null;
+    let recipient: (RecipientPreferences & { email?: string; phone?: string }) | null = null;
     try {
-      recipient = await User.findById(userId).select("role email").lean();
+      recipient = await User.findById(userId)
+        .select(
+          "role email phone settings.emailNotifications settings.smsNotifications settings.moderationReminders",
+        )
+        .lean();
     } catch (_error) {
       console.warn(`[notifications] user lookup failed userId=${userId}`);
     }
@@ -113,11 +119,16 @@ export async function notifyUser(userId: string, input: NotifyUserInput): Promis
       throw error;
     }
 
+    // Urgent events also go out by text, when SMS is set up and wanted.
+    if (isSmsConfigured() && recipient?.phone && wantsSms(recipient, input.type)) {
+      await sendSms(recipient.phone, smsText(input.title, input.body));
+    }
+
     if (
       channels.includes("email") &&
       input.email &&
       isEmailConfigured() &&
-      (await wantsEmailNotifications(userId))
+      wantsEmail(recipient, input.type)
     ) {
       const to = input.email.to ?? recipient?.email;
       if (!to) {

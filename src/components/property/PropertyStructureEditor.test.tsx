@@ -155,7 +155,7 @@ describe("PropertyStructureEditor — duplex / simplex enforcement", () => {
     const onChange = vi.fn();
     render(<PropertyStructureEditor blocks={[twoFloors()]} onChange={onChange} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "3A: simplex" }));
+    fireEvent.click(screen.getByRole("button", { name: "3A: single floor" }));
 
     const next = onChange.mock.calls[0][0] as BlockInputPayload[];
     expect(next[0].floors[0].unitDuplex).toEqual([true]);
@@ -172,12 +172,12 @@ describe("PropertyStructureEditor — duplex / simplex enforcement", () => {
       "aria-pressed",
       "true",
     );
-    expect(screen.getByRole("button", { name: "3B: simplex" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "3B: single floor" })).toBeInTheDocument();
   });
 
   it("does not offer per-unit duplex on the top floor", () => {
     render(<PropertyStructureEditor blocks={[twoFloors()]} onChange={() => {}} />);
-    expect(screen.queryByRole("button", { name: "4A: simplex" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "4A: single floor" })).not.toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Duplex floor 4" })).toBeDisabled();
   });
 

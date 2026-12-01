@@ -1,0 +1,42 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { MarketingShell } from "@/components/MarketingShell";
+import { Button } from "@/components/ui/button";
+import { BRAND_TITLE_TEMPLATE } from "@/lib/brand";
+
+export const metadata: Metadata = {
+  title: { default: "Unsubscribed", template: BRAND_TITLE_TEMPLATE },
+  robots: { index: false, follow: false },
+};
+
+export default async function UnsubscribedPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+  return (
+    <MarketingShell>
+      <section className="container py-16 md:py-24">
+        <div className="mx-auto max-w-md rounded-2xl border border-border bg-card p-8 text-center shadow-soft">
+          <h1 className="font-display text-2xl font-semibold">
+            {error ? "This link didn't work" : "You're unsubscribed"}
+          </h1>
+          <p className="mt-3 text-sm text-muted-foreground">
+            {error
+              ? "It may be incomplete. You can turn marketing emails off any time in Settings → Notifications."
+              : "You won't get marketing emails from us any more. Emails about your account, rent and requests still arrive."}
+          </p>
+          <div className="mt-6 grid gap-2 sm:flex sm:justify-center">
+            <Button asChild className="rounded-full">
+              <Link href="/properties">Find a home</Link>
+            </Button>
+            <Button asChild variant="outline" className="rounded-full">
+              <Link href="/auth">Sign in</Link>
+            </Button>
+          </div>
+        </div>
+      </section>
+    </MarketingShell>
+  );
+}

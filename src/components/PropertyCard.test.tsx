@@ -78,3 +78,38 @@ describe("PropertyCard", () => {
     expect(container.textContent).not.toContain("maintenance");
   });
 });
+
+describe("PropertyCard counts by use", () => {
+  it("a building with shops shows homes and shops separately", () => {
+    const { container } = render(
+      <PropertyCard
+        property={{
+          ...base,
+          unitsTotal: 16,
+          unitsVacant: 4,
+          unitsByUse: {
+            residential: { total: 12, vacant: 3 },
+            commercial: { total: 4, vacant: 1 },
+          },
+        }}
+      />,
+    );
+    expect(container.textContent).toContain("Homes: 3 of 12 vacant");
+    expect(container.textContent).toContain("Shops: 1 of 4 vacant");
+  });
+
+  it("homes only keeps the simple line", () => {
+    const { container } = render(
+      <PropertyCard
+        property={{
+          ...base,
+          unitsTotal: 12,
+          unitsVacant: 4,
+          unitsByUse: { residential: { total: 12, vacant: 4 } },
+        }}
+      />,
+    );
+    expect(container.textContent).toContain("4 of 12 units vacant");
+    expect(container.textContent).not.toContain("Homes:");
+  });
+});

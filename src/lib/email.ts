@@ -136,6 +136,8 @@ export interface EmailOptions {
   html: string;
   text?: string;
   replyTo?: string;
+  /** Extra headers, e.g. List-Unsubscribe on marketing email. */
+  headers?: Record<string, string>;
 }
 
 function logEmailSendFailure(options: EmailOptions, error: unknown): void {
@@ -176,6 +178,7 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
       html: options.html,
       text: options.text,
       replyTo: options.replyTo,
+      headers: options.headers,
     });
     console.log("Email sent:", info.messageId);
     return true;
@@ -185,8 +188,9 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
   }
 }
 
-const BRAND_COLOR = "#143E6B";
-const BRAND_COLOR_LIGHT = "#1e5a9b";
+// The site's terracotta (theme colour #AD4829), so emails match the app.
+const BRAND_COLOR = "#AD4829";
+const BRAND_COLOR_LIGHT = "#C9613A";
 const SECONDARY_COLOR = "#64748b";
 const BACKGROUND_COLOR = "#f8fafc";
 const CARD_BACKGROUND = "#ffffff";
@@ -279,7 +283,7 @@ function createVerificationContent(name: string): string {
     <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">Hi <strong>${escapeHtml(name)}</strong>,</p>
     <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">Welcome to ${BRAND.name}! We're excited to have you on board. To get started, please verify your email address by clicking the button below:</p>
     <div style="text-align: center; margin: 32px 0;">
-      <a href="{{VERIFY_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(20, 62, 107, 0.4); transition: all 0.2s ease;">Verify Your Email</a>
+      <a href="{{VERIFY_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(173, 72, 41, 0.35); transition: all 0.2s ease;">Verify Your Email</a>
     </div>
     <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6; text-align: center;">Or copy and paste this link into your browser:<br><span style="word-break: break-all; color: ${BRAND_COLOR}; font-size: 13px;">{{VERIFY_URL}}</span></p>
     <div style="margin-top: 32px; padding: 16px; background-color: ${BACKGROUND_COLOR}; border-radius: 8px; border: 1px solid ${BORDER_COLOR};">
@@ -294,7 +298,7 @@ function createPasswordResetContent(name: string): string {
     <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">Hi <strong>${escapeHtml(name)}</strong>,</p>
     <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">We received a request to reset your password for your ${BRAND.name} account. Click the button below to create a new password:</p>
     <div style="text-align: center; margin: 32px 0;">
-      <a href="{{RESET_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(20, 62, 107, 0.4);">Reset Your Password</a>
+      <a href="{{RESET_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(173, 72, 41, 0.35);">Reset Your Password</a>
     </div>
     <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6; text-align: center;">Or copy and paste this link into your browser:<br><span style="word-break: break-all; color: ${BRAND_COLOR}; font-size: 13px;">{{RESET_URL}}</span></p>
     <div style="margin-top: 32px; padding: 16px; background-color: #fef2f2; border-radius: 8px; border: 1px solid #fecaca;">
@@ -311,7 +315,7 @@ function createWelcomeContent(name: string, role: string): string {
     <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">Welcome to ${BRAND.name}! Your email has been verified and your account is now active as a <strong>${roleLabel}</strong>.</p>
     <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">You can now access your dashboard and start managing your properties, applications, and more.</p>
     <div style="text-align: center; margin: 32px 0;">
-      <a href="{{APP_URL}}/dashboard" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(20, 62, 107, 0.4);">Go to Dashboard</a>
+      <a href="{{APP_URL}}/dashboard" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(173, 72, 41, 0.35);">Go to Dashboard</a>
     </div>
     <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6;">If you have any questions, our support team is here to help.</p>
   `;
@@ -498,7 +502,7 @@ function createAccountExistsContent(name: string, resetUrl: string): string {
     <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">Hi <strong>${escapeHtml(name)}</strong>,</p>
     <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">Someone tried to create a ${BRAND.name} account with this email address. You already have an account, so no new one was created and nothing about your account was changed.</p>
     <div style="text-align: center; margin: 32px 0;">
-      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(20, 62, 107, 0.4);">Sign in</a>
+      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(173, 72, 41, 0.35);">Sign in</a>
     </div>
     <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">Forgot your password? <a href="${resetUrl}" style="color: ${BRAND_COLOR}; font-weight: 600;">Reset it here</a>.</p>
     <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6;">If this wasn't you, you can safely ignore this email.</p>
@@ -543,7 +547,7 @@ function createInviteContent(name: string, role: string): string {
     <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">Hi <strong>${escapeHtml(name)}</strong>,</p>
     <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${inviteRoleCopy(role)}</p>
     <div style="text-align: center; margin: 32px 0;">
-      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(20, 62, 107, 0.4);">Verify your email</a>
+      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(173, 72, 41, 0.35);">Verify your email</a>
     </div>
     <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">Click the link above to verify your email and activate your account. You'll then set your password and complete your profile.</p>
     <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6;">If you weren't expecting this invitation, you can safely ignore this email.</p>
@@ -633,3 +637,45 @@ export async function sendContactMessage(input: ContactMessageInput): Promise<bo
     text,
   });
 }
+
+export interface MarketingEmailInput {
+  to: string;
+  subject: string;
+  /** Inner HTML (already escaped); `{{APP_URL}}` is replaced by `linkUrl`. */
+  content: string;
+  text: string;
+  linkUrl: string;
+  unsubscribeUrl: string;
+}
+
+/**
+ * Marketing email (weekly listings digest, admin announcements): only to people
+ * who switched Marketing emails on, always with a one-click unsubscribe link in
+ * the body and in the List-Unsubscribe headers (RFC 8058).
+ */
+export async function sendMarketingEmail(input: MarketingEmailInput): Promise<boolean> {
+  const unsubscribe = `
+    <p style="margin: 32px 0 0; font-size: 12px; color: ${SECONDARY_COLOR}; line-height: 1.6; text-align: center;">You get this because Marketing emails are on in your ${escapeHtml(BRAND.name)} settings. <a href="${escapeHtml(input.unsubscribeUrl)}" style="color: ${SECONDARY_COLOR};">Unsubscribe</a></p>`;
+  return sendEmail({
+    to: input.to,
+    subject: sanitizeHeader(input.subject),
+    html: renderTemplate(input.content + unsubscribe, input.linkUrl, input.to),
+    text: `${input.text}
+
+Unsubscribe: ${input.unsubscribeUrl}${createTextFooter(input.to)}`,
+    headers: {
+      "List-Unsubscribe": `<${input.unsubscribeUrl}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+  });
+}
+
+/** Building blocks for marketing content, in the same style as the other emails. */
+export const EMAIL_STYLE = {
+  heading: `margin: 0 0 16px; font-size: 18px; font-weight: 600; color: ${TEXT_PRIMARY};`,
+  paragraph: `margin: 0 0 16px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;`,
+  muted: `margin: 0; font-size: 13px; color: ${SECONDARY_COLOR}; line-height: 1.5;`,
+  card: `margin: 0 0 12px; padding: 14px 16px; border: 1px solid ${BORDER_COLOR}; border-radius: 10px;`,
+  link: `color: ${BRAND_COLOR}; font-weight: 600; text-decoration: none;`,
+  button: `display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: 600; font-size: 15px;`,
+};

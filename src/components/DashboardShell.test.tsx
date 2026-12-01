@@ -48,21 +48,21 @@ describe("DashboardShell nav accordion", () => {
     window.localStorage.clear();
   });
 
+  it("shows a one-link group (Overview) as a plain link, not a group to open", () => {
+    renderShell();
+    expect(screen.queryByRole("button", { name: "Overview" })).toBeNull();
+    expect(screen.getAllByRole("link", { name: "Overview" })[0]).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
   it("keeps only one group open at a time", async () => {
     const user = userEvent.setup();
     renderShell();
 
-    expect(screen.getByRole("button", { name: "Overview" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-
     await user.click(screen.getByRole("button", { name: "People" }));
     expect(screen.getByRole("button", { name: "People" })).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("button", { name: "Overview" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
 
     await user.click(screen.getByRole("button", { name: "Properties" }));
     expect(screen.getByRole("button", { name: "Properties" })).toHaveAttribute(
@@ -98,17 +98,17 @@ describe("DashboardShell nav accordion", () => {
     expect(screen.getByRole("link", { name: "Portfolio" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("renders the grouped nav in the mobile sheet and closes it on item click", async () => {
+  it("on phones lists every group open, as headings with their links, and closes on a tap", async () => {
     const user = userEvent.setup();
     renderShell();
 
     await user.click(screen.getByRole("button", { name: "Open menu" }));
     const dialog = await screen.findByRole("dialog");
-    const peopleTrigger = within(dialog).getByRole("button", { name: "People" });
-
-    await user.click(peopleTrigger);
-    expect(peopleTrigger).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("button", { name: "People" })).toHaveAttribute("aria-expanded", "true");
+    // No closed groups to open: the headings are text and the links are all there.
+    expect(within(dialog).queryByRole("button", { name: "People" })).toBeNull();
+    expect(within(dialog).getByText("People")).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Portfolio" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Settings" })).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole("link", { name: "Tenants" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -122,10 +122,12 @@ describe("DashboardShell nav accordion", () => {
   });
 
   it("returns focus to the trigger when a focused group collapses", async () => {
+    const user = userEvent.setup();
     const view = renderShell();
-    const overviewTrigger = screen.getByRole("button", { name: "Overview" });
-    screen.getByRole("link", { name: "Overview" }).focus();
-    expect(screen.getByRole("link", { name: "Overview" })).toHaveFocus();
+    const overviewTrigger = screen.getByRole("button", { name: "People" });
+    await user.click(overviewTrigger);
+    screen.getByRole("link", { name: "Tenants" }).focus();
+    expect(screen.getByRole("link", { name: "Tenants" })).toHaveFocus();
 
     mocks.pathname.value = "/dashboard/admin/portfolio";
     view.rerender(

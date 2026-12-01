@@ -12,6 +12,8 @@ vi.mock("@/lib/attributions", () => ({
 
 import { POST } from "@/app/api/v1/attribution/touch/route";
 
+const UNIT = "a".repeat(24);
+
 describe("POST /api/v1/attribution/touch", () => {
   beforeEach(() => {
     recordProvisionalTouchMock.mockReset();
@@ -25,11 +27,25 @@ describe("POST /api/v1/attribution/touch", () => {
     expect(recordProvisionalTouchMock).not.toHaveBeenCalled();
   });
 
-  it("returns the validated touch without leaking publisher PII", async () => {
+  it("returns 400 for a unit id that is not an id", async () => {
+    const res = await POST(
+      buildRequest("/api/v1/attribution/touch", {
+        method: "POST",
+        body: { shareCode: "brk_abc123", unitId: "unit-1" },
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect(recordProvisionalTouchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns only the touch token: no broker, agreement, listing or property ids", async () => {
     recordProvisionalTouchMock.mockResolvedValue({
       valid: true,
       source: "broker",
       brokerUserId: "broker-1",
+      commissionAgreementId: "agreement-1",
+      touchToken: "tok",
+      expiresAt: "2026-12-31T00:00:00.000Z",
       listing: { _id: "listing-1", propertyId: "prop-1" },
       publisher: { _id: "pub-1", publisherUserId: "broker-1", phone: "+254700000000" },
     });
@@ -37,20 +53,17 @@ describe("POST /api/v1/attribution/touch", () => {
     const res = await POST(
       buildRequest("/api/v1/attribution/touch", {
         method: "POST",
-        body: { shareCode: "brk_abc123", unitId: "unit-1" },
+        body: { shareCode: "brk_abc123", unitId: UNIT },
       }),
     );
 
     expect(res.status).toBe(200);
     const json = await res.json();
-    expect(json.data).toMatchObject({
+    expect(json.data).toEqual({
       valid: true,
-      source: "broker",
-      brokerUserId: "broker-1",
-      listingId: "listing-1",
-      propertyId: "prop-1",
+      touchToken: "tok",
+      expiresAt: "2026-12-31T00:00:00.000Z",
     });
-    expect(json.data.publisher).toBeUndefined();
   });
 
   it("returns an invalid result for an inactive share code", async () => {
@@ -63,13 +76,13 @@ describe("POST /api/v1/attribution/touch", () => {
     const res = await POST(
       buildRequest("/api/v1/attribution/touch", {
         method: "POST",
-        body: { shareCode: "brk_missing", unitId: "unit-1" },
+        body: { shareCode: "brk_missing", unitId: UNIT },
       }),
     );
 
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.data.valid).toBe(false);
-    expect(json.data.reason).toContain("invalid or inactive");
+    expect(json.data.touchToken).toBeUndefined();
   });
 });

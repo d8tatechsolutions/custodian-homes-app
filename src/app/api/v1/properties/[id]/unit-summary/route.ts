@@ -1,8 +1,11 @@
 import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { holdsUnits, type PropertyPurpose } from "@/lib/domain-enums";
+import { floorName } from "@/lib/floor-names";
 import { connectToDatabase } from "@/lib/mongoose";
 import { authenticate, requirePermission } from "@/lib/permissions";
+import { effectivePurpose } from "@/lib/schemas/structure";
 import { Property } from "@/models/Property";
 import { Unit } from "@/models/Unit";
 
@@ -30,14 +33,16 @@ export async function GET(request: NextRequest, context: RouteContext) {
   const isManager =
     authUser && ["caretaker", "custodian", "system-admin", "admin"].includes(authUser.role);
   const property = isManager
-    ? await Property.findOne({ _id: id, deletedAt: null }).select("_id blocks ownerId").lean()
+    ? await Property.findOne({ _id: id, deletedAt: null })
+        .select("_id blocks ownerId purpose")
+        .lean()
     : await Property.findOne({
         _id: id,
         status: "available",
         published: true,
         deletedAt: null,
       })
-        .select("_id blocks")
+        .select("_id blocks purpose")
         .lean();
   if (!property) {
     return NextResponse.json({ error: "Property not found" }, { status: 404 });
@@ -51,7 +56,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     propertyId: id,
     deletedAt: null,
   })
-    .select("status floorLabel floorLevel blockName")
+    .select("status floorLabel floorLevel blockName blockId floorId purpose")
     .lean();
 
   const statuses = ["available", "occupied", "maintenance"] as const;
@@ -63,20 +68,49 @@ export async function GET(request: NextRequest, context: RouteContext) {
     occupied: 0,
     maintenance: 0,
   });
-  const propertyBlocks: Array<{ name: string; order?: number }> = property.blocks ?? [];
+  type BlockDoc = {
+    _id?: unknown;
+    name: string;
+    order?: number;
+    purpose?: PropertyPurpose | null;
+    floors?: { _id?: unknown; level: number; label?: string; purpose?: PropertyPurpose | null }[];
+  };
+  const propertyBlocks: BlockDoc[] = (property.blocks ?? []) as BlockDoc[];
+  const propertyPurpose = (property as { purpose?: PropertyPurpose | null }).purpose ?? null;
+  const blockById = new Map(propertyBlocks.map((b) => [String(b._id), b]));
+  // Each unit's use: its own, else its floor's, else its block's, else the property's.
+  const purposeOf = (unit: {
+    purpose?: PropertyPurpose | null;
+    blockId?: unknown;
+    floorId?: unknown;
+  }) => {
+    const block = blockById.get(String(unit.blockId ?? ""));
+    const floor = block?.floors?.find((fl) => String(fl._id) === String(unit.floorId ?? ""));
+    return effectivePurpose(unit.purpose, floor?.purpose, block?.purpose, propertyPurpose);
+  };
+  // Parking floors hold no units, so list them by name for the page.
+  const parking = propertyBlocks.flatMap((block) =>
+    (block.floors ?? [])
+      .filter((fl) => !holdsUnits(fl.purpose ?? block.purpose ?? null))
+      .sort((a, b) => b.level - a.level)
+      .map((fl) => ({
+        block: block.name?.trim() || null,
+        level: fl.level,
+        label: floorName(fl.level, fl.label),
+      })),
+  );
   const blockOrder = new Map<string, number>(
     propertyBlocks.map((block, index) => [block.name, block.order ?? index]),
   );
   const floorGroups = new Map<
     string,
-    Counts & { label: string; level: number; block: string | null }
+    Counts & { label: string; level: number; block: string | null; use: PropertyPurpose }
   >();
   const blockGroups = new Map<string, Counts>();
 
   for (const unit of units) {
     const level = typeof unit.floorLevel === "number" ? unit.floorLevel : 0;
-    const label =
-      unit.floorLabel?.trim() || (level === 0 ? "Ground" : String(level)) || "Unspecified";
+    const label = floorName(level, unit.floorLabel);
     const block = unit.blockName?.trim() || null;
     const key = `${block ?? ""}:${level}:${label}`;
     const floor = floorGroups.get(key) ?? {
@@ -84,6 +118,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       label,
       level,
       block,
+      use: purposeOf(unit as never),
     };
     floor.total += 1;
     if (statuses.includes(unit.status as Status)) floor[unit.status as Status] += 1;
@@ -101,7 +136,8 @@ export async function GET(request: NextRequest, context: RouteContext) {
     (a, b) =>
       (a.block ? (blockOrder.get(a.block) ?? Number.MAX_SAFE_INTEGER) : -1) -
         (b.block ? (blockOrder.get(b.block) ?? Number.MAX_SAFE_INTEGER) : -1) ||
-      a.level - b.level ||
+      // Top floor first, basements last, as the building is seen.
+      b.level - a.level ||
       a.label.localeCompare(b.label),
   );
   const blocks = Array.from(blockGroups, ([name, counts]) => ({ name, ...counts })).sort(
@@ -123,6 +159,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       ),
       floors,
       blocks,
+      parking,
     },
   });
 }

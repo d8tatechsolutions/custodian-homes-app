@@ -1,4 +1,5 @@
 import { CheckCircle2, Home, Search } from "lucide-react";
+import { T } from "@/components/i18n/T";
 
 const steps = [
   {
@@ -26,9 +27,11 @@ export const HowItWorks = () => {
     <section className="border-t border-border">
       <div className="container py-20">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-medium uppercase tracking-widest text-primary">How it works</p>
+          <p className="text-sm font-medium uppercase tracking-widest text-primary">
+            <T>How it works</T>
+          </p>
           <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-balance md:text-5xl">
-            From search to signed lease in three steps.
+            <T>From search to signed lease in three steps.</T>
           </h2>
         </div>
         <div className="mt-12 grid gap-6 md:grid-cols-3">
@@ -43,8 +46,12 @@ export const HowItWorks = () => {
                   <s.icon className="h-5 w-5" />
                 </div>
               </div>
-              <h3 className="font-display text-xl font-semibold tracking-tight">{s.title}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{s.desc}</p>
+              <h3 className="font-display text-xl font-semibold tracking-tight">
+                <T>{s.title}</T>
+              </h3>
+              <p className="mt-2 text-sm text-muted-foreground">
+                <T>{s.desc}</T>
+              </p>
             </div>
           ))}
         </div>

@@ -3,6 +3,7 @@ import { Fraunces, Inter } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import "@/app/globals.css";
 import { DeviceSavesSync } from "@/components/favourites/DeviceSavesSync";
+import { LanguageSync } from "@/components/i18n/T";
 import { PwaRegister } from "@/components/pwa/PwaRegister";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { THEME_BOOT_SCRIPT, THEME_COLORS } from "@/components/theme-colors";
@@ -116,6 +117,7 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <DeviceSavesSync />
+            <LanguageSync />
             {children}
           </AuthProvider>
         </ThemeProvider>
