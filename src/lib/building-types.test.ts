@@ -1,7 +1,10 @@
 import { Types } from "mongoose";
 import { describe, expect, it } from "vitest";
 import type { BlockInputPayload } from "@/hooks/use-properties";
+import { unitKindLabel } from "@/lib/building";
 import { type BuildingSpec, buildingBlock, describeBuilding } from "@/lib/building-generator";
+import { defaultFloorName } from "@/lib/floor-names";
+import { translate } from "@/lib/i18n";
 import {
   type ExistingUnit,
   planStructureUpdate,
@@ -251,6 +254,7 @@ describe("houses", () => {
       ],
     });
     expect(units.map((u) => u.name)).toEqual(["House 1", "House 2", "House 3"]);
+    expect(units.every((u) => u.floorLabel === "Houses")).toBe(true);
     expect(units[0]).toMatchObject({
       houseStyle: "maisonette",
       storeys: 2,
@@ -349,5 +353,27 @@ describe("building generator: new types", () => {
     expect(summary.code).toBe("12 townhouses");
     expect(summary.units).toBe(12);
     expect(summary.lines[0].detail).toBe("Townhouse · 3 storeys · 3 bedroom · with DSQ");
+  });
+});
+
+describe("words shown to people", () => {
+  it("describes each unit in a few words", () => {
+    expect(unitKindLabel({ layout: "3br", hasDsq: true, spanFloors: 2 })).toBe(
+      "Duplex · 3 bedroom + DSQ",
+    );
+    expect(unitKindLabel({ houseStyle: "maisonette", storeys: 2, layout: "4br" })).toBe(
+      "Maisonette · 2 storeys · 4 bedroom",
+    );
+    expect(unitKindLabel({ layout: null, spanFloors: 1 })).toBe("");
+  });
+
+  it("floor names and unit types follow the chosen language", () => {
+    const t = (text: string, vars?: Record<string, string | number>) => translate("sw", text, vars);
+    expect(defaultFloorName(0, null, t)).toBe("Ghorofa ya chini");
+    expect(defaultFloorName(3, null, t)).toBe("Ghorofa ya 3");
+    expect(defaultFloorName(-1, null, t)).toBe("Ghorofa ya chini ya ardhi 1");
+    expect(unitKindLabel({ layout: "2br", hasDsq: true }, t)).toBe("Vyumba 2 vya kulala + DSQ");
+    // English stays the default everywhere else.
+    expect(defaultFloorName(-2)).toBe("Basement 2");
   });
 });

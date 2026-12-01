@@ -723,6 +723,39 @@ split into sub-pages for every role.
   DSQ", "Maisonette · 2 storeys"). The public unit card also showed "Floor -1" / "Floor
   Ground floor", a raw "available" status and "0 m²"; fixed.
 
+## After the release: tidy-up (2026-12-01, lead-approved)
+
+- **Property page in Kiswahili:** the public property page (units, availability, the apply
+  form and its messages) now follows the language switch, as the release notes said. Floor
+  names ("Ghorofa ya 3"), unit types and statuses translate through the shared helpers, which
+  take an optional translate function (`lib/i18n/plain`); everything else stays English.
+  Its price uses the shared money format, and size is hidden when not entered.
+- **Houses:** units in a houses block are labelled "Houses" instead of "Ground floor" in the
+  tables, cards and the public availability list.
+- **Wording:** "simplex" is gone from screens ("single floor"); the floors-above choices read
+  correctly for triplexes too.
+- **Tests** for the houses and hostel rows in the editor, unit descriptions and translated
+  floor names.
+
+## Menus, footers and your own homes (2026-12-01, lead-approved)
+
+- **Sign in / out once:** sign in, sign up, resend and sign out are single-flight in
+  `useAuth`; a triple tap sends one request and shows one message.
+- **Menus for every role** use one group order: Overview · Properties · Listings · My home ·
+  People · Operations · Finance · Administration · Browse · Account (Notifications, Settings,
+  History). Grouping now merges by group, which also fixed a second "People" group for
+  caretakers with tenant access. Every menu has **Browse**: Find a Home, and the Marketplace
+  once broker listings are on. The phone menu no longer focuses search (no keyboard pop-up).
+- **Footer bar on every page** (public, sign-in, dashboards): © Custodian Homes and the
+  EN | SW switch, which left the top bar and phone menu. The footer email moved out (the
+  Contact page has it).
+- **Your own homes on public pages:** `GET /api/v1/users/me/homes` (signed in, ids only,
+  never cached) lets cards and the property page say "Yours", "You manage" or "Your home",
+  with Manage / Go to my home in place of Apply.
+- **Speed:** the public listing (`?scope=public`) is edge-cached for 30 s. The rest of the
+  delay for Kenyan users is distance to Tokyo (functions and Atlas); moving both is the
+  project lead's call.
+
 ## Still open
 
 - **Home page stats** ("40+ Listings · 95% Happy tenants · 24/7 Care support") are hardcoded:

@@ -1,4 +1,5 @@
 import { FLOOR_SPECIAL_LABELS, type FloorSpecial, MEZZANINE_LEVEL } from "@/lib/building";
+import { plainText, type Translate } from "@/lib/i18n/plain";
 
 /**
  * Floor names (decision 2026-12-01): the ground floor is level 0, levels below
@@ -16,12 +17,16 @@ import { FLOOR_SPECIAL_LABELS, type FloorSpecial, MEZZANINE_LEVEL } from "@/lib/
 export const MIN_FLOOR_LEVEL = -5;
 export const MAX_FLOOR_LEVEL = 200;
 
-export function defaultFloorName(level: number, special?: FloorSpecial | null): string {
-  if (special) return FLOOR_SPECIAL_LABELS[special];
-  if (level === MEZZANINE_LEVEL) return "Mezzanine";
-  if (level === 0) return "Ground floor";
-  if (level < 0) return `Basement ${Math.abs(Math.trunc(level))}`;
-  return `Floor ${Math.trunc(level)}`;
+export function defaultFloorName(
+  level: number,
+  special?: FloorSpecial | null,
+  t: Translate = plainText,
+): string {
+  if (special) return t(FLOOR_SPECIAL_LABELS[special]);
+  if (level === MEZZANINE_LEVEL) return t("Mezzanine");
+  if (level === 0) return t("Ground floor");
+  if (level < 0) return t("Basement {n}", { n: Math.abs(Math.trunc(level)) });
+  return t("Floor {n}", { n: Math.trunc(level) });
 }
 
 /** The owner's label, or the default name. */
@@ -29,9 +34,11 @@ export function floorName(
   level: number,
   label?: string | null,
   special?: FloorSpecial | null,
+  t: Translate = plainText,
 ): string {
   const own = label?.trim();
-  return own ? own : defaultFloorName(level, special);
+  // Owner labels pass through too: known words ("Houses") translate, the rest stay as written.
+  return own ? t(own) : defaultFloorName(level, special, t);
 }
 
 /** Short form for tight spaces and unit names: "B1", "G", "M", "3", "PH", "R". */

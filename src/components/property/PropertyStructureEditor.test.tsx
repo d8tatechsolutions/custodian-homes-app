@@ -212,7 +212,7 @@ describe("PropertyStructureEditor — duplex / simplex enforcement", () => {
     expect(validateBlocks([stuck])[0]).toMatch(/no floor above/);
 
     render(<PropertyStructureEditor blocks={[stuck]} onChange={onChange} />);
-    fireEvent.click(screen.getByRole("button", { name: "Make all simplex" }));
+    fireEvent.click(screen.getByRole("button", { name: "Make all single floor" }));
     const next = onChange.mock.calls[0][0] as BlockInputPayload[];
     expect(next[0].floors[0]).toMatchObject({ duplex: false, unitDuplex: [] });
   });
@@ -260,5 +260,61 @@ describe("BulkGenerateDialog — append only", () => {
   it("names the next free block letter", () => {
     expect(nextBlockName([block({ name: "Block A" }), block({ name: "Block B" })])).toBe("Block C");
     expect(nextBlockName([])).toBe("Block A");
+  });
+});
+
+describe("PropertyStructureEditor — houses, hostels and DSQs", () => {
+  it("a houses block shows house fields and names, with no floor buttons", () => {
+    render(
+      <PropertyStructureEditor
+        onChange={() => {}}
+        blocks={[
+          block({
+            name: "Phase 1",
+            kind: "houses",
+            floors: [
+              {
+                level: 0,
+                unitsPerFloor: 3,
+                houseStyle: "maisonette",
+                houseStoreys: 2,
+                dsq: "separate",
+              },
+            ],
+          }),
+        ]}
+      />,
+    );
+    expect(screen.getByLabelText("Houses")).toHaveValue(3);
+    expect(screen.getByLabelText("Style")).toBeInTheDocument();
+    expect(screen.getByText(/House 1, House 2, House 3/)).toBeInTheDocument();
+    expect(screen.getByText(/\+ 3 DSQ let separately/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Add floor above/ })).not.toBeInTheDocument();
+    // Three houses plus three separate servant quarters.
+    expect(screen.getByText("6 units")).toBeInTheDocument();
+  });
+
+  it("a hostel floor counts bed spaces, explains the rooms and can't be a duplex", () => {
+    render(
+      <PropertyStructureEditor
+        onChange={() => {}}
+        blocks={[block({ floors: [{ level: 1, unitsPerFloor: 6, bedsPerRoom: 3 }] })]}
+      />,
+    );
+    expect(screen.getByLabelText("Bed spaces")).toHaveValue(6);
+    expect(screen.getByText(/2 room\(s\)\s+of 3 beds/)).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Duplex floor 1" })).toBeDisabled();
+    expect(screen.queryByLabelText("Servant quarter (DSQ)")).not.toBeInTheDocument();
+  });
+
+  it("separate DSQs are listed under their floor", () => {
+    render(
+      <PropertyStructureEditor
+        onChange={() => {}}
+        blocks={[block({ floors: [{ level: 1, unitsPerFloor: 2, dsq: "separate" }] })]}
+      />,
+    );
+    expect(screen.getByText(/Plus 2 servant quarter\(s\) let separately/)).toBeInTheDocument();
+    expect(screen.getByText(/1A-DSQ, 1B-DSQ/)).toBeInTheDocument();
   });
 });

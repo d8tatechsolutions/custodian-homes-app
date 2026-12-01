@@ -9,6 +9,7 @@ import {
   normalizeUnitDuplex,
   normalizeUpperFloorMode,
 } from "@/lib/duplex-layout";
+import { PUBLIC_EDGE_CACHE } from "@/lib/edge-cache";
 import {
   getAssignedPropertyIds,
   getManagedOwnerId,
@@ -121,6 +122,7 @@ export async function GET(request: NextRequest) {
 
   const authUser = authenticate(request);
 
+  const publicScope = searchParams.get("scope") === "public";
   const publicListing = async () => {
     const available = await Promise.all([
       Property.find({ status: "available", published: true })
@@ -133,11 +135,15 @@ export async function GET(request: NextRequest) {
     ]);
     return NextResponse.json(
       buildPaginationResult(await withUnitCounts(available[0]), available[1], page, limit),
+      // `?scope=public` is the same for everyone (public pages ask for it whoever is
+      // signed in), so the edge may serve it. Plain requests are not cached: signed-in
+      // staff use the same URL for their own lists.
+      publicScope ? { headers: { "Cache-Control": PUBLIC_EDGE_CACHE } } : undefined,
     );
   };
 
   // Public pages ask for the public listing whoever is signed in.
-  if (!authUser || searchParams.get("scope") === "public") {
+  if (!authUser || publicScope) {
     return publicListing();
   }
 

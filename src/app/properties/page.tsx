@@ -263,7 +263,7 @@ const Properties = () => {
               ) : (
                 <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
                   {filtered.map((p) => (
-                    <PropertyCard key={p.id} property={p} />
+                    <PropertyCard showRelation key={p.id} property={p} />
                   ))}
                 </div>
               )}

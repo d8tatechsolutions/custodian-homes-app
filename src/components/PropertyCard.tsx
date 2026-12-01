@@ -6,7 +6,9 @@ import { PropertyCover } from "@/components/property/PropertyCover";
 import { PropertyFavoriteButton } from "@/components/property/PropertyFavoriteButton";
 import { Badge } from "@/components/ui/badge";
 import type { Property } from "@/data/properties";
+import { HOME_RELATION_LABELS, useHomeRelation } from "@/hooks/use-my-homes";
 import { type PropertyPurpose, PURPOSE_LABELS } from "@/lib/domain-enums";
+import { formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { statusLabel } from "@/lib/status-labels";
 import { cn } from "@/lib/utils";
@@ -99,13 +101,18 @@ export const PropertyCard = ({
   showFavouriteButton,
   onFavouriteChange,
   href,
+  showRelation = false,
 }: {
   property: Property;
   showFavouriteButton?: boolean;
   onFavouriteChange?: (favourited: boolean) => void;
   /** Where the card opens; defaults to the public listing page. */
   href?: string;
+  /** Public lists: label homes the signed-in person owns, manages or lives in. */
+  showRelation?: boolean;
 }) => {
+  const t = useT();
+  const relation = useHomeRelation(showRelation ? property.id : undefined);
   const canFavourite = property.published && property.status === "available";
   return (
     <article className="group relative">
@@ -137,20 +144,25 @@ export const PropertyCard = ({
                 statusStyles[property.status],
               )}
             >
-              {statusLabel(property.status)}
+              {t(statusLabel(property.status))}
             </Badge>
+            {relation && (
+              <Badge className="rounded-full border-transparent bg-primary text-primary-foreground shadow-soft">
+                {t(HOME_RELATION_LABELS[relation])}
+              </Badge>
+            )}
             {!property.published && (
               <Badge
                 variant="outline"
                 className="rounded-full border border-border bg-background/90 text-muted-foreground backdrop-blur"
               >
-                Unpublished
+                {t("Unpublished")}
               </Badge>
             )}
           </div>
           <div className="absolute bottom-4 right-4 rounded-full bg-background/95 px-3 py-1.5 text-sm font-semibold shadow-soft backdrop-blur">
-            KES {property.price.toLocaleString()}
-            <span className="text-muted-foreground">/mo</span>
+            {formatKES(property.price)}
+            <span className="text-muted-foreground">{t("/mo")}</span>
           </div>
         </div>
         <div className="mt-4 space-y-2">
@@ -176,10 +188,12 @@ export const PropertyCard = ({
               <Bath className="h-3.5 w-3.5" />
               {property.baths}
             </span>
-            <span className="flex items-center gap-1">
-              <Maximize2 className="h-3.5 w-3.5" />
-              {property.area}m²
-            </span>
+            {property.area > 0 && (
+              <span className="flex items-center gap-1">
+                <Maximize2 className="h-3.5 w-3.5" />
+                {property.area}m²
+              </span>
+            )}
           </div>
         </div>
       </Link>

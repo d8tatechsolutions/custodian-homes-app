@@ -204,7 +204,11 @@ export function SavedOnDevice() {
                 <div className="mt-4 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
                   {properties.map((p) => (
                     <div key={p._id}>
-                      <PropertyCard property={toCardProperty(p)} showFavouriteButton={false} />
+                      <PropertyCard
+                        showRelation
+                        property={toCardProperty(p)}
+                        showFavouriteButton={false}
+                      />
                       <Button
                         type="button"
                         variant="ghost"
@@ -234,7 +238,7 @@ export function SavedOnDevice() {
                       </h3>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {unit.blockName ? `${blockLabel(unit.blockName)} · ` : ""}
-                        {t(floorName(unit.floorLevel ?? 0, unit.floorLabel))}
+                        {floorName(unit.floorLevel ?? 0, unit.floorLabel, null, t)}
                       </p>
                       <Link
                         href={`/properties/${unit.property._id}`}

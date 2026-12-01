@@ -3,9 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { FooterBar } from "@/components/FooterBar";
 import { T } from "@/components/i18n/T";
 import { Logo } from "@/components/Logo";
-import { BRAND } from "@/lib/brand";
 
 export default function AuthLayout({
   title,
@@ -71,9 +71,7 @@ export default function AuthLayout({
           <div className="mt-8">{children}</div>
         </div>
 
-        <p className="text-center text-xs text-muted-foreground">
-          &copy; {new Date().getFullYear()} {BRAND.name}
-        </p>
+        <FooterBar />
       </div>
     </div>
   );
