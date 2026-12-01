@@ -15,7 +15,9 @@ import {
   setDeviceSaved,
   subscribeDeviceSaves,
 } from "@/lib/device-saves";
+import { blockLabel, floorName } from "@/lib/floor-names";
 import { formatKES } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { statusLabel } from "@/lib/status-labels";
 
 interface SavedProperty {
@@ -34,6 +36,7 @@ interface SavedProperty {
   area: number;
   unitsTotal?: number;
   unitsVacant?: number;
+  unitsByUse?: Partial<Record<string, { total: number; vacant: number }>>;
 }
 
 interface SavedUnit {
@@ -74,6 +77,7 @@ const toCardProperty = (p: SavedProperty): Property => ({
   area: p.area,
   unitsTotal: p.unitsTotal,
   unitsVacant: p.unitsVacant,
+  unitsByUse: p.unitsByUse,
 });
 
 const statusClass: Record<SavedUnit["status"], string> = {
@@ -85,6 +89,7 @@ const statusClass: Record<SavedUnit["status"], string> = {
 /** The Saved page: homes and units saved on this device (signed-out saves). */
 export function SavedOnDevice() {
   const { user, loading: authLoading } = useAuth();
+  const t = useT();
   const snapshot = useSyncExternalStore(subscribeDeviceSaves, deviceSavesSnapshot, () => "");
   const saves = useMemo<DeviceSaves | null>(
     () => (snapshot ? (JSON.parse(snapshot) as DeviceSaves) : null),
@@ -135,9 +140,9 @@ export function SavedOnDevice() {
   return (
     <section className="container py-10 md:py-14">
       <div className="max-w-2xl">
-        <h1 className="font-display text-3xl md:text-4xl">Saved homes</h1>
+        <h1 className="font-display text-3xl md:text-4xl">{t("Saved homes")}</h1>
         <p className="mt-2 text-muted-foreground">
-          Homes and units you saved on this device. Tap the heart on any listing to add one.
+          {t("Homes and units you saved on this device. Tap the heart on any listing to add one.")}
         </p>
       </div>
 
@@ -146,26 +151,28 @@ export function SavedOnDevice() {
           {!user ? (
             <>
               <p className="text-muted-foreground">
-                These are kept in this browser only. Sign in with a tenant account to keep them on
-                all your devices.
+                {t(
+                  "These are kept in this browser only. Sign in with a tenant account to keep them on all your devices.",
+                )}
               </p>
               <Button asChild size="sm" className="mt-3 w-full rounded-full sm:mt-0 sm:w-auto">
-                <Link href="/auth">Sign in</Link>
+                <Link href="/auth">{t("Sign in")}</Link>
               </Button>
             </>
           ) : user.role === "tenant" ? (
             <>
               <p className="text-muted-foreground">
-                Your saved homes are kept in your account, on your Favourites page.
+                {t("Your saved homes are kept in your account, on your Favourites page.")}
               </p>
               <Button asChild size="sm" className="mt-3 w-full rounded-full sm:mt-0 sm:w-auto">
-                <Link href="/dashboard/tenant/favourites">Open Favourites</Link>
+                <Link href="/dashboard/tenant/favourites">{t("Open Favourites")}</Link>
               </Button>
             </>
           ) : (
             <p className="text-muted-foreground">
-              These are kept on this device only. Saved homes are added to an account only when a
-              tenant signs in.
+              {t(
+                "These are kept on this device only. Saved homes are added to an account only when a tenant signs in.",
+              )}
             </p>
           )}
         </div>
@@ -173,7 +180,7 @@ export function SavedOnDevice() {
 
       <div className="mt-8">
         {loading ? (
-          <p className="text-muted-foreground">Loading saved homes...</p>
+          <p className="text-muted-foreground">{t("Loading saved homes...")}</p>
         ) : error ? (
           <p role="alert" className="text-destructive">
             {error}
@@ -181,19 +188,19 @@ export function SavedOnDevice() {
         ) : !hasSaves ? (
           <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
             <Heart className="mx-auto h-8 w-8 text-muted-foreground" />
-            <h2 className="mt-3 font-display text-xl">Nothing saved on this device</h2>
+            <h2 className="mt-3 font-display text-xl">{t("Nothing saved on this device")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Tap the heart on a home or unit to keep it here.
+              {t("Tap the heart on a home or unit to keep it here.")}
             </p>
             <Button asChild variant="outline" className="mt-4 rounded-full">
-              <Link href="/properties">Find a home</Link>
+              <Link href="/properties">{t("Find a home")}</Link>
             </Button>
           </div>
         ) : (
           <div className="space-y-10">
             {properties.length > 0 && (
               <div>
-                <h2 className="font-display text-xl">Homes</h2>
+                <h2 className="font-display text-xl">{t("Homes")}</h2>
                 <div className="mt-4 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
                   {properties.map((p) => (
                     <div key={p._id}>
@@ -205,7 +212,7 @@ export function SavedOnDevice() {
                         className="mt-2 w-full rounded-full"
                         onClick={() => setDeviceSaved("properties", p._id, false)}
                       >
-                        <Heart className="fill-current text-destructive" /> Remove from saved
+                        <Heart className="fill-current text-destructive" /> {t("Remove from saved")}
                       </Button>
                     </div>
                   ))}
@@ -215,17 +222,19 @@ export function SavedOnDevice() {
 
             {units.length > 0 && (
               <div>
-                <h2 className="font-display text-xl">Units</h2>
+                <h2 className="font-display text-xl">{t("Units")}</h2>
                 <div className="mt-4 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
                   {units.map((unit) => (
                     <div
                       key={unit._id}
                       className="rounded-2xl border border-border bg-card p-5 shadow-soft"
                     >
-                      <h3 className="font-display text-lg font-semibold">Unit {unit.name}</h3>
+                      <h3 className="font-display text-lg font-semibold">
+                        {t("Unit {name}", { name: unit.name })}
+                      </h3>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {unit.blockName ? `Block ${unit.blockName} · ` : ""}
-                        {unit.floorLabel ? unit.floorLabel : `Floor ${unit.floorLevel ?? 0}`}
+                        {unit.blockName ? `${blockLabel(unit.blockName)} · ` : ""}
+                        {t(floorName(unit.floorLevel ?? 0, unit.floorLabel))}
                       </p>
                       <Link
                         href={`/properties/${unit.property._id}`}
@@ -239,19 +248,19 @@ export function SavedOnDevice() {
                           variant="outline"
                           className={`rounded-full ${statusClass[unit.status] ?? ""}`}
                         >
-                          {statusLabel(unit.status)}
+                          {t(statusLabel(unit.status))}
                         </Badge>
                         <span className="text-sm font-medium">
                           {formatKES(unit.rent ?? unit.property.price)}
                           <span className="text-xs font-normal text-muted-foreground">
                             {" "}
-                            / month
+                            / {t("month")}
                           </span>
                         </span>
                       </div>
                       <div className="mt-4 grid gap-2 sm:grid-cols-2">
                         <Button asChild size="sm" variant="outline" className="rounded-full">
-                          <Link href={`/properties/${unit.property._id}`}>View</Link>
+                          <Link href={`/properties/${unit.property._id}`}>{t("View")}</Link>
                         </Button>
                         <Button
                           type="button"
@@ -260,7 +269,7 @@ export function SavedOnDevice() {
                           className="rounded-full"
                           onClick={() => setDeviceSaved("units", unit._id, false)}
                         >
-                          Remove
+                          {t("Remove")}
                         </Button>
                       </div>
                     </div>
@@ -273,8 +282,10 @@ export function SavedOnDevice() {
               <div className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground sm:flex sm:items-center sm:justify-between sm:gap-4">
                 <p>
                   {missingCount === 1
-                    ? "1 saved home or unit is not listed right now."
-                    : `${missingCount} saved homes or units are not listed right now.`}
+                    ? t("1 saved home or unit is not listed right now.")
+                    : t("{count} saved homes or units are not listed right now.", {
+                        count: missingCount,
+                      })}
                 </p>
                 <Button
                   type="button"
@@ -283,7 +294,7 @@ export function SavedOnDevice() {
                   className="mt-3 w-full rounded-full sm:mt-0 sm:w-auto"
                   onClick={() => removeDeviceSaves(lookup.missing)}
                 >
-                  Remove them
+                  {t("Remove them")}
                 </Button>
               </div>
             )}

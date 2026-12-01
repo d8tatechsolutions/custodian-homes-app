@@ -325,7 +325,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 md:grid-cols-3 md:[&>*:last-child:nth-child(odd)]:col-span-1">
         <StatCard
           label="Potential Monthly Rent"
           value={statsLoading ? "…" : formatKES(amounts.potentialMonthlyRent)}

@@ -17,6 +17,7 @@ import {
 import { tenantNav } from "@/config/dashboardNav";
 import { useMyTenancy } from "@/hooks/use-my-tenancy";
 import { useUnits } from "@/hooks/use-units";
+import { blockLabel } from "@/lib/floor-names";
 import { formatKES } from "@/lib/format";
 
 const TenantHomePage = () => {
@@ -90,7 +91,7 @@ const TenantHomePage = () => {
                   Unit {unit.name}
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  {unit.blockName ? `Block ${unit.blockName}` : activeTenancy?.name}
+                  {unit.blockName ? blockLabel(unit.blockName) : activeTenancy?.name}
                 </p>
               </div>
             </div>
@@ -153,12 +154,15 @@ const TenantHomePage = () => {
         </div>
       )}
 
-      <div className="mt-10">
-        <h2 className="mb-4 font-display text-2xl font-semibold tracking-tight">
-          Complaints & requests
-        </h2>
-        <TenantComplaintsPanel />
-      </div>
+      {/* Complaints belong to a tenancy: none to show (or log) before there is one. */}
+      {!tenancyLoading && (unit || primaryTenancy) && (
+        <div className="mt-10">
+          <h2 className="mb-4 font-display text-2xl font-semibold tracking-tight">
+            Complaints & requests
+          </h2>
+          <TenantComplaintsPanel />
+        </div>
+      )}
     </DashboardShell>
   );
 };

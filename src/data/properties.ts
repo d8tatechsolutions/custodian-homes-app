@@ -21,6 +21,8 @@ export interface Property {
   /** Units in the property and how many are vacant (public lists include these). */
   unitsTotal?: number;
   unitsVacant?: number;
+  /** Per use (homes, shops, offices…), from the public listing. */
+  unitsByUse?: Partial<Record<string, { total: number; vacant: number }>>;
   /** Staff views only: the other two statuses, for the full breakdown. */
   unitsOccupied?: number;
   unitsMaintenance?: number;

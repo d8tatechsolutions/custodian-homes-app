@@ -141,7 +141,7 @@ const AdminTasksPage = () => {
         </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 md:grid-cols-3 md:[&>*:last-child:nth-child(odd)]:col-span-1">
         <StatCard label="Open tasks" value={openCount} icon={ClipboardList} />
         <StatCard label="In progress" value={inProgressCount} icon={Clock} />
         <StatCard label="Resolved" value={doneCount} icon={CheckCircle2} />

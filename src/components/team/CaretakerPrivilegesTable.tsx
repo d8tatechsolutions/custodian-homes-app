@@ -144,7 +144,7 @@ export const CaretakerPrivilegesTable = ({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 md:grid-cols-3 md:[&>*:last-child:nth-child(odd)]:col-span-1">
         <StatCard label="Caretakers" value={rows.length} icon={Users} />
         <StatCard label="Full access" value={fullAccess} icon={ShieldCheck} hint="All privileges" />
         <StatCard label="No access" value={noAccess} icon={ShieldOff} hint="Needs setup" />

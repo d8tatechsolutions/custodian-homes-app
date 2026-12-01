@@ -1,3 +1,5 @@
+import { T } from "@/components/i18n/T";
+
 export const StatsBand = () => {
   const stats = [
     { k: "40+", v: "Listings" },
@@ -13,7 +15,9 @@ export const StatsBand = () => {
               <div className="font-display text-2xl font-semibold tracking-tight md:text-3xl">
                 {s.k}
               </div>
-              <div className="mt-1 text-xs text-muted-foreground md:text-sm">{s.v}</div>
+              <div className="mt-1 text-xs text-muted-foreground md:text-sm">
+                <T>{s.v}</T>
+              </div>
             </div>
           ))}
         </div>

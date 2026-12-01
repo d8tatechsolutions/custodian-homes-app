@@ -33,6 +33,7 @@ import {
   useMoveRequests,
 } from "@/hooks/use-move-requests";
 import { MOVE_REQUEST_STATUSES } from "@/lib/domain-enums";
+import { blockLabel } from "@/lib/floor-names";
 import { formatDate } from "@/lib/format";
 import { matchesQuery } from "@/lib/search";
 
@@ -174,7 +175,7 @@ export function MoveRequestsView({ nav, roleName, canDecide = true }: Props) {
                           {
                             label: "Unit",
                             value: mr.unitName
-                              ? `${mr.unitName}${mr.blockName ? ` · Block ${mr.blockName}` : ""}`
+                              ? `${mr.unitName}${mr.blockName ? ` · ${blockLabel(mr.blockName)}` : ""}`
                               : "",
                           },
                           { label: "Property", value: mr.propertyTitle || "" },
@@ -196,7 +197,7 @@ export function MoveRequestsView({ nav, roleName, canDecide = true }: Props) {
                   </TableCell>
                   <TableCell className="text-muted-foreground">
                     {mr.unitName
-                      ? `${mr.unitName}${mr.blockName ? ` · Block ${mr.blockName}` : ""}`
+                      ? `${mr.unitName}${mr.blockName ? ` · ${blockLabel(mr.blockName)}` : ""}`
                       : "—"}
                   </TableCell>
                   <TableCell className="text-muted-foreground">{mr.propertyTitle || "—"}</TableCell>

@@ -458,6 +458,8 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                                 <Link
                                   href={l.shareUrl}
                                   target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label="Open share link"
                                   className="text-muted-foreground hover:text-foreground"
                                 >
                                   <ExternalLink className="h-3.5 w-3.5" />

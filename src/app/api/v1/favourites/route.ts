@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
       ).map((row) =>
         row.published && row.status === "available"
           ? row
-          : { ...row, unitsTotal: 0, unitsVacant: 0 },
+          : { ...row, unitsTotal: 0, unitsVacant: 0, unitsByUse: {} },
       ),
       total,
       page,

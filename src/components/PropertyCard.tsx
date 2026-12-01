@@ -6,6 +6,8 @@ import { PropertyCover } from "@/components/property/PropertyCover";
 import { PropertyFavoriteButton } from "@/components/property/PropertyFavoriteButton";
 import { Badge } from "@/components/ui/badge";
 import type { Property } from "@/data/properties";
+import { type PropertyPurpose, PURPOSE_LABELS } from "@/lib/domain-enums";
+import { useT } from "@/lib/i18n/client";
 import { statusLabel } from "@/lib/status-labels";
 import { cn } from "@/lib/utils";
 
@@ -20,11 +22,48 @@ const statusStyles: Record<Property["status"], string> = {
  * public cards; staff cards add occupied and under maintenance when not zero. Nothing for a property
  * without units.
  */
+const USE_ORDER: PropertyPurpose[] = [
+  "residential",
+  "commercial",
+  "stall",
+  "office",
+  "storage",
+  "other",
+];
+
 function UnitCountsLine({ property }: { property: Property }) {
+  const t = useT();
   const total = property.unitsTotal ?? 0;
   if (total === 0) return null;
   const vacant = property.unitsVacant ?? 0;
   const staff = property.unitsOccupied !== undefined;
+  // A building with shops or offices too: one count per use, homes first.
+  const uses = USE_ORDER.filter((use) => (property.unitsByUse?.[use]?.total ?? 0) > 0);
+  if (uses.length > 1 || (uses.length === 1 && uses[0] !== "residential")) {
+    return (
+      <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        {uses.map((use) => {
+          const c = property.unitsByUse?.[use] ?? { total: 0, vacant: 0 };
+          return (
+            <li key={use} className="flex items-center gap-1.5">
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full ${c.vacant > 0 ? "bg-success" : "bg-muted-foreground/40"}`}
+                aria-hidden="true"
+              />
+              <span>
+                <span className="font-medium">{t(PURPOSE_LABELS[use])}:</span>{" "}
+                <span className="font-semibold">{c.vacant}</span>
+                <span className="text-muted-foreground">
+                  {" "}
+                  {t(c.total === 1 ? "of {total} vacant" : "of {total} vacant", { total: c.total })}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
       <span className="flex items-center gap-1.5">
@@ -33,18 +72,20 @@ function UnitCountsLine({ property }: { property: Property }) {
           <span className="font-semibold">{vacant}</span>
           <span className="text-muted-foreground">
             {" "}
-            of {total} {total === 1 ? "unit" : "units"} vacant
+            {t(total === 1 ? "of {total} unit vacant" : "of {total} units vacant", { total })}
           </span>
         </span>
       </span>
       {staff && (
         <>
           {(property.unitsOccupied ?? 0) > 0 && (
-            <span className="text-muted-foreground">{property.unitsOccupied} occupied</span>
+            <span className="text-muted-foreground">
+              {t("{count} occupied", { count: property.unitsOccupied ?? 0 })}
+            </span>
           )}
           {(property.unitsMaintenance ?? 0) > 0 && (
             <span className="text-muted-foreground">
-              {property.unitsMaintenance} under maintenance
+              {t("{count} under maintenance", { count: property.unitsMaintenance ?? 0 })}
             </span>
           )}
         </>

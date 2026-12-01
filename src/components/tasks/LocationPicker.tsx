@@ -11,6 +11,7 @@ import {
 import { usePropertyOperations } from "@/hooks/use-maintenance";
 import type { PropertyBlock } from "@/hooks/use-properties";
 import { useUnits } from "@/hooks/use-units";
+import { floorName as namedFloor } from "@/lib/floor-names";
 import type { TaskLocationKind } from "@/lib/maintenance/enums";
 
 export interface LocationValue {
@@ -30,7 +31,7 @@ const KIND_LABELS: Record<TaskLocationKind, string> = {
 };
 
 function floorName(floor: { level: number; label?: string }) {
-  return floor.label || (floor.level === 0 ? "Ground" : `Floor ${floor.level}`);
+  return namedFloor(floor.level, floor.label);
 }
 
 interface LocationPickerProps {

@@ -20,6 +20,7 @@ interface RecentlyViewedProperty {
   area: number;
   unitsTotal?: number;
   unitsVacant?: number;
+  unitsByUse?: Partial<Record<string, { total: number; vacant: number }>>;
 }
 
 export function RecentlyViewedProperties() {
@@ -78,6 +79,7 @@ export function RecentlyViewedProperties() {
               area: property.area,
               unitsTotal: property.unitsTotal,
               unitsVacant: property.unitsVacant,
+              unitsByUse: property.unitsByUse,
             }}
           />
         ))}

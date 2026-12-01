@@ -14,6 +14,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useReleaseFlags } from "@/hooks/use-fx";
 import { BRAND } from "@/lib/brand";
 import type { ReleaseFlags } from "@/lib/feature-flags";
+import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 import { NotificationsBell } from "./NotificationsBell";
@@ -54,6 +55,7 @@ export const DashboardShell = ({
   const pathname = usePathname();
   const router = useRouter();
   const { signOut, user } = useAuth();
+  const t = useT();
   // A caretaker the owner marked as their managing agent is shown as "Agent".
   const roleName =
     roleNameProp === "Caretaker" && user?.role === "caretaker" && user.staffTitle === "agent"
@@ -134,7 +136,7 @@ export const DashboardShell = ({
         )}
       >
         <Icon className="h-4 w-4" />
-        {item.label}
+        {t(item.label)}
       </Link>
     );
   };
@@ -144,6 +146,20 @@ export const DashboardShell = ({
       {ungrouped.map((item) => renderItem(item, onNavigate))}
       {groups.map((group, index) => {
         const key = `${surface}-${group.id}-${index}`;
+        // One link (e.g. Overview): show it as a link, not a group to open.
+        if (group.items.length === 1) return renderItem(group.items[0], onNavigate);
+        // Phones: every group open, as a small heading with its links, so the
+        // menu never opens as a list of closed headings.
+        if (surface === "mobile") {
+          return (
+            <div key={key} className="flex flex-col gap-1 pt-2">
+              <p className="px-3 pb-0.5 text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
+                {t(group.label)}
+              </p>
+              {group.items.map((item) => renderItem(item, onNavigate))}
+            </div>
+          );
+        }
         const panelId = `${key}-panel`;
         const isOpen = openGroup === group.id;
         const GroupIcon = group.icon;
@@ -165,7 +181,7 @@ export const DashboardShell = ({
               )}
             >
               {GroupIcon ? <GroupIcon className="h-4 w-4" /> : null}
-              <span className="flex-1">{group.label}</span>
+              <span className="flex-1">{t(group.label)}</span>
               <ChevronDown
                 className={cn(
                   "h-4 w-4 shrink-0 transition-transform duration-200",
@@ -179,7 +195,7 @@ export const DashboardShell = ({
                 panelRefs.current[key] = node;
               }}
               id={panelId}
-              aria-label={group.label}
+              aria-label={t(group.label)}
               inert={!isOpen}
               className={cn(
                 "grid transition-all duration-200 ease-out",
@@ -204,7 +220,7 @@ export const DashboardShell = ({
         <aside className="sticky top-6 hidden h-[calc(100dvh-3rem)] w-60 shrink-0 flex-col rounded-2xl border border-border bg-card p-4 shadow-soft lg:flex">
           <Logo className="mb-6 px-2" href={homeHref} />
           <div className="mb-4 px-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">
-            {roleName}
+            {t(roleName)}
           </div>
           {/* The links scroll inside the sidebar, so an open group never pushes
               the help box past the sidebar's bottom edge. */}
@@ -237,7 +253,7 @@ export const DashboardShell = ({
                     variant="outline"
                     size="icon"
                     className="mt-1 lg:hidden max-sm:order-1 max-sm:mt-0"
-                    aria-label="Open menu"
+                    aria-label={t("Open menu")}
                   >
                     <Menu className="h-5 w-5" />
                   </Button>
@@ -252,7 +268,7 @@ export const DashboardShell = ({
                     {/* Search is in the header from tablet width up; on phones it lives here. */}
                     <SearchBar className="mb-4 max-w-none md:hidden" />
                     <div className="mb-3 px-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">
-                      {roleName}
+                      {t(roleName)}
                     </div>
                     {navList(() => setMobileOpen(false), "mobile")}
                   </div>
@@ -260,9 +276,9 @@ export const DashboardShell = ({
               </Sheet>
               <div className="min-w-0 max-sm:order-3 max-sm:basis-full">
                 <h1 className="break-words font-display text-2xl font-semibold tracking-tight sm:text-3xl md:text-4xl">
-                  {title}
+                  {t(title)}
                 </h1>
-                {subtitle && <p className="mt-1 text-muted-foreground">{subtitle}</p>}
+                {subtitle && <p className="mt-1 text-muted-foreground">{t(subtitle)}</p>}
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2 max-sm:order-2">
@@ -275,14 +291,14 @@ export const DashboardShell = ({
                 onClick={handleSignOut}
                 className="hidden sm:inline-flex"
               >
-                <LogOut className="mr-1.5 h-4 w-4" /> Sign out
+                <LogOut className="mr-1.5 h-4 w-4" /> {t("Sign out")}
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={handleSignOut}
                 className="sm:hidden"
-                aria-label="Sign out"
+                aria-label={t("Sign out")}
               >
                 <LogOut className="h-4 w-4" />
               </Button>
