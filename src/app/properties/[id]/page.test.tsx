@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => {
     push,
     toast,
     unitDetails: [] as unknown[],
-    user: { id: "u1", role: "tenant", name: "Amina", email: "amina@keja.co" } as {
+    user: { id: "u1", role: "tenant", name: "Amina", email: "amina@home.co" } as {
       id: string;
       role: string;
       name: string;
@@ -86,7 +86,7 @@ describe("Property details page", () => {
     mocks.create.mockClear();
     mocks.push.mockClear();
     mocks.unitDetails = UNITS;
-    mocks.user = { id: "u1", role: "tenant", name: "Amina", email: "amina@keja.co" };
+    mocks.user = { id: "u1", role: "tenant", name: "Amina", email: "amina@home.co" };
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
@@ -158,7 +158,7 @@ describe("Property details page", () => {
   });
 
   it("shows the owner a Manage link instead of Apply on their own property", async () => {
-    mocks.user = { id: "o1", role: "admin", name: "Olive Owner", email: "olive@keja.co" };
+    mocks.user = { id: "o1", role: "admin", name: "Olive Owner", email: "olive@home.co" };
     render(<PropertyDetails />);
     expect(screen.queryByRole("button", { name: /Apply for this home/ })).toBeNull();
     expect(screen.getByText("You manage this property.")).toBeInTheDocument();
@@ -172,7 +172,7 @@ describe("Property details page", () => {
   });
 
   it("lets other non-tenants browse without apply buttons", () => {
-    mocks.user = { id: "o2", role: "admin", name: "Other Owner", email: "other@keja.co" };
+    mocks.user = { id: "o2", role: "admin", name: "Other Owner", email: "other@home.co" };
     render(<PropertyDetails />);
     expect(screen.queryByRole("button", { name: /Apply for this home/ })).toBeNull();
     expect(screen.getByText("Only tenant accounts can apply for a home.")).toBeInTheDocument();

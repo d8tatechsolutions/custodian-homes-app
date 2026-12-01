@@ -35,7 +35,7 @@ const USER_ID = makeObjectId("user");
 function mutableUser(overrides: Record<string, unknown> = {}) {
   return {
     _id: USER_ID,
-    email: "TENANT@Keja.co",
+    email: "TENANT@Home.co",
     role: "tenant",
     isVerified: false,
     save: vi.fn().mockResolvedValue(undefined),
@@ -56,7 +56,7 @@ describe("POST /api/auth — signup merge", () => {
   it("adopts an inactive, unverified pre-created caretaker instead of duplicating", async () => {
     const preCreated = {
       _id: USER_ID,
-      email: "care@keja.co",
+      email: "care@home.co",
       role: "caretaker",
       isActive: false,
       isVerified: false,
@@ -80,7 +80,7 @@ describe("POST /api/auth — signup merge", () => {
         body: {
           action: "signup",
           name: "New Name",
-          email: "care@keja.co",
+          email: "care@home.co",
           password: "secret123",
           role: "caretaker",
           phone: "+254712345678",
@@ -101,7 +101,7 @@ describe("POST /api/auth — signup merge", () => {
     expect(preCreated.save).toHaveBeenCalledTimes(1);
     expect(user.create).not.toHaveBeenCalled();
     const sentToken = vi.mocked(sendVerificationEmail).mock.calls.at(-1)?.[1] as string;
-    expect(sendVerificationEmail).toHaveBeenLastCalledWith("care@keja.co", sentToken, "New Name");
+    expect(sendVerificationEmail).toHaveBeenLastCalledWith("care@home.co", sentToken, "New Name");
     // Only the fingerprint of the emailed token is stored.
     expect(preCreated.verificationToken).toBe(hashLinkToken(sentToken));
     expect(preCreated.verificationToken).not.toBe(sentToken);
@@ -110,7 +110,7 @@ describe("POST /api/auth — signup merge", () => {
   it("an already registered email gets the new-account answer; its owner is emailed", async () => {
     const registered = {
       _id: USER_ID,
-      email: "care@keja.co",
+      email: "care@home.co",
       name: "Care Taker",
       role: "caretaker",
       isActive: true,
@@ -128,7 +128,7 @@ describe("POST /api/auth — signup merge", () => {
         body: {
           action: "signup",
           name: "Name",
-          email: "care@keja.co",
+          email: "care@home.co",
           password: "secret123",
           role: "tenant",
           phone: "+254712345678",
@@ -138,7 +138,7 @@ describe("POST /api/auth — signup merge", () => {
     );
     expect(res.status).toBe(200);
     expect((await json(res)).message).toMatch(/check your inbox/i);
-    expect(sendAccountExistsEmail).toHaveBeenLastCalledWith("care@keja.co", "Care Taker");
+    expect(sendAccountExistsEmail).toHaveBeenLastCalledWith("care@home.co", "Care Taker");
     // The existing account is left exactly as it was.
     expect(registered.passwordHash).toBe("existing-hash");
     expect(registered.save).not.toHaveBeenCalled();
@@ -152,7 +152,7 @@ describe("POST /api/auth — signup merge", () => {
         body: {
           action: "signup",
           name: "New Name",
-          email: "new@keja.co",
+          email: "new@home.co",
           password: "secret123",
           role: "tenant",
           phone: "0712345678",
@@ -176,7 +176,7 @@ describe("POST /api/auth — signup merge", () => {
         body: {
           action: "signup",
           name: "New Name",
-          email: "new@keja.co",
+          email: "new@home.co",
           password: "secret123",
           role: "tenant",
           phone: "+254712345678",
@@ -234,13 +234,13 @@ describe("POST /api/auth — verify-email", () => {
     expect(res.status).toBe(200);
     const body = await json(res);
     expect(body.message).toBe("Email verified successfully");
-    expect(body.user).toEqual({ email: "TENANT@Keja.co", name: "Tenant Person", role: "tenant" });
+    expect(body.user).toEqual({ email: "TENANT@Home.co", name: "Tenant Person", role: "tenant" });
     expect(body.redirectTo).toBe("/dashboard/tenant");
-    expect(res.cookies.get("keja-token")?.value).toBeTruthy();
+    expect(res.cookies.get("ch-session")?.value).toBeTruthy();
 
     expect(doc.save).toHaveBeenCalledTimes(1);
     expect(tenantStub.updateMany).toHaveBeenCalledWith(
-      { email: "tenant@keja.co", userId: "" },
+      { email: "tenant@home.co", userId: "" },
       { $set: { userId: USER_ID } },
     );
   });
@@ -248,8 +248,8 @@ describe("POST /api/auth — verify-email", () => {
   it("activates pending invite and redirects an incomplete profile to settings with ?next", async () => {
     const doc = mutableUser({
       role: "custodian",
-      email: "custodian@keja.co",
-      name: "custodian@keja.co",
+      email: "custodian@home.co",
+      name: "custodian@home.co",
       phone: "",
       nationalId: "",
       isActive: false,
@@ -263,13 +263,13 @@ describe("POST /api/auth — verify-email", () => {
     expect(res.status).toBe(200);
     const body = await json(res);
     expect(body.redirectTo).toBe("/dashboard/custodian/settings?next=%2Fdashboard%2Fcustodian");
-    expect(res.cookies.get("keja-token")?.value).toBeTruthy();
+    expect(res.cookies.get("ch-session")?.value).toBeTruthy();
     expect(doc.isActive).toBe(true);
     expect(doc.isVerified).toBe(true);
   });
 
   it("does not bind tenant rows for a verified owner", async () => {
-    const doc = mutableUser({ role: "admin", email: "owner@keja.co" });
+    const doc = mutableUser({ role: "admin", email: "owner@home.co" });
     user.findOne.mockResolvedValue(doc);
 
     const res = await POST(
@@ -281,7 +281,7 @@ describe("POST /api/auth — verify-email", () => {
   });
 
   it("does not bind tenant rows for a verified caretaker", async () => {
-    const doc = mutableUser({ role: "caretaker", email: "caretaker@keja.co" });
+    const doc = mutableUser({ role: "caretaker", email: "caretaker@home.co" });
     user.findOne.mockResolvedValue(doc);
 
     const res = await POST(
@@ -313,7 +313,7 @@ describe("POST /api/auth — signin tenant binding", () => {
   function activeTenant() {
     return {
       _id: USER_ID,
-      email: "tenant@keja.co",
+      email: "tenant@home.co",
       name: "Amina",
       role: "tenant",
       isActive: true,
@@ -328,25 +328,25 @@ describe("POST /api/auth — signin tenant binding", () => {
     const res = await POST(
       buildRequest("/api/auth", {
         method: "POST",
-        body: { action: "signin", email: "Tenant@Keja.co", password: "secret123" },
+        body: { action: "signin", email: "Tenant@Home.co", password: "secret123" },
       }),
     );
     expect(res.status).toBe(200);
     expect(tenantStub.updateMany).toHaveBeenCalledWith(
-      { email: "tenant@keja.co", userId: "" },
+      { email: "tenant@home.co", userId: "" },
       { $set: { userId: USER_ID } },
     );
   });
 
   it("does not touch tenant rows when an owner signs in", async () => {
     user.findOne.mockReturnValue(
-      buildQuery({ ...activeTenant(), role: "admin", email: "owner@keja.co" }),
+      buildQuery({ ...activeTenant(), role: "admin", email: "owner@home.co" }),
     );
 
     const res = await POST(
       buildRequest("/api/auth", {
         method: "POST",
-        body: { action: "signin", email: "owner@keja.co", password: "secret123" },
+        body: { action: "signin", email: "owner@home.co", password: "secret123" },
       }),
     );
     expect(res.status).toBe(200);
@@ -413,7 +413,7 @@ describe("POST /api/auth — signin by phone", () => {
   it("still signs in with email for backward compatibility", async () => {
     const emailUser = {
       _id: USER_ID,
-      email: "tenant@keja.co",
+      email: "tenant@home.co",
       name: "Amina",
       role: "tenant",
       isActive: true,
@@ -425,7 +425,7 @@ describe("POST /api/auth — signin by phone", () => {
     const res = await POST(
       buildRequest("/api/auth", {
         method: "POST",
-        body: { action: "signin", email: "TENANT@Keja.co", password: "secret123" },
+        body: { action: "signin", email: "TENANT@Home.co", password: "secret123" },
       }),
     );
     expect(res.status).toBe(200);
@@ -511,7 +511,7 @@ describe("POST /api/auth — new users who have not confirmed their email", () =
         body: {
           action: "signup",
           name: "New Name",
-          email: "new@keja.co",
+          email: "new@home.co",
           password: "secret123",
           role: "tenant",
           phone: "+254712345678",
@@ -524,7 +524,7 @@ describe("POST /api/auth — new users who have not confirmed their email", () =
   async function unverifiedUser() {
     return {
       _id: USER_ID,
-      email: "new@keja.co",
+      email: "new@home.co",
       phone: "+254712345678",
       role: "tenant",
       isActive: true,
@@ -542,7 +542,7 @@ describe("POST /api/auth — new users who have not confirmed their email", () =
       }),
     );
     expect(res.status).toBe(403);
-    expect(await json(res)).toMatchObject({ code: "EMAIL_NOT_VERIFIED", email: "new@keja.co" });
+    expect(await json(res)).toMatchObject({ code: "EMAIL_NOT_VERIFIED", email: "new@home.co" });
   });
 
   it("sign-in with a wrong password reveals nothing about the account", async () => {
@@ -697,7 +697,7 @@ describe("POST /api/auth — resend and reset reveal nothing and keep links apar
       POST(
         buildRequest("/api/auth", {
           method: "POST",
-          body: { action: "resend-verification", email: "who@keja.co" },
+          body: { action: "resend-verification", email: "who@home.co" },
         }),
       );
 
@@ -729,7 +729,7 @@ describe("POST /api/auth — resend and reset reveal nothing and keep links apar
     const res = await POST(
       buildRequest("/api/auth", {
         method: "POST",
-        body: { action: "forgot-password", email: "tenant@keja.co" },
+        body: { action: "forgot-password", email: "tenant@home.co" },
       }),
     );
     expect(res.status).toBe(200);

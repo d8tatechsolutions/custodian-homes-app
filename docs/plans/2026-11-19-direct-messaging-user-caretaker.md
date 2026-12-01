@@ -3,7 +3,7 @@
 **Status:** Proposed — awaiting confirmation
 **Date:** 2026-11-19
 **Branch:** `feat/universal-messaging`
-**Repo:** keja-yangu
+**Repo:** `custodian-homes-app`
 
 ## 0. Goal (narrowed scope)
 

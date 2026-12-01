@@ -37,7 +37,7 @@ describe("resolveOccupantUserId", () => {
   it("returns the bound userId without a lookup", async () => {
     const id = await resolveOccupantUserId({
       _id: TENANT_ID,
-      email: "a@keja.co",
+      email: "a@home.co",
       userId: OCCUPANT,
     });
     expect(id).toBe(OCCUPANT);
@@ -48,7 +48,7 @@ describe("resolveOccupantUserId", () => {
     user.findOne.mockReturnValue(buildQuery({ _id: OCCUPANT, isActive: true }));
     tenantStub.updateOne.mockResolvedValue({ modifiedCount: 1 });
 
-    const id = await resolveOccupantUserId({ _id: TENANT_ID, email: "A@Keja.co", userId: "" });
+    const id = await resolveOccupantUserId({ _id: TENANT_ID, email: "A@Home.co", userId: "" });
     expect(id).toBe(OCCUPANT);
     expect(tenantStub.updateOne).toHaveBeenCalledWith(
       { _id: TENANT_ID },
@@ -58,7 +58,7 @@ describe("resolveOccupantUserId", () => {
 
   it("returns empty when no active account matches", async () => {
     user.findOne.mockReturnValue(buildQuery({ _id: OCCUPANT, isActive: false }));
-    const id = await resolveOccupantUserId({ _id: TENANT_ID, email: "a@keja.co", userId: "" });
+    const id = await resolveOccupantUserId({ _id: TENANT_ID, email: "a@home.co", userId: "" });
     expect(id).toBe("");
   });
 });

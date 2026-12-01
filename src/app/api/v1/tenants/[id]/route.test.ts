@@ -366,14 +366,14 @@ describe("PATCH /api/v1/tenants/[id]", () => {
       buildRequest(`/api/v1/tenants/${TENANT_ID}`, {
         method: "PATCH",
         token: signToken(OWNER_ID),
-        body: { email: "taken@keja.co" },
+        body: { email: "taken@home.co" },
       }),
       withParams(TENANT_ID),
     );
     expect(res.status).toBe(409);
     expect(tenantStub.findOne).toHaveBeenCalledWith({
       propertyId: PROPERTY_ID,
-      email: "taken@keja.co",
+      email: "taken@home.co",
     });
   });
 

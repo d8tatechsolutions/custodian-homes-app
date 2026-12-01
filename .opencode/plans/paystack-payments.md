@@ -1,4 +1,4 @@
-# Keja Yangu — Paystack Payments
+# Custodian Homes — Paystack Payments
 
 ## 1. Summary
 
@@ -154,6 +154,6 @@ Key invariant kept: `status = paid ⇔ amountPaid = amountDue` (full settlement)
 ## 13. Open questions
 
 1. Currency confirmed KES in test mode — verify sandbox integration currency at first manual run.
-2. Tenant email guarantee for `initialize`: `User.email` is required/verified; if ever empty use a placeholder (`tenant-<id>@keja.local`) — confirm acceptable.
+2. Tenant email guarantee for `initialize`: `User.email` is required/verified; if ever empty use a placeholder (`tenant-<id>@custodianhomes.local`) — confirm acceptable.
 3. `paidBy` becomes polymorphic (User id for manual, Tenant id for Paystack) — future consumers should treat as opaque; a `paidByKind` discriminator is deferred.
 4. Overpayment policy (hold-for-review chosen) — refund/credit flow is a separate product decision.

@@ -138,7 +138,7 @@ const tenants: Tenant[] = [
   {
     _id: "ten-1",
     name: "Amina Otieno",
-    email: "amina@keja.co",
+    email: "amina@home.co",
     propertyId: "prop-1",
     ownerId: "o1",
     type: "residential",
@@ -148,7 +148,7 @@ const tenants: Tenant[] = [
   {
     _id: "ten-2",
     name: "Brian Mwangi",
-    email: "brian@keja.co",
+    email: "brian@home.co",
     propertyId: "prop-2",
     ownerId: "o1",
     type: "commercial",
@@ -174,7 +174,7 @@ function comboboxByText(scope: HTMLElement, text: string) {
 
 const addInputs = {
   name: "Amina Otieno",
-  email: "AMINA@keja.co",
+  email: "AMINA@home.co",
   phone: "700000000",
   notes: "First floor",
 };
@@ -203,7 +203,7 @@ describe("TenantsManager", () => {
     expect(screen.getByTestId("shell")).toHaveTextContent("Tenants");
     expect(screen.getByText("Amina Otieno")).toBeInTheDocument();
     expect(screen.getByText("Brian Mwangi")).toBeInTheDocument();
-    expect(screen.getByText("amina@keja.co")).toBeInTheDocument();
+    expect(screen.getByText("amina@home.co")).toBeInTheDocument();
     expect(screen.getByText("Sunset Villa")).toBeInTheDocument();
     expect(screen.getByText("residential")).toBeInTheDocument();
     expect(screen.getByText("commercial")).toBeInTheDocument();
@@ -292,7 +292,7 @@ describe("TenantsManager", () => {
     expect(mocks.createTenant).toHaveBeenCalledWith(
       expect.objectContaining({
         name: "Amina Otieno",
-        email: "amina@keja.co",
+        email: "amina@home.co",
         phone: "+254700000000",
         propertyId: "prop-1",
         notes: "First floor",
@@ -400,7 +400,7 @@ describe("TenantsManager", () => {
       "ten-1",
       expect.objectContaining({
         name: "Amina Wanjiru",
-        email: "amina@keja.co",
+        email: "amina@home.co",
         propertyId: "prop-1",
       }),
     );

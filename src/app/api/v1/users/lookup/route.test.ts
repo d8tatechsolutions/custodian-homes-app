@@ -40,7 +40,7 @@ function targetDoc(overrides: Record<string, unknown> = {}) {
     ...makeUser({
       _id: TARGET_ID,
       name: "Target Tenant",
-      email: "target@keja.co",
+      email: "target@home.co",
       phone: "+254712345678",
       role: "tenant",
       isActive: true,

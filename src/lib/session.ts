@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
 import type { NextResponse } from "next/server";
 import { getJwtSecret, JWT_ALGORITHM } from "@/lib/jwt";
-import { APP_MODE_HEADER } from "@/lib/session-constants";
+import { APP_MODE_HEADER, clearLegacySessionCookie, SESSION_COOKIE } from "@/lib/session-constants";
 
 /**
  * Sessions end after a stretch of not using the platform, not at a fixed time
@@ -18,9 +18,11 @@ export const SESSION_IDLE_SECONDS = {
 /** A session older than this is renewed on the next visit (not on every call). */
 export const SESSION_RENEW_AFTER_SECONDS = 60 * 60 * 12;
 
-export { APP_MODE_HEADER } from "@/lib/session-constants";
-
-export const SESSION_COOKIE = "keja-token";
+export {
+  APP_MODE_HEADER,
+  LEGACY_SESSION_COOKIE,
+  SESSION_COOKIE,
+} from "@/lib/session-constants";
 
 export interface SessionUser {
   _id?: unknown;
@@ -64,7 +66,8 @@ export function issueSession(
     maxAge: lifetime,
     path: "/",
   });
-  return response;
+  // The cookie's old name goes as soon as the new one is set (rename 2026-12-01).
+  return clearLegacySessionCookie(response);
 }
 
 /** True when a verified session should be re-issued (old enough, or the app mode changed). */

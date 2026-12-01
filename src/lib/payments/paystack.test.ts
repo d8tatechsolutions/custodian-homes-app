@@ -125,7 +125,7 @@ describe("createCheckout", () => {
     });
 
     const result = await createCheckout({
-      email: "tenant@keja.co",
+      email: "tenant@home.co",
       invoiceId: "inv123",
       amountMinor: 2500000,
       reference: "KY-inv123-1a2b3c4d",
@@ -155,7 +155,7 @@ describe("createCheckout", () => {
     stubPaystackResponse({ status: false, message: "Invalid key" }, false, 401);
     await expect(
       createCheckout({
-        email: "tenant@keja.co",
+        email: "tenant@home.co",
         invoiceId: "inv123",
         amountMinor: 2500000,
         reference: "KY-inv123-1a2b3c4d",
@@ -168,7 +168,7 @@ describe("createCheckout", () => {
     stubPaystackResponse({ status: false, message: "Reference already exists" });
     await expect(
       createCheckout({
-        email: "tenant@keja.co",
+        email: "tenant@home.co",
         invoiceId: "inv123",
         amountMinor: 100,
         reference: "KY-inv123-dup",

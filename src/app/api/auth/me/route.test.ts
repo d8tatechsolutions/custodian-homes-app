@@ -37,7 +37,7 @@ function sign(claims: Record<string, unknown>, iatSecondsAgo = 0) {
 
 function request(token?: string, headers: Record<string, string> = {}) {
   return new Request("http://localhost/api/auth/me", {
-    headers: { ...(token ? { cookie: `keja-token=${token}` } : {}), ...headers },
+    headers: { ...(token ? { cookie: `ch-session=${token}` } : {}), ...headers },
   });
 }
 
@@ -77,7 +77,40 @@ describe("GET /api/auth/me", () => {
   it("signs out a bad token and clears the cookie", async () => {
     const res = await GET(request("not-a-token"));
     expect(res.status).toBe(401);
-    expect(res.headers.get("set-cookie")).toContain("keja-token=;");
+    expect(res.headers.get("set-cookie")).toContain("ch-session=;");
+  });
+
+  it("keeps a session under the cookie's old name and moves it to the new name", async () => {
+    const res = await GET(
+      new Request("http://localhost/api/auth/me", {
+        headers: { cookie: `keja-token=${sign({})}` },
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect((await res.json()).user.id).toBe("u1");
+    const setCookie = res.headers.get("set-cookie") ?? "";
+    expect(setCookie).toMatch(/ch-session=[^;]+\./);
+    expect(setCookie).toContain("keja-token=;");
+  });
+
+  it("prefers the new cookie when both are sent", async () => {
+    const res = await GET(
+      new Request("http://localhost/api/auth/me", {
+        headers: { cookie: `keja-token=not-a-token; ch-session=${sign({})}` },
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("signing out a bad token clears both cookie names", async () => {
+    const res = await GET(
+      new Request("http://localhost/api/auth/me", { headers: { cookie: "keja-token=bad" } }),
+    );
+    expect(res.status).toBe(401);
+    const setCookie = res.headers.get("set-cookie") ?? "";
+    expect(setCookie).toContain("ch-session=;");
+    expect(setCookie).toContain("keja-token=;");
   });
 
   it("signs out after a password reset (tokenVersion changed)", async () => {
@@ -101,7 +134,7 @@ describe("GET /api/auth/me", () => {
   it("gives the installed app the 30-day session", async () => {
     const res = await GET(request(sign({}), { "x-app-mode": "standalone" }));
     expect(res.headers.get("set-cookie")).toContain(`Max-Age=${SESSION_IDLE_SECONDS.app}`);
-    const token = /keja-token=([^;]+)/.exec(res.headers.get("set-cookie") ?? "")?.[1] ?? "";
+    const token = /ch-session=([^;]+)/.exec(res.headers.get("set-cookie") ?? "")?.[1] ?? "";
     expect((jwt.decode(token) as { app?: boolean }).app).toBe(true);
   });
 

@@ -425,7 +425,7 @@ No new component test needed — existing `auth/page.test.tsx` (if any) covers s
 
 Change `signIn` signature:
 ```ts
-signIn: (identifier: string, password: string) => Promise<KejaUser>;
+signIn: (identifier: string, password: string) => Promise<AuthUser>;
 ```
 And the implementation sends `identifier` instead of `email` to the API.
 

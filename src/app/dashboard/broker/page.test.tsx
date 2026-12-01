@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
   return {
-    currentUser: { id: "me", name: "Bella Broker", email: "broker@keja.co" } as Record<
+    currentUser: { id: "me", name: "Bella Broker", email: "broker@home.co" } as Record<
       string,
       unknown
     >,

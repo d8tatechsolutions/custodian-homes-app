@@ -138,7 +138,7 @@ describe("initiateStkPush", () => {
       amountMinor: 2500000,
       accountReference: "INV-202609-0001",
       transactionDesc: "Rent 2026-09",
-      callbackUrl: "https://app.keja.co/api/v1/payments/mpesa/callback/o/t",
+      callbackUrl: "https://app.home.co/api/v1/payments/mpesa/callback/o/t",
     });
 
     expect(result).toMatchObject({

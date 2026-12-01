@@ -1,4 +1,4 @@
-# Keja Yangu — Approved Multi-Admin & Marketplace Revamp Plan
+# Custodian Homes — Approved Multi-Admin & Marketplace Revamp Plan
 
 **Status:** Stage 1 complete — user authorizes P0 and Phase 1 implementation; Phases 2–9 remain unauthorized
 **Approval date:** 2 November 2026
@@ -8,7 +8,7 @@
 
 ## 1. Executive Summary
 
-Keja Yangu will evolve from a predominantly single-owner-per-property management system into a multi-admin property management platform with scoped teams, a unit-level rental marketplace, independent publishers and brokers, and auditable commission attribution.
+Custodian Homes will evolve from a predominantly single-owner-per-property management system into a multi-admin property management platform with scoped teams, a unit-level rental marketplace, independent publishers and brokers, and auditable commission attribution.
 
 A physical property and its units must exist independently of the people authorised to manage them. Multiple admins may manage different scopes within the same property: the whole property, selected blocks, selected units, or combinations of those scopes.
 
@@ -40,7 +40,7 @@ This is a staged redesign, not a blanket role rename. Existing tenancy, payment,
 - Do not make legal ownership alone sufficient for dashboard access.
 - Do not let brokers alter canonical rent, deposits or listing terms.
 - Do not expose tenant contact details or internal tenancy information to brokers before the required consent or confirmed tenancy state.
-- Do not route broker funds through Keja Yangu in the first release.
+- Do not route broker funds through Custodian Homes in the first release.
 - Do not enable real broker commission payouts before Legal and Finance sign-off.
 - Do not introduce simultaneous active leases for one tenant in the first release.
 - Do not remove legacy fields or routes until compatibility, reconciliation and deprecation gates have passed.
@@ -109,7 +109,7 @@ The decisions below consolidate the original requirements, the Stage 1 decision 
 | B-09 | Direct-vs-broker conflict | Do not overwrite locked attribution. Route disputes to system-admin review with an immutable decision trail. |
 | B-10 | Commission scope for renewals | No commission on renewals by default; commission applies to the first tenancy from a confirmed attribution. |
 | B-11 | Commission agreements | Support fixed and/or percentage-based agreement terms as configured per agreement. Snapshot the agreed terms when authorisation/attribution is established so later edits do not rewrite historical calculations. |
-| B-12 | Commission payer/fund flow | Recommended model: the billing account pays the broker directly; Keja Yangu records and reconciles the obligation but does not hold or route the funds. This remains subject to Legal/Finance approval. |
+| B-12 | Commission payer/fund flow | Recommended model: the billing account pays the broker directly; Custodian Homes records and reconciles the obligation but does not hold or route the funds. This remains subject to Legal/Finance approval. |
 | B-13 | Tax/withholding | Support configurable tax basis points and record gross, tax and net values. Legal/Finance must confirm the applicable rate, payer obligations and remittance treatment. |
 | B-14 | Tax incidence | The draft recommendation is to withhold tax from gross broker commission, subject to Legal confirmation. |
 | B-15 | Eligibility delay and clawback | Proposed default: eligible seven days after settled rent; refund within 30 days triggers clawback/reversal handling. Confirm with Finance before payout enablement. |

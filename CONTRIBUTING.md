@@ -1,4 +1,4 @@
-# Contributing to Custodian Homes (Keja Yangu)
+# Contributing to Custodian Homes
 
 This is the team's primary reference for onboarding, Git collaboration, contribution
 procedures, and project-specific development standards. It is written against the
@@ -48,7 +48,7 @@ If a statement is not tagged, it is a direct observation from the audit.
 
 ## 1. Introduction
 
-Custodian Homes (earlier named Keja Yangu; some identifiers such as the `keja-token` cookie keep that name) is a Kenyan rental and
+Custodian Homes is a Kenyan rental and
 property-management platform. It is a single Next.js application that serves three
 surfaces at once:
 
@@ -344,7 +344,7 @@ Variable reference (names only — values must never be committed):
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `MONGODB_URI` | Yes | MongoDB connection string |
-| `JWT_SECRET` | Yes | Signs the `keja-token` session JWT |
+| `JWT_SECRET` | Yes | Signs the `ch-session` session JWT |
 | `FIELD_ENCRYPTION_KEY` | Yes in production | 32-byte key (base64 or 64-char hex) for PII encryption |
 | `NEXT_PUBLIC_APP_URL` | Yes | Public origin; also inlined into the client bundle at build time |
 | `NODE_ENV` | No | `development` locally |
@@ -1163,7 +1163,7 @@ The full, current route checklist (rate limit → authenticate → `isValidObjec
 
 ### 11.8 Authentication and authorization
 
-- Session JWT lives in the httpOnly `keja-token` cookie.
+- Session JWT lives in the httpOnly `ch-session` cookie.
 - `src/proxy.ts` gates `/dashboard/*` and, for API calls, enforces same-origin on writes, a
   1 MB body cap and a per-IP ceiling (payment callbacks, UploadThing and cron are exempt).
   It is the Next 16 replacement for `middleware.ts`. Do not add `middleware.ts`.

@@ -1,4 +1,4 @@
-# Keja Yangu — Property Management (roles, privileges, CRUD)
+# Custodian Homes — Property Management (roles, privileges, CRUD)
 
 ## 1. Summary
 
@@ -96,7 +96,7 @@ literal "delete block of 403" the business requires). Absent/invalid id → 404/
    **Do NOT** add `system-admin` to the public signup enum (`auth/route.ts:18`,
    `auth/page.tsx:28` stay 3-role) — it is invite/seed only.
 2. **Identity + privileges in `/api/auth/me`** — response gains `{ id, privileges,
-   managedByOwnerId }`; `KejaUser` in `use-auth.tsx` (lines 9–13) gains `id` +
+   managedByOwnerId }`; `AuthUser` in `use-auth.tsx` (lines 9–13) gains `id` +
    optional `privileges`/`managedByOwnerId`. This unblocks all privilege-gated UI and
    fixes the caretaker-identity-by-mock hack (see 10).
 3. **`src/lib/permissions.ts` fallback-secret fix first** — before any authz work,
@@ -288,7 +288,7 @@ after each grouping. Do NOT commit unless the user asks.
    use-auth `Role`, dashboardNav roleMap/build, auth roleRoute, layout roleMap,
    sitemap). Keep signup enum 3-role. Update role-mapping tests.
 3. **`developer-prime`** — `/api/auth/me` returns `id, privileges, managedByOwnerId`;
-   `KejaUser` extended; fix caretaker-identity-by-email in caretaker pages.
+   `AuthUser` extended; fix caretaker-identity-by-email in caretaker pages.
 4. **`developer-prime`** — `src/lib/permissions.ts` (authenticate / requireRole /
    requirePermission + action vocabulary + `can()`); User model gains
    `privileges`/`managedByOwnerId` + index; Property gains `createdById`.

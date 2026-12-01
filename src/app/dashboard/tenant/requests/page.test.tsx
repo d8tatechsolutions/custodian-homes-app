@@ -21,7 +21,7 @@ vi.mock("@/components/DashboardShell", async () => {
 });
 vi.mock("@/config/dashboardNav", () => ({ tenantNav: [] }));
 vi.mock("@/hooks/use-auth", () => ({
-  useAuth: () => ({ user: { email: "amina@keja.co" } }),
+  useAuth: () => ({ user: { email: "amina@home.co" } }),
 }));
 vi.mock("@/hooks/use-applications", () => ({
   useTenantApplications: () => ({ applications: mocks.applications, refresh: vi.fn() }),

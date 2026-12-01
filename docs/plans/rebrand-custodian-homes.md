@@ -1,5 +1,7 @@
 # Rebrand — Keja Yangu → Custodian Homes
 
+> **Update 2026-12-01:** the old name is now gone from the code too. The session cookie is `ch-session` (the old `keja-token` is still read once and swapped, so nobody is signed out); browser storage moved from `keja-*` to `ch-*` names; the database is `custodian-homes`. The old name below is kept only where it records what was renamed, and for the old domain redirect.
+
 Plan for renaming the product, its public surface, its dashboard copy, and its
 transactional email identity from **Keja Yangu** to **Custodian Homes** on
 `custodianhomes.co.ke`.

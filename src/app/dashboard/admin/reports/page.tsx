@@ -70,7 +70,7 @@ const AdminReportsPage = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `keja-report-${toISODate(new Date())}.json`;
+    a.download = `custodian-homes-report-${toISODate(new Date())}.json`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success("Report downloaded");

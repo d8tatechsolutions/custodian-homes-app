@@ -75,9 +75,12 @@ re-implement them.
 
 ## Security rules already in place (keep them)
 
-- Sessions are HS256 JWTs in the `keja-token` cookie (httpOnly, `sameSite: lax`). Verify with
+- Sessions are HS256 JWTs in the `ch-session` cookie (httpOnly, `sameSite: lax`). Verify with
   `JWT_VERIFY_OPTIONS` (`lib/jwt`). A password reset bumps `tokenVersion`, which signs the
-  account out everywhere.
+  account out everywhere. Read the cookie only through `sessionTokenFromHeader`
+  (`lib/session-constants`): it still accepts the old name `keja-token`, which `/api/auth/me`
+  swaps for `ch-session`; sign-outs clear both (`clearSessionCookies`). Browser storage uses
+  `ch-*` names; the theme boot script copies old `keja-*` values across once.
 - Sessions are issued only via `issueSession` (`lib/session`): 7 days idle on the web, 30 in
   the installed app, renewed by `/api/auth/me`. Only an invalid or expired token, a disabled
   account or a changed `tokenVersion` may sign someone out; database errors never do.

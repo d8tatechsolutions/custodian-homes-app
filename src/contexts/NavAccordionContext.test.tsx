@@ -19,7 +19,7 @@ afterEach(() => window.localStorage.clear());
 
 describe("NavAccordionProvider", () => {
   it("keeps the current page's group after a reload instead of the saved one", () => {
-    window.localStorage.setItem("keja-nav-open-group", "overview");
+    window.localStorage.setItem("ch-nav-open-group", "overview");
     render(
       <NavAccordionProvider {...OWNER}>
         <Page group="operations" />
@@ -29,7 +29,7 @@ describe("NavAccordionProvider", () => {
   });
 
   it("restores the saved group when the page has none", () => {
-    window.localStorage.setItem("keja-nav-open-group", "people");
+    window.localStorage.setItem("ch-nav-open-group", "people");
     render(
       <NavAccordionProvider {...OWNER}>
         <Page group={null} />

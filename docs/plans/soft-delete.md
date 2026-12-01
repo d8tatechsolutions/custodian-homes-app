@@ -1,4 +1,4 @@
-# Keja Yangu — Soft-delete by default (recycle bin / recovery-by-request)
+# Custodian Homes — Soft-delete by default (recycle bin / recovery-by-request)
 
 Status: **Stages 1–3 implemented** — data layer (plugin, models, partial unique
 indexes, DELETE endpoints, production migration), the recycle-bin API, and the

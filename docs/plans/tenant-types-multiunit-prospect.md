@@ -1,4 +1,4 @@
-# Keja Yangu — Tenant types, multi-unit tenancy & prospect/lead lifecycle
+# Custodian Homes — Tenant types, multi-unit tenancy & prospect/lead lifecycle
 
 **Status:** Proposed (for implementation later)  
 **Author:** Planner (inline)  

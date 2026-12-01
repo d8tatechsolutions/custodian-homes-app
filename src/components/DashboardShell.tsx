@@ -95,7 +95,7 @@ export const DashboardShell = ({
 
   const handleSignOut = async () => {
     try {
-      sessionStorage.setItem("keja-return-to", pathname);
+      sessionStorage.setItem("ch-return-to", pathname);
     } catch {
       /* ignore */
     }

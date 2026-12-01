@@ -1,10 +1,16 @@
 import jwt from "jsonwebtoken";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { bodyLimitProblem } from "@/lib/body-limits";
 import { botVerdict, isMachinePath } from "@/lib/bot-guard";
 import { getJwtSecret, JWT_VERIFY_OPTIONS } from "@/lib/jwt";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
 import { getDashboardAllowedRoles, getRoleRoute, type Role } from "@/lib/role-routes";
+import {
+  clearSessionCookies,
+  LEGACY_SESSION_COOKIE,
+  SESSION_COOKIE,
+} from "@/lib/session-constants";
 
 export const config = {
   // Pages and API, excluding static assets, images, robots.txt and the
@@ -58,6 +64,33 @@ export async function proxy(request: NextRequest) {
     if (declaredLength > MAX_API_BODY_BYTES) {
       return NextResponse.json({ error: "Request is too large" }, { status: 413 });
     }
+
+    // JSON bodies: the real size (a body sent without a length header skips the
+    // check above) and every field's length, in one place for all routes.
+    // Next.js buffers the body for the proxy, so the route can still read it.
+    if (/json/i.test(request.headers.get("content-type") ?? "")) {
+      let raw = "";
+      try {
+        raw = await request.clone().text();
+      } catch {
+        raw = "";
+      }
+      if (raw.length > MAX_API_BODY_BYTES) {
+        return NextResponse.json({ error: "Request is too large" }, { status: 413 });
+      }
+      if (raw) {
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          parsed = undefined; // malformed JSON: the route answers it
+        }
+        const problem = parsed === undefined ? null : bodyLimitProblem(parsed);
+        if (problem) {
+          return NextResponse.json({ error: `Request refused: ${problem}` }, { status: 413 });
+        }
+      }
+    }
   }
 
   // Floor against floods from one address: a generous per-IP ceiling across all
@@ -75,7 +108,9 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  const token = request.cookies.get("keja-token")?.value;
+  // The new cookie, or the old-named one until the next renewal swaps it.
+  const token =
+    request.cookies.get(SESSION_COOKIE)?.value || request.cookies.get(LEGACY_SESSION_COOKIE)?.value;
 
   // The installed app opens "/?source=app" (manifest start_url; earlier
   // installs open "/dashboard?source=app"). Signed in: straight to the
@@ -96,16 +131,7 @@ export async function proxy(request: NextRequest) {
     if (!role) {
       // Expired/malformed token: drop the stale cookie so it stops being
       // sent on subsequent requests (and stops triggering 401s/toasts).
-      const response = NextResponse.redirect(new URL(signedOutTarget, request.url));
-      response.cookies.set("keja-token", "", {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 0,
-        expires: new Date(0),
-        path: "/",
-      });
-      return response;
+      return clearSessionCookies(NextResponse.redirect(new URL(signedOutTarget, request.url)));
     }
 
     if (pathname === "/dashboard" || pathname === "/dashboard/") {

@@ -15,7 +15,7 @@ const BASE_URL = "http://localhost:3000";
 
 /**
  * Builds a real `NextRequest` over the wire shape route handlers expect:
- * cookie-based auth via the `keja-token` cookie, `nextUrl.searchParams` for
+ * cookie-based auth via the `ch-session` cookie, `nextUrl.searchParams` for
  * query params, and a JSON body when supplied.
  */
 export function buildRequest(path: string, options: BuildRequestOptions = {}): NextRequest {
@@ -26,7 +26,7 @@ export function buildRequest(path: string, options: BuildRequestOptions = {}): N
 
   const headers = new Headers(options.headers);
   if (options.token) {
-    headers.set("cookie", `keja-token=${options.token}`);
+    headers.set("cookie", `ch-session=${options.token}`);
   }
 
   const init: ConstructorParameters<typeof NextRequestImpl>[1] = {

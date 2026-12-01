@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { clearSessionCookies } from "@/lib/session-constants";
 
 /**
  * Clears the session cookie. Logging out must always succeed — even when the
@@ -7,16 +8,7 @@ import { NextResponse } from "next/server";
  * keeps triggering 401s on every page load.
  */
 function clearSession(): NextResponse {
-  const response = NextResponse.json({ message: "OK" });
-  response.cookies.set("keja-token", "", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 0,
-    expires: new Date(0),
-    path: "/",
-  });
-  return response;
+  return clearSessionCookies(NextResponse.json({ message: "OK" }));
 }
 
 /** The app logs out with POST; the proxy's same-origin check covers it. */

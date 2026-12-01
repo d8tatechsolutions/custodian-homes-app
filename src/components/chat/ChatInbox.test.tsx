@@ -186,12 +186,12 @@ describe("ChatInbox", () => {
     render(<ChatInbox canStartConversation />);
 
     await user.click(screen.getByRole("button", { name: /new conversation/i }));
-    await user.type(screen.getByPlaceholderText(/email or phone number/i), "owner@keja.co");
+    await user.type(screen.getByPlaceholderText(/email or phone number/i), "owner@home.co");
     await user.click(screen.getByRole("button", { name: /search/i }));
     await user.click(await screen.findByRole("button", { name: /test owner/i }));
 
     await waitFor(() => expect(mocks.startThread).toHaveBeenCalledWith("owner-1", "owner"));
-    expect(fetch).toHaveBeenCalledWith("/api/v1/users/search?email=owner%40keja.co");
+    expect(fetch).toHaveBeenCalledWith("/api/v1/users/search?email=owner%40home.co");
     expect(mocks.refetch).toHaveBeenCalled();
   });
 
@@ -224,7 +224,7 @@ describe("ChatInbox", () => {
     render(<ChatInbox canStartConversation />);
 
     await user.click(screen.getByRole("button", { name: /new conversation/i }));
-    await user.type(screen.getByPlaceholderText(/email or phone number/i), "owner@keja.co");
+    await user.type(screen.getByPlaceholderText(/email or phone number/i), "owner@home.co");
     await user.click(screen.getByRole("button", { name: /search/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -316,7 +316,7 @@ describe("ChatInbox", () => {
     render(<ChatInbox canStartConversation />);
 
     await user.click(screen.getByRole("button", { name: /new conversation/i }));
-    await user.type(screen.getByPlaceholderText(/email or phone number/i), "owner@keja.co");
+    await user.type(screen.getByPlaceholderText(/email or phone number/i), "owner@home.co");
     await user.click(screen.getByRole("button", { name: /search/i }));
     await user.click(await screen.findByRole("button", { name: /test owner/i }));
 

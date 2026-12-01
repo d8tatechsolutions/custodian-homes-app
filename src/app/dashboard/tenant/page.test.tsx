@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => {
     currentUser: {
       id: "me",
       name: "Tess Tenant",
-      email: "tess@keja.co",
+      email: "tess@home.co",
     } as Record<string, unknown>,
     useAuth: () => ({ user: mocks.currentUser }),
     useProperties: () => ({

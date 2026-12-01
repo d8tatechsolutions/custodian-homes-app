@@ -1,4 +1,4 @@
-# Keja Yangu — Unit-level favourites + availability notifications
+# Custodian Homes — Unit-level favourites + availability notifications
 
 **Status:** Implemented
 **Related:** `property-summary-favourites-plan.md` (property favourites shipped), `src/models/PropertyFavorite.ts`, `src/lib/notifications.ts`

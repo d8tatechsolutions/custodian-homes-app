@@ -35,7 +35,7 @@ function tenancyDoc(overrides: Record<string, unknown> = {}) {
   return {
     _id: TENANT_DOC_ID,
     name: "Amina",
-    email: "amina@keja.co",
+    email: "amina@home.co",
     propertyId: PROP_ID,
     ownerId: makeObjectId("admin"),
     status: "active",
@@ -45,7 +45,7 @@ function tenancyDoc(overrides: Record<string, unknown> = {}) {
 
 function tenantUser() {
   user.findById.mockReturnValue(
-    buildQuery(makeUser({ _id: TENANT_ID, role: "tenant", email: "amina@keja.co" })),
+    buildQuery(makeUser({ _id: TENANT_ID, role: "tenant", email: "amina@home.co" })),
   );
 }
 
@@ -84,7 +84,7 @@ describe("GET /api/v1/tenant/me", () => {
     const res = await GET(buildRequest("/api/v1/tenant/me", { token: signToken(TENANT_ID) }));
     expect(res.status).toBe(200);
     expect(tenant.find).toHaveBeenNthCalledWith(2, {
-      email: "amina@keja.co",
+      email: "amina@home.co",
       deletedAt: null,
     });
     expect(tenant.updateMany).toHaveBeenCalledWith(

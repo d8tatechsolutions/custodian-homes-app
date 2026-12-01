@@ -6,7 +6,7 @@ import { useTenantMutations, useTenants } from "@/hooks/use-tenants";
 const tenant: Tenant = {
   _id: "ten-1",
   name: "Amina Otieno",
-  email: "amina@keja.co",
+  email: "amina@home.co",
   propertyId: "prop-1",
   ownerId: "owner-1",
   status: "active",
@@ -92,7 +92,7 @@ describe("useTenantMutations", () => {
     await act(async () => {
       const created = await result.current.createTenant({
         name: "Amina Otieno",
-        email: "amina@keja.co",
+        email: "amina@home.co",
         propertyId: "prop-1",
       });
       expect(created).toEqual({ tenant });
@@ -122,7 +122,7 @@ describe("useTenantMutations", () => {
     const { result } = renderHook(() => useTenantMutations());
 
     await expect(
-      result.current.createTenant({ name: "A", email: "a@keja.co", propertyId: "prop-1" }),
+      result.current.createTenant({ name: "A", email: "a@home.co", propertyId: "prop-1" }),
     ).rejects.toThrow("Duplicate tenant");
   });
 
@@ -141,7 +141,7 @@ it("fetches property tenants and returns unassigned only", async () => {
   const assigned: Tenant = {
     _id: "ten-2",
     name: "John Kamau",
-    email: "john@keja.co",
+    email: "john@home.co",
     propertyId: "prop-1",
     ownerId: "owner-1",
     status: "active",
@@ -150,7 +150,7 @@ it("fetches property tenants and returns unassigned only", async () => {
   const unassigned: Tenant = {
     _id: "ten-3",
     name: "Mary Njeri",
-    email: "mary@keja.co",
+    email: "mary@home.co",
     propertyId: "prop-1",
     ownerId: "owner-1",
     status: "active",

@@ -1,5 +1,7 @@
 # Domain Cutover Runbook — Custodian Homes
 
+> **Update 2026-12-01:** the old name is now gone from the code too. The session cookie is `ch-session` (the old `keja-token` is still read once and swapped, so nobody is signed out); browser storage moved from `keja-*` to `ch-*` names; the database is `custodian-homes`. The old name below is kept only where it records what was renamed, and for the old domain redirect.
+
 **Owner:** user (DNS/Vercel/registrar access required — `keja-yangu` is not under the CLI-authenticated Vercel account).
 **Code state:** rebrand phases 0–3 merged to `dev` (`02585e7`); no code change is required for the cutover itself. This runbook covers only infra.
 
@@ -54,7 +56,7 @@ At the registrar / DNS host:
 | `EMAIL_PORT` | `587` (or `465`) | |
 | `EMAIL_USER` | SMTP username | |
 | `EMAIL_PASS` | SMTP password / app password | |
-| `MONGODB_URI` | unchanged | DB name stays `keja-yangu` by decision |
+| `MONGODB_URI` | unchanged | Database name is `custodian-homes` |
 
 Redeploy production after saving.
 

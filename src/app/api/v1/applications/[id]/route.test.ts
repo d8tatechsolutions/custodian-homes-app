@@ -41,7 +41,7 @@ function appDoc(overrides: Record<string, unknown> = {}) {
     ownerId: OWNER_ID,
     applicantUserId: TENANT_ID,
     applicantName: "Amina",
-    applicantEmail: "amina@keja.co",
+    applicantEmail: "amina@home.co",
     status: "pending",
     decisionNote: "",
     decidedById: "",
@@ -226,7 +226,7 @@ describe("PATCH /api/v1/applications/[id]", () => {
       expect.objectContaining({
         propertyId: PROP_ID,
         ownerId: OWNER_ID,
-        email: "amina@keja.co",
+        email: "amina@home.co",
         status: "active",
         userId: TENANT_ID,
       }),
@@ -285,7 +285,7 @@ describe("PATCH /api/v1/applications/[id]", () => {
 
     const tenantDoc = {
       _id: TENANT_DOC_ID,
-      email: "amina@keja.co",
+      email: "amina@home.co",
       userId: TENANT_ID,
       propertyId: PROP_ID,
       ownerId: OWNER_ID,
@@ -334,7 +334,7 @@ describe("PATCH /api/v1/applications/[id]", () => {
 
     const tenantDoc = {
       _id: TENANT_DOC_ID,
-      email: "amina@keja.co",
+      email: "amina@home.co",
       userId: TENANT_ID,
       propertyId: PROP_ID,
       ownerId: OWNER_ID,
@@ -370,7 +370,7 @@ describe("PATCH /api/v1/applications/[id]", () => {
 
     const tenantDoc = {
       _id: TENANT_DOC_ID,
-      email: "amina@keja.co",
+      email: "amina@home.co",
       userId: TENANT_ID,
       propertyId: PROP_ID,
       ownerId: OWNER_ID,

@@ -2,7 +2,7 @@
 @import "tailwindcss";
 @plugin "tailwindcss-animate";
 
-/* Keja design system — warm editorial real-estate aesthetic. All colors HSL. */
+/* Custodian Homes design system — warm editorial real-estate aesthetic. All colors HSL. */
 
 @layer base {
   :root {

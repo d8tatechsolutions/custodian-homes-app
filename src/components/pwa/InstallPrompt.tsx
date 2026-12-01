@@ -1,6 +1,6 @@
 "use client";
 
-import { EllipsisVertical, Menu, Share, SquarePlus, X } from "lucide-react";
+import { Ellipsis, EllipsisVertical, Menu, Share, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { installStore } from "@/components/pwa/install-store";
 import { Button } from "@/components/ui/button";
@@ -75,45 +75,157 @@ async function installedAccordingToBrowser(): Promise<boolean> {
   }
 }
 
-function AndroidSteps({ browser }: { browser: DeviceInfo["browser"] }) {
-  if (browser === "samsung") {
-    return (
-      <p className="text-xs text-muted-foreground">
-        {"Tap "}
-        <Menu className="inline h-3.5 w-3.5 align-[-2px] text-foreground" aria-label="menu" />
-        {", then "}
-        <span className="font-medium text-foreground">Add page to → Home screen</span>.
-      </p>
-    );
+/**
+ * One piece of an install instruction: plain words, a menu or button the person
+ * taps (shown as its icon + name), or the menu item they pick (bold).
+ */
+export type StepPart =
+  | { text: string }
+  | { icon: "dots-vertical" | "dots" | "menu" | "share"; label: string }
+  | { item: string };
+
+/**
+ * The steps for this phone and browser, worded for the menus as they are in
+ * late 2026 (checked 2026-12-01):
+ * - Chrome on Android names the item "Install app", "Add to home screen" or,
+ *   from version 150, "Install and create shortcut"; Brave uses the first two.
+ * - Safari on iOS 26 keeps Share inside the ••• menu (compact tab bar), and
+ *   "Add to Home Screen" can sit under "More".
+ * - Chrome on iPhone has Share at the right of the address bar.
+ * - Browsers we cannot word reliably send people to the one that works
+ *   (Safari on iPhone) or to the menu item names every browser shares.
+ */
+export function installSteps(device: DeviceInfo): StepPart[] {
+  const add = (name: string): StepPart => ({ item: name });
+  if (device.os === "android") {
+    switch (device.browser) {
+      case "samsung":
+        return [
+          { text: "Tap " },
+          { icon: "menu", label: "menu" },
+          { text: ", then " },
+          add("Add page to → Home screen"),
+          { text: "." },
+        ];
+      case "firefox":
+        return [
+          { text: "Tap " },
+          { icon: "dots-vertical", label: "menu" },
+          { text: ", then " },
+          add("Add app to Home screen"),
+          { text: " (or Install)." },
+        ];
+      case "edge":
+        return [
+          { text: "Tap " },
+          { icon: "dots", label: "menu" },
+          { text: ", then " },
+          add("Add to phone"),
+          { text: " (or Install app)." },
+        ];
+      case "chrome":
+      case "brave":
+      case "opera":
+        return [
+          { text: "Tap " },
+          { icon: "dots-vertical", label: "menu" },
+          { text: ", then " },
+          add("Install app"),
+          { text: " or " },
+          add("Add to home screen"),
+          { text: "." },
+        ];
+      default:
+        return [
+          { text: "Open your browser menu and pick " },
+          add("Install"),
+          { text: " or " },
+          add("Add to home screen"),
+          { text: "." },
+        ];
+    }
   }
-  return (
-    <p className="text-xs text-muted-foreground">
-      {"Tap "}
-      <EllipsisVertical
-        className="inline h-3.5 w-3.5 align-[-2px] text-foreground"
-        aria-label="menu"
-      />
-      {", then "}
-      <span className="font-medium text-foreground">
-        {browser === "firefox" ? "Install" : "Install app"}
-      </span>
-      {browser === "firefox" ? "." : " (or Add to Home screen)."}
-    </p>
-  );
+  // iPhone and iPad.
+  switch (device.browser) {
+    case "safari":
+      return device.iosVersion >= 26
+        ? [
+            { text: "Tap " },
+            { icon: "dots", label: "menu" },
+            { text: ", then " },
+            { icon: "share", label: "Share" },
+            { text: ", then " },
+            add("Add to Home Screen"),
+            { text: " (under More if you don't see it)." },
+          ]
+        : [
+            { text: "Tap " },
+            { icon: "share", label: "Share" },
+            { text: ", then " },
+            add("Add to Home Screen"),
+            { text: "." },
+          ];
+    case "chrome":
+      return [
+        { text: "Tap " },
+        { icon: "share", label: "Share" },
+        { text: " at the top right, then " },
+        add("Add to Home Screen"),
+        { text: " (scroll down if needed)." },
+      ];
+    case "firefox":
+      return [
+        { text: "Tap " },
+        { icon: "menu", label: "menu" },
+        { text: ", then " },
+        { icon: "share", label: "Share" },
+        { text: ", then " },
+        add("Add to Home Screen"),
+        { text: "." },
+      ];
+    case "edge":
+      return [
+        { text: "Tap " },
+        { icon: "dots", label: "menu" },
+        { text: ", then " },
+        { icon: "share", label: "Share" },
+        { text: ", then " },
+        add("Add to Home Screen"),
+        { text: "." },
+      ];
+    default:
+      // Brave, Opera and others on iPhone: not every one offers it; Safari always does.
+      return [
+        { text: "Open this page in " },
+        add("Safari"),
+        { text: " to add it to your Home Screen." },
+      ];
+  }
 }
 
-function IosSteps({ browser }: { browser: DeviceInfo["browser"] }) {
-  const shareFromMenu = browser === "firefox" || browser === "edge" || browser === "opera";
+const ICONS = { "dots-vertical": EllipsisVertical, dots: Ellipsis, menu: Menu, share: Share };
+
+function Steps({ device }: { device: DeviceInfo }) {
   return (
     <p className="text-xs text-muted-foreground">
-      {shareFromMenu ? "Open the menu, tap " : "Tap "}
-      <Share className="inline h-3.5 w-3.5 align-[-2px] text-foreground" aria-label="Share" />
-      {" Share, then "}
-      <span className="whitespace-nowrap font-medium text-foreground">
-        <SquarePlus className="inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" /> Add to Home
-        Screen
-      </span>
-      .
+      {installSteps(device).map((part, index) => {
+        const key = `${index}`;
+        if ("text" in part) return <span key={key}>{part.text}</span>;
+        if ("item" in part) {
+          return (
+            <span key={key} className="font-medium text-foreground">
+              {part.item}
+            </span>
+          );
+        }
+        const Icon = ICONS[part.icon];
+        return (
+          <span key={key} className="whitespace-nowrap text-foreground">
+            <Icon className="inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{" "}
+            <span className="font-medium">{part.label}</span>
+          </span>
+        );
+      })}
     </p>
   );
 }
@@ -209,8 +321,7 @@ export const InstallPrompt = () => {
           {mode === "native" && (
             <p className="text-xs text-muted-foreground">Opens from your home screen.</p>
           )}
-          {mode === "ios" && <IosSteps browser={device.browser} />}
-          {mode === "android-menu" && <AndroidSteps browser={device.browser} />}
+          {(mode === "ios" || mode === "android-menu") && <Steps device={device} />}
         </div>
         {mode === "native" && (
           <Button

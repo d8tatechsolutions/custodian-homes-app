@@ -46,7 +46,7 @@ API. The owner page is gone with the dashboard retirement, so the shared
 ### Scope
 - **Model:** `src/models/Task.ts` — fields: `title`, `propertyId`, `propertyName` (denorm), `priority` (low/medium/high), `status` (open/in-progress/done), `assignedTo` (userId), `createdBy` (userId + role), `dueDate`, `completedAt`, `notes`, timestamps. Indexes: `{ propertyId, status }`, `{ assignedTo, status }`, `{ createdBy }`.
 - **API:** `GET/POST /api/v1/tasks` (list with filters: propertyId, status, assignedTo; paginated), `GET/PATCH/DELETE /api/v1/tasks/[id]`. Role gating: caretaker/owner/admin/system-admin can create; assignee or creator or owner-admin can update status; delete by creator or admin.
-- **Validation:** zod schemas in `src/lib/schemas/task.ts` (follow `keja-yangu-conventions`).
+- **Validation:** zod schemas in `src/lib/schemas/task.ts` (follow `custodian-homes-conventions`).
 - **UI migration:** replace `useLocalStore<MaintenanceTask>(tasksStore)` with a `useTasks` hook (SWR or fetch + mutate) in the 3 task pages; keep the same UX (filters, create dialog, status transitions). Seed data becomes a one-time migration script (optional; can drop seed).
 - **Tests:** model unit tests, API route tests (auth matrix), UI smoke. Follow `vitest` patterns in `src/app/api/v1/**/__tests__`.
 
@@ -120,7 +120,7 @@ the dead `role === "owner"` comparisons noted in
 4. **Legacy owner retirement** — largest blast radius; do last, after 2 & 3 ship.
 
 ## Conventions to follow
-- `keja-yangu-conventions` skill: App Router routes, Mongoose models, zod schemas, RBAC guards, react-hook-form, Vitest.
+- `custodian-homes-conventions` skill: App Router routes, Mongoose models, zod schemas, RBAC guards, react-hook-form, Vitest.
 - Verification gate for every item: `biome check .` (0 errors), `tsc --noEmit`, `vitest run`, `next build`, plus item-specific manual smoke.
 
 ## Open decisions (need user input)

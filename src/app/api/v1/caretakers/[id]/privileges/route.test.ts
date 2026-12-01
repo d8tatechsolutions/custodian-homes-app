@@ -53,7 +53,7 @@ function caretakerDoc(id: string, overrides: Partial<ReturnType<typeof makeUser>
     _id: id,
     role: "caretaker",
     name: "Test Caretaker",
-    email: "care@keja.co",
+    email: "care@home.co",
     privileges: [],
     ...overrides,
   });

@@ -89,7 +89,7 @@ describe("GET /api/v1/users/search", () => {
     const found = makeUser({
       _id: makeObjectId("found-caretaker"),
       name: "John Kiprono",
-      email: "care@keja.co",
+      email: "care@home.co",
       role: "caretaker",
       isActive: true,
     });
@@ -97,7 +97,7 @@ describe("GET /api/v1/users/search", () => {
     user.findOne.mockReturnValue(buildQuery(found));
 
     const res = await GET(
-      buildRequest("/api/v1/users/search?email=care@keja.co", {
+      buildRequest("/api/v1/users/search?email=care@home.co", {
         token: signToken(TENANT_USER_ID),
       }),
     );
@@ -110,7 +110,7 @@ describe("GET /api/v1/users/search", () => {
   it("returns an empty lookup when the contact is not a staff role", async () => {
     const found = makeUser({
       _id: makeObjectId("found-tenant"),
-      email: "other@keja.co",
+      email: "other@home.co",
       role: "tenant",
       isActive: true,
     });
@@ -118,7 +118,7 @@ describe("GET /api/v1/users/search", () => {
     user.findOne.mockReturnValue(buildQuery(found));
 
     const res = await GET(
-      buildRequest("/api/v1/users/search?email=other@keja.co", {
+      buildRequest("/api/v1/users/search?email=other@home.co", {
         token: signToken(TENANT_USER_ID),
       }),
     );
@@ -139,7 +139,7 @@ describe("GET /api/v1/users/search", () => {
     const found = makeUser({
       _id: makeObjectId("found"),
       name: "Found User",
-      email: "found@keja.co",
+      email: "found@home.co",
       role: "tenant",
       isActive: true,
       isVerified: true,
@@ -147,7 +147,7 @@ describe("GET /api/v1/users/search", () => {
     user.findOne.mockReturnValue(buildQuery(found));
 
     const res = await GET(
-      buildRequest("/api/v1/users/search?email=FOUND@keja.co&role=caretaker", {
+      buildRequest("/api/v1/users/search?email=FOUND@home.co&role=caretaker", {
         token: signToken(OWNER_ID),
       }),
     );
@@ -157,12 +157,12 @@ describe("GET /api/v1/users/search", () => {
     expect((body.data as Array<Record<string, unknown>>)[0]).toMatchObject({
       id: found._id,
       name: "Found User",
-      email: "found@keja.co",
+      email: "found@home.co",
       role: "tenant",
       isActive: true,
       hasVerifiedEmail: true,
     });
-    expect(user.findOne).toHaveBeenCalledWith({ email: "found@keja.co" });
+    expect(user.findOne).toHaveBeenCalledWith({ email: "found@home.co" });
   });
 
   it("returns an empty array when nothing matches", async () => {
@@ -184,7 +184,7 @@ describe("GET /api/v1/users/search", () => {
     const found = makeUser({
       _id: makeObjectId("found-caretaker"),
       name: "Existing Caretaker",
-      email: "care@keja.co",
+      email: "care@home.co",
       role: "caretaker",
       isActive: true,
       isVerified: true,
@@ -229,7 +229,7 @@ describe("GET /api/v1/users/search", () => {
   it("marks a matching account as not linkable when its role differs", async () => {
     const found = makeUser({
       _id: makeObjectId("found-tenant"),
-      email: "tenant@keja.co",
+      email: "tenant@home.co",
       role: "tenant",
     });
     user.findOne.mockReturnValue(buildQuery(found));
@@ -237,7 +237,7 @@ describe("GET /api/v1/users/search", () => {
     const res = await GET(
       buildRequest("/api/v1/users/search", {
         token: signToken(OWNER_ID),
-        query: { email: "tenant@keja.co", role: "caretaker" },
+        query: { email: "tenant@home.co", role: "caretaker" },
       }),
     );
 
@@ -252,7 +252,7 @@ describe("GET /api/v1/users/search", () => {
   });
 
   it("returns a conflict if email and phone belong to different accounts", async () => {
-    const emailUser = makeUser({ _id: makeObjectId("email-user"), email: "a@keja.co" });
+    const emailUser = makeUser({ _id: makeObjectId("email-user"), email: "a@home.co" });
     const phoneUser = makeUser({ _id: makeObjectId("phone-user"), phone: "+254712345678" });
     user.findOne
       .mockReturnValueOnce(buildQuery(emailUser))
@@ -261,7 +261,7 @@ describe("GET /api/v1/users/search", () => {
     const res = await GET(
       buildRequest("/api/v1/users/search", {
         token: signToken(OWNER_ID),
-        query: { email: "a@keja.co", phone: "+254712345678", role: "caretaker" },
+        query: { email: "a@home.co", phone: "+254712345678", role: "caretaker" },
       }),
     );
 
@@ -292,7 +292,7 @@ describe("GET /api/v1/users/search", () => {
       buildRequest("/api/v1/users/search", {
         token: signToken(custodian._id),
         query: {
-          email: "care@keja.co",
+          email: "care@home.co",
           ownerId: makeObjectId("other-owner"),
           role: "caretaker",
         },

@@ -3,7 +3,7 @@
 **Status:** In progress
 **Date:** 2026-11-19
 **Branch:** `feat/dashboard-nav-categories`
-**Repo:** keja-yangu
+**Repo:** `custodian-homes-app`
 
 ## 0. Goal
 
@@ -58,7 +58,7 @@ Admin: base + Commissions, Contact Messages (grouped into Administration).
 ### Step 2 — Context (`src/contexts/NavAccordionContext.tsx` or `src/hooks/use-nav-accordion.ts`)
 - Client provider holding `openGroup: string | null`.
 - `setOpenGroup(id | null)`.
-- Reads initial from localStorage in useEffect (key `keja-nav-open-group:<role>`? or just one key since role changes reset). Use one key `keja-nav-open-group` storing the group id; reset to null on role change (provider receives role).
+- Reads initial from localStorage in useEffect (key `ch-nav-open-group:<role>`? or just one key since role changes reset). Use one key `ch-nav-open-group` storing the group id; reset to null on role change (provider receives role).
 - Exports `useNavAccordion()`.
 
 ### Step 3 — Shell (`src/components/DashboardShell.tsx`)

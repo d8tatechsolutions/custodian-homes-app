@@ -21,6 +21,7 @@ import { getJwtSecret, JWT_VERIFY_OPTIONS } from "@/lib/jwt";
 import { connectToDatabase } from "@/lib/mongoose";
 import { NOT_ASSIGNED_CODE, NOT_ASSIGNED_MESSAGE } from "@/lib/not-assigned";
 import { loadUnitResource } from "@/lib/policy-resources";
+import { sessionTokenFromHeader } from "@/lib/session-constants";
 import { ManagementAssignment } from "@/models/ManagementAssignment";
 
 export type Role = "tenant" | "caretaker" | "custodian" | "admin" | "broker" | "system-admin";
@@ -116,11 +117,7 @@ const SELF_ONLY_ACTIONS: ReadonlySet<Action> = new Set<Action>([
 ]);
 
 export function authenticate(request: Request): AuthUser | null {
-  const cookieHeader = request.headers.get("cookie");
-  const token = cookieHeader
-    ?.split("; ")
-    .find((c) => c.startsWith("keja-token="))
-    ?.split("=")[1];
+  const { token } = sessionTokenFromHeader(request.headers.get("cookie"));
   if (!token) return null;
   try {
     const payload = jwt.verify(token, getJwtSecret(), JWT_VERIFY_OPTIONS) as {

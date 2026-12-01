@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { InstallPrompt, nextSnooze } from "@/components/pwa/InstallPrompt";
+import { InstallPrompt, installSteps, nextSnooze } from "@/components/pwa/InstallPrompt";
 import { type InstallPromptEvent, installStore } from "@/components/pwa/install-store";
 
 const IPHONE =
@@ -115,5 +115,54 @@ describe("InstallPrompt", () => {
     render(<InstallPrompt />);
     act(() => vi.advanceTimersByTime(10_000));
     expect(screen.queryByLabelText(/Install the/)).toBeNull();
+  });
+});
+
+describe("installSteps", () => {
+  const base = { mobile: true, inApp: false, iosVersion: 0 } as const;
+  const words = (device: Parameters<typeof installSteps>[0]) =>
+    installSteps(device)
+      .map((p) => ("text" in p ? p.text : "item" in p ? p.item : p.label))
+      .join("");
+
+  it("Chrome and Brave on Android: the menu items both browsers use", () => {
+    for (const browser of ["chrome", "brave"] as const) {
+      const text = words({ ...base, os: "android", browser });
+      expect(text).toBe("Tap menu, then Install app or Add to home screen.");
+    }
+  });
+
+  it("Firefox, Samsung and Edge on Android get their own menu names", () => {
+    expect(words({ ...base, os: "android", browser: "firefox" })).toContain(
+      "Add app to Home screen",
+    );
+    expect(words({ ...base, os: "android", browser: "samsung" })).toContain(
+      "Add page to → Home screen",
+    );
+    expect(words({ ...base, os: "android", browser: "edge" })).toContain("Add to phone");
+  });
+
+  it("Safari on iOS 26 goes through the ••• menu; older iOS taps Share directly", () => {
+    expect(words({ ...base, os: "ios", browser: "safari", iosVersion: 26 })).toBe(
+      "Tap menu, then Share, then Add to Home Screen (under More if you don't see it).",
+    );
+    expect(words({ ...base, os: "ios", browser: "safari", iosVersion: 18 })).toBe(
+      "Tap Share, then Add to Home Screen.",
+    );
+  });
+
+  it("Chrome on iPhone uses Share in the address bar, never Safari or Firefox steps", () => {
+    const text = words({ ...base, os: "ios", browser: "chrome", iosVersion: 26 });
+    expect(text).toBe(
+      "Tap Share at the top right, then Add to Home Screen (scroll down if needed).",
+    );
+  });
+
+  it("browsers that may not offer it on iPhone are sent to Safari", () => {
+    for (const browser of ["brave", "opera", "other"] as const) {
+      expect(words({ ...base, os: "ios", browser })).toBe(
+        "Open this page in Safari to add it to your Home Screen.",
+      );
+    }
   });
 });

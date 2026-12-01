@@ -22,7 +22,7 @@ function leanUser(overrides: Record<string, unknown> = {}) {
   return {
     _id: USER_ID,
     name: "Jane",
-    email: "jane@keja.co",
+    email: "jane@home.co",
     phone: "+254712345678",
     role: "tenant",
     ...overrides,
@@ -31,7 +31,7 @@ function leanUser(overrides: Record<string, unknown> = {}) {
 
 describe("contact normalization", () => {
   it("trims and lowercases emails", () => {
-    expect(normalizeContactEmail("  Jane@Keja.CO ")).toBe("jane@keja.co");
+    expect(normalizeContactEmail("  Jane@Home.CO ")).toBe("jane@home.co");
   });
 
   it("normalizes local Kenyan numbers to E.164", () => {
@@ -68,11 +68,11 @@ describe("resolveUserByContact", () => {
 
   it("finds an existing user by normalized email", async () => {
     user.findOne.mockReturnValueOnce(buildQuery(leanUser()));
-    const result = await resolveUserByContact({ email: " JANE@KEJA.CO " });
+    const result = await resolveUserByContact({ email: " JANE@HOME.CO " });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.user?._id).toBe(USER_ID);
-    expect(user.findOne).toHaveBeenCalledWith({ email: "jane@keja.co" });
+    expect(user.findOne).toHaveBeenCalledWith({ email: "jane@home.co" });
   });
 
   it("finds an existing user by normalized phone", async () => {
@@ -89,7 +89,7 @@ describe("resolveUserByContact", () => {
       .mockReturnValueOnce(buildQuery(leanUser({ _id: makeObjectId("a") })))
       .mockReturnValueOnce(buildQuery(leanUser({ _id: makeObjectId("b") })));
     const result = await resolveUserByContact({
-      email: "a@keja.co",
+      email: "a@home.co",
       phone: "+254712345678",
     });
     expect(result.ok).toBe(false);
@@ -102,7 +102,7 @@ describe("resolveUserByContact", () => {
       .mockReturnValueOnce(buildQuery(leanUser()))
       .mockReturnValueOnce(buildQuery(leanUser()));
     const result = await resolveUserByContact({
-      email: "jane@keja.co",
+      email: "jane@home.co",
       phone: "+254712345678",
     });
     expect(result.ok).toBe(true);

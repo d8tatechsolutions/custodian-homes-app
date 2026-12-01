@@ -37,7 +37,9 @@ function getKey(): Buffer {
   if (process.env.NODE_ENV === "production") {
     throw new Error("FIELD_ENCRYPTION_KEY is not set");
   }
-  // Deterministic dev/test key so fixtures and local data stay stable.
+  // Deterministic dev/test key so fixtures and local data stay stable. The seed
+  // keeps the product's old name on purpose: changing it would make every value
+  // already encrypted with it in a dev database unreadable.
   return createHash("sha256").update("keja-dev-field-encryption-key").digest();
 }
 

@@ -1,4 +1,4 @@
-# Keja Yangu — Notifications
+# Custodian Homes — Notifications
 
 ## 1. Summary
 
@@ -21,7 +21,7 @@ Add an in-app notification store (Mongo) with best-effort email delivery (existi
 - Cron for overdue/lease-expiry (lazy sweeps this round; `notifyOverdueInvoices` is the reusable core).
 - Notification DELETE, un-read toggle.
 - `@radix-ui/react-dropdown-menu` / `popover` — the bell uses a hand-rolled absolutely-positioned panel.
-- Migrating `ThemeProvider` theme handling (stays on `keja-theme` localStorage).
+- Migrating `ThemeProvider` theme handling (stays on `ch-theme` localStorage).
 - "View all" notifications page; per-message chat emails; announcement email broadcasts gated on `marketingEmails` later.
 - Changing `renderTemplate`/`createEmailTemplate` (auth email code untouched).
 

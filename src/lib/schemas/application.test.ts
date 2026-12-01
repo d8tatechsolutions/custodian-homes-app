@@ -6,7 +6,7 @@ describe("applicationCreateInput", () => {
     const parsed = applicationCreateInput.safeParse({
       propertyId: "p1",
       name: "Amina",
-      email: "amina@keja.co",
+      email: "amina@home.co",
     });
     expect(parsed.success).toBe(true);
   });
@@ -16,7 +16,7 @@ describe("applicationCreateInput", () => {
       propertyId: "p1",
       unitId: "  u1  ",
       name: "Amina",
-      email: "amina@keja.co",
+      email: "amina@home.co",
       message: "Ground floor please",
     });
     expect(parsed.success).toBe(true);
@@ -28,7 +28,7 @@ describe("applicationCreateInput", () => {
       propertyId: "p1",
       unitId: "",
       name: "Amina",
-      email: "amina@keja.co",
+      email: "amina@home.co",
     });
     expect(parsed.success).toBe(false);
   });

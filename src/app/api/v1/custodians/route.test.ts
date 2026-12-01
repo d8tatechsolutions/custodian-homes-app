@@ -48,7 +48,7 @@ function custodianDoc(overrides: Record<string, unknown> = {}) {
   const doc = {
     _id: CUSTODIAN_ID,
     name: "Custodian One",
-    email: "custodian@keja.co",
+    email: "custodian@home.co",
     phone: "",
     role: "custodian",
     isActive: true,
@@ -186,7 +186,7 @@ describe("POST /api/v1/custodians", () => {
       buildRequest("/api/v1/custodians", {
         method: "POST",
         token: signToken(CUSTODIAN_ID),
-        body: { email: "new@keja.co" },
+        body: { email: "new@home.co" },
       }),
     );
     expect(res.status).toBe(403);
@@ -210,7 +210,7 @@ describe("POST /api/v1/custodians", () => {
       buildRequest("/api/v1/custodians", {
         method: "POST",
         token: signToken(ADMIN_ID),
-        body: { email: "new@keja.co" },
+        body: { email: "new@home.co" },
       }),
     );
     expect(res.status).toBe(400);
@@ -232,7 +232,7 @@ describe("POST /api/v1/custodians", () => {
       buildRequest("/api/v1/custodians", {
         method: "POST",
         token: signToken(OWNER_ID),
-        body: { email: "own-custodian@keja.co" },
+        body: { email: "own-custodian@home.co" },
       }),
     );
     expect(res.status).toBe(201);
@@ -251,7 +251,7 @@ describe("POST /api/v1/custodians", () => {
       buildRequest("/api/v1/custodians", {
         method: "POST",
         token: signToken(OWNER_ID),
-        body: { email: "x@keja.co", ownerId: OTHER_OWNER_ID },
+        body: { email: "x@home.co", ownerId: OTHER_OWNER_ID },
       }),
     );
     expect(res.status).toBe(403);
@@ -268,7 +268,7 @@ describe("POST /api/v1/custodians", () => {
         _id: makeObjectId("new-custodian"),
         role: "custodian",
         name: "New Custodian",
-        email: "new-custodian@keja.co",
+        email: "new-custodian@home.co",
         isActive: false,
       }),
     );
@@ -279,7 +279,7 @@ describe("POST /api/v1/custodians", () => {
         method: "POST",
         token: signToken(ADMIN_ID),
         body: {
-          email: "new-custodian@keja.co",
+          email: "new-custodian@home.co",
           name: "New Custodian",
           ownerId: OWNER_ID,
         },
@@ -305,7 +305,7 @@ describe("POST /api/v1/custodians", () => {
         _id: makeObjectId("new-custodian-ok"),
         role: "custodian",
         name: "New Custodian",
-        email: "new-custodian-ok@keja.co",
+        email: "new-custodian-ok@home.co",
         isActive: false,
       }),
     );
@@ -316,7 +316,7 @@ describe("POST /api/v1/custodians", () => {
         method: "POST",
         token: signToken(ADMIN_ID),
         body: {
-          email: "new-custodian-ok@keja.co",
+          email: "new-custodian-ok@home.co",
           name: "New Custodian",
           ownerId: OWNER_ID,
         },

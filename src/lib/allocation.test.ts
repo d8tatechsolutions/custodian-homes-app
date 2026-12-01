@@ -43,7 +43,7 @@ describe("allocateUnit", () => {
     propertyId: PROPERTY_ID,
     userId: OCCUPANT,
     status: "pending",
-    email: "t@keja.co",
+    email: "t@home.co",
   });
 
   it("allocates successfully and creates lease with unitId", async () => {

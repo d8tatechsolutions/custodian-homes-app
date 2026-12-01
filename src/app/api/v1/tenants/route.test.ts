@@ -72,7 +72,7 @@ function ownedProperty() {
 
 const tenantInput = {
   name: "Amina Otieno",
-  email: "amina@keja.co",
+  email: "amina@home.co",
   propertyId: PROPERTY_ID,
 };
 

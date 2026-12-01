@@ -1,4 +1,4 @@
-# Keja Yangu — Itemized service fees (rent + optional service fee)
+# Custodian Homes — Itemized service fees (rent + optional service fee)
 
 **Status:** Proposed (not implemented)
 **Related:** `payment-split-plan.md` (flat service-charge split shipped), `src/models/Unit.ts`, `src/models/Invoice.ts`, `src/lib/invoice-generation.ts`, `src/lib/payment-split.ts`

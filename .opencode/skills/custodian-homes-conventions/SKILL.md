@@ -1,6 +1,6 @@
 ---
 name: custodian-homes-conventions
-description: Repo-specific conventions for Custodian Homes (Kenyan rental/property platform). Use when working in /home/mds/Desktop/keja-yangu on Next.js App Router routes, Mongoose models, RBAC/auth guards, zod schemas, react-hook-form UI, or Vitest tests; also when verifying changes (biome check, tsc, vitest) or adding API endpoints.
+description: Repo-specific conventions for Custodian Homes (Kenyan rental/property platform). Use when working in the custodian-homes-app repository on Next.js App Router routes, Mongoose models, RBAC/auth guards, zod schemas, react-hook-form UI, or Vitest tests; also when verifying changes (biome check, tsc, vitest) or adding API endpoints.
 ---
 
 # custodian-homes conventions
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
 }
 ```
 
-- Auth: cookie `keja-token` via `authenticate(request)`; authorization actions like `property:create`, `unit:manage` (see `src/lib/permissions.ts`). Always return the guard's `NextResponse` on failure.
+- Auth: cookie `ch-session` via `authenticate(request)`; authorization actions like `property:create`, `unit:manage` (see `src/lib/permissions.ts`). Always return the guard's `NextResponse` on failure.
 - Responses: success `{ data, pagination? }` (use `buildPaginationResult`/`parsePagination`); errors `{ error, issues? }` with correct status.
 - Input: validate with zod (`.trim()`, `z.coerce.number()`, `.optional()`); never trust the client.
 - Public listings must `.select("-ownerId -caretakerIds -createdById -__v")`.

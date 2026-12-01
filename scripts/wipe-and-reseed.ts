@@ -197,20 +197,20 @@ async function main() {
   // system-admin (bootstrap)
   const sysAdmin = await User.create({
     name: "System Admin",
-    email: "sysadmin@keja.test",
+    email: "sysadmin@custodianhomes.test",
     passwordHash: password,
     role: "system-admin",
-    userCode: deriveSeededUserCode("sysadmin@keja.test"),
+    userCode: deriveSeededUserCode("sysadmin@custodianhomes.test"),
     isVerified: true,
     isActive: true,
   });
 
   const admin = await User.create({
     name: "Portfolio Admin",
-    email: "admin@keja.test",
+    email: "admin@custodianhomes.test",
     passwordHash: password,
     role: "admin",
-    userCode: deriveSeededUserCode("admin@keja.test"),
+    userCode: deriveSeededUserCode("admin@custodianhomes.test"),
     isVerified: true,
     isActive: true,
   });
@@ -218,10 +218,10 @@ async function main() {
 
   const custodian = await User.create({
     name: "Custodian One",
-    email: "custodian@keja.test",
+    email: "custodian@custodianhomes.test",
     passwordHash: password,
     role: "custodian",
-    userCode: deriveSeededUserCode("custodian@keja.test"),
+    userCode: deriveSeededUserCode("custodian@custodianhomes.test"),
     isVerified: true,
     isActive: true,
   });
@@ -229,10 +229,10 @@ async function main() {
 
   const caretaker = await User.create({
     name: "Caretaker One",
-    email: "caretaker@keja.test",
+    email: "caretaker@custodianhomes.test",
     passwordHash: password,
     role: "caretaker",
-    userCode: deriveSeededUserCode("caretaker@keja.test"),
+    userCode: deriveSeededUserCode("caretaker@custodianhomes.test"),
     privileges: [
       "create_property",
       "edit_property",
@@ -253,10 +253,10 @@ async function main() {
 
   const tenantUser = await User.create({
     name: "Tenant One",
-    email: "tenant@keja.test",
+    email: "tenant@custodianhomes.test",
     passwordHash: password,
     role: "tenant",
-    userCode: deriveSeededUserCode("tenant@keja.test"),
+    userCode: deriveSeededUserCode("tenant@custodianhomes.test"),
     isVerified: true,
     isActive: true,
   });
@@ -299,7 +299,7 @@ async function main() {
 
   const tenant = await Tenant.create({
     name: "Tenant One",
-    email: "tenant@keja.test",
+    email: "tenant@custodianhomes.test",
     phone: "",
     propertyId,
     ownerId: adminId,

@@ -46,7 +46,7 @@ describe("tenant home page", () => {
     mocks.state.tenancy = {
       _id: "tenancy-1",
       name: "Amina",
-      email: "amina@keja.co",
+      email: "amina@home.co",
       propertyId: "prop-1",
       ownerId: "owner-1",
       status: "active",

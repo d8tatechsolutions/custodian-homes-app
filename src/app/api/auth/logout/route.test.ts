@@ -5,7 +5,7 @@ import { buildRequest } from "@/test/utils/api-request";
 
 function cleared(res: Response) {
   const cookie = res.headers.get("set-cookie") ?? "";
-  return cookie.includes("keja-token=;") && /expires=Thu, 01 Jan 1970/i.test(cookie);
+  return cookie.includes("ch-session=;") && /expires=Thu, 01 Jan 1970/i.test(cookie);
 }
 
 describe("/api/auth/logout", () => {

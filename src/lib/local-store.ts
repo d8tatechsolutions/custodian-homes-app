@@ -11,8 +11,8 @@ export function createLocalStore<T extends { id: string }>(
   key: string,
   seed: () => T[] = () => [],
 ): LocalStore<T> {
-  const storageKey = `keja-store:${key}`;
-  const eventKey = `keja-store:${key}:changed`;
+  const storageKey = `ch-store:${key}`;
+  const eventKey = `ch-store:${key}:changed`;
 
   const readAll = (): T[] => {
     try {

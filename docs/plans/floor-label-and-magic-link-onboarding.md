@@ -160,7 +160,7 @@ in**, then redirects to their role dashboard.
 - `POST /api/auth {action:"verify-email"}` currently returns
   `{ message }`. It will additionally:
   - mint the **same JWT** as `signin` (`{ userId, email, role, name }`, 7d),
-  - set the `keja-token` cookie with the **same flags** as `signin`
+  - set the `ch-session` cookie with the **same flags** as `signin`
     (`httpOnly`, `sameSite:"lax"`, `secure` in prod, `path:"/"`,
     `maxAge: 7d`),
   - return `{ message, user: { email, name, role }, redirectTo }`.
@@ -196,7 +196,7 @@ ruling later forbids cookie-on-verify, Phase 4 is the fallback.
 
 **Tasks**
 - [ ] T2.1 Failing test: `verify-email` success response includes a
-      `keja-token` `Set-Cookie` and a `redirectTo` equal to the role route.
+      `ch-session` `Set-Cookie` and a `redirectTo` equal to the role route.
 - [ ] T2.2 Add `issueSession` helper; call it from both `signin` and
       `verify-email` (DRY the cookie block).
 - [ ] T2.3 Extract `roleRoute` to `src/lib/role-routes.ts`; repoint the auth
