@@ -1,10 +1,5 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
 import {
-  DEFAULT_PROPERTY_PURPOSE,
-  PROPERTY_LIFECYCLE_STATES,
-  PROPERTY_PURPOSES,
-} from "@/lib/domain-enums";
-import {
   BLOCK_KINDS,
   DSQ_MODES,
   FLOOR_SPECIALS,
@@ -13,6 +8,11 @@ import {
   NUMBERING_STYLES,
   UNIT_LAYOUTS,
 } from "@/lib/building";
+import {
+  DEFAULT_PROPERTY_PURPOSE,
+  PROPERTY_LIFECYCLE_STATES,
+  PROPERTY_PURPOSES,
+} from "@/lib/domain-enums";
 import { UPPER_FLOOR_MODES } from "@/lib/duplex-layout";
 import { softDeletePlugin } from "@/lib/mongoose-soft-delete";
 
