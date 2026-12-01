@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FooterBar } from "@/components/FooterBar";
 import { T } from "@/components/i18n/T";
 import { SocialLinks } from "@/components/SocialLinks";
 import { BRAND } from "@/lib/brand";
@@ -32,7 +33,6 @@ const GROUPS: { title: string; links: { label: string; href: string }[] }[] = [
 ];
 
 export const SiteFooter = () => {
-  const year = new Date().getFullYear();
   return (
     <footer className="border-t border-border bg-background">
       <div className="container py-12 md:py-14">
@@ -42,12 +42,6 @@ export const SiteFooter = () => {
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
               <T>{`${BRAND.tagline}. Homes to rent, and the tools to run them, in one place.`}</T>
             </p>
-            <a
-              href={`mailto:${BRAND.emails.info}`}
-              className="mt-4 inline-block text-sm font-medium text-foreground hover:text-primary"
-            >
-              {BRAND.emails.info}
-            </a>
           </div>
 
           {/* Three short columns side by side on every width (they fit at 390px). */}
@@ -74,12 +68,9 @@ export const SiteFooter = () => {
           </nav>
         </div>
 
-        <div className="mt-10 flex flex-col-reverse items-center justify-between gap-4 border-t border-border pt-6 sm:flex-row">
-          <p className="text-sm text-muted-foreground">
-            © {year} {BRAND.name}
-          </p>
+        <FooterBar className="mt-10 border-t border-border pt-6">
           <SocialLinks className="justify-center" />
-        </div>
+        </FooterBar>
       </div>
     </footer>
   );

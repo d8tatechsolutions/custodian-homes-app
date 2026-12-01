@@ -44,36 +44,61 @@ export interface NavGroup {
   items: DashNavItem[];
 }
 
+/** Every menu uses these groups, always in this order (decision 2026-12-01). */
 const NAV_GROUPS: Record<string, { label: string; icon: LucideIcon }> = {
   overview: { label: "Overview", icon: Home },
   properties: { label: "Properties", icon: Building2 },
+  listings: { label: "Listings", icon: Tags },
+  home: { label: "My home", icon: DoorOpen },
   people: { label: "People", icon: Users },
   operations: { label: "Operations", icon: Wrench },
-  administration: { label: "Administration", icon: Settings },
-  personal: { label: "Personal", icon: Heart },
   finance: { label: "Finance", icon: Calculator },
-  listings: { label: "Listings", icon: Tags },
+  administration: { label: "Administration", icon: KeyRound },
+  browse: { label: "Browse", icon: Search },
+  account: { label: "Account", icon: Settings },
 };
+const GROUP_ORDER = Object.keys(NAV_GROUPS);
 
+/**
+ * Items gathered by group, groups in the fixed order above. Items keep their
+ * order inside a group, so a link added later (a release flag, a privilege)
+ * joins its group instead of starting a second one.
+ */
 export const groupNavItems = (items: DashNavItem[]): NavGroup[] => {
-  const groups: NavGroup[] = [];
+  const byId = new Map<string, NavGroup>();
   for (const item of items) {
     if (!item.group) continue;
-    const last = groups[groups.length - 1];
-    if (last && last.id === item.group) {
-      last.items.push(item);
+    const existing = byId.get(item.group);
+    if (existing) {
+      existing.items.push(item);
       continue;
     }
     const meta = NAV_GROUPS[item.group];
-    groups.push({
+    byId.set(item.group, {
       id: item.group,
       label: meta?.label ?? item.group,
       icon: meta?.icon,
       items: [item],
     });
   }
-  return groups;
+  const rank = (id: string) => {
+    const index = GROUP_ORDER.indexOf(id);
+    return index === -1 ? GROUP_ORDER.length : index;
+  };
+  return [...byId.values()].sort((a, b) => rank(a.id) - rank(b.id));
 };
+
+/** Find a Home for everyone; the Marketplace once broker listings are switched on. */
+const browseItems = (): DashNavItem[] => [
+  { to: "/properties", label: "Find a Home", icon: Search, group: "browse" },
+  {
+    to: "/marketplace",
+    label: "Marketplace",
+    icon: Tags,
+    group: "browse",
+    releaseFlag: "brokerBids",
+  },
+];
 
 const isActiveRoute = (to: string, pathname: string): boolean => {
   const isRoot = /^\/dashboard\/[^/]+$/.test(to);
@@ -111,9 +136,9 @@ const baseSections = [
   { slug: "/reports", label: "Reports", icon: FileBarChart, group: "operations" },
   { slug: "/communications", label: "Communications", icon: MessagesSquare, group: "operations" },
   { slug: "/documents", label: "Tenant Documents", icon: FileText, group: "operations" },
-  { slug: "/notifications", label: "Notifications", icon: Bell, group: "operations" },
-  { slug: "/settings", label: "Settings", icon: Settings, group: "administration" },
-  { slug: "/history", label: "History", icon: History, group: "administration" },
+  { slug: "/notifications", label: "Notifications", icon: Bell, group: "account" },
+  { slug: "/settings", label: "Settings", icon: Settings, group: "account" },
+  { slug: "/history", label: "History", icon: History, group: "account" },
 ] satisfies readonly Section[];
 
 const caretakerSections = baseSections.filter(
@@ -157,14 +182,14 @@ const systemAdminSections = baseSections.filter((s) =>
 
 const brokerSections = [
   { slug: "", label: "Overview", icon: Home, group: "overview" },
-  { slug: "/listings", label: "Market Listings", icon: Building2, group: "properties" },
+  { slug: "/listings", label: "Market Listings", icon: Building2, group: "listings" },
   { slug: "/authorizations", label: "Authorizations", icon: UserCog, group: "people" },
   { slug: "/prospects", label: "Prospects", icon: Users, group: "people" },
   { slug: "/messages", label: "Messages", icon: MessagesSquare, group: "operations" },
   { slug: "/commissions", label: "Commissions", icon: Calculator, group: "finance" },
-  { slug: "/profile", label: "Broker Profile", icon: UserCog, group: "administration" },
-  { slug: "/settings", label: "Settings", icon: Settings, group: "administration" },
-  { slug: "/history", label: "History", icon: History, group: "administration" },
+  { slug: "/profile", label: "Broker Profile", icon: UserCog, group: "account" },
+  { slug: "/settings", label: "Settings", icon: Settings, group: "account" },
+  { slug: "/history", label: "History", icon: History, group: "account" },
 ] satisfies readonly Section[];
 
 export const buildDashboardNav = (role: Exclude<Role, "tenant">): DashNavItem[] => {
@@ -174,12 +199,13 @@ export const buildDashboardNav = (role: Exclude<Role, "tenant">): DashNavItem[] 
   if (role === "custodian") sectionsToUse = custodianSections;
   if (role === "system-admin") sectionsToUse = systemAdminSections;
   if (role === "broker") sectionsToUse = brokerSections;
-  return sectionsToUse.map((s) => ({
+  const own = sectionsToUse.map((s) => ({
     to: `${base}${s.slug}`,
     label: s.label,
     icon: s.icon,
     group: s.group,
   }));
+  return [...own, ...browseItems()];
 };
 
 export const adminNav: DashNavItem[] = [
@@ -194,7 +220,7 @@ export const adminNav: DashNavItem[] = [
     to: "/dashboard/admin/commissions",
     label: "Commissions",
     icon: Calculator,
-    group: "administration",
+    group: "finance",
   },
   {
     to: "/dashboard/admin/contact-messages",
@@ -272,7 +298,7 @@ export const systemAdminNav: DashNavItem[] = [
     to: "/dashboard/system-admin/commissions",
     label: "Commissions",
     icon: Calculator,
-    group: "administration",
+    group: "finance",
   },
   {
     to: "/dashboard/system-admin/marketplace",
@@ -293,30 +319,34 @@ interface TenantSection {
 
 const tenantSections: TenantSection[] = [
   { slug: "", label: "Overview", icon: Home, group: "overview" },
+  { slug: "/home", label: "My Home", icon: DoorOpen, group: "home" },
+  { slug: "/payments", label: "Payments", icon: CreditCard, group: "home" },
+  { slug: "/requests", label: "Requests", icon: ArrowLeftRight, group: "home" },
+  { slug: "/messages", label: "Messages", icon: MessagesSquare, group: "home" },
+  { slug: "/documents", label: "Documents", icon: FileText, group: "home" },
   {
     slug: "/browse",
-    label: "Browse",
+    label: "Find a Home",
     icon: Search,
-    group: "listings",
+    group: "browse",
     external: "/properties",
   },
-  { slug: "/favourites", label: "Favourites", icon: Heart, group: "personal" },
-  { slug: "/home", label: "My Home", icon: DoorOpen, group: "personal" },
-  { slug: "/requests", label: "Requests", icon: ArrowLeftRight, group: "personal" },
-  { slug: "/payments", label: "Payments", icon: CreditCard, group: "personal" },
-  { slug: "/messages", label: "Messages", icon: MessagesSquare, group: "personal" },
-  { slug: "/documents", label: "Documents", icon: FileText, group: "personal" },
-  { slug: "/notifications", label: "Notifications", icon: Bell, group: "personal" },
-  { slug: "/settings", label: "Settings", icon: Settings, group: "personal" },
-  { slug: "/history", label: "History", icon: History, group: "personal" },
+  { slug: "/favourites", label: "Favourites", icon: Heart, group: "browse" },
+  { slug: "/notifications", label: "Notifications", icon: Bell, group: "account" },
+  { slug: "/settings", label: "Settings", icon: Settings, group: "account" },
+  { slug: "/history", label: "History", icon: History, group: "account" },
 ];
 
-export const tenantNav: DashNavItem[] = tenantSections.map((s) => ({
-  to: s.external ?? `/dashboard/tenant${s.slug}`,
-  label: s.label,
-  icon: s.icon,
-  group: s.group,
-}));
+export const tenantNav: DashNavItem[] = [
+  ...tenantSections.map((s) => ({
+    to: s.external ?? `/dashboard/tenant${s.slug}`,
+    label: s.label,
+    icon: s.icon,
+    group: s.group,
+  })),
+  // The Marketplace joins Browse once broker listings are switched on.
+  ...browseItems().filter((item) => item.to === "/marketplace"),
+];
 
 export const tenantSubRoutes = tenantSections
   .filter((s) => !s.external && s.slug)

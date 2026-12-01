@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LanguageToggle } from "@/components/i18n/LanguageToggle";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useReleaseFlags } from "@/hooks/use-fx";
@@ -60,7 +59,6 @@ export const SiteHeader = () => {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <LanguageToggle className="hidden sm:inline-flex" />
           <ThemeToggle className="hidden sm:inline-flex" />
           {user ? (
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">

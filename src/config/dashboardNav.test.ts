@@ -17,43 +17,47 @@ describe("tenant navigation", () => {
   it("includes the tenant discovery and favourites entries", () => {
     expect(tenantNav.map((item) => item.label)).toEqual([
       "Overview",
-      "Browse",
-      "Favourites",
       "My Home",
-      "Requests",
       "Payments",
+      "Requests",
       "Messages",
       "Documents",
+      "Find a Home",
+      "Favourites",
       "Notifications",
       "Settings",
       "History",
+      "Marketplace",
     ]);
   });
 
   it("routes each entry to its consolidated page, keeping Browse external", () => {
     expect(tenantNav.map((item) => item.to)).toEqual([
       "/dashboard/tenant",
-      "/properties",
-      "/dashboard/tenant/favourites",
       "/dashboard/tenant/home",
-      "/dashboard/tenant/requests",
       "/dashboard/tenant/payments",
+      "/dashboard/tenant/requests",
       "/dashboard/tenant/messages",
       "/dashboard/tenant/documents",
+      "/properties",
+      "/dashboard/tenant/favourites",
       "/dashboard/tenant/notifications",
       "/dashboard/tenant/settings",
       "/dashboard/tenant/history",
+      "/marketplace",
     ]);
+    // The Marketplace waits for broker listings to be switched on.
+    expect(tenantNav.find((item) => item.to === "/marketplace")?.releaseFlag).toBe("brokerBids");
   });
 
   it("derives sub-routes from the internal entries only", () => {
     expect(tenantSubRoutes).toEqual([
-      "/dashboard/tenant/favourites",
       "/dashboard/tenant/home",
-      "/dashboard/tenant/requests",
       "/dashboard/tenant/payments",
+      "/dashboard/tenant/requests",
       "/dashboard/tenant/messages",
       "/dashboard/tenant/documents",
+      "/dashboard/tenant/favourites",
       "/dashboard/tenant/notifications",
       "/dashboard/tenant/settings",
       "/dashboard/tenant/history",
@@ -114,6 +118,8 @@ describe("broker navigation", () => {
       "/dashboard/broker/profile",
       "/dashboard/broker/settings",
       "/dashboard/broker/history",
+      "/properties",
+      "/marketplace",
     ]);
   });
 });
@@ -132,12 +138,14 @@ describe("nav grouping", () => {
   const knownGroups = new Set([
     "overview",
     "properties",
+    "listings",
+    "home",
     "people",
     "operations",
-    "administration",
-    "personal",
     "finance",
-    "listings",
+    "administration",
+    "browse",
+    "account",
   ]);
 
   it("assigns every configured item a known group", () => {
@@ -149,14 +157,31 @@ describe("nav grouping", () => {
     }
   });
 
-  it("groups consecutive items by their group slug", () => {
+  it("gathers each group once, in the same order for every role", () => {
     expect(groupNavItems(adminNav).map((g) => [g.id, g.label, g.items.length])).toEqual([
       ["overview", "Overview", 1],
       ["properties", "Properties", 2],
       ["people", "People", 6],
-      ["operations", "Operations", 6],
-      ["administration", "Administration", 5],
+      ["operations", "Operations", 5],
+      ["finance", "Finance", 1],
+      ["administration", "Administration", 2],
+      ["browse", "Browse", 2],
+      ["account", "Account", 3],
     ]);
+    // Links added after the base list (privileges, release flags) join their group.
+    for (const nav of allNavs) {
+      const ids = groupNavItems(nav).map((g) => g.id);
+      expect(new Set(ids).size, ids.join(",")).toBe(ids.length);
+    }
+    expect(
+      groupNavItems(caretakerNavWithTenants)
+        .find((g) => g.id === "people")
+        ?.items.map((i) => i.label),
+    ).toEqual(["Move Requests", "Tenants", "Applications"]);
+  });
+
+  it("every signed-in menu can reach Find a Home", () => {
+    for (const nav of allNavs) expect(nav.some((item) => item.to === "/properties")).toBe(true);
   });
 
   it("shows the new pages only to the roles the server allows (decisions 2026-11-30)", () => {
@@ -176,22 +201,24 @@ describe("nav grouping", () => {
     expect(paths(caretakerNav).some((p) => p.endsWith("/leads"))).toBe(false);
   });
 
-  it("groups tenant personal links and keeps discovery in listings", () => {
+  it("tenant menu: Overview, My home, Browse, Account", () => {
     expect(groupNavItems(tenantNav).map((g) => [g.id, g.items.length])).toEqual([
       ["overview", 1],
-      ["listings", 1],
-      ["personal", 9],
+      ["home", 5],
+      ["browse", 3],
+      ["account", 3],
     ]);
   });
 
-  it("groups broker messages under operations, commissions under finance and profile under administration", () => {
+  it("groups broker messages under operations, commissions under finance and profile under account", () => {
     expect(groupNavItems(brokerNav).map((g) => [g.id, g.items.length])).toEqual([
       ["overview", 1],
-      ["properties", 1],
+      ["listings", 1],
       ["people", 2],
       ["operations", 1],
       ["finance", 1],
-      ["administration", 3],
+      ["browse", 2],
+      ["account", 3],
     ]);
   });
 
@@ -213,13 +240,13 @@ describe("findGroupForPath", () => {
 
   it("matches nested routes by prefix", () => {
     expect(findGroupForPath(adminGroups, "/dashboard/admin/portfolio/123")).toBe("properties");
-    expect(findGroupForPath(adminGroups, "/dashboard/admin/notifications")).toBe("operations");
-    expect(findGroupForPath(adminGroups, "/dashboard/admin/settings")).toBe("administration");
+    expect(findGroupForPath(adminGroups, "/dashboard/admin/notifications")).toBe("account");
+    expect(findGroupForPath(adminGroups, "/dashboard/admin/settings")).toBe("account");
   });
 
   it("resolves tenant deep links and external routes", () => {
-    expect(findGroupForPath(tenantGroups, "/dashboard/tenant/favourites")).toBe("personal");
-    expect(findGroupForPath(tenantGroups, "/properties")).toBe("listings");
+    expect(findGroupForPath(tenantGroups, "/dashboard/tenant/favourites")).toBe("browse");
+    expect(findGroupForPath(tenantGroups, "/properties")).toBe("browse");
   });
 
   it("returns null for unknown paths or empty groups", () => {

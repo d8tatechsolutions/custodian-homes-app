@@ -1,0 +1,30 @@
+import type { ReactNode } from "react";
+import { LanguageToggle } from "@/components/i18n/LanguageToggle";
+import { BRAND } from "@/lib/brand";
+import { cn } from "@/lib/utils";
+
+/**
+ * The line at the bottom of every page: © Custodian Homes and the language
+ * switch (EN | SW). Public pages add the social icons; sign-in pages and
+ * dashboards show it on its own.
+ */
+export function FooterBar({ className, children }: { className?: string; children?: ReactNode }) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col-reverse items-center gap-4 sm:flex-row",
+        children ? "justify-between" : "justify-center",
+        className,
+      )}
+    >
+      {/* The language switch, with the © line below it. */}
+      <div className={cn("flex flex-col items-center gap-2", children ? "sm:items-start" : "")}>
+        <LanguageToggle />
+        <p className="text-sm text-muted-foreground">
+          © {new Date().getFullYear()} {BRAND.name}
+        </p>
+      </div>
+      {children}
+    </div>
+  );
+}

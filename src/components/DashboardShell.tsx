@@ -16,6 +16,7 @@ import { BRAND } from "@/lib/brand";
 import type { ReleaseFlags } from "@/lib/feature-flags";
 import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
+import { FooterBar } from "./FooterBar";
 import { Logo } from "./Logo";
 import { NotificationsBell } from "./NotificationsBell";
 import { SearchBar } from "./SearchBar";
@@ -152,7 +153,7 @@ export const DashboardShell = ({
         // menu never opens as a list of closed headings.
         if (surface === "mobile") {
           return (
-            <div key={key} className="flex flex-col gap-1 pt-2">
+            <div key={key} className="flex flex-col gap-1 pt-3">
               <p className="px-3 pb-0.5 text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
                 {t(group.label)}
               </p>
@@ -218,8 +219,8 @@ export const DashboardShell = ({
     <div className="min-h-dvh bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <div className="container flex gap-8 py-6">
         <aside className="sticky top-6 hidden h-[calc(100dvh-3rem)] w-60 shrink-0 flex-col rounded-2xl border border-border bg-card p-4 shadow-soft lg:flex">
-          <Logo className="mb-6 px-2" href={homeHref} />
-          <div className="mb-4 px-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">
+          <Logo className="mb-6 px-3" href={homeHref} />
+          <div className="mb-3 px-3 text-xs font-semibold uppercase tracking-widest text-foreground">
             {t(roleName)}
           </div>
           {/* The links scroll inside the sidebar, so an open group never pushes
@@ -259,18 +260,23 @@ export const DashboardShell = ({
                     <Menu className="h-5 w-5" />
                   </Button>
                 </SheetTrigger>
-                <SheetContent side="left" className="w-[80%] max-w-xs overflow-y-auto p-0">
+                <SheetContent
+                  side="left"
+                  className="w-[80%] max-w-xs overflow-y-auto p-0"
+                  // Don't focus the search box on open: on phones that pops up the keyboard.
+                  onOpenAutoFocus={(event) => event.preventDefault()}
+                >
                   <SheetHeader className="border-b border-border p-5 text-left">
                     <SheetTitle asChild>
                       <Logo href={homeHref} />
                     </SheetTitle>
                   </SheetHeader>
                   <div className="px-3 py-4">
-                    {/* Search is in the header from tablet width up; on phones it lives here. */}
-                    <SearchBar className="mb-4 max-w-none md:hidden" />
-                    <div className="mb-3 px-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">
+                    {/* Whose menu this is, then search (header search from tablet width up), then links. */}
+                    <div className="mb-3 px-3 text-xs font-semibold uppercase tracking-widest text-foreground">
                       {t(roleName)}
                     </div>
+                    <SearchBar className="mb-3 max-w-none md:hidden" />
                     {navList(() => setMobileOpen(false), "mobile")}
                   </div>
                 </SheetContent>
@@ -306,6 +312,7 @@ export const DashboardShell = ({
             </div>
           </div>
           {children}
+          <FooterBar className="mt-12 border-t border-border pt-6" />
         </main>
       </div>
     </div>
