@@ -82,7 +82,9 @@ describe("GET /api/auth/me", () => {
 
   it("keeps a session under the cookie's old name and moves it to the new name", async () => {
     const res = await GET(
-      new Request("http://localhost/api/auth/me", { headers: { cookie: `keja-token=${sign({})}` } }),
+      new Request("http://localhost/api/auth/me", {
+        headers: { cookie: `keja-token=${sign({})}` },
+      }),
     );
     expect(res.status).toBe(200);
     expect((await res.json()).user.id).toBe("u1");
