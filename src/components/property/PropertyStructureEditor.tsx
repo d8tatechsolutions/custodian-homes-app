@@ -902,7 +902,7 @@ export const PropertyStructureEditor = ({
                               })
                             }
                           >
-                            Make all simplex
+                            Make all single floor
                           </Button>
                         </div>
                       )}
@@ -1005,44 +1005,46 @@ export const PropertyStructureEditor = ({
                 );
               })}
               {/* Above the top floor, or a basement below the lowest (down to Basement 5). */}
-              <div className={houses ? "hidden" : "grid grid-cols-2 gap-2 sm:flex"}>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={
-                    disabled ||
-                    Math.max(...block.floors.map((f) => f.level), -Infinity) >= MAX_FLOOR_LEVEL
-                  }
-                  onClick={() => addFloor(blockIndex, "above")}
-                >
-                  <Plus className="mr-1 h-3.5 w-3.5" /> Add floor above
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={
-                    disabled ||
-                    Math.min(...block.floors.map((f) => f.level), Infinity) <= MIN_FLOOR_LEVEL
-                  }
-                  onClick={() => addFloor(blockIndex, "below")}
-                >
-                  <Plus className="mr-1 h-3.5 w-3.5" /> Add basement
-                </Button>
-                {!block.floors.some((fl) => fl.level === MEZZANINE_LEVEL) &&
-                  block.floors.some((fl) => fl.level === 0) && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={disabled}
-                      onClick={() => addMezzanine(blockIndex)}
-                    >
-                      <Plus className="mr-1 h-3.5 w-3.5" /> Add mezzanine
-                    </Button>
-                  )}
-              </div>
+              {!houses && (
+                <div className="grid grid-cols-2 gap-2 sm:flex">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={
+                      disabled ||
+                      Math.max(...block.floors.map((f) => f.level), -Infinity) >= MAX_FLOOR_LEVEL
+                    }
+                    onClick={() => addFloor(blockIndex, "above")}
+                  >
+                    <Plus className="mr-1 h-3.5 w-3.5" /> Add floor above
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={
+                      disabled ||
+                      Math.min(...block.floors.map((f) => f.level), Infinity) <= MIN_FLOOR_LEVEL
+                    }
+                    onClick={() => addFloor(blockIndex, "below")}
+                  >
+                    <Plus className="mr-1 h-3.5 w-3.5" /> Add basement
+                  </Button>
+                  {!block.floors.some((fl) => fl.level === MEZZANINE_LEVEL) &&
+                    block.floors.some((fl) => fl.level === 0) && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={disabled}
+                        onClick={() => addMezzanine(blockIndex)}
+                      >
+                        <Plus className="mr-1 h-3.5 w-3.5" /> Add mezzanine
+                      </Button>
+                    )}
+                </div>
+              )}
             </div>
           </div>
         );

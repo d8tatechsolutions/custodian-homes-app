@@ -90,6 +90,30 @@ describe("GET /api/v1/properties/[id]/unit-summary", () => {
     });
   });
 
+  it("a group of houses is listed as Houses, not a floor", async () => {
+    const blockId = makeObjectId("summary-houses");
+    property.findOne.mockReturnValue(
+      buildQuery({
+        ...makeProperty({ _id: PROPERTY_ID }),
+        blocks: [{ _id: blockId, name: "Phase 1", order: 0, kind: "houses", floors: [] }],
+      }),
+    );
+    unit.find.mockReturnValue(
+      buildQuery([
+        { blockId, blockName: "Phase 1", floorLevel: 0, floorLabel: "", status: "available" },
+        { blockId, blockName: "Phase 1", floorLevel: 0, floorLabel: "", status: "occupied" },
+      ]),
+    );
+    const response = await GET(
+      buildRequest(`/api/v1/properties/${PROPERTY_ID}/unit-summary`),
+      withParams(PROPERTY_ID),
+    );
+    const body = await response.json();
+    expect(body.data.floors).toEqual([
+      expect.objectContaining({ block: "Phase 1", label: "Houses", total: 2, available: 1 }),
+    ]);
+  });
+
   it("403 when a caretaker is not assigned to the property", async () => {
     user.findById.mockReturnValue(
       buildQuery(

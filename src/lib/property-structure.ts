@@ -357,7 +357,9 @@ export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
           : (spec.floors[topIndex].special ?? existingFloors[topIndex]?.special ?? null);
       const spanned = topIndex == null ? [] : floorIds.slice(floorIndex + 1, topIndex + 1);
       // Units show the floor's name: its own label, else "Penthouse" / "Rooftop".
-      const unitFloorLabel = label.trim() || (special ? FLOOR_SPECIAL_LABELS[special] : "");
+      const unitFloorLabel =
+        label.trim() ||
+        (blockSource.kind === "houses" ? "Houses" : special ? FLOOR_SPECIAL_LABELS[special] : "");
       // The floor's unit details changed: vacant units on it follow.
       const detailsChanged =
         existingFloor != null &&

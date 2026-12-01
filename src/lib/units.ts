@@ -74,7 +74,8 @@ export function buildUnitInserts(
       const details = floorUnitDetails(blockSource, source);
       const special = source.special ?? null;
       const floorLabel =
-        (floor.label ?? "").trim() || (special ? FLOOR_SPECIAL_LABELS[special] : "");
+        (floor.label ?? "").trim() ||
+        (blockSource.kind === "houses" ? "Houses" : special ? FLOOR_SPECIAL_LABELS[special] : "");
       // Floors above the unit's own that a duplex (1) or triplex (2) reaches.
       const spanned =
         topIndex == null

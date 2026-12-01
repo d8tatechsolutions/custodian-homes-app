@@ -73,6 +73,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     name: string;
     order?: number;
     purpose?: PropertyPurpose | null;
+    kind?: string;
     floors?: { _id?: unknown; level: number; label?: string; purpose?: PropertyPurpose | null }[];
   };
   const propertyBlocks: BlockDoc[] = (property.blocks ?? []) as BlockDoc[];
@@ -110,7 +111,10 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
   for (const unit of units) {
     const level = typeof unit.floorLevel === "number" ? unit.floorLevel : 0;
-    const label = floorName(level, unit.floorLabel);
+    // A group of houses has no floors to name.
+    const houses =
+      blockById.get(String((unit as { blockId?: unknown }).blockId ?? ""))?.kind === "houses";
+    const label = houses ? "Houses" : floorName(level, unit.floorLabel);
     const block = unit.blockName?.trim() || null;
     const key = `${block ?? ""}:${level}:${label}`;
     const floor = floorGroups.get(key) ?? {

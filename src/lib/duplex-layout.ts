@@ -32,9 +32,9 @@ export type UpperFloorMode = (typeof UPPER_FLOOR_MODES)[number];
 export const DEFAULT_UPPER_FLOOR_MODE: UpperFloorMode = "keep";
 
 export const UPPER_FLOOR_MODE_LABELS: Record<UpperFloorMode, string> = {
-  keep: "Floor above keeps its own units",
-  consume: "Each duplex takes a slot above",
-  full: "Floor above fully taken",
+  keep: "Floors above keep their own units",
+  consume: "Each one takes a unit slot above",
+  full: "Floors above fully taken",
 };
 
 export interface LayoutFloorSpec {
