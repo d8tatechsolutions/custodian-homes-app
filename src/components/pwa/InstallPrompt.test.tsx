@@ -144,7 +144,7 @@ describe("installSteps", () => {
 
   it("Safari on iOS 26 goes through the ••• menu; older iOS taps Share directly", () => {
     expect(words({ ...base, os: "ios", browser: "safari", iosVersion: 26 })).toBe(
-      "Tap menu, then Share, then Add to Home Screen (under More if you don't see it).",
+      "Tap menu → Share → Add to Home Screen (may be under More).",
     );
     expect(words({ ...base, os: "ios", browser: "safari", iosVersion: 18 })).toBe(
       "Tap Share, then Add to Home Screen.",

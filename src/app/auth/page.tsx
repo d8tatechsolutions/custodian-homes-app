@@ -22,6 +22,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AuthError, EMAIL_NOT_VERIFIED, useAuth } from "@/hooks/use-auth";
 import { BRAND } from "@/lib/brand";
+import { useT } from "@/lib/i18n/client";
 import { DEFAULT_COUNTRY, isValidE164, normalizeNationalId, toE164 } from "@/lib/phone";
 import { roleRoute } from "@/lib/role-routes";
 
@@ -56,12 +57,16 @@ type SignUpValues = z.infer<typeof signUpSchema>;
 const AuthForm = () => {
   const searchParams = useSearchParams();
   const { signIn, signUp, resendVerification } = useAuth();
+  const t = useT();
 
   const invitedEmail = searchParams.get("email") ?? "";
   const invitedRole = searchParams.get("role");
   const isInvited = searchParams.get("invited") === "1" || Boolean(invitedEmail);
 
-  const [tab, setTab] = useState<"signin" | "signup">(isInvited ? "signup" : "signin");
+  // "?tab=signup" (from the landing page's "Create an account" links) opens sign-up.
+  const [tab, setTab] = useState<"signin" | "signup">(
+    isInvited || searchParams.get("tab") === "signup" ? "signup" : "signin",
+  );
   const [submitting, setSubmitting] = useState(false);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   /** "sent": a link just went out. "not-verified": the account is waiting on an older link. */
@@ -158,7 +163,7 @@ const AuthForm = () => {
         pendingEmail
           ? "One more step to get you home."
           : tab === "signin"
-            ? `Sign in to continue to ${BRAND.name}.`
+            ? t("Sign in to continue to {brand}.", { brand: BRAND.name })
             : isInvited
               ? "You've been invited — finish setting up your account."
               : "Join as a tenant, caretaker, or owner."
@@ -171,14 +176,17 @@ const AuthForm = () => {
           </span>
           {pendingNotice === "not-verified" ? (
             <p className="text-sm text-muted-foreground">
-              Your account for <strong className="text-foreground">{pendingEmail}</strong> isn't
-              confirmed yet. Send yourself a new verification link, then open it to finish. Links
-              expire after 24 hours.
+              {t("Your account for")} <strong className="text-foreground">{pendingEmail}</strong>{" "}
+              {t(
+                "isn't confirmed yet. Send yourself a new verification link, then open it to finish. Links expire after 24 hours.",
+              )}
             </p>
           ) : (
             <p className="text-sm text-muted-foreground">
-              We sent an email to <strong className="text-foreground">{pendingEmail}</strong> with
-              the next step. Open it to finish — and check your spam folder if you can't find it.
+              {t("We sent an email to")} <strong className="text-foreground">{pendingEmail}</strong>{" "}
+              {t(
+                "with the next step. Open it to finish — and check your spam folder if you can't find it.",
+              )}
             </p>
           )}
           <Button
@@ -188,9 +196,11 @@ const AuthForm = () => {
             onClick={onResend}
           >
             {resending && <Loader2 className="h-4 w-4 animate-spin" />}{" "}
-            {pendingNotice === "not-verified"
-              ? "Send a new verification link"
-              : "Resend verification email"}
+            {t(
+              pendingNotice === "not-verified"
+                ? "Send a new verification link"
+                : "Resend verification email",
+            )}
           </Button>
           <Button
             variant="ghost"
@@ -199,44 +209,44 @@ const AuthForm = () => {
               setPendingEmail(null);
             }}
           >
-            Back to sign in
+            {t("Back to sign in")}
           </Button>
         </div>
       ) : (
         <Tabs value={tab} onValueChange={(v) => setTab(v as "signin" | "signup")} className="mt-8">
           <TabsList className="grid w-full grid-cols-2 rounded-full bg-muted p-1">
             <TabsTrigger value="signin" className="rounded-full">
-              Sign in
+              {t("Sign in")}
             </TabsTrigger>
             <TabsTrigger value="signup" className="rounded-full">
-              Create account
+              {t("Create account")}
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="signin" className="mt-6">
             <form onSubmit={signInForm.handleSubmit(onSignIn)} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="si-email">Email or phone</Label>
+                <Label htmlFor="si-email">{t("Email or phone")}</Label>
                 <Input
                   id="si-email"
                   type="text"
-                  placeholder="you@example.com or +254712345678"
+                  placeholder={t("you@example.com or +254712345678")}
                   {...signInForm.register("identifier")}
                 />
                 {signInForm.formState.errors.identifier && (
                   <p className="text-xs text-destructive">
-                    {signInForm.formState.errors.identifier.message}
+                    {t(signInForm.formState.errors.identifier.message ?? "")}
                   </p>
                 )}
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="si-pw">Password</Label>
+                  <Label htmlFor="si-pw">{t("Password")}</Label>
                   <Link
                     href="/auth/forgot-password"
                     className="text-xs text-muted-foreground hover:text-foreground hover:underline"
                   >
-                    Forgot password?
+                    {t("Forgot password?")}
                   </Link>
                 </div>
                 <Input
@@ -247,12 +257,12 @@ const AuthForm = () => {
                 />
                 {signInForm.formState.errors.password && (
                   <p className="text-xs text-destructive">
-                    {signInForm.formState.errors.password.message}
+                    {t(signInForm.formState.errors.password.message ?? "")}
                   </p>
                 )}
               </div>
               <Button type="submit" className="w-full rounded-full" disabled={submitting}>
-                {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Sign in
+                {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} {t("Sign in")}
               </Button>
             </form>
           </TabsContent>
@@ -260,16 +270,16 @@ const AuthForm = () => {
           <TabsContent value="signup" className="mt-6">
             <form onSubmit={signUpForm.handleSubmit(onSignUp)} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="su-name">Full name</Label>
+                <Label htmlFor="su-name">{t("Full name")}</Label>
                 <Input id="su-name" placeholder="Amina Otieno" {...signUpForm.register("name")} />
                 {signUpForm.formState.errors.name && (
                   <p className="text-xs text-destructive">
-                    {signUpForm.formState.errors.name.message}
+                    {t(signUpForm.formState.errors.name.message ?? "")}
                   </p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="su-email">Email</Label>
+                <Label htmlFor="su-email">{t("Email")}</Label>
                 <Input
                   id="su-email"
                   type="email"
@@ -285,26 +295,26 @@ const AuthForm = () => {
                 )}
                 {signUpForm.formState.errors.email && (
                   <p className="text-xs text-destructive">
-                    {signUpForm.formState.errors.email.message}
+                    {t(signUpForm.formState.errors.email.message ?? "")}
                   </p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="su-pw">Password</Label>
+                <Label htmlFor="su-pw">{t("Password")}</Label>
                 <Input
                   id="su-pw"
                   type="password"
-                  placeholder="At least 8 characters"
+                  placeholder={t("At least 8 characters")}
                   {...signUpForm.register("password")}
                 />
                 {signUpForm.formState.errors.password && (
                   <p className="text-xs text-destructive">
-                    {signUpForm.formState.errors.password.message}
+                    {t(signUpForm.formState.errors.password.message ?? "")}
                   </p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="su-phone">Mobile number</Label>
+                <Label htmlFor="su-phone">{t("Mobile number")}</Label>
                 <div className="flex gap-2">
                   <CountryCodeSelect value={dial} onChange={setDial} />
                   <Input
@@ -318,12 +328,12 @@ const AuthForm = () => {
                 </div>
                 {signUpForm.formState.errors.phone && (
                   <p className="text-xs text-destructive">
-                    {signUpForm.formState.errors.phone.message}
+                    {t(signUpForm.formState.errors.phone.message ?? "")}
                   </p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="su-national-id">National ID number</Label>
+                <Label htmlFor="su-national-id">{t("National ID number")}</Label>
                 <Input
                   id="su-national-id"
                   placeholder="12345678"
@@ -332,29 +342,29 @@ const AuthForm = () => {
                 />
                 {signUpForm.formState.errors.nationalId && (
                   <p className="text-xs text-destructive">
-                    {signUpForm.formState.errors.nationalId.message}
+                    {t(signUpForm.formState.errors.nationalId.message ?? "")}
                   </p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label>I am a</Label>
+                <Label>{t("I am a")}</Label>
                 <Select
                   value={signUpForm.watch("role")}
                   onValueChange={(v) => signUpForm.setValue("role", v as SignUpValues["role"])}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select a role" />
+                    <SelectValue placeholder={t("Select a role")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="tenant">Tenant</SelectItem>
-                    <SelectItem value="caretaker">Caretaker</SelectItem>
-                    <SelectItem value="admin">Owner</SelectItem>
+                    <SelectItem value="tenant">{t("Tenant")}</SelectItem>
+                    <SelectItem value="caretaker">{t("Caretaker")}</SelectItem>
+                    <SelectItem value="admin">{t("Owner")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <Button type="submit" className="w-full rounded-full" disabled={submitting}>
                 {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{" "}
-                {isInvited ? "Complete sign up" : "Create account"}
+                {t(isInvited ? "Complete sign up" : "Create account")}
               </Button>
             </form>
           </TabsContent>

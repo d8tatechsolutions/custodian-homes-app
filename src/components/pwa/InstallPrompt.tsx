@@ -6,6 +6,7 @@ import { installStore } from "@/components/pwa/install-store";
 import { Button } from "@/components/ui/button";
 import { BRAND } from "@/lib/brand";
 import { currentDevice, type DeviceInfo, isInstalledApp } from "@/lib/device";
+import { useT } from "@/lib/i18n/client";
 
 const SHOW_AFTER_MS = 10_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -152,11 +153,11 @@ export function installSteps(device: DeviceInfo): StepPart[] {
         ? [
             { text: "Tap " },
             { icon: "dots", label: "menu" },
-            { text: ", then " },
+            { text: " → " },
             { icon: "share", label: "Share" },
-            { text: ", then " },
+            { text: " → " },
             add("Add to Home Screen"),
-            { text: " (under More if you don't see it)." },
+            { text: " (may be under More)." },
           ]
         : [
             { text: "Tap " },
@@ -206,15 +207,16 @@ export function installSteps(device: DeviceInfo): StepPart[] {
 const ICONS = { "dots-vertical": EllipsisVertical, dots: Ellipsis, menu: Menu, share: Share };
 
 function Steps({ device }: { device: DeviceInfo }) {
+  const t = useT();
   return (
     <p className="text-xs text-muted-foreground">
       {installSteps(device).map((part, index) => {
         const key = `${index}`;
-        if ("text" in part) return <span key={key}>{part.text}</span>;
+        if ("text" in part) return <span key={key}>{t(part.text)}</span>;
         if ("item" in part) {
           return (
             <span key={key} className="font-medium text-foreground">
-              {part.item}
+              {t(part.item)}
             </span>
           );
         }
@@ -222,7 +224,7 @@ function Steps({ device }: { device: DeviceInfo }) {
         return (
           <span key={key} className="whitespace-nowrap text-foreground">
             <Icon className="inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{" "}
-            <span className="font-medium">{part.label}</span>
+            <span className="font-medium">{t(part.label)}</span>
           </span>
         );
       })}
@@ -240,6 +242,7 @@ export const InstallPrompt = () => {
   const [ready, setReady] = useState(false);
   const [hasOffer, setHasOffer] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const t = useT();
 
   useEffect(() => {
     const info = currentDevice();
@@ -317,9 +320,11 @@ export const InstallPrompt = () => {
           className="h-9 w-9 shrink-0 rounded-lg"
         />
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="text-sm font-semibold">Get the {BRAND.shortName} app</p>
+          <p className="text-sm font-semibold">
+            {t("Get the {app} app", { app: BRAND.shortName })}
+          </p>
           {mode === "native" && (
-            <p className="text-xs text-muted-foreground">Opens from your home screen.</p>
+            <p className="text-xs text-muted-foreground">{t("Opens from your home screen.")}</p>
           )}
           {(mode === "ios" || mode === "android-menu") && <Steps device={device} />}
         </div>
@@ -329,13 +334,13 @@ export const InstallPrompt = () => {
             className="h-8 shrink-0 rounded-full px-3"
             onClick={() => void install()}
           >
-            Install
+            {t("Install")}
           </Button>
         )}
         <button
           type="button"
           onClick={dismiss}
-          aria-label="Not now"
+          aria-label={t("Not now")}
           className="shrink-0 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <X className="h-4 w-4" />
