@@ -13,7 +13,7 @@
 ### Scope
 - `User` model gains: mobile (country-coded), WhatsApp, national ID.
 - Own-profile API (read + update).
-- `GET /api/auth/me` returns the fields; `KejaUser` client type extended.
+- `GET /api/auth/me` returns the fields; `AuthUser` client type extended.
 - Settings "Profile" card (tenant / owner / caretaker) becomes an editable contact + identity form.
 
 ### Surface map (from code analysis)
@@ -23,7 +23,7 @@
 | Search | `src/app/api/v1/users/search/route.ts` | matches `phone` exactly; returns only name/email/role/flags |
 | Signup adopt | `src/app/api/auth/route.ts` | sets `existing.phone` from `body.phone` |
 | Session | `src/app/api/auth/me/route.ts` | returns id/email/name/role/privileges/managedByOwnerId |
-| Client auth | `src/hooks/use-auth.tsx` | `KejaUser` type; no update method today |
+| Client auth | `src/hooks/use-auth.tsx` | `AuthUser` type; no update method today |
 | Settings UI | `src/app/dashboard/{tenant,owner,caretaker}/settings/page.tsx` | identical Profile block; name input is **not wired to save** |
 
 ### Risk flags

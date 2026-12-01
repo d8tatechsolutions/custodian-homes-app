@@ -27,7 +27,7 @@ allocation → leases → invoices → payments → notifications).
 ```
 Browser (public site + dashboards)
         │
-        │  HTTP / cookies (keja-token JWT)
+        │  HTTP / cookies (ch-session JWT)
         ▼
 Next.js App Router
   ├─ src/app/(public pages, auth, dashboards)
@@ -611,11 +611,11 @@ These are the most common source of bugs in this codebase. Read carefully:
    account, emails a verification token and **deletes the account** if the email
    cannot be sent.
 3. `action: "verify-email"` activates invited accounts, marks the user verified,
-   binds unlinked `Tenant` rows by email, issues the `keja-token` cookie and
+   binds unlinked `Tenant` rows by email, issues the `ch-session` cookie and
    returns a role/redirect decision.
 4. Sign-in accepts email or normalised phone and requires `isActive` +
    `isVerified`; tenant sign-ins also heal `Tenant.userId` links.
-5. The JWT lives in an httpOnly cookie (`keja-token`, 7 days). `src/proxy.ts`
+5. The JWT lives in an httpOnly cookie (`ch-session`, 7 days). `src/proxy.ts`
    redirects unauthenticated `/dashboard/*` traffic; API routes verify the token
    and re-read the user from MongoDB in `lib/permissions.ts`.
 6. `GET /api/auth/me` returns the current profile; `GET /api/auth/logout` clears

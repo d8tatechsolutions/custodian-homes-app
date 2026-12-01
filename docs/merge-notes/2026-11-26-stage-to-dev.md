@@ -614,6 +614,30 @@ device; other roles leave them on the device.
   Both routes are rate-limited, accept at most 50 valid ids per kind, and reject unknown
   fields and operator objects.
 
+## Install prompt, old name removed, request limits (2026-12-01, lead-approved)
+
+- **Install prompt:** steps rewritten for the menus as they are now (checked 2026-12-01).
+  Safari on iOS 26 keeps Share inside the ••• menu; Chrome on Android names the item
+  "Install app", "Add to home screen" or (from v150) "Install and create shortcut"; Chrome on
+  iPhone has Share in the address bar. Browsers are told apart by their real signals, not only
+  the user agent: Brave by `navigator.brave`, Edge/Opera/Chrome by
+  `navigator.userAgentData.brands`; the iOS version comes from Safari's `Version/NN`.
+  Browsers that may not offer it on iPhone (Brave, Opera, others) are sent to Safari.
+  `installSteps()` in `components/pwa/InstallPrompt` is the one place for the wording.
+- **Old name gone (decision: rename with no sign-out):** session cookie `keja-token` →
+  `ch-session`. The old cookie is still accepted; `/api/auth/me` re-issues it under the new
+  name and removes the old one, and every sign-out clears both (`lib/session-constants`).
+  Browser storage `keja-theme`, `keja-nav-open-group`, `keja-store:*` → `ch-*`: the theme
+  boot script copies old values across once. Report downloads are `custodian-homes-…json`.
+  Docs, scripts, test fixtures and `.env.example` use Custodian Homes; the database name in
+  examples is `custodian-homes` (the real one). Kept on purpose: the dev encryption-key seed
+  (changing it would make dev data unreadable), the old domain's redirect notes, and the
+  history in the rebrand plan.
+- **Request limits (was an open item):** the proxy now checks every JSON API write: the real
+  body size (a body sent without a length header used to skip the 1 MB check), and no text
+  field over 20,000 characters, list over 2,000 items, object over 500 fields or nesting
+  deeper than 32 (`lib/body-limits`). This covers all ~100 free-text fields at once.
+
 ## Still open
 
 - **Home page stats** ("40+ Listings · 95% Happy tenants · 24/7 Care support") are hardcoded:
@@ -625,7 +649,6 @@ device; other roles leave them on the device.
   Firewall rules and Attack Challenge Mode are dashboard settings, left to the client.
 - **Atlas backups are inactive** on the cluster (Tokyo, 3-node replica set). Turn on
   continuous or snapshot backups in Atlas; nothing in the app can replace them.
-- About 150 free-text fields have no individual length cap. The 1 MB body limit bounds them.
 
 ## Local `.env` note
 

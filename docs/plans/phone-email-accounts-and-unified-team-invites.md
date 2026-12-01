@@ -53,7 +53,7 @@ Status: **IMPLEMENTED (code)** · Date: 2026-10-30 · Author: inline
 | Caretaker scoping | GET/POST bind to `String(user._id)` for every non-system-admin actor (`src/app/api/v1/caretakers/route.ts:55-58`, `:105`). | A custodian actor's caretakers are bound to the **owner** id (`managedByOwnerId`), not the custodian id, so the custodian team page is empty and cannot invite. POST also rejects custodians entirely. |
 | Team UI | Owner page combines `CustodianManager` + `CaretakerPrivilegesTable` (`src/app/dashboard/owner/team/page.tsx`). Custodian page has only the privileges table (`src/app/dashboard/custodian/team/page.tsx`). | No shared invite form and no role dropdown. |
 | Team authority | Custodians already get owner-equivalent portfolio actions in `requirePermission`, but are explicitly blocked from `custodian:manage` (`src/lib/permissions.ts:178-187`). Caretaker privilege writes are not gated by any custodian-level delegation token. | No “privileged custodian” concept; no way for an owner to delegate privilege assignment; no explicit owner-protection guard/test. |
-| Client types | `Tenant.email`, `CaretakerRow.email`, and `KejaUser.email` are typed as required strings. | Need optional email handling for phone-only accounts. |
+| Client types | `Tenant.email`, `CaretakerRow.email`, and `AuthUser.email` are typed as required strings. | Need optional email handling for phone-only accounts. |
 
 ## 3. Identity model and invariants
 
@@ -163,7 +163,7 @@ and duplicates, or index creation will fail on existing data.
 - Modify `src/app/api/auth/me/route.ts` / `src/app/api/v1/users/me/route.ts`
   - Keep returning `email: user.email ?? ""` for client compatibility; no behavior change.
 - Modify `src/hooks/use-auth.tsx`
-  - `KejaUser.email` becomes optional (`email?: string`).
+  - `AuthUser.email` becomes optional (`email?: string`).
   - Keep `signIn(identifier, password)` unchanged.
 - Audit client surfaces that assume an email is present (settings profile card, team tables,
   search) and use a phone fallback where an email would otherwise render blank.

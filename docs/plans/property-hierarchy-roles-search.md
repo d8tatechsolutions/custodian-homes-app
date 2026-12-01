@@ -1,4 +1,4 @@
-# Keja Yangu — Property types, block/floor/unit hierarchy, roles & dashboard search
+# Custodian Homes — Property types, block/floor/unit hierarchy, roles & dashboard search
 
 Status: **SUPERSEDED IN PART** — property types, the block/floor/unit hierarchy,
 and the custodian role/dashboard all shipped piecemeal (see §10 reconciliation).

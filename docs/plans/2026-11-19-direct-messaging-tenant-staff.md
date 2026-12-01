@@ -3,7 +3,7 @@
 **Status:** In progress
 **Date:** 2026-11-19
 **Branch:** `feat/direct-messaging-tenant-staff`
-**Repo:** keja-yangu
+**Repo:** `custodian-homes-app`
 
 ## Goal
 

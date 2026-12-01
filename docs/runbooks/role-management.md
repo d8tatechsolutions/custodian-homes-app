@@ -45,7 +45,7 @@ Verify after redeploy:
 ```bash
 # Should be 200 with a user list (not 404 "Role management is disabled")
 curl -s -o /dev/null -w '%{http_code}\n' \
-  -H "Cookie: keja-token=<system-admin-jwt>" \
+  -H "Cookie: ch-session=<system-admin-jwt>" \
   https://<your-domain>/api/v1/admin/users
 ```
 

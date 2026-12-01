@@ -2,7 +2,7 @@
 
 **Status:** Stage 1 complete; P0 and Phase 1 implementation authorized 2026-11-02
 **Date:** 2026-11-01; repository reconciliation: 2026-11-02
-**Scope:** Audit of the existing Keja Yangu implementation to establish a factual
+**Scope:** Audit of the existing Custodian Homes implementation to establish a factual
 baseline for the multi-admin, property-marketplace and broker redesign.  
 **Companion documents:** `multi-admin-revamp-02-gap-analysis.md`,
 `03-domain-model.md`, `04-authorization.md`,
@@ -19,7 +19,7 @@ baseline for the multi-admin, property-marketplace and broker redesign.
 
 ## 1. Executive summary
 
-Keja Yangu is a single Next.js 16 application serving:
+Custodian Homes is a single Next.js 16 application serving:
 
 - the public marketing/listing site;
 - five role dashboards (`owner`, `custodian`, `caretaker`, `tenant`,
@@ -75,7 +75,7 @@ Browser
   ├─ auth: /auth, /auth/verify, /auth/forgot-password, /auth/reset-password
   └─ dashboards: /dashboard/{owner,custodian,caretaker,tenant,system-admin}
         │
-        │ HTTP + httpOnly keja-token cookie
+        │ HTTP + httpOnly ch-session cookie
         ▼
 Next.js 16 App Router
   ├─ src/proxy.ts (edge gate; cookie presence only)
@@ -108,7 +108,7 @@ Relevant configuration and deployment facts:
 
 ### 3.1 Session
 
-1. Sign-in/sign-up/verify issues a 7-day JWT in the httpOnly `keja-token`
+1. Sign-in/sign-up/verify issues a 7-day JWT in the httpOnly `ch-session`
    cookie (`src/app/api/auth/route.ts`).
 2. `src/proxy.ts` redirects unauthenticated `/dashboard/*` requests to `/auth`.
    It only checks that a cookie exists; it does not verify signature or role.

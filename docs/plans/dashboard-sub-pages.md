@@ -1,4 +1,4 @@
-# Keja Yangu — Dashboard sub-pages build plan
+# Custodian Homes — Dashboard sub-pages build plan
 
 ## Goal
 
@@ -28,7 +28,7 @@ page is functional without new server work:
 
 1. `src/lib/local-store.ts` — generic typed localStorage collection:
    `readCollection<T>(key)`, `writeCollection<T>(key, items)`, `subscribeCollection(key, cb)`
-   (dispatches `keja-store:<key>:changed` + listens to `storage`).
+   (dispatches `ch-store:<key>:changed` + listens to `storage`).
 2. `src/hooks/use-local-store.tsx` — client hook `useLocalStore<T>(key, seed)` exposing
    `items`, `setItems`, `addItem`, `updateItem(id, patch)`, `removeItem(id)`.
    `"use client"`; identical shape to existing `useTenantApplications`.
@@ -39,7 +39,7 @@ page is functional without new server work:
    Seeds reference real seeded property titles / mock tenants so pages look alive.
 
 Cross-role link (nice demo): owner/communications writes announcements to
-`keja-store:dashboard-announcements` and tenant/announcements reads the same key
+`ch-store:dashboard-announcements` and tenant/announcements reads the same key
 (falls back to a seeded list when empty).
 
 UTC-ISO dates everywhere (`new Date().toISOString()`), matching existing pages.
@@ -65,7 +65,7 @@ Scratch files `AGENTS.md`, `CLAUDE.md`, `scripts/test-email.cjs` stay untracked 
 | 2 | `tenant/payments/page.tsx` | `feat(dashboard-tenant): build payments page` | Tabs Upcoming/History/Auto-pay; balance StatCards; "Make payment" dialog writes to store; seeded from `Payment` seed. |
 | 3 | `tenant/complaints/page.tsx` | `feat(dashboard-tenant): build complaints page` | Status filter tabs; "Log a complaint" dialog (textarea + priority) writes to store. |
 | 4 | `tenant/chat/page.tsx` | `feat(dashboard-tenant): build chat page` | Thread list + messages panel; composer appends to store. |
-| 5 | `tenant/announcements/page.tsx` | `feat(dashboard-tenant): build announcements page` | Reads `keja-store:dashboard-announcements` (owner-written) with seeded fallback; new-badge for recent ones. |
+| 5 | `tenant/announcements/page.tsx` | `feat(dashboard-tenant): build announcements page` | Reads `ch-store:dashboard-announcements` (owner-written) with seeded fallback; new-badge for recent ones. |
 | 6 | `tenant/reports/page.tsx` | `feat(dashboard-tenant): build reports page` | Aggregates applications + payments + complaints (local stores); date range inputs; "Export JSON" download. |
 | 7 | `tenant/documents/page.tsx` | `feat(dashboard-tenant): build documents page` | Lease/invoice/utility docs table from store; download (blob) + upload placeholder. |
 | 8 | `tenant/settings/page.tsx` | `feat(dashboard-tenant): build settings page` | Profile from auth; notifications toggles + language select persisted in `UserSettings`; password-reset link. |
@@ -80,7 +80,7 @@ Scratch files `AGENTS.md`, `CLAUDE.md`, `scripts/test-email.cjs` stay untracked 
 | 17 | `owner/tasks/page.tsx` | `feat(dashboard-owner): build tasks and maintenance page` | Aggregated maintenance tasks; priority badges; mark-complete persists. |
 | 18 | `owner/accounting/page.tsx` | `feat(dashboard-owner): build accounting page` | Revenue snapshot + invoice statuses; StatCards (rent collected/pending); record payment. |
 | 19 | `owner/documents/page.tsx` | `feat(dashboard-owner): build tenant documents page` | Docs across properties; download + upload placeholder. |
-| 20 | `owner/communications/page.tsx` | `feat(dashboard-owner): build communications page` | Broadcast announcements composer → writes `keja-store:dashboard-announcements`; scheduled/readout list. |
+| 20 | `owner/communications/page.tsx` | `feat(dashboard-owner): build communications page` | Broadcast announcements composer → writes `ch-store:dashboard-announcements`; scheduled/readout list. |
 | 21 | `owner/reports/page.tsx` | `feat(dashboard-owner): build reports page` | Revenue/occupancy aggregation; export JSON/print. |
 | 22 | `owner/settings/page.tsx` | `feat(dashboard-owner): build settings page` | Profile + preferences; tenant-management links. |
 

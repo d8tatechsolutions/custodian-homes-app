@@ -1,4 +1,4 @@
-# Keja Yangu — Dashboard Notifications (wiring pending items into the bell)
+# Custodian Homes — Dashboard Notifications (wiring pending items into the bell)
 
 ## 1. Summary
 

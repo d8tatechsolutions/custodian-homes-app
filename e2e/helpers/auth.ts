@@ -20,12 +20,12 @@ export function roleCredentials(prefix: string, heading: string): RoleCredential
 
 /**
  * Signs in through the real /auth form (POST /api/auth sets the httpOnly
- * `keja-token` cookie) and asserts the dashboard shell renders.
+ * `ch-session` cookie) and asserts the dashboard shell renders.
  * `identifier` accepts an email or a phone number.
  */
 export async function loginAs(page: Page, credentials: RoleCredentials): Promise<void> {
   await page.goto("/auth");
-  await page.getByPlaceholder("you@keja.co or +254712345678").fill(credentials.email);
+  await page.getByPlaceholder("you@example.com or +254712345678").fill(credentials.email);
   await page.getByPlaceholder("••••••••").fill(credentials.password);
   await page.getByRole("button", { name: /^sign in$/i }).click();
 

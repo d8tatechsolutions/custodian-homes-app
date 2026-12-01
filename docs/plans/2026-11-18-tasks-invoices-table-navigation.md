@@ -2,7 +2,7 @@
 
 **Status:** Fix 1 implemented · Fix 2 R1 implemented (R2–R4 pending, see `docs/runbooks/invoice-states.md`) · Fix 3 not started
 **Date:** 2026-11-18 · **Revised:** v2 (decisions locked)
-**Repo:** `keja-yangu` (Next.js App Router + Mongoose)
+**Repo:** `custodian-homes-app` (Next.js App Router + Mongoose)
 **Owners:** Orchestrix (routing) · Phase 3 implementers per §6
 **Inputs:** Tier 1 (`code-analyst`, `performance-engineer`, `devops-engineer`, `test-engineer`) + Tier 2 rulings (`principal-architect`, `database-architect`)
 

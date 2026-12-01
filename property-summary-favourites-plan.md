@@ -151,7 +151,7 @@ compare, and contact/inquiry (C2–C4).
 - Next.js App Router route handlers in `src/app/api/v1/...`, with `route.test.ts` beside each route.
 - Mongoose models in `src/models/` using `models.X || model<...>("X", schema)` singleton + `softDeletePlugin`.
 - Zod schemas in `src/lib/schemas/`; Biome formatting (2-space indent, double quotes, width 100).
-- Auth via `authenticate()`/`requirePermission()` from `src/lib/permissions`; `keja-token` cookie.
+- Auth via `authenticate()`/`requirePermission()` from `src/lib/permissions`; `ch-session` cookie.
 - Tests mock models via `src/test/utils/model-mocks.ts` (`getModelStubs()`) and factories in `src/test/utils/factories.ts`.
 - Conventional Commits: `feat(scope): imperative subject`.
 
