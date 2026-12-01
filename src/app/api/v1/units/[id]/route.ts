@@ -132,6 +132,7 @@ export async function PATCH(request: NextRequest, ctx: RouteContext) {
   if (updates.beds !== undefined) unit.beds = updates.beds;
   if (updates.baths !== undefined) unit.baths = updates.baths;
   if (updates.area !== undefined) unit.area = updates.area;
+  if (updates.layout !== undefined) unit.layout = updates.layout;
 
   await unit.save();
 

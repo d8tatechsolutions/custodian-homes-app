@@ -1,10 +1,12 @@
 import { z } from "zod";
-import { PROPERTY_PURPOSES, UNIT_STATUSES } from "@/lib/domain-enums";
+import { UNIT_LAYOUTS } from "@/lib/building";
+import { UNIT_PURPOSES, UNIT_STATUSES } from "@/lib/domain-enums";
 
 export const unitUpdateInput = z
   .object({
     status: z.enum(UNIT_STATUSES).optional(),
-    purpose: z.enum(PROPERTY_PURPOSES).nullable().optional(),
+    // A unit is never "parking" (parking floors hold no units).
+    purpose: z.enum(UNIT_PURPOSES).nullable().optional(),
     rent: z.coerce.number().nonnegative().nullable().optional(),
     serviceCharge: z.coerce.number().nonnegative().optional(),
     rentIncludesServiceCharge: z.boolean().optional(),
@@ -13,6 +15,8 @@ export const unitUpdateInput = z
     beds: z.coerce.number().int().nonnegative().optional(),
     baths: z.coerce.number().int().nonnegative().optional(),
     area: z.coerce.number().nonnegative().optional(),
+    // Bedsitter … 4 bedroom (homes); null for shops, offices and store rooms.
+    layout: z.enum(UNIT_LAYOUTS).nullable().optional(),
     name: z.string().trim().min(1).max(24).optional(),
   })
   .strict();

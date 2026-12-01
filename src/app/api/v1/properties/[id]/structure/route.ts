@@ -59,7 +59,9 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
   const unitDocs = await Unit.find({ propertyId: id, deletedAt: null })
     // secondaryFloorId + spanFloors are required for the duplex guards: without
     // them a floor an occupied duplex spans into could be removed.
-    .select("blockId floorId name letter status tenantId secondaryFloorId spanFloors")
+    .select(
+      "blockId floorId name letter status tenantId secondaryFloorId spanFloors spanFloorIds dsqOf",
+    )
     .lean();
 
   const existingUnits: ExistingUnit[] = unitDocs.map((unit) => ({
@@ -71,6 +73,8 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     status: String(unit.status ?? "available"),
     secondaryFloorId: String(unit.secondaryFloorId ?? ""),
     spanFloors: Number(unit.spanFloors ?? 1) || 1,
+    spanFloorIds: Array.isArray(unit.spanFloorIds) ? unit.spanFloorIds.map(String) : [],
+    dsqOf: String(unit.dsqOf ?? ""),
     tenantId: Array.isArray(unit.tenantId)
       ? unit.tenantId.map(String)
       : unit.tenantId
@@ -115,6 +119,8 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
               spanFloors: update.spanFloors,
               secondaryFloorId: update.secondaryFloorId,
               secondaryFloorLevel: update.secondaryFloorLevel,
+              spanFloorIds: update.spanFloorIds,
+              ...(update.details ?? {}),
             },
           },
         },

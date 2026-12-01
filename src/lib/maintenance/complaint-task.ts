@@ -1,3 +1,4 @@
+import { floorName } from "@/lib/floor-names";
 import { ownerFallbackAssignee } from "@/lib/maintenance/assignee";
 import { addDays, nairobiToday } from "@/lib/maintenance/dates";
 import { COMPLAINT_TASK_DUE_DAYS } from "@/lib/maintenance/enums";
@@ -135,8 +136,7 @@ export async function createTaskForComplaint(
       if (unit) {
         blockId = unit.blockId ?? "";
         floorId = unit.floorId ?? "";
-        const floor =
-          unit.floorLabel || (unit.floorLevel === 0 ? "Ground" : `Floor ${unit.floorLevel}`);
+        const floor = floorName(unit.floorLevel ?? 0, unit.floorLabel);
         locationLabel = [unit.blockName, floor, unit.name].filter(Boolean).join(" › ");
       }
     }

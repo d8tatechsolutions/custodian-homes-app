@@ -392,7 +392,7 @@ describe("planStructureUpdate — duplex / simplex mixing", () => {
           specs: specFor(doc, [{ duplex: true, upperFloorMode: "full" }, {}]),
         }),
       ),
-    ).toThrow(/taken by duplex units from the floor below/);
+    ).toThrow(/taken by duplex or triplex units from below/);
   });
 
   it("creates new duplex units with duplex names on a new block", () => {
@@ -442,6 +442,6 @@ describe("planStructureUpdate — duplex / simplex mixing", () => {
     spec[0].floors = [spec[0].floors[0]];
     expect(() =>
       planStructureUpdate(baseInput({ existingBlocks: [doc], existingUnits: units, specs: spec })),
-    ).toThrow(/duplex unit spanning/);
+    ).toThrow(/duplex or triplex unit from a floor below/);
   });
 });

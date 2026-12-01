@@ -16,7 +16,6 @@ import {
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { TitleCell } from "@/components/common/TitleCell";
-
 import { DashboardShell } from "@/components/DashboardShell";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
@@ -52,11 +51,21 @@ import { useProperties } from "@/hooks/use-properties";
 import { usePropertyTenants, useTenantMutations } from "@/hooks/use-tenants";
 import { type Unit, type UnitStatus, useUnitMutations, useUnits } from "@/hooks/use-units";
 import {
+  UNIT_LAYOUT_DEFAULTS,
+  UNIT_LAYOUT_LABELS,
+  UNIT_LAYOUTS,
+  type UnitLayout,
+  unitKindLabel,
+} from "@/lib/building";
+import {
   DEFAULT_PROPERTY_PURPOSE,
-  PROPERTY_PURPOSES,
   type PropertyPurpose,
+  PURPOSE_LABELS,
+  PURPOSE_UNIT_LABELS,
+  UNIT_PURPOSES,
   UNIT_STATUSES,
 } from "@/lib/domain-enums";
+import { floorName } from "@/lib/floor-names";
 import { effectivePurpose, effectiveRent } from "@/lib/schemas/structure";
 import { matchesQuery } from "@/lib/search";
 import { statusLabel } from "@/lib/status-labels";
@@ -108,6 +117,10 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
     status: "available" as UnitStatus,
     purpose: "inherit" as PropertyPurpose | "inherit",
     rent: "",
+    layout: "none" as UnitLayout | "none",
+    beds: "",
+    baths: "",
+    area: "",
   });
 
   const propertyById = useMemo(
@@ -157,6 +170,10 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
       status: unit.status,
       purpose: unit.purpose ?? "inherit",
       rent: unit.rent === null || unit.rent === undefined ? "" : String(unit.rent),
+      layout: unit.layout ?? "none",
+      beds: String(unit.beds ?? 0),
+      baths: String(unit.baths ?? 0),
+      area: unit.area ? String(unit.area) : "",
     });
   };
 
@@ -168,6 +185,10 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
         status: form.status,
         purpose: form.purpose === "inherit" ? null : form.purpose,
         rent: form.rent === "" ? null : Number(form.rent),
+        layout: form.layout === "none" ? null : form.layout,
+        beds: Number(form.beds) || 0,
+        baths: Number(form.baths) || 0,
+        area: Number(form.area) || 0,
       });
       toast.success("Unit updated");
       setEditing(null);
@@ -422,9 +443,7 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                                 { label: "Block", value: unit.blockName },
                                 {
                                   label: "Floor",
-                                  value:
-                                    unit.floorLabel ||
-                                    (unit.floorLevel === 0 ? "Ground" : String(unit.floorLevel)),
+                                  value: floorName(unit.floorLevel, unit.floorLabel),
                                 },
                                 { label: "Rent", value: `KES ${baseRent(unit).toLocaleString()}` },
                                 { label: "Status", value: unit.status },
@@ -435,10 +454,15 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                           </TitleCell>
                           <Badge
                             variant="outline"
-                            className="mt-1 text-[10px] font-normal capitalize text-muted-foreground"
+                            className="mt-1 text-[10px] font-normal text-muted-foreground"
                           >
-                            {unitPurpose(unit)}
+                            {PURPOSE_UNIT_LABELS[unitPurpose(unit)]}
                           </Badge>
+                          {unitKindLabel(unit) && (
+                            <span className="mt-1 block text-[11px] text-muted-foreground">
+                              {unitKindLabel(unit)}
+                            </span>
+                          )}
                         </TableCell>
                         <TableCell className="min-w-[10rem] text-muted-foreground">
                           {propertyById[unit.propertyId]?.title ?? "—"}
@@ -447,7 +471,7 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                           {unit.blockName}
                         </TableCell>
                         <TableCell className="whitespace-nowrap text-muted-foreground">
-                          {unit.floorLabel || (unit.floorLevel === 0 ? "Ground" : unit.floorLevel)}
+                          {floorName(unit.floorLevel, unit.floorLabel)}
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
                           KES {baseRent(unit).toLocaleString()}
@@ -559,7 +583,7 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
               />
             </div>
             <div className="space-y-2">
-              <Label>Purpose</Label>
+              <Label>Use</Label>
               <Select
                 value={form.purpose}
                 onValueChange={(value) =>
@@ -570,17 +594,81 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                 }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Inherit" />
+                  <SelectValue placeholder="Same as its floor" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="inherit">Inherit</SelectItem>
-                  {PROPERTY_PURPOSES.map((purpose) => (
-                    <SelectItem key={purpose} value={purpose} className="capitalize">
-                      {purpose}
+                  <SelectItem value="inherit">Same as its floor</SelectItem>
+                  {UNIT_PURPOSES.map((purpose) => (
+                    <SelectItem key={purpose} value={purpose}>
+                      {PURPOSE_LABELS[purpose]}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="unit-layout">Type</Label>
+              <Select
+                value={form.layout}
+                onValueChange={(value) => {
+                  const layout = value as UnitLayout | "none";
+                  // Choosing a type fills beds and baths; they stay editable.
+                  setForm((current) => ({
+                    ...current,
+                    layout,
+                    ...(layout === "none"
+                      ? {}
+                      : {
+                          beds: String(UNIT_LAYOUT_DEFAULTS[layout].beds),
+                          baths: String(UNIT_LAYOUT_DEFAULTS[layout].baths),
+                        }),
+                  }));
+                }}
+              >
+                <SelectTrigger id="unit-layout">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Not a home (shop, office, store)</SelectItem>
+                  {UNIT_LAYOUTS.map((layout) => (
+                    <SelectItem key={layout} value={layout}>
+                      {UNIT_LAYOUT_LABELS[layout]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="unit-beds">Bedrooms</Label>
+                <Input
+                  id="unit-beds"
+                  type="number"
+                  min={0}
+                  value={form.beds}
+                  onChange={(e) => setForm((f) => ({ ...f, beds: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="unit-baths">Bathrooms</Label>
+                <Input
+                  id="unit-baths"
+                  type="number"
+                  min={0}
+                  value={form.baths}
+                  onChange={(e) => setForm((f) => ({ ...f, baths: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="unit-area">Size (m²)</Label>
+                <Input
+                  id="unit-area"
+                  type="number"
+                  min={0}
+                  value={form.area}
+                  onChange={(e) => setForm((f) => ({ ...f, area: e.target.value }))}
+                />
+              </div>
             </div>
             <div className="space-y-2">
               <Label>Status</Label>

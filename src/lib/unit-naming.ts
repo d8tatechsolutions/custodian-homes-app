@@ -1,11 +1,13 @@
 /**
  * Unit naming helpers.
  *
- * Units are named by floor digit followed by a letter, e.g. `3A`, `3B`. The
- * ground floor (level <= 0) uses the `G` prefix instead of a digit, e.g. `GA`,
- * `GB`. Callers may override the generated names with custom ones (the
- * in-charge can rename a unit).
+ * Units are named by floor followed by a letter: `3A`, `3B` on floor 3, `GA`
+ * on the ground floor and `B1A` in basement 1 (`lib/floor-names`). Callers may
+ * override the generated names with custom ones (the in-charge can rename a unit).
  */
+
+import type { FloorSpecial, NumberingStyle } from "@/lib/building";
+import { floorShortName } from "@/lib/floor-names";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
@@ -25,9 +27,56 @@ export function letterLabel(index: number): string {
   return out;
 }
 
-/** Ground floor (level <= 0) is prefixed with "G"; other floors use the number. */
+/** "G" for the ground floor, "B1"/"B2" for basements, the number above ground. */
 export function floorPrefix(level: number): string {
-  return level <= 0 ? "G" : String(Math.floor(level));
+  return floorShortName(level);
+}
+
+/**
+ * How a block numbers its units (decision 2026-12-01): letters (1A, GA, B1A)
+ * or door numbers (101, G01, B101), optionally after a prefix ("A-1A").
+ * `special` is the floor's Penthouse/Rooftop mark (PH…, R…).
+ */
+export interface NamingOptions {
+  style?: NumberingStyle | null;
+  prefix?: string | null;
+  special?: FloorSpecial | null;
+  /** Houses blocks: "House 1", "House 2" (the prefix replaces "House "). */
+  houses?: boolean;
+  /** Hostel rooms: each room's beds are units "1A-1", "1A-2"… */
+  bedsPerRoom?: number | null;
+}
+
+/** Position on a floor in the chosen style: "A"/"B" or "01"/"02". */
+function positionCode(index: number, style: NumberingStyle): string {
+  return style === "numbers" ? String(index + 1).padStart(2, "0") : letterLabel(index);
+}
+
+/** One unit's name: `3A` / `301`, `GA` / `G01`, `B1A` / `B101`, with the block's prefix. */
+export function unitName(level: number, index: number, naming: NamingOptions = {}): string {
+  if (naming.houses) return `${naming.prefix?.length ? naming.prefix : "House "}${index + 1}`;
+  const style = naming.style ?? "letters";
+  const beds = Math.max(1, Math.floor(naming.bedsPerRoom ?? 1));
+  const room = beds > 1 ? Math.floor(index / beds) : index;
+  const base = `${naming.prefix ?? ""}${floorShortName(level, naming.special)}${positionCode(room, style)}`;
+  return beds > 1 ? `${base}-${(index % beds) + 1}` : base;
+}
+
+/** A servant quarter let on its own: "3A-DSQ". */
+export function dsqUnitName(homeName: string): string {
+  return `${homeName}-DSQ`;
+}
+
+/** A duplex spanning two floors: `3A-4A` / `301-401` (the prefix is written once). */
+export function duplexUnitName(
+  level: number,
+  nextLevel: number,
+  index: number,
+  naming: NamingOptions = {},
+  nextSpecial: FloorSpecial | null = null,
+): string {
+  const style = naming.style ?? "letters";
+  return `${unitName(level, index, naming)}-${floorShortName(nextLevel, nextSpecial)}${positionCode(index, style)}`;
 }
 
 /** Default unit name for a floor level and zero-based index: `3A`, `GA`, ... */

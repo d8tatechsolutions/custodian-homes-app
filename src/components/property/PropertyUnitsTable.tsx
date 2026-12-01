@@ -36,12 +36,16 @@ import {
 import type { PropertyBlock } from "@/hooks/use-properties";
 import { usePropertyTenants, useTenantMutations } from "@/hooks/use-tenants";
 import { type Unit, type UnitStatus, useUnitMutations, useUnits } from "@/hooks/use-units";
+import { unitKindLabel } from "@/lib/building";
 import {
   DEFAULT_PROPERTY_PURPOSE,
-  PROPERTY_PURPOSES,
   type PropertyPurpose,
+  PURPOSE_LABELS,
+  PURPOSE_UNIT_LABELS,
+  UNIT_PURPOSES,
   UNIT_STATUSES,
 } from "@/lib/domain-enums";
+import { floorName } from "@/lib/floor-names";
 import { formatKES } from "@/lib/format";
 import { effectivePurpose, effectiveRent } from "@/lib/schemas/structure";
 import { statusLabel } from "@/lib/status-labels";
@@ -324,9 +328,7 @@ export function PropertyUnitsTable({
                                 { label: "Block", value: unit.blockName },
                                 {
                                   label: "Floor",
-                                  value:
-                                    unit.floorLabel ||
-                                    (unit.floorLevel === 0 ? "Ground" : String(unit.floorLevel)),
+                                  value: floorName(unit.floorLevel, unit.floorLabel),
                                 },
                                 { label: "Status", value: statusLabel(unit.status) },
                                 { label: "Bedrooms", value: seat(unit.beds) },
@@ -340,17 +342,22 @@ export function PropertyUnitsTable({
                           <div className="mt-0.5">
                             <Badge
                               variant="outline"
-                              className="text-[10px] font-normal capitalize px-1 py-0 text-muted-foreground"
+                              className="text-[10px] font-normal px-1 py-0 text-muted-foreground"
                             >
-                              {effectivePurposeFor(unit)}
+                              {PURPOSE_UNIT_LABELS[effectivePurposeFor(unit)]}
                             </Badge>
+                            {unitKindLabel(unit) && (
+                              <span className="ml-1 text-[11px] text-muted-foreground">
+                                {unitKindLabel(unit)}
+                              </span>
+                            )}
                           </div>
                         </TableCell>
                         <TableCell className="whitespace-nowrap text-muted-foreground">
                           {unit.blockName}
                         </TableCell>
                         <TableCell className="whitespace-nowrap text-muted-foreground">
-                          {unit.floorLabel || (unit.floorLevel === 0 ? "Ground" : unit.floorLevel)}
+                          {floorName(unit.floorLevel, unit.floorLabel)}
                         </TableCell>
                         <TableCell>
                           <Badge variant={STATUS_VARIANT[unit.status]}>
@@ -502,9 +509,9 @@ export function PropertyUnitsTable({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="inherit">Inherit</SelectItem>
-                  {PROPERTY_PURPOSES.map((p) => (
-                    <SelectItem key={p} value={p} className="capitalize">
-                      {p}
+                  {UNIT_PURPOSES.map((p) => (
+                    <SelectItem key={p} value={p}>
+                      {PURPOSE_LABELS[p]}
                     </SelectItem>
                   ))}
                 </SelectContent>

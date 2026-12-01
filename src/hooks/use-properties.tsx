@@ -1,6 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type {
+  BlockKind,
+  DsqMode,
+  FloorSpecial,
+  HouseStyle,
+  NumberingStyle,
+  UnitLayout,
+} from "@/lib/building";
 import type { PropertyPurpose } from "@/lib/domain-enums";
 import type { UpperFloorMode } from "@/lib/duplex-layout";
 import type { PropertyStatus, PropertyType } from "@/lib/property-types";
@@ -17,6 +25,14 @@ export interface PropertyFloor {
   duplex?: boolean | null;
   unitDuplex?: (boolean | null)[];
   upperFloorMode?: UpperFloorMode | null;
+  special?: FloorSpecial | null;
+  unitLayout?: UnitLayout | null;
+  unitArea?: number | null;
+  spanLevels?: number | null;
+  bedsPerRoom?: number | null;
+  dsq?: DsqMode | null;
+  houseStyle?: HouseStyle | null;
+  houseStoreys?: number | null;
 }
 
 export interface PropertyBlock {
@@ -26,6 +42,9 @@ export interface PropertyBlock {
   rentOverride: number | null;
   purpose?: PropertyPurpose | null;
   duplex?: boolean;
+  numbering?: NumberingStyle;
+  kind?: BlockKind;
+  unitPrefix?: string;
   floors: PropertyFloor[];
 }
 
@@ -44,6 +63,20 @@ export interface FloorInputPayload {
   unitDuplex?: (boolean | null)[];
   /** How duplexes starting on this floor affect the floor above. */
   upperFloorMode?: UpperFloorMode | null;
+  /** The block's top level as Penthouse or Rooftop. */
+  special?: FloorSpecial | null;
+  /** What new units on this floor are (homes), and their size in m². */
+  unitLayout?: UnitLayout | null;
+  unitArea?: number | null;
+  /** Duplexes span 2 floors (default) or 3 (triplex). */
+  spanLevels?: number | null;
+  /** Hostel rooms: beds per room, each let as its own unit. */
+  bedsPerRoom?: number | null;
+  /** Servant quarters: none, included with each home, or its own unit. */
+  dsq?: DsqMode | null;
+  /** Houses blocks: style and storeys of every house. */
+  houseStyle?: HouseStyle | null;
+  houseStoreys?: number | null;
 }
 
 export interface BlockInputPayload {
@@ -53,6 +86,12 @@ export interface BlockInputPayload {
   rentOverride?: number | null;
   purpose?: PropertyPurpose | null;
   duplex?: boolean;
+  /** Letters (1A, GA) or door numbers (101, G01). */
+  numbering?: NumberingStyle;
+  /** A building of floors, or an estate of houses. */
+  kind?: BlockKind;
+  /** Written before every generated unit name, e.g. "A-". */
+  unitPrefix?: string;
   floors: FloorInputPayload[];
 }
 
@@ -68,6 +107,9 @@ export function toBlockPayloads(property: Pick<Property, "blocks">): BlockInputP
     rentOverride: block.rentOverride,
     purpose: block.purpose,
     duplex: block.duplex ?? false,
+    numbering: block.numbering ?? "letters",
+    kind: block.kind ?? "building",
+    unitPrefix: block.unitPrefix ?? "",
     floors: block.floors.map((floor) => ({
       id: floor._id,
       level: floor.level,
@@ -78,6 +120,14 @@ export function toBlockPayloads(property: Pick<Property, "blocks">): BlockInputP
       duplex: floor.duplex ?? null,
       unitDuplex: floor.unitDuplex ?? [],
       upperFloorMode: floor.upperFloorMode ?? "keep",
+      special: floor.special ?? null,
+      unitLayout: floor.unitLayout ?? null,
+      unitArea: floor.unitArea ?? null,
+      spanLevels: floor.spanLevels ?? 2,
+      bedsPerRoom: floor.bedsPerRoom ?? 1,
+      dsq: floor.dsq ?? "none",
+      houseStyle: floor.houseStyle ?? null,
+      houseStoreys: floor.houseStoreys ?? null,
     })),
   }));
 }
@@ -105,6 +155,7 @@ export interface Property {
   /** Units in the property and how many are vacant (added by the list API). */
   unitsTotal?: number;
   unitsVacant?: number;
+  unitsByUse?: Partial<Record<string, { total: number; vacant: number }>>;
 }
 
 export interface PropertyInput {
@@ -132,6 +183,11 @@ export interface PropertyFilters {
   ownerId?: string;
   caretakerId?: string;
   status?: PropertyStatus;
+  /**
+   * The public listing (published, vacant homes) whoever is signed in. Public
+   * pages use it: without it an owner or staff member sees only their own homes.
+   */
+  publicOnly?: boolean;
 }
 
 export function useProperties(filters?: PropertyFilters) {
@@ -145,9 +201,10 @@ export function useProperties(filters?: PropertyFilters) {
     if (filters?.ownerId) params.set("ownerId", filters.ownerId);
     if (filters?.caretakerId) params.set("caretakerId", filters.caretakerId);
     if (filters?.status) params.set("status", filters.status);
+    if (filters?.publicOnly) params.set("scope", "public");
     const qs = params.toString();
     return qs ? `?${qs}` : "";
-  }, [filters?.ownerId, filters?.caretakerId, filters?.status]);
+  }, [filters?.ownerId, filters?.caretakerId, filters?.status, filters?.publicOnly]);
 
   useEffect(() => {
     let cancelled = false;
@@ -201,6 +258,11 @@ export interface PropertyUnit {
   baths: number;
   area: number;
   status: string;
+  layout?: UnitLayout | null;
+  hasDsq?: boolean;
+  houseStyle?: HouseStyle | null;
+  storeys?: number | null;
+  spanFloors?: number;
 }
 
 export interface PropertyDetail extends Property {

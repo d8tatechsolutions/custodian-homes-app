@@ -80,7 +80,7 @@ describe("GET /api/v1/properties/[id]/unit-summary", () => {
       totalUnits: 3,
       byStatus: { available: 2, occupied: 1, maintenance: 0 },
       floors: [
-        { block: "A", label: "Ground", total: 1, available: 1 },
+        { block: "A", label: "Ground floor", total: 1, available: 1 },
         { block: "B", label: "First", level: 1, total: 2, available: 1, occupied: 1 },
       ],
       blocks: [

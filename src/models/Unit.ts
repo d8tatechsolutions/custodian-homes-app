@@ -1,4 +1,5 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
+import { HOUSE_STYLES, UNIT_LAYOUTS } from "@/lib/building";
 import { PROPERTY_PURPOSES, UNIT_STATUSES } from "@/lib/domain-enums";
 import { softDeletePlugin } from "@/lib/mongoose-soft-delete";
 
@@ -18,7 +19,9 @@ const unitSchema = new Schema(
     name: { type: String, required: true, trim: true },
     letter: { type: String, trim: true, default: "" },
     // Number of floors this unit spans (1 = normal, 2 = duplex).
-    spanFloors: { type: Number, min: 1, max: 2, default: 1 },
+    spanFloors: { type: Number, min: 1, max: 3, default: 1 },
+    // Every floor above its own that a duplex/triplex reaches (secondaryFloorId is the first).
+    spanFloorIds: { type: [String], default: [] },
     // ID of the secondary floor (empty if single-floor). Only set for duplex units.
     secondaryFloorId: { type: String, default: "" },
     // Level of the secondary floor (0 if single-floor). Only set for duplex units.
@@ -42,6 +45,15 @@ const unitSchema = new Schema(
     rentSharePercent: { type: Number, min: 0, max: 100, default: 100 },
     // Share of the collected amount that is the service fee (→ caretaker).
     serviceChargeSharePercent: { type: Number, min: 0, max: 100, default: 0 },
+    // Bedsitter, studio, 1–4 bedroom (homes); null for shops, offices, store rooms.
+    layout: { type: String, enum: [...UNIT_LAYOUTS, null], default: null },
+    // The home comes with a servant quarter (rented together).
+    hasDsq: { type: Boolean, default: false },
+    // A servant quarter let on its own: the letter of the home it belongs to.
+    dsqOf: { type: String, default: "" },
+    // Houses: style and storeys.
+    houseStyle: { type: String, enum: [...HOUSE_STYLES, null], default: null },
+    storeys: { type: Number, min: 1, max: 3, default: null },
     beds: { type: Number, min: 0, default: 0 },
     baths: { type: Number, min: 0, default: 0 },
     area: { type: Number, min: 0, default: 0 },
