@@ -40,12 +40,12 @@ describe("TeamInviteCard", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Role" }));
     await user.click(screen.getByRole("option", { name: "Caretaker" }));
-    await user.type(screen.getByLabelText("Email"), "care@keja.co");
+    await user.type(screen.getByLabelText("Email"), "care@home.co");
     await user.click(screen.getByRole("button", { name: /check account and continue/i }));
 
     await waitFor(() =>
       expect(mocks.inviteMember).toHaveBeenCalledWith(
-        expect.objectContaining({ role: "caretaker", email: "care@keja.co" }),
+        expect.objectContaining({ role: "caretaker", email: "care@home.co" }),
       ),
     );
     expect(mocks.identitySearch).toHaveBeenCalledWith(expect.stringContaining("role=caretaker"));
@@ -84,7 +84,7 @@ describe("TeamInviteCard", () => {
           {
             id: "existing-caretaker",
             name: "Existing Caretaker",
-            email: "care@keja.co",
+            email: "care@home.co",
             role: "caretaker",
             isActive: true,
             hasVerifiedEmail: true,
@@ -96,7 +96,7 @@ describe("TeamInviteCard", () => {
     mocks.inviteMember.mockResolvedValue({ requested: true });
     render(<TeamInviteCard allowedRoles={["caretaker"]} />);
 
-    await user.type(screen.getByLabelText("Email"), "care@keja.co");
+    await user.type(screen.getByLabelText("Email"), "care@home.co");
     await user.click(screen.getByRole("button", { name: /check account and continue/i }));
 
     expect(await screen.findByText("An existing caretaker account was found")).toBeInTheDocument();
@@ -119,7 +119,7 @@ describe("TeamInviteCard", () => {
           {
             id: "existing-tenant",
             name: "Existing Tenant",
-            email: "tenant@keja.co",
+            email: "tenant@home.co",
             role: "tenant",
             isActive: true,
             hasVerifiedEmail: true,
@@ -131,7 +131,7 @@ describe("TeamInviteCard", () => {
     });
     render(<TeamInviteCard allowedRoles={["caretaker"]} />);
 
-    await user.type(screen.getByLabelText("Email"), "tenant@keja.co");
+    await user.type(screen.getByLabelText("Email"), "tenant@home.co");
     await user.click(screen.getByRole("button", { name: /check account and continue/i }));
 
     expect(
@@ -146,7 +146,7 @@ describe("TeamInviteCard", () => {
     mocks.inviteMember.mockResolvedValue({ temporaryPassword: "should-not-render" });
     render(<TeamInviteCard allowedRoles={["caretaker"]} />);
 
-    await user.type(screen.getByLabelText("Email"), "care@keja.co");
+    await user.type(screen.getByLabelText("Email"), "care@home.co");
     await user.click(screen.getByRole("button", { name: /check account and continue/i }));
 
     await waitFor(() => expect(mocks.inviteMember).toHaveBeenCalled());

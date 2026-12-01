@@ -69,7 +69,7 @@ export function makeUser(overrides: Partial<TestUser> = {}): TestUser {
   return {
     _id: makeObjectId("user"),
     name: "Test Owner",
-    email: "owner@keja.co",
+    email: "owner@home.co",
     role: "admin",
     isActive: true,
     privileges: [],
@@ -155,7 +155,7 @@ export function makeTenant(overrides: Partial<TestTenant> = {}): TestTenant {
   return {
     _id: makeObjectId("tenant"),
     name: "Amina Otieno",
-    email: "amina@keja.co",
+    email: "amina@home.co",
     propertyId: makeObjectId("prop"),
     ownerId: makeObjectId("user"),
     status: "active",

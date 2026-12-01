@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
-const STORAGE_KEY = "keja-nav-open-group";
+const STORAGE_KEY = "ch-nav-open-group";
 
 interface NavAccordionValue {
   openGroup: string | null;

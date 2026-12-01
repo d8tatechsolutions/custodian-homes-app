@@ -27,7 +27,7 @@ function targetDoc(overrides: Record<string, unknown> = {}) {
   return makeUser({
     _id: TARGET_ID,
     name: "Target User",
-    email: "target@keja.co",
+    email: "target@home.co",
     role: "tenant",
     isActive: true,
     tokenVersion: 2,

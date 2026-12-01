@@ -48,7 +48,7 @@ const caretakerRows: CaretakerRow[] = [
   {
     id: "care-1",
     name: "Amka",
-    email: "amka@keja.co",
+    email: "amka@home.co",
     managedByOwnerId: "owner-1",
     privileges: ["manage_tenants"],
     propertyCount: 3,
@@ -72,7 +72,7 @@ describe("CaretakerPrivilegesTable", () => {
     render(<CaretakerPrivilegesTable />);
 
     expect(screen.getByText("Amka")).toBeInTheDocument();
-    expect(screen.getByText("amka@keja.co")).toBeInTheDocument();
+    expect(screen.getByText("amka@home.co")).toBeInTheDocument();
     // Manage tenants is checked by default
     expect(screen.getByRole("switch", { name: "Manage tenants for Amka" })).toBeChecked();
     // All 12 privileges (decision 2026-11-30), each with a visible label.
@@ -169,7 +169,7 @@ describe("CaretakerPrivilegesTable", () => {
     mocks.list.push(...caretakerRows, {
       id: "care-2",
       name: "Brian",
-      email: "brian@keja.co",
+      email: "brian@home.co",
       managedByOwnerId: "owner-1",
       privileges: [],
       propertyCount: 1,

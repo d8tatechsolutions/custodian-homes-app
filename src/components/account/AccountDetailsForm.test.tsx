@@ -6,7 +6,7 @@ import type { AuthUser } from "@/hooks/use-auth";
 
 const baseUser: AuthUser = {
   id: "u1",
-  email: "amina@keja.co",
+  email: "amina@home.co",
   name: "Amina Otieno",
   role: "tenant",
   phone: "+254712345678",

@@ -31,7 +31,7 @@ const rows: CustodianRow[] = [
   {
     id: "cus-1",
     name: "Amina",
-    email: "amina@keja.co",
+    email: "amina@home.co",
     phone: "0700000001",
     managedByOwnerId: "owner-1",
     privileges: [],
@@ -39,7 +39,7 @@ const rows: CustodianRow[] = [
   {
     id: "cus-2",
     name: "Brian",
-    email: "brian@keja.co",
+    email: "brian@home.co",
     phone: "0700000002",
     managedByOwnerId: "owner-1",
     privileges: [],

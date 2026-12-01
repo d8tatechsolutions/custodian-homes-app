@@ -95,7 +95,7 @@ const CaretakerReportsPage = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `keja-caretaker-report-${toISODate(new Date())}.json`;
+    link.download = `custodian-homes-caretaker-report-${toISODate(new Date())}.json`;
     link.click();
     URL.revokeObjectURL(url);
     toast.success("Report exported");

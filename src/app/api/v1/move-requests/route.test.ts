@@ -307,7 +307,7 @@ describe("POST /api/v1/move-requests", () => {
 
   it("lets a tenant file by email match and heals the tenancy link", async () => {
     user.findById.mockReturnValue(
-      buildQuery(makeUser({ _id: TENANT_ID, role: "tenant", email: "amina@keja.co" })),
+      buildQuery(makeUser({ _id: TENANT_ID, role: "tenant", email: "amina@home.co" })),
     );
     property.findById.mockReturnValue(buildQuery({ _id: PROP_ID, ownerId: OWNER_ID }));
     // First lookup (by userId) misses, second (by email) hits.
@@ -325,7 +325,7 @@ describe("POST /api/v1/move-requests", () => {
     );
     expect(res.status).toBe(201);
     expect(tenant.findOne).toHaveBeenNthCalledWith(2, {
-      email: "amina@keja.co",
+      email: "amina@home.co",
       propertyId: PROP_ID,
     });
     expect(tenant.updateOne).toHaveBeenCalledWith(

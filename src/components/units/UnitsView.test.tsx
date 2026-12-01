@@ -218,7 +218,7 @@ describe("UnitsView assignment", () => {
     mocks.unassignedTenants.push({
       _id: "ten-9",
       name: "Mary Njeri",
-      email: "mary@keja.co",
+      email: "mary@home.co",
       propertyId: "prop-1",
       ownerId: "owner-1",
       status: "active",

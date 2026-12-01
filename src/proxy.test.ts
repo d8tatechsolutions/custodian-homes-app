@@ -9,7 +9,7 @@ function buildDashboardRequest(path: string, token?: string): NextRequest {
   const url = `http://localhost:3000${path}`;
   const headers = new Headers();
   if (token) {
-    headers.set("cookie", `keja-token=${token}`);
+    headers.set("cookie", `ch-session=${token}`);
   }
   return new NextRequest(url, { headers });
 }
@@ -184,6 +184,38 @@ describe("proxy middleware", () => {
         headers: { "user-agent": UA, "content-length": "50000" },
       });
       expect((await proxy(ok)).status).toBe(200);
+    });
+
+    const jsonWrite = (body: string) =>
+      new NextRequest("http://localhost:3000/api/v1/leads", {
+        method: "POST",
+        headers: { "user-agent": UA, "content-type": "application/json" },
+        body,
+      });
+
+    it("refuses a JSON body over 1 MB even without a length header", async () => {
+      const res = await proxy(jsonWrite(JSON.stringify({ note: "x".repeat(1_000_001) })));
+      expect(res.status).toBe(413);
+    });
+
+    it("refuses any text field over 20,000 characters, a list over 2,000 items or deep nesting", async () => {
+      expect(
+        (await proxy(jsonWrite(JSON.stringify({ a: { b: "x".repeat(20_001) } })))).status,
+      ).toBe(413);
+      expect(
+        (await proxy(jsonWrite(JSON.stringify({ ids: Array.from({ length: 2001 }, () => 1) }))))
+          .status,
+      ).toBe(413);
+      let deep: unknown = 1;
+      for (let i = 0; i < 40; i++) deep = { d: deep };
+      expect((await proxy(jsonWrite(JSON.stringify(deep)))).status).toBe(413);
+    });
+
+    it("lets normal bodies and malformed JSON through to the route, body still readable", async () => {
+      const ok = jsonWrite(JSON.stringify({ name: "x".repeat(20_000), items: [1, 2, 3] }));
+      expect((await proxy(ok)).status).toBe(200);
+      expect((await ok.json()).items).toEqual([1, 2, 3]);
+      expect((await proxy(jsonWrite("{not json"))).status).toBe(200);
     });
 
     it("caps API calls from one address at 600 a minute; other addresses are unaffected", async () => {

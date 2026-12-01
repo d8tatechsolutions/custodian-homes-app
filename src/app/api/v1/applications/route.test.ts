@@ -175,7 +175,7 @@ describe("GET /api/v1/applications", () => {
         ownerId: OWNER_ID,
         applicantUserId: TENANT_ID,
         applicantName: "Amina",
-        applicantEmail: "amina@keja.co",
+        applicantEmail: "amina@home.co",
         status: "pending",
       },
     ]);
@@ -212,7 +212,7 @@ describe("GET /api/v1/applications", () => {
         ownerId: OWNER_ID,
         applicantUserId: TENANT_ID,
         applicantName: "Amina",
-        applicantEmail: "amina@keja.co",
+        applicantEmail: "amina@home.co",
         status: "pending",
       },
     ]);
@@ -236,7 +236,7 @@ describe("POST /api/v1/applications", () => {
     const res = await POST(
       buildRequest("/api/v1/applications", {
         method: "POST",
-        body: { propertyId: PROP_ID, name: "Amina", email: "amina@keja.co" },
+        body: { propertyId: PROP_ID, name: "Amina", email: "amina@home.co" },
       }),
     );
     expect(res.status).toBe(401);
@@ -260,7 +260,7 @@ describe("POST /api/v1/applications", () => {
       buildRequest("/api/v1/applications", {
         method: "POST",
         token: signToken(OWNER_ID),
-        body: { propertyId: PROP_ID, name: "Amina", email: "amina@keja.co" },
+        body: { propertyId: PROP_ID, name: "Amina", email: "amina@home.co" },
       }),
     );
     expect(res.status).toBe(403);
@@ -274,7 +274,7 @@ describe("POST /api/v1/applications", () => {
       buildRequest("/api/v1/applications", {
         method: "POST",
         token: signToken(TENANT_ID),
-        body: { propertyId: PROP_ID, name: "Amina", email: "amina@keja.co" },
+        body: { propertyId: PROP_ID, name: "Amina", email: "amina@home.co" },
       }),
     );
     expect(res.status).toBe(404);
@@ -289,7 +289,7 @@ describe("POST /api/v1/applications", () => {
       buildRequest("/api/v1/applications", {
         method: "POST",
         token: signToken(TENANT_ID),
-        body: { propertyId: PROP_ID, name: "Amina", email: "amina@keja.co" },
+        body: { propertyId: PROP_ID, name: "Amina", email: "amina@home.co" },
       }),
     );
     expect(res.status).toBe(409);
@@ -309,7 +309,7 @@ describe("POST /api/v1/applications", () => {
         body: {
           propertyId: PROP_ID,
           name: "Amina",
-          email: "AMINA@keja.co",
+          email: "AMINA@home.co",
           message: "Interested",
         },
       }),
@@ -321,7 +321,7 @@ describe("POST /api/v1/applications", () => {
         ownerId: OWNER_ID,
         applicantUserId: TENANT_ID,
         applicantName: "Amina",
-        applicantEmail: "amina@keja.co",
+        applicantEmail: "amina@home.co",
         status: "pending",
       }),
     );
@@ -337,7 +337,7 @@ describe("POST /api/v1/applications", () => {
       buildRequest("/api/v1/applications", {
         method: "POST",
         token: signToken(TENANT_ID),
-        body: { propertyId: PROP_ID, name: "Amina", email: "amina@keja.co" },
+        body: { propertyId: PROP_ID, name: "Amina", email: "amina@home.co" },
       }),
     );
     expect(res.status).toBe(409);
@@ -362,7 +362,7 @@ describe("POST /api/v1/applications", () => {
           propertyId: PROP_ID,
           unitId: UNIT_ID,
           name: "Amina",
-          email: "amina@keja.co",
+          email: "amina@home.co",
         },
       }),
     );
@@ -384,7 +384,7 @@ describe("POST /api/v1/applications", () => {
       buildRequest("/api/v1/applications", {
         method: "POST",
         token: signToken(TENANT_ID),
-        body: { propertyId: PROP_ID, unitId: UNIT_ID, name: "Amina", email: "amina@keja.co" },
+        body: { propertyId: PROP_ID, unitId: UNIT_ID, name: "Amina", email: "amina@home.co" },
       }),
     );
     expect(res.status).toBe(404);
@@ -404,7 +404,7 @@ describe("POST /api/v1/applications", () => {
       buildRequest("/api/v1/applications", {
         method: "POST",
         token: signToken(TENANT_ID),
-        body: { propertyId: PROP_ID, unitId: UNIT_ID, name: "Amina", email: "amina@keja.co" },
+        body: { propertyId: PROP_ID, unitId: UNIT_ID, name: "Amina", email: "amina@home.co" },
       }),
     );
     expect(res.status).toBe(400);
@@ -424,7 +424,7 @@ describe("POST /api/v1/applications", () => {
       buildRequest("/api/v1/applications", {
         method: "POST",
         token: signToken(TENANT_ID),
-        body: { propertyId: PROP_ID, unitId: UNIT_ID, name: "Amina", email: "amina@keja.co" },
+        body: { propertyId: PROP_ID, unitId: UNIT_ID, name: "Amina", email: "amina@home.co" },
       }),
     );
     expect(res.status).toBe(409);

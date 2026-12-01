@@ -224,7 +224,7 @@ describe("GET /api/v1/units", () => {
   it("scopes a tenant to units at their tenancy's property", async () => {
     const PROP_ID = makeObjectId("prop");
     user.findById.mockReturnValue(
-      buildQuery(makeUser({ _id: TENANT_ID, role: "tenant", email: "t@keja.co" })),
+      buildQuery(makeUser({ _id: TENANT_ID, role: "tenant", email: "t@home.co" })),
     );
     tenant.find.mockReturnValue(buildQuery([{ propertyId: PROP_ID }]));
     listResult([]);
@@ -232,7 +232,7 @@ describe("GET /api/v1/units", () => {
     const res = await GET(buildRequest("/api/v1/units", { token: signToken(TENANT_ID) }));
     expect(res.status).toBe(200);
     expect(tenant.find).toHaveBeenCalledWith({
-      $or: [{ userId: TENANT_ID }, { email: "t@keja.co" }],
+      $or: [{ userId: TENANT_ID }, { email: "t@home.co" }],
       deletedAt: null,
     });
     expect(unit.find).toHaveBeenCalledWith({ propertyId: { $in: [PROP_ID] } });
@@ -240,7 +240,7 @@ describe("GET /api/v1/units", () => {
 
   it("returns an empty list when a tenant has no tenancy", async () => {
     user.findById.mockReturnValue(
-      buildQuery(makeUser({ _id: TENANT_ID, role: "tenant", email: "t@keja.co" })),
+      buildQuery(makeUser({ _id: TENANT_ID, role: "tenant", email: "t@home.co" })),
     );
     tenant.find.mockReturnValue(buildQuery([]));
 
@@ -254,7 +254,7 @@ describe("GET /api/v1/units", () => {
     const OWN_PROP = makeObjectId("own");
     const OTHER_PROP = makeObjectId("other");
     user.findById.mockReturnValue(
-      buildQuery(makeUser({ _id: TENANT_ID, role: "tenant", email: "t@keja.co" })),
+      buildQuery(makeUser({ _id: TENANT_ID, role: "tenant", email: "t@home.co" })),
     );
     tenant.find.mockReturnValue(buildQuery([{ propertyId: OWN_PROP }]));
 

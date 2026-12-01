@@ -181,7 +181,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   }
 
   const callbackUrl = `${getAppUrl()}/dashboard/tenant/payments`;
-  const email = auth?.email || `tenant-${userId}@keja.local`;
+  const email = auth?.email || `tenant-${userId}@custodianhomes.local`;
 
   let checkout: CreateCheckoutResult;
   try {

@@ -31,7 +31,7 @@ function reqWithToken(): Request {
   const token = signToken("user-1", { role: "admin", name: "Ada" });
   return new Request("http://localhost:3000/api/uploadthing", {
     method: "POST",
-    headers: { cookie: `keja-token=${token}` },
+    headers: { cookie: `ch-session=${token}` },
   });
 }
 

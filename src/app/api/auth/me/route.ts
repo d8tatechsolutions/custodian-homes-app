@@ -4,23 +4,13 @@ import { decryptFieldOrEmpty } from "@/lib/crypto";
 import { getJwtSecret, JWT_VERIFY_OPTIONS } from "@/lib/jwt";
 import { getManagedOwnerId } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
-import { isAppRequest, issueSession, SESSION_COOKIE, shouldRenewSession } from "@/lib/session";
+import { isAppRequest, issueSession, shouldRenewSession } from "@/lib/session";
+import { clearSessionCookies, sessionTokenFromHeader } from "@/lib/session-constants";
 import { User } from "@/models/User";
-
-const CLEAR_COOKIE = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
-  maxAge: 0,
-  expires: new Date(0),
-  path: "/",
-};
 
 /** The session really is over: say so and drop the cookie. */
 function signedOut(message: string) {
-  const response = NextResponse.json({ error: message }, { status: 401 });
-  response.cookies.set(SESSION_COOKIE, "", CLEAR_COOKIE);
-  return response;
+  return clearSessionCookies(NextResponse.json({ error: message }, { status: 401 }));
 }
 
 interface SessionClaims {
@@ -50,11 +40,7 @@ async function loadUser(userId: string) {
 }
 
 export async function GET(request: Request) {
-  const token = request.headers
-    .get("cookie")
-    ?.split("; ")
-    .find((c) => c.startsWith(`${SESSION_COOKIE}=`))
-    ?.split("=")[1];
+  const { token, legacy } = sessionTokenFromHeader(request.headers.get("cookie"));
   if (!token) {
     // Anonymous visitor: a normal state (login page, after logout), not an
     // expired session. 200 so the client does not surface an error.
@@ -101,7 +87,8 @@ export async function GET(request: Request) {
     // Still using the platform: push the idle deadline forward. Once an app
     // session, always an app session (Android shares cookies with Chrome).
     const app = isAppRequest(request) || claims.app === true;
-    if (shouldRenewSession(claims, app)) {
+    // A session under the cookie's old name is moved to the new name now.
+    if (legacy || shouldRenewSession(claims, app)) {
       issueSession(response, user, { app });
     }
     return response;

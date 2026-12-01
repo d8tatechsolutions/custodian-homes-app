@@ -6,7 +6,7 @@ import { useCaretakers, useUpdateCaretakerPrivileges } from "@/hooks/use-caretak
 const row: CaretakerRow = {
   id: "care-1",
   name: "Amka",
-  email: "amka@keja.co",
+  email: "amka@home.co",
   managedByOwnerId: "owner-1",
   privileges: ["manage_tenants"],
   propertyCount: 2,

@@ -169,7 +169,7 @@ describe("notifyUser", () => {
   });
 
   it("sends email when configured and subscribed, stamping emailSentAt", async () => {
-    user.findById.mockReturnValue(buildQuery({ _id: USER_ID, role: "tenant", email: "t@keja.co" }));
+    user.findById.mockReturnValue(buildQuery({ _id: USER_ID, role: "tenant", email: "t@home.co" }));
     notification.create.mockResolvedValue({ _id: "n1" });
     notification.updateOne.mockResolvedValue({ modifiedCount: 1 });
     isEmailConfiguredMock.mockReturnValue(true);
@@ -190,7 +190,7 @@ describe("notifyUser", () => {
     });
     expect(ok).toBe(true);
     expect(sendNotificationEmailMock).toHaveBeenCalledWith(
-      expect.objectContaining({ to: "t@keja.co", subjectPrefix: "Invoice paid" }),
+      expect.objectContaining({ to: "t@home.co", subjectPrefix: "Invoice paid" }),
     );
     expect(notification.updateOne).toHaveBeenCalledWith(
       { _id: "n1", emailSentAt: null },
@@ -199,7 +199,7 @@ describe("notifyUser", () => {
   });
 
   it("skips email when SMTP is not configured", async () => {
-    user.findById.mockReturnValue(buildQuery({ _id: USER_ID, role: "tenant", email: "t@keja.co" }));
+    user.findById.mockReturnValue(buildQuery({ _id: USER_ID, role: "tenant", email: "t@home.co" }));
     notification.create.mockResolvedValue({ _id: "n1" });
     isEmailConfiguredMock.mockReturnValue(false);
 
@@ -294,7 +294,7 @@ describe("notifyInvoicePaid", () => {
   });
 
   it("fans out to tenant (email), owner and caretakers with role-aware links", async () => {
-    user.findById.mockReturnValue(buildQuery({ _id: USER_ID, role: "tenant", email: "t@keja.co" }));
+    user.findById.mockReturnValue(buildQuery({ _id: USER_ID, role: "tenant", email: "t@home.co" }));
     tenant.findById.mockReturnValue(buildQuery({ _id: TENANT_ID, userId: USER_ID }));
     mockStaffAssignments({ caretakers: [CARETAKER_ID] });
 
@@ -332,7 +332,7 @@ describe("notifyInvoicePaid", () => {
   });
 
   it("also notifies the owner's custodians", async () => {
-    user.findById.mockReturnValue(buildQuery({ _id: USER_ID, role: "tenant", email: "t@keja.co" }));
+    user.findById.mockReturnValue(buildQuery({ _id: USER_ID, role: "tenant", email: "t@home.co" }));
     tenant.findById.mockReturnValue(buildQuery({ _id: TENANT_ID, userId: USER_ID }));
     mockOwnerProperties();
     mockStaffAssignments({ custodians: [CUSTODIAN_ID], caretakers: [CARETAKER_ID] });
@@ -399,7 +399,7 @@ describe("notifyInvoiceOverdue & notifyOverdueInvoices", () => {
   });
 
   it("sends the tenant an email channel and staff in-app rows", async () => {
-    user.findById.mockReturnValue(buildQuery({ _id: USER_ID, role: "tenant", email: "t@keja.co" }));
+    user.findById.mockReturnValue(buildQuery({ _id: USER_ID, role: "tenant", email: "t@home.co" }));
     tenant.findById.mockReturnValue(buildQuery({ _id: TENANT_ID, userId: USER_ID }));
     property.findById.mockReturnValue(buildQuery({ _id: PROPERTY_ID, caretakerIds: [] }));
     notification.create.mockResolvedValue({ _id: "n1" });
@@ -492,7 +492,7 @@ describe("notifyLeaseExpiry", () => {
   });
 
   it("also notifies the owner's custodians", async () => {
-    user.findById.mockReturnValue(buildQuery({ _id: USER_ID, role: "tenant", email: "t@keja.co" }));
+    user.findById.mockReturnValue(buildQuery({ _id: USER_ID, role: "tenant", email: "t@home.co" }));
     tenant.findById.mockReturnValue(buildQuery({ _id: TENANT_ID, userId: USER_ID }));
     mockOwnerProperties();
     mockStaffAssignments({ custodians: [CUSTODIAN_ID], caretakers: [CARETAKER_ID] });
@@ -579,7 +579,7 @@ describe("complaint, message and announcement seams", () => {
 
   it("strips CR/LF from the complaint subject in the email subject line", async () => {
     tenant.findById.mockReturnValue(buildQuery({ _id: TENANT_ID, userId: USER_ID }));
-    user.findById.mockReturnValue(buildQuery({ _id: USER_ID, role: "tenant", email: "t@keja.co" }));
+    user.findById.mockReturnValue(buildQuery({ _id: USER_ID, role: "tenant", email: "t@home.co" }));
     notification.create.mockResolvedValue({ _id: "n1" });
     notification.updateOne.mockResolvedValue({ modifiedCount: 1 });
     isEmailConfiguredMock.mockReturnValue(true);

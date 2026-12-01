@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => {
     promoteUserRole,
     setUserStatus,
     toast,
-    currentUser: { id: "me", email: "me@keja.co" } as Record<string, unknown>,
+    currentUser: { id: "me", email: "me@home.co" } as Record<string, unknown>,
     pagination: null as null | Record<string, unknown>,
     useUsers: () => ({
       users,
@@ -61,16 +61,16 @@ function resetState() {
   mocks.setUserStatus.mockClear();
   mocks.toast.success.mockClear();
   mocks.toast.error.mockClear();
-  mocks.currentUser = { id: "me", email: "me@keja.co" };
+  mocks.currentUser = { id: "me", email: "me@home.co" };
 }
 
 beforeEach(resetState);
 
 function seedUsers() {
   mocks.users.push(
-    { id: "u1", name: "Amina Otieno", email: "amina@keja.co", role: "tenant", isActive: true },
-    { id: "u2", name: "Brian Mwangi", email: "brian@keja.co", role: "admin", isActive: true },
-    { id: "u3", name: "Root Admin", email: "root@keja.co", role: "system-admin", isActive: true },
+    { id: "u1", name: "Amina Otieno", email: "amina@home.co", role: "tenant", isActive: true },
+    { id: "u2", name: "Brian Mwangi", email: "brian@home.co", role: "admin", isActive: true },
+    { id: "u3", name: "Root Admin", email: "root@home.co", role: "system-admin", isActive: true },
   );
 }
 
@@ -98,7 +98,7 @@ describe("UserRoleManager", () => {
     mocks.users.push({
       id: "me",
       name: "Self User",
-      email: "me@keja.co",
+      email: "me@home.co",
       role: "system-admin",
       isActive: true,
     });
@@ -114,7 +114,7 @@ describe("UserRoleManager", () => {
     mocks.promoteUserRole.mockResolvedValue({
       id: "u1",
       name: "Amina Otieno",
-      email: "amina@keja.co",
+      email: "amina@home.co",
       role: "admin",
       isActive: true,
     });
@@ -192,7 +192,7 @@ describe("UserRoleManager", () => {
     mocks.users.push({
       id: "u4",
       name: "Dormant User",
-      email: "dormant@keja.co",
+      email: "dormant@home.co",
       role: "caretaker",
       isActive: false,
     });

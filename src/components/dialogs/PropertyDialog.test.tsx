@@ -278,7 +278,7 @@ describe("PropertyDialog", () => {
 
   it("toggles caretaker chips and includes them in the payload", async () => {
     mocks.createProperty.mockResolvedValue(editProperty);
-    mocks.caretakers.push({ id: "care-1", name: "Amka", email: "amka@keja.co" });
+    mocks.caretakers.push({ id: "care-1", name: "Amka", email: "amka@home.co" });
     openDialog();
 
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Sunset Villa" } });

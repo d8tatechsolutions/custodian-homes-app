@@ -184,7 +184,7 @@ describe("POST /api/v1/admin/users", () => {
         _id: makeObjectId("new-user"),
         role: "tenant",
         name: "New Tenant",
-        email: "new-tenant@keja.co",
+        email: "new-tenant@home.co",
         isActive: false,
       }),
     );
@@ -194,7 +194,7 @@ describe("POST /api/v1/admin/users", () => {
       buildRequest("/api/v1/admin/users", {
         method: "POST",
         token: signToken(SYS_ADMIN_ID),
-        body: { role: "tenant", name: "New Tenant", email: "new-tenant@keja.co" },
+        body: { role: "tenant", name: "New Tenant", email: "new-tenant@home.co" },
       }),
     );
 
@@ -214,7 +214,7 @@ describe("POST /api/v1/admin/users", () => {
         _id: makeObjectId("new-user-ok"),
         role: "tenant",
         name: "New Tenant",
-        email: "new-tenant-ok@keja.co",
+        email: "new-tenant-ok@home.co",
         isActive: false,
       }),
     );
@@ -224,7 +224,7 @@ describe("POST /api/v1/admin/users", () => {
       buildRequest("/api/v1/admin/users", {
         method: "POST",
         token: signToken(SYS_ADMIN_ID),
-        body: { role: "tenant", name: "New Tenant", email: "new-tenant-ok@keja.co" },
+        body: { role: "tenant", name: "New Tenant", email: "new-tenant-ok@home.co" },
       }),
     );
 

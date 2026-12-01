@@ -44,7 +44,7 @@ function custodianDoc(overrides: Record<string, unknown> = {}) {
   const doc = {
     _id: CUSTODIAN_ID,
     name: "Custodian One",
-    email: "custodian@keja.co",
+    email: "custodian@home.co",
     phone: "",
     role: "custodian",
     isActive: true,
