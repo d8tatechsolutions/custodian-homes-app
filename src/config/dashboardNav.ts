@@ -150,6 +150,7 @@ const systemAdminSections = baseSections.filter((s) =>
     "/communications",
     "/notifications",
     "/accounting",
+    "/settings",
     "/history",
   ].includes(s.slug),
 );
@@ -161,7 +162,8 @@ const brokerSections = [
   { slug: "/prospects", label: "Prospects", icon: Users, group: "people" },
   { slug: "/messages", label: "Messages", icon: MessagesSquare, group: "operations" },
   { slug: "/commissions", label: "Commissions", icon: Calculator, group: "finance" },
-  { slug: "/profile", label: "Broker Profile", icon: Settings, group: "administration" },
+  { slug: "/profile", label: "Broker Profile", icon: UserCog, group: "administration" },
+  { slug: "/settings", label: "Settings", icon: Settings, group: "administration" },
   { slug: "/history", label: "History", icon: History, group: "administration" },
 ] satisfies readonly Section[];
 

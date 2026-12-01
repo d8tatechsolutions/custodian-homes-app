@@ -1,0 +1,112 @@
+import {
+  Bell,
+  Briefcase,
+  CreditCard,
+  Languages,
+  type LucideIcon,
+  ShieldCheck,
+  User,
+  Users,
+} from "lucide-react";
+
+export type SettingsRole =
+  | "admin"
+  | "custodian"
+  | "caretaker"
+  | "tenant"
+  | "broker"
+  | "system-admin";
+
+export type SettingsSectionKey =
+  | "profile"
+  | "security"
+  | "notifications"
+  | "language"
+  | "payments"
+  | "team"
+  | "business";
+
+export interface SettingsSection {
+  key: SettingsSectionKey;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  /** A section that lives on its own page elsewhere (the broker's business profile). */
+  href?: string;
+}
+
+const PROFILE: SettingsSection = {
+  key: "profile",
+  title: "Profile",
+  description: "Your name, mobile, WhatsApp and ID number.",
+  icon: User,
+};
+const SECURITY: SettingsSection = {
+  key: "security",
+  title: "Sign-in & security",
+  description: "Change your password and sign out of other devices.",
+  icon: ShieldCheck,
+};
+const NOTIFICATIONS: SettingsSection = {
+  key: "notifications",
+  title: "Notifications",
+  description: "Choose what reaches you by email and SMS.",
+  icon: Bell,
+};
+const LANGUAGE: SettingsSection = {
+  key: "language",
+  title: "Language",
+  description: "English or Kiswahili.",
+  icon: Languages,
+};
+const PAYMENTS: SettingsSection = {
+  key: "payments",
+  title: "Payments",
+  description: "How tenants can pay rent: manual, M-Pesa or Paystack.",
+  icon: CreditCard,
+};
+const TEAM: SettingsSection = {
+  key: "team",
+  title: "Your team",
+  description: "Whose team you are on, and leaving it.",
+  icon: Users,
+};
+const BUSINESS: SettingsSection = {
+  key: "business",
+  title: "Business profile",
+  description: "Agency, licence, payout details and verification.",
+  icon: Briefcase,
+  href: "/dashboard/broker/profile",
+};
+
+/** Which sections each account type has, in the order they are listed. */
+export const SETTINGS_SECTIONS: Record<SettingsRole, SettingsSection[]> = {
+  admin: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, PAYMENTS],
+  custodian: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, TEAM],
+  caretaker: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, TEAM],
+  tenant: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE],
+  broker: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, BUSINESS],
+  "system-admin": [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE],
+};
+
+export const ROLE_DISPLAY: Record<SettingsRole, string> = {
+  admin: "Owner",
+  custodian: "Custodian",
+  caretaker: "Caretaker",
+  tenant: "Tenant",
+  broker: "Broker",
+  "system-admin": "System Administrator",
+};
+
+export function settingsBase(role: SettingsRole): string {
+  return `/dashboard/${role}/settings`;
+}
+
+export function sectionHref(role: SettingsRole, section: SettingsSection): string {
+  return section.href ?? `${settingsBase(role)}/${section.key}`;
+}
+
+/** The section for a URL segment, or null (the page then 404s). */
+export function findSection(role: SettingsRole, key: string): SettingsSection | null {
+  return SETTINGS_SECTIONS[role].find((s) => s.key === key && !s.href) ?? null;
+}

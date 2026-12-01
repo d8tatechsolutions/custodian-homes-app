@@ -112,6 +112,7 @@ describe("broker navigation", () => {
       "/dashboard/broker/messages",
       "/dashboard/broker/commissions",
       "/dashboard/broker/profile",
+      "/dashboard/broker/settings",
       "/dashboard/broker/history",
     ]);
   });
@@ -190,7 +191,7 @@ describe("nav grouping", () => {
       ["people", 2],
       ["operations", 1],
       ["finance", 1],
-      ["administration", 2],
+      ["administration", 3],
     ]);
   });
 
