@@ -56,6 +56,51 @@ describe("detectDevice", () => {
     });
   });
 
+  it("names browsers that copy Chrome's user agent from their real signals", () => {
+    // Brave sends Chrome's exact user agent; navigator.brave gives it away.
+    expect(detectDevice({ userAgent: UA.androidChrome, isBrave: true }).browser).toBe("brave");
+    expect(
+      detectDevice({ userAgent: UA.androidChrome, uaDataBrands: ["Brave", "Chromium"] }).browser,
+    ).toBe("brave");
+    expect(
+      detectDevice({
+        userAgent: UA.androidChrome,
+        uaDataBrands: ["Microsoft Edge", "Chromium", "Not_A Brand"],
+      }).browser,
+    ).toBe("edge");
+    // Plain Chrome stays Chrome, with or without brands.
+    expect(
+      detectDevice({ userAgent: UA.androidChrome, uaDataBrands: ["Google Chrome", "Chromium"] })
+        .browser,
+    ).toBe("chrome");
+    expect(detectDevice({ userAgent: UA.androidChrome, isBrave: false }).browser).toBe("chrome");
+    // Chrome on iPhone is never mistaken for Firefox, Edge or Safari.
+    expect(detectDevice({ userAgent: UA.iphoneChrome }).browser).toBe("chrome");
+    expect(
+      detectDevice({
+        userAgent:
+          "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/132.0 Mobile/15E148 Safari/605.1.15",
+      }).browser,
+    ).toBe("firefox");
+    expect(
+      detectDevice({
+        userAgent:
+          "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 EdgiOS/131.0 Mobile/15E148 Safari/605.1.15",
+      }).browser,
+    ).toBe("edge");
+  });
+
+  it("reads the iOS version, including iOS 26 which freezes the OS number", () => {
+    expect(detectDevice({ userAgent: UA.iphoneSafari }).iosVersion).toBe(18);
+    expect(
+      detectDevice({
+        userAgent:
+          "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+      }).iosVersion,
+    ).toBe(26);
+    expect(detectDevice({ userAgent: UA.androidChrome }).iosVersion).toBe(0);
+  });
+
   it("flags in-app browsers", () => {
     expect(detectDevice({ userAgent: UA.instagram }).inApp).toBe(true);
     expect(detectDevice({ userAgent: UA.androidChrome }).inApp).toBe(false);
