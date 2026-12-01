@@ -15,7 +15,7 @@ const contentSecurityPolicy = [
   `default-src 'self'${isDev ? " http://localhost:* ws://localhost:*" : ""}`,
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval' http://localhost:*" : ""}`,
   `style-src 'self' 'unsafe-inline'${isDev ? " http://localhost:*" : ""}`,
-  "img-src 'self' data: blob: https: http:",
+  "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   `connect-src 'self' https://*.uploadthing.com https://*.ingest.uploadthing.com${
     isDev ? " ws://localhost:* http://localhost:*" : ""

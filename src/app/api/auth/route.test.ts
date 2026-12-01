@@ -262,7 +262,9 @@ describe("POST /api/auth — verify-email", () => {
     );
     expect(res.status).toBe(200);
     const body = await json(res);
-    expect(body.redirectTo).toBe("/dashboard/custodian/settings?next=%2Fdashboard%2Fcustodian");
+    expect(body.redirectTo).toBe(
+      "/dashboard/custodian/settings/profile?next=%2Fdashboard%2Fcustodian",
+    );
     expect(res.cookies.get("ch-session")?.value).toBeTruthy();
     expect(doc.isActive).toBe(true);
     expect(doc.isVerified).toBe(true);

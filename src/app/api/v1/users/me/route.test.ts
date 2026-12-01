@@ -174,3 +174,53 @@ describe("PATCH /api/v1/users/me", () => {
     expect(user.updateOne).not.toHaveBeenCalled();
   });
 });
+
+describe("PATCH /api/v1/users/me — a password without the current one", () => {
+  beforeEach(() => {
+    resetModelStubs();
+  });
+
+  const patch = () =>
+    PATCH(
+      buildRequest("/api/v1/users/me", {
+        method: "PATCH",
+        token: signToken(USER_ID),
+        body: { password: "a-new-password" },
+      }),
+    );
+
+  it("403 for an account that already chose a password (a stolen session can't take it over)", async () => {
+    user.findById.mockReturnValue(buildQuery(tenantDoc({ passwordSetAt: new Date() })));
+    const res = await patch();
+    expect(res.status).toBe(403);
+    expect(user.updateOne).not.toHaveBeenCalled();
+  });
+
+  it("403 for an old account with no record and no fresh email link", async () => {
+    user.findById.mockReturnValue(buildQuery(tenantDoc()));
+    const res = await patch();
+    expect(res.status).toBe(403);
+    expect(user.updateOne).not.toHaveBeenCalled();
+  });
+
+  it("403 once the 30 minutes after the email link have passed", async () => {
+    user.findById.mockReturnValue(
+      buildQuery(tenantDoc({ passwordSetupUntil: new Date(Date.now() - 1000) })),
+    );
+    expect((await patch()).status).toBe(403);
+  });
+
+  it("sets it within 30 minutes of opening the email link, ends other sessions, keeps this one", async () => {
+    user.findById.mockReturnValue(
+      buildQuery(tenantDoc({ passwordSetupUntil: new Date(Date.now() + 60_000) })),
+    );
+    const res = await patch();
+    expect(res.status).toBe(200);
+    const [, update] = user.updateOne.mock.calls[0];
+    expect(update.$set.passwordHash).toEqual(expect.any(String));
+    expect(update.$set.passwordSetAt).toBeInstanceOf(Date);
+    expect(update.$unset).toEqual({ passwordSetupUntil: 1 });
+    expect(update.$inc).toEqual({ tokenVersion: 1 });
+    expect(res.headers.get("set-cookie")).toContain("ch-session=");
+  });
+});

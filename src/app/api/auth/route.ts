@@ -68,6 +68,8 @@ const AUTH_RATE_LIMITS: Record<string, { windowMs: number; limit: number }> = {
   "reset-password": { windowMs: 15 * 60_000, limit: 10 },
   "verify-email": { windowMs: 15 * 60_000, limit: 10 },
 };
+/** How long after opening its email link an invited account may set its first password. */
+const PASSWORD_SETUP_WINDOW_MS = 30 * 60_000;
 const DEFAULT_AUTH_RATE_LIMIT = { windowMs: 15 * 60_000, limit: 20 };
 
 /** The first problem in plain words, so the form can say what to fix. */
@@ -168,6 +170,13 @@ export async function POST(request: Request) {
       if (!isValid) {
         return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
       }
+      // They know the password: from now on it can only be changed with it.
+      if (!user.passwordSetAt) {
+        await User.updateOne(
+          { _id: user._id },
+          { $set: { passwordSetAt: new Date() }, $unset: { passwordSetupUntil: 1 } },
+        );
+      }
       // Checked after the password so a stranger can't learn the account is
       // unconfirmed; the owner gets their email back to request a new link.
       if (!user.isVerified) {
@@ -230,6 +239,7 @@ export async function POST(request: Request) {
 
           existing.name = parsed.data.name;
           existing.passwordHash = passwordHash;
+          existing.passwordSetAt = new Date();
           existing.isActive = true;
           existing.isVerified = false;
           existing.phone = parsed.data.phone;
@@ -306,6 +316,7 @@ export async function POST(request: Request) {
             email,
             name: parsed.data.name,
             passwordHash,
+            passwordSetAt: new Date(),
             role: parsed.data.role,
             phone: parsed.data.phone,
             nationalId: encryptField(normalizeNationalId(parsed.data.nationalId)),
@@ -370,6 +381,11 @@ export async function POST(request: Request) {
       user.isVerified = true;
       user.verificationToken = undefined;
       user.verificationTokenExpiry = undefined;
+      // An invited account never chose a password: opening its own email link
+      // lets it set one in Settings for the next 30 minutes, without a current one.
+      if (!user.passwordSetAt) {
+        user.passwordSetupUntil = new Date(Date.now() + PASSWORD_SETUP_WINDOW_MS);
+      }
       await user.save();
 
       // Bind tenant signups to any unbound Tenant rows carrying the same
@@ -387,7 +403,7 @@ export async function POST(request: Request) {
       const complete = isProfileComplete(user);
       const redirectTo = complete
         ? baseDashboard
-        : `${baseDashboard}/settings?next=${encodeURIComponent(baseDashboard)}`;
+        : `${baseDashboard}/settings/profile?next=${encodeURIComponent(baseDashboard)}`;
 
       const response = NextResponse.json({
         message: "Email verified successfully",
@@ -531,6 +547,8 @@ export async function POST(request: Request) {
       }
 
       user.passwordHash = await bcrypt.hash(password, 12);
+      user.passwordSetAt = new Date();
+      user.passwordSetupUntil = undefined;
       user.resetPasswordToken = undefined;
       user.resetPasswordTokenExpiry = undefined;
       if (legacyLink) {

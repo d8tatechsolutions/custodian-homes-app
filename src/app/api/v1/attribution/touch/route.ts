@@ -1,3 +1,4 @@
+import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -6,7 +7,10 @@ import { rateLimit } from "@/lib/rate-limit";
 
 const touchInput = z.object({
   shareCode: z.string().trim().min(1).max(64),
-  unitId: z.string().trim().min(1),
+  unitId: z
+    .string()
+    .trim()
+    .refine((id) => isValidObjectId(id), { message: "Invalid unit id" }),
 });
 
 export async function POST(request: NextRequest) {
@@ -24,17 +28,14 @@ export async function POST(request: NextRequest) {
 
   const result = await recordProvisionalTouch(parsed.data.shareCode, parsed.data.unitId);
 
+  // Public endpoint (anyone with a share link): only what the page needs. The
+  // broker's account id and the commission agreement stay on the server; the
+  // application is matched to them later through the touch token.
   return NextResponse.json({
     data: {
       valid: result.valid,
-      reason: result.reason,
-      source: result.source,
       touchToken: result.touchToken,
       expiresAt: result.expiresAt,
-      listingId: result.listing?._id ? String(result.listing._id) : undefined,
-      propertyId: result.listing?.propertyId,
-      brokerUserId: result.brokerUserId,
-      commissionAgreementId: result.commissionAgreementId,
     },
   });
 }

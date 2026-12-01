@@ -8,6 +8,7 @@ import { authenticate, requirePermission } from "@/lib/permissions";
 import { normalizeNationalId } from "@/lib/phone";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
 import { profileUpdate } from "@/lib/schemas";
+import { issueSession } from "@/lib/session";
 import { User } from "@/models/User";
 
 const PROFILE_FIELDS = "name email role phone whatsapp nationalId userCode";
@@ -78,19 +79,47 @@ export async function PATCH(request: NextRequest) {
 
   await connectToDatabase();
 
-  const set: Record<string, string> = {};
+  // A password without the current one only for an invited account that has just
+  // opened its own email link (30 minutes) and never chose one. Anyone else uses
+  // Settings → Sign-in & security, which asks for the current password. Without
+  // this, a stolen session could take the account over.
+  let passwordChosen = false;
+  if (parsed.data.password !== undefined) {
+    const account = await User.findById(auth.userId)
+      .select("passwordSetAt passwordSetupUntil")
+      .lean<{ passwordSetAt?: Date; passwordSetupUntil?: Date }>();
+    const allowed =
+      !account?.passwordSetAt &&
+      account?.passwordSetupUntil instanceof Date &&
+      account.passwordSetupUntil.getTime() > Date.now();
+    if (!allowed) {
+      return NextResponse.json(
+        { error: "To change your password, use Sign-in & security and enter your current one." },
+        { status: 403 },
+      );
+    }
+    passwordChosen = true;
+  }
+
+  const set: Record<string, string | Date> = {};
   if (parsed.data.name !== undefined) set.name = parsed.data.name;
   if (parsed.data.phone !== undefined) set.phone = parsed.data.phone;
   if (parsed.data.whatsapp !== undefined) set.whatsapp = parsed.data.whatsapp;
   if (parsed.data.nationalId !== undefined) {
     set.nationalId = encryptField(normalizeNationalId(parsed.data.nationalId));
   }
-  if (parsed.data.password !== undefined) {
+  if (passwordChosen && parsed.data.password !== undefined) {
     set.passwordHash = await bcrypt.hash(parsed.data.password, 12);
+    set.passwordSetAt = new Date();
   }
 
   if (Object.keys(set).length > 0) {
-    await User.updateOne({ _id: auth.userId }, { $set: set });
+    await User.updateOne(
+      { _id: auth.userId },
+      passwordChosen
+        ? { $set: set, $unset: { passwordSetupUntil: 1 }, $inc: { tokenVersion: 1 } }
+        : { $set: set },
+    );
   }
 
   const user = (await User.findById(auth.userId)
@@ -98,5 +127,13 @@ export async function PATCH(request: NextRequest) {
     .lean()) as ProfileDoc | null;
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
-  return NextResponse.json({ data: serialize(user) });
+  const response = NextResponse.json({ data: serialize(user) });
+  if (passwordChosen) {
+    // Other sessions end with the new password; this device keeps a fresh one.
+    const fresh = await User.findById(auth.userId)
+      .select("email role name tokenVersion")
+      .lean<{ _id: unknown; email: string; role: string; name?: string; tokenVersion?: number }>();
+    if (fresh) issueSession(response, fresh);
+  }
+  return response;
 }

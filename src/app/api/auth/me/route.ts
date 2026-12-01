@@ -81,6 +81,13 @@ export async function GET(request: Request) {
         whatsapp: user.whatsapp ?? "",
         nationalId: decryptFieldOrEmpty(user.nationalId ?? ""),
         userCode: user.userCode ?? "",
+        language: user.settings?.language === "sw" ? "sw" : "en",
+        // An invited account that just opened its email link may choose a password
+        // without a current one (see users/me); everyone else changes it with one.
+        canSetPassword:
+          !user.passwordSetAt &&
+          user.passwordSetupUntil instanceof Date &&
+          user.passwordSetupUntil.getTime() > Date.now(),
       },
     });
 
