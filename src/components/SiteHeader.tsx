@@ -51,7 +51,7 @@ export const SiteHeader = () => {
               key={l.href}
               href={l.href}
               className={cn(
-                "rounded-full px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
+                "rounded-full px-3 py-2 text-sm font-medium lg:px-4 text-muted-foreground transition-colors hover:text-foreground",
                 pathname === l.href && "bg-muted text-foreground",
               )}
             >
@@ -73,7 +73,12 @@ export const SiteHeader = () => {
               <Link href="/auth">{t("Sign in")}</Link>
             </Button>
           )}
-          <Button asChild size="sm" className="hidden rounded-full sm:inline-flex">
+          {/* Tablets show "Find a Home" in the menu links; the button returns on wide screens. */}
+          <Button
+            asChild
+            size="sm"
+            className="hidden rounded-full sm:inline-flex md:hidden lg:inline-flex"
+          >
             <Link href="/properties">{t("Find a Home")}</Link>
           </Button>
           <MobileNav

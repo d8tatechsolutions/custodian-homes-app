@@ -227,7 +227,8 @@ export const DashboardShell = ({
           <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-2">
             {navList(undefined, "desktop")}
           </div>
-          <div className="mt-2 shrink-0 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
+          {/* Short screens: links first; the help box returns when there is room. */}
+          <div className="mt-2 shrink-0 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground [@media(max-height:860px)]:hidden">
             <p className="mb-2 font-medium text-foreground">Need help?</p>
             <p>
               Email{" "}
