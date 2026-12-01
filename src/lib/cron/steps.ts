@@ -4,11 +4,31 @@ import { isBrokerBidsEnabled, isTasksV2Enabled } from "@/lib/feature-flags";
 import { refreshUsdKesRate } from "@/lib/fx";
 import { runTaskReminders } from "@/lib/maintenance/notify";
 import { runDueSchedules } from "@/lib/maintenance/schedules";
+import { runWeeklyDigest } from "@/lib/marketing-digest";
+import { notifyOverdueInvoices } from "@/lib/notifications";
 import { BrokerListing } from "@/models/BrokerListing";
 
 /** Ordered list of daily steps. Later phases append their steps here. */
 export function dailySteps(): CronStep[] {
   return [
+    {
+      // Rent overdue reminders for every tenant, not only when someone opens an
+      // invoice list. Each invoice is notified once (dedupe key), so a daily run
+      // is safe; the last 60 days keep the run small.
+      name: "overdue-invoices",
+      run: async (now) => {
+        const ok = await notifyOverdueInvoices(now, {
+          dueDate: { $gte: new Date(now.getTime() - 60 * 86_400_000), $lt: now },
+        });
+        if (!ok) throw new Error("Some overdue notices failed");
+        return { swept: true };
+      },
+    },
+    {
+      // Mondays: the new-listings email for people who opted in.
+      name: "marketing-digest",
+      run: async (now) => runWeeklyDigest(now),
+    },
     {
       name: "fx-refresh",
       run: async (now) => {

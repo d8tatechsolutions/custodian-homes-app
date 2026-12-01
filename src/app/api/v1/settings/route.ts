@@ -5,7 +5,15 @@ import { connectToDatabase } from "@/lib/mongoose";
 import { authenticate, requirePermission } from "@/lib/permissions";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
 import { DEFAULT_SETTINGS, settingsUpdate } from "@/lib/schemas";
+import { isSmsConfigured } from "@/lib/sms";
 import { User } from "@/models/User";
+
+/** Stored values from before a language was dropped read as English. */
+function withDefaults(stored: Record<string, unknown> | null | undefined) {
+  const settings = { ...DEFAULT_SETTINGS, ...(stored ?? {}) };
+  if (settings.language !== "en" && settings.language !== "sw") settings.language = "en";
+  return settings;
+}
 
 export async function GET(request: NextRequest) {
   const authError = await requirePermission(request, "settings:read");
@@ -17,9 +25,11 @@ export async function GET(request: NextRequest) {
   await connectToDatabase();
 
   const user = await User.findById(auth.userId).select("settings").lean();
-  const settings = { ...DEFAULT_SETTINGS, ...(user?.settings ?? {}) };
-
-  return NextResponse.json({ data: settings });
+  return NextResponse.json({
+    data: withDefaults(user?.settings),
+    // Lets Settings say when SMS can't be sent yet (no Africa's Talking keys).
+    meta: { smsAvailable: isSmsConfigured() },
+  });
 }
 
 export async function PATCH(request: NextRequest) {
@@ -55,7 +65,8 @@ export async function PATCH(request: NextRequest) {
   await User.updateOne({ _id: auth.userId }, { $set: set });
 
   const user = await User.findById(auth.userId).select("settings").lean();
-  const settings = { ...DEFAULT_SETTINGS, ...(user?.settings ?? {}) };
-
-  return NextResponse.json({ data: settings });
+  return NextResponse.json({
+    data: withDefaults(user?.settings),
+    meta: { smsAvailable: isSmsConfigured() },
+  });
 }

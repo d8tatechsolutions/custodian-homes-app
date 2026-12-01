@@ -21,6 +21,8 @@ export function useSettings() {
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** False until Africa's Talking keys are set on the server. */
+  const [smsAvailable, setSmsAvailable] = useState(false);
   const settingsRef = useRef<UserSettings>(DEFAULT_SETTINGS);
 
   useEffect(() => {
@@ -35,6 +37,7 @@ export function useSettings() {
           const merged = { ...DEFAULT_SETTINGS, ...(json.data ?? {}) };
           setSettings(merged);
           settingsRef.current = merged;
+          setSmsAvailable(json.meta?.smsAvailable === true);
           setError(null);
         } else {
           setError(json.error || "Failed to load settings");
@@ -79,5 +82,5 @@ export function useSettings() {
     }
   }, []);
 
-  return { settings, loading, error, update };
+  return { settings, loading, error, update, smsAvailable };
 }

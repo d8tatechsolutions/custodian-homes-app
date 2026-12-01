@@ -34,6 +34,15 @@ export interface IUser {
   /** SHA-256 of the password-reset link token (separate from email verification). */
   resetPasswordToken?: string;
   resetPasswordTokenExpiry?: Date;
+  /** When the person chose their own password (sign-up, reset, change, first set). */
+  passwordSetAt?: Date;
+  /**
+   * Until when an account that never chose a password may set one without the
+   * current password: 30 minutes after it opened its own email link.
+   */
+  passwordSetupUntil?: Date;
+  /** Last weekly listings digest sent (so a second run the same week sends none). */
+  marketingDigestSentAt?: Date;
   /**
    * Monotonic session version. Bumped whenever the account's role or security
    * posture changes; JWTs carrying an older value are rejected so a role change
@@ -103,6 +112,9 @@ const userSchema = new Schema<IUser>(
     verificationTokenExpiry: { type: Date },
     resetPasswordToken: { type: String },
     resetPasswordTokenExpiry: { type: Date },
+    passwordSetAt: { type: Date },
+    passwordSetupUntil: { type: Date },
+    marketingDigestSentAt: { type: Date },
     tokenVersion: { type: Number, default: 0 },
     invoiceCounters: { type: Schema.Types.Map, of: Number, default: {} },
     migratedFromOwner: { type: Boolean, default: false },

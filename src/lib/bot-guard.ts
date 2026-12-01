@@ -22,6 +22,8 @@ export const MACHINE_PATHS = [
   /^\/api\/v1\/payments\//,
   /^\/api\/uploadthing/,
   /^\/api\/v1\/cron\//,
+  // Mail providers' one-click unsubscribe (RFC 8058); each link is signed per person.
+  /^\/api\/v1\/marketing\/unsubscribe$/,
 ];
 
 /** True for the server-to-server endpoints above. */

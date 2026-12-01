@@ -356,6 +356,8 @@ Variable reference (names only — values must never be committed):
 | `COMMISSION_PAYOUTS_ENABLED` | No | Execution gate for commission payouts; keep `false` |
 | `ROLE_MANAGEMENT_ENABLED` | No | System-admin role-management surface; keep `false` until the runbook is signed off |
 | `CRON_SECRET` | Production | Bearer token Vercel sends to `/api/v1/cron/daily` |
+| `AT_USERNAME`, `AT_API_KEY` | Optional | Africa's Talking account for urgent SMS (off when empty) |
+| `AT_SENDER_ID` | Optional | Approved SMS sender name |
 | `TASKS_V2_ENABLED` / `BROKER_BIDS_ENABLED` / `FX_DISPLAY_ENABLED` | No | Release flags (`lib/feature-flags`); off in production for now |
 
 Two environment gotchas worth knowing:
