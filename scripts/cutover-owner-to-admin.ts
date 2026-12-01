@@ -59,7 +59,8 @@ async function main() {
   const isRollback = args.includes("--rollback");
   const isDryRun = !isApply || args.includes("--dry-run");
 
-  const mongoUri = process.env.MONGODB_URI || "mongodb://localhost:27017/custodian-homes?replicaSet=rs0";
+  const mongoUri =
+    process.env.MONGODB_URI || "mongodb://localhost:27017/custodian-homes?replicaSet=rs0";
 
   console.log(`Connecting to MongoDB at ${mongoUri}...`);
   await mongoose.connect(mongoUri);
