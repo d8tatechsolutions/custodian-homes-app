@@ -2,6 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { isLanguage, LANGUAGE_COOKIE, type Language, translate } from "@/lib/i18n";
+import { setScreenLanguage } from "@/lib/i18n/dates";
 
 const EVENT = "ch-language-changed";
 
@@ -35,6 +36,8 @@ export function useLanguage(): Language {
 /** `t("Find a home")` in the visitor's language (English when not translated). */
 export function useT() {
   const language = useLanguage();
+  // Dates formatted while this screen renders follow its language.
+  setScreenLanguage(language);
   return useCallback(
     (text: string, vars?: Record<string, string | number>) => translate(language, text, vars),
     [language],

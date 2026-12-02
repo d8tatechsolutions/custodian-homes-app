@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-/** English and Kiswahili (decision 2026-12-01; French dropped). */
-export const USER_SETTINGS_LANGUAGES = ["en", "sw"] as const;
+/** English, Kiswahili (decision 2026-12-01; French dropped) and Somali (2026-12-02). */
+export const USER_SETTINGS_LANGUAGES = ["en", "sw", "so"] as const;
 export const USER_SETTINGS_THEMES = ["system", "light", "dark"] as const;
 
 export interface UserSettings {

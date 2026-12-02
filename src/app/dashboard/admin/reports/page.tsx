@@ -110,7 +110,10 @@ const AdminReportsPage = () => {
           icon={Banknote}
           hint={
             amounts.period
-              ? `${formatPeriod(amounts.period)} · ${amounts.invoiceCount} invoices`
+              ? t("{period} · {count} invoices", {
+                  period: t(formatPeriod(amounts.period)),
+                  count: amounts.invoiceCount,
+                })
               : "No amount data yet"
           }
         />

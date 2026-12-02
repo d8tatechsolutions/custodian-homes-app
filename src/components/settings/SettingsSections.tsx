@@ -28,6 +28,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/use-auth";
 import { useSettings } from "@/hooks/use-settings";
+import { translate } from "@/lib/i18n";
 import { setLanguage, useT } from "@/lib/i18n/client";
 import { isInAppPath } from "@/lib/in-app-path";
 import { ROLE_ALERT_COPY } from "@/lib/notification-preferences";
@@ -331,7 +332,7 @@ export function LanguageSection() {
     if (await update({ language })) {
       setLanguage(language);
       router.refresh();
-      toast.success(language === "sw" ? "Lugha imebadilishwa" : "Language changed");
+      toast.success(translate(language, "Language changed"));
     } else {
       toast.error(t("Could not save. Please try again."));
     }
@@ -339,10 +340,11 @@ export function LanguageSection() {
   const options: { value: UserSettings["language"]; label: string; hint: string }[] = [
     { value: "en", label: "English", hint: "English" },
     { value: "sw", label: "Kiswahili", hint: "Swahili" },
+    { value: "so", label: "Af-Soomaali", hint: "Somali" },
   ];
   return (
     <SettingsCard description="The language of the app and of the emails we send you.">
-      <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2">
+      <fieldset className="grid min-w-0 gap-3 sm:grid-cols-3">
         <legend className="sr-only">{t("Language")}</legend>
         {options.map((o) => {
           const active = settings.language === o.value;

@@ -246,7 +246,9 @@ const TenantPaymentsPage = () => {
             nextDue ? formatKES(Math.max(0, nextDue.amountDue - (nextDue.amountPaid ?? 0))) : "—"
           }
           hint={
-            nextDue ? `${formatPeriod(nextDue.period)} · ${nextDue.invoiceNumber}` : "Nothing due"
+            nextDue
+              ? `${t(formatPeriod(nextDue.period))} · ${nextDue.invoiceNumber}`
+              : "Nothing due"
           }
           icon={Wallet}
         />
@@ -317,7 +319,7 @@ const TenantPaymentsPage = () => {
                     <TableCell>
                       <TitleCell
                         detail={{
-                          title: formatPeriod(invoice.period),
+                          title: t(formatPeriod(invoice.period)),
                           subtitle: invoice.invoiceNumber,
                           fields: [
                             { label: "Invoice", value: invoice.invoiceNumber },
@@ -341,7 +343,7 @@ const TenantPaymentsPage = () => {
                           ],
                         }}
                       >
-                        {formatPeriod(invoice.period)}
+                        {t(formatPeriod(invoice.period))}
                       </TitleCell>
                       <p className="text-xs text-muted-foreground">{invoice.invoiceNumber}</p>
                     </TableCell>

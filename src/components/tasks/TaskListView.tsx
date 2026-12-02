@@ -148,7 +148,7 @@ export function TaskListView({
         <div className="min-w-0">
           <TitleCell href={`${basePath}/${t._id}`}>{t.title}</TitleCell>
           <p className="truncate text-xs text-muted-foreground">
-            {[t.location?.label, t.category].filter(Boolean).join(" · ") || "Whole property"}
+            {[t.location?.label, t.category].filter(Boolean).join(" · ") || tr("Whole property")}
           </p>
         </div>
       ),

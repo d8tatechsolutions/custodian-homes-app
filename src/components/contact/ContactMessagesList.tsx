@@ -61,7 +61,7 @@ export const ContactMessagesList = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {(["all", "new", "read"] as const).map((t) => (
           <Button
             key={t}

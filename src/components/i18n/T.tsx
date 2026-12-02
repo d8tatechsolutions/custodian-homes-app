@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/use-auth";
+import { isLanguage } from "@/lib/i18n";
 import { setLanguage, useLanguage, useT } from "@/lib/i18n/client";
 
 /**
@@ -34,7 +35,7 @@ export function LanguageSync() {
   // Only when the account's saved language arrives or changes.
   const saved = user?.language;
   useEffect(() => {
-    if ((saved === "en" || saved === "sw") && saved !== current.current) setLanguage(saved);
+    if (isLanguage(saved) && saved !== current.current) setLanguage(saved);
   }, [saved]);
   return null;
 }

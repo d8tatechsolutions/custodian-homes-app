@@ -1,14 +1,16 @@
 "use client";
 
 import { useAuth } from "@/hooks/use-auth";
-import type { Language } from "@/lib/i18n";
+import { LANGUAGES, type Language } from "@/lib/i18n";
 import { setLanguage, useLanguage } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 /**
- * EN | SW switch. Signed out it is remembered in this browser; signed in it
- * is also saved to the account (Settings → Language does the same).
+ * EN | SW | SO switch. Signed out it is remembered in this browser; signed in
+ * it is also saved to the account (Settings → Language does the same).
  */
+const NAMES: Record<Language, string> = { en: "English", sw: "Kiswahili", so: "Af-Soomaali" };
+
 export function LanguageToggle({ className }: { className?: string }) {
   const language = useLanguage();
   const { user } = useAuth();
@@ -30,16 +32,16 @@ export function LanguageToggle({ className }: { className?: string }) {
         className,
       )}
     >
-      <legend className="sr-only">Language / Lugha</legend>
-      {(["en", "sw"] as const).map((code) => (
+      <legend className="sr-only">Language / Lugha / Luqadda</legend>
+      {LANGUAGES.map((code) => (
         <button
           key={code}
           type="button"
           aria-pressed={language === code}
-          aria-label={code === "en" ? "English" : "Kiswahili"}
+          aria-label={NAMES[code]}
           onClick={() => choose(code)}
           className={cn(
-            "min-h-8 rounded-full px-2.5 font-medium uppercase transition-colors",
+            "min-h-8 rounded-full px-2 font-medium uppercase transition-colors",
             language === code
               ? "bg-foreground text-background"
               : "text-muted-foreground hover:text-foreground",

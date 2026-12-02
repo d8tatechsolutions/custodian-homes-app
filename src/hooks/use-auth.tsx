@@ -25,7 +25,7 @@ export interface AuthUser {
   nationalId?: string;
   /** Non-secret account identifier (`CXXXXXX`); shown as plain text, never masked. */
   userCode?: string;
-  /** Saved language ("en" | "sw"), applied to this browser on sign-in. */
+  /** Saved language ("en" | "sw" | "so"), applied to this browser on sign-in. */
   language?: string;
   /** Invited account that just opened its email link: may choose a first password. */
   canSetPassword?: boolean;

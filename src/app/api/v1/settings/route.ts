@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
+import { isLanguage } from "@/lib/i18n";
 import { connectToDatabase } from "@/lib/mongoose";
 import { authenticate, requirePermission } from "@/lib/permissions";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
@@ -11,7 +12,7 @@ import { User } from "@/models/User";
 /** Stored values from before a language was dropped read as English. */
 function withDefaults(stored: Record<string, unknown> | null | undefined) {
   const settings = { ...DEFAULT_SETTINGS, ...(stored ?? {}) };
-  if (settings.language !== "en" && settings.language !== "sw") settings.language = "en";
+  if (!isLanguage(settings.language)) settings.language = "en";
   return settings;
 }
 

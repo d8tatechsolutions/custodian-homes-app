@@ -1,7 +1,7 @@
 import { isIP } from "node:net";
 import nodemailer from "nodemailer";
 import { BRAND, getAppUrl } from "@/lib/brand";
-import { type Language, languageOfTranslator, translatorFor } from "@/lib/i18n";
+import { type Language, languageOfTranslator, localeFor, translatorFor } from "@/lib/i18n";
 import { plainText, type Translate } from "@/lib/i18n/plain";
 import { maskEmail, maskEmailsInText } from "@/lib/mask-email";
 import { roleLabel as displayRole } from "@/lib/role-labels";
@@ -434,7 +434,7 @@ export function createLeaseExpiryContent(
   t: Translate = plainText,
 ): string {
   const when = input.endDate
-    ? new Date(input.endDate).toLocaleDateString(languageOf(t) === "sw" ? "sw-KE" : "en-KE", {
+    ? new Date(input.endDate).toLocaleDateString(localeFor(languageOf(t)), {
         year: "numeric",
         month: "long",
         day: "numeric",
