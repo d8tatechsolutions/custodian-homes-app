@@ -433,7 +433,9 @@ function ScheduleFormDialog({
           </div>
         </div>
         <DialogFooter className="gap-2 sm:items-center sm:justify-between">
-          <p className="text-xs text-muted-foreground">{problem || ""}</p>
+          <p className="text-xs text-muted-foreground">
+            <T>{problem || ""}</T>
+          </p>
           <div className="flex gap-2">
             <Button
               variant="outline"
@@ -516,7 +518,9 @@ export function SchedulesPanel() {
             <T>{"Active"}</T>
           </StatusBadge>
         ) : (
-          <StatusBadge tone="muted">{s.nextRunDate ? "Paused" : "Finished"}</StatusBadge>
+          <StatusBadge tone="muted">
+            <T>{s.nextRunDate ? "Paused" : "Finished"}</T>
+          </StatusBadge>
         ),
     },
   ];
@@ -552,7 +556,7 @@ export function SchedulesPanel() {
                 ) : (
                   <Play className="mr-1 h-3.5 w-3.5" />
                 )}
-                {s.isActive ? "Pause" : "Resume"}
+                <T>{s.isActive ? "Pause" : "Resume"}</T>
               </Button>
             ) : null}
             <Button

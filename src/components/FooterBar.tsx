@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { LanguageToggle } from "@/components/i18n/LanguageToggle";
+import { T } from "@/components/i18n/T";
 import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +22,7 @@ export function FooterBar({ className, children }: { className?: string; childre
       <div className={cn("flex flex-col items-center gap-2", children ? "sm:items-start" : "")}>
         <LanguageToggle />
         <p className="text-sm text-muted-foreground">
-          © {new Date().getFullYear()} {BRAND.name}
+          © {new Date().getFullYear()} <T>{BRAND.name}</T>
         </p>
       </div>
       {children}

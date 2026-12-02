@@ -203,7 +203,7 @@ const AdminTasksPage = () => {
         <div className="mt-6 space-y-3">
           {!loading && visible.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border p-12 text-center text-muted-foreground">
-              <T>{"No"}</T> {filter} <T>{"tasks match your query."}</T>
+              <T>{"No"}</T> <T>{filter}</T> <T>{"tasks match your query."}</T>
             </div>
           ) : (
             visible.map((t) => (
@@ -218,7 +218,7 @@ const AdminTasksPage = () => {
                       <T>{t.priority ?? ""}</T>
                     </Badge>
                     <Badge variant="outline" className={statusClass[t.status as TaskStatus]}>
-                      {t.status === "in-progress" ? "In progress" : t.status}
+                      <T>{t.status === "in-progress" ? "In progress" : t.status}</T>
                     </Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">
@@ -237,11 +237,13 @@ const AdminTasksPage = () => {
                     onClick={() => advance({ _id: t._id, status: t.status as TaskStatus })}
                   >
                     <Wrench className="mr-1.5 h-3.5 w-3.5" />
-                    {t.status === "open"
-                      ? "Start task"
-                      : t.status === "in-progress"
-                        ? "Mark done"
-                        : "Reopen"}
+                    <T>
+                      {t.status === "open"
+                        ? "Start task"
+                        : t.status === "in-progress"
+                          ? "Mark done"
+                          : "Reopen"}
+                    </T>
                   </Button>
                 </div>
               </div>

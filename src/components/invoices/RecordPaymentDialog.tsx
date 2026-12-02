@@ -143,7 +143,7 @@ export const RecordPaymentDialog = ({
               <SelectContent>
                 {INVOICE_METHODS.map((m) => (
                   <SelectItem key={m} value={m}>
-                    {m}
+                    <T>{m}</T>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -173,7 +173,7 @@ export const RecordPaymentDialog = ({
           </div>
           <div className="space-y-2">
             <Label htmlFor="payment-reference">
-              <T>{"Reference"}</T> {showReferenceHint ? "(required)" : "(optional)"}
+              <T>{"Reference"}</T> <T>{showReferenceHint ? "(required)" : "(optional)"}</T>
             </Label>
             <Input
               id="payment-reference"
@@ -182,7 +182,7 @@ export const RecordPaymentDialog = ({
             />
             {showReferenceHint && (
               <p className="text-xs text-muted-foreground">
-                <T>{"Enter the"}</T> {method}{" "}
+                <T>{"Enter the"}</T> <T>{method}</T>{" "}
                 <T>{"transaction reference, e.g. the M-Pesa confirmation code."}</T>
               </p>
             )}

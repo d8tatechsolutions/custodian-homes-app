@@ -441,9 +441,11 @@ export function TenantRequestsPanel() {
               <TableRow>
                 <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                   <FileText className="mx-auto mb-2 h-6 w-6 opacity-50" />
-                  {rows.length === 0
-                    ? "You have not asked your manager for anything yet."
-                    : "Nothing matches this view."}
+                  <T>
+                    {rows.length === 0
+                      ? "You have not asked your manager for anything yet."
+                      : "Nothing matches this view."}
+                  </T>
                 </TableCell>
               </TableRow>
             ) : (
@@ -451,7 +453,7 @@ export function TenantRequestsPanel() {
                 <TableRow key={row.id}>
                   <TableCell className="font-medium capitalize">
                     <TitleCell className="capitalize" href={row.href || undefined}>
-                      {row.kind === "application" ? "Application" : row.kind}
+                      <T>{row.kind === "application" ? "Application" : row.kind}</T>
                     </TitleCell>
                   </TableCell>
                   <TableCell className="text-muted-foreground">

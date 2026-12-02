@@ -130,7 +130,7 @@ export function PropertyClaimsReview() {
         <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
           <ShieldQuestion className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
           <p className="mt-3 font-display text-lg">
-            {tab === "pending" ? "No claims to review" : "No decided claims yet"}
+            <T>{tab === "pending" ? "No claims to review" : "No decided claims yet"}</T>
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             <T>{"Owners claim a property from its public page when they say it is theirs."}</T>
@@ -237,7 +237,9 @@ export function PropertyClaimsReview() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {deciding?.decision === "approved" ? "Approve this claim?" : "Reject this claim?"}
+              <T>
+                {deciding?.decision === "approved" ? "Approve this claim?" : "Reject this claim?"}
+              </T>
             </DialogTitle>
             <DialogDescription>
               {deciding?.decision === "approved"
@@ -267,7 +269,7 @@ export function PropertyClaimsReview() {
               disabled={busy}
               onClick={() => void decide()}
             >
-              {deciding?.decision === "approved" ? "Approve claim" : "Reject claim"}
+              <T>{deciding?.decision === "approved" ? "Approve claim" : "Reject claim"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>

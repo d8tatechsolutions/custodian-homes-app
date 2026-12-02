@@ -50,7 +50,7 @@ export const PendingTeamRequests = () => {
               <div className="min-w-0">
                 <p className="truncate font-medium">{who}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {ROLE_WORD[request.role]}
+                  <T>{ROLE_WORD[request.role]}</T>
                   {request.email && request.email !== who ? ` · ${request.email}` : ""}
                   {request.createdAt
                     ? ` · sent ${relativeTime(request.createdAt).toLowerCase()}`

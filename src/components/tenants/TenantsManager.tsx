@@ -348,7 +348,7 @@ export const TenantsManager = ({
           <TabsList>
             {(["all", "pending", "active", "rejected"] as const).map((t) => (
               <TabsTrigger key={t} value={t} className="capitalize">
-                {t}
+                <T>{t}</T>
                 <span className="ml-1.5 text-xs text-muted-foreground">{counts[t]}</span>
               </TabsTrigger>
             ))}
@@ -467,7 +467,7 @@ export const TenantsManager = ({
                             variant="outline"
                             className="text-[10px] font-normal capitalize px-1.5 py-0 text-muted-foreground"
                           >
-                            {t.type ?? "residential"}
+                            <T>{t.type ?? "residential"}</T>
                           </Badge>
                         </div>
                       </TableCell>
@@ -541,11 +541,15 @@ export const TenantsManager = ({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit tenant" : "Add tenant"}</DialogTitle>
+            <DialogTitle>
+              <T>{editing ? "Edit tenant" : "Add tenant"}</T>
+            </DialogTitle>
             <DialogDescription>
-              {editing
-                ? "Update the details of this tenant."
-                : "Register a new tenant on one of your properties."}
+              <T>
+                {editing
+                  ? "Update the details of this tenant."
+                  : "Register a new tenant on one of your properties."}
+              </T>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -702,7 +706,7 @@ export const TenantsManager = ({
             </Button>
             <Button className="rounded-full" disabled={pending} onClick={handleSubmit}>
               {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {editing ? "Save changes" : "Add tenant"}
+              <T>{editing ? "Save changes" : "Add tenant"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>

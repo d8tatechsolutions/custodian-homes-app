@@ -107,7 +107,7 @@ export function UserCodeLookup() {
                 : "text-muted-foreground"
             }
           >
-            {result.isActive ? "Active" : "Inactive"}
+            <T>{result.isActive ? "Active" : "Inactive"}</T>
           </Badge>
         </div>
       )}

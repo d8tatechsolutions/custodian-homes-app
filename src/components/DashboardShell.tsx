@@ -240,7 +240,7 @@ export const DashboardShell = ({
                 href={`mailto:${BRAND.emails.info}`}
                 className="font-medium text-foreground underline-offset-4 hover:underline"
               >
-                {BRAND.emails.info}
+                <T>{BRAND.emails.info}</T>
               </a>{" "}
               <T>{"— typically reply in under an hour."}</T>
             </p>

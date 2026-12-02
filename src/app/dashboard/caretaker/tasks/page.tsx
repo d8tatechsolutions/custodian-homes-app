@@ -163,7 +163,7 @@ const CaretakerTasksPage = () => {
                   <TabsList>
                     {(["open", "in-progress", "done"] as const).map((f) => (
                       <TabsTrigger key={f} value={f}>
-                        {f === "open" ? "Open" : f === "done" ? "Completed" : "In progress"}
+                        <T>{f === "open" ? "Open" : f === "done" ? "Completed" : "In progress"}</T>
                         <span className="ml-1.5 text-xs text-muted-foreground">{counts[f]}</span>
                       </TabsTrigger>
                     ))}
@@ -211,14 +211,16 @@ const CaretakerTasksPage = () => {
             <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center md:col-span-3">
               <ClipboardList className="mx-auto h-8 w-8 text-muted-foreground" />
               <h3 className="mt-3 font-display text-xl">
-                {filter === "done" ? "No completed tasks yet" : "Nothing in this view"}
+                <T>{filter === "done" ? "No completed tasks yet" : "Nothing in this view"}</T>
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                {items.some((t) => t.status === filter)
-                  ? "No tasks match your search."
-                  : filter === "done"
-                    ? "Tasks you finish will land here."
-                    : "Create a task to keep maintenance on track."}
+                <T>
+                  {items.some((t) => t.status === filter)
+                    ? "No tasks match your search."
+                    : filter === "done"
+                      ? "Tasks you finish will land here."
+                      : "Create a task to keep maintenance on track."}
+                </T>
               </p>
             </div>
           ) : (
@@ -236,7 +238,7 @@ const CaretakerTasksPage = () => {
                   <Badge
                     className={`${statusClass[task.status as TaskStatus]} capitalize hover:opacity-100`}
                   >
-                    {task.status === "in-progress" ? "In progress" : task.status}
+                    <T>{task.status === "in-progress" ? "In progress" : task.status}</T>
                   </Badge>
                 </div>
                 <h3 className="mt-3 font-display text-lg font-semibold leading-snug">
@@ -264,7 +266,7 @@ const CaretakerTasksPage = () => {
                         setStatus(task._id, task.status === "open" ? "in-progress" : "open")
                       }
                     >
-                      {task.status === "open" ? "Start work" : "Reopen"}
+                      <T>{task.status === "open" ? "Start work" : "Reopen"}</T>
                     </Button>
                   )}
                   {task.status !== "done" ? (

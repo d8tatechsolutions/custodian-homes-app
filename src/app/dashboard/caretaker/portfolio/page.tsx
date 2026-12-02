@@ -165,12 +165,14 @@ const CaretakerPortfolioPage = () => {
           <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
             <Building2 className="mx-auto h-8 w-8 text-muted-foreground" />
             <h3 className="mt-3 font-display text-xl">
-              {query.trim() ? "No properties match your search." : "No properties yet."}
+              <T>{query.trim() ? "No properties match your search." : "No properties yet."}</T>
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              {query.trim()
-                ? "Try a different search."
-                : "The owner will assign properties to you from their portfolio."}
+              <T>
+                {query.trim()
+                  ? "Try a different search."
+                  : "The owner will assign properties to you from their portfolio."}
+              </T>
             </p>
           </div>
         ) : (

@@ -103,7 +103,7 @@ export function MarketplaceBrokerListings({ county, maxPrice, search }: Props) {
                     />
                   ) : null}
                   <Badge className="absolute left-3 top-3 bg-background/90 text-foreground backdrop-blur-md">
-                    <T>{"For"}</T> {item.purpose}
+                    <T>{"For"}</T> <T>{item.purpose}</T>
                   </Badge>
                   <Badge className="absolute right-3 top-3 bg-primary text-primary-foreground">
                     {formatCurrency(item.price, "KES")}

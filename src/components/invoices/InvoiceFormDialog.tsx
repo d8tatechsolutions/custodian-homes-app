@@ -243,7 +243,9 @@ export const InvoiceFormDialog = ({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{editing ? "Edit draft" : "Create invoice"}</DialogTitle>
+          <DialogTitle>
+            <T>{editing ? "Edit draft" : "Create invoice"}</T>
+          </DialogTitle>
           <DialogDescription>
             {editing
               ? `Edit this draft for ${invoice ? formatPeriod(invoice.period) : ""}. It gets its number when issued.`
@@ -457,9 +459,11 @@ export const InvoiceFormDialog = ({
               <T>{"Invoice number"}</T>
             </Label>
             <p className="text-sm text-muted-foreground">
-              {editing || form.saveAs === "draft"
-                ? "Assigned on issue"
-                : "Assigned when you create the invoice"}
+              <T>
+                {editing || form.saveAs === "draft"
+                  ? "Assigned on issue"
+                  : "Assigned when you create the invoice"}
+              </T>
             </p>
           </div>
 
@@ -487,7 +491,9 @@ export const InvoiceFormDialog = ({
           </Button>
           <Button className="rounded-full" disabled={pending} onClick={handleSubmit}>
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-            {editing ? "Save draft" : form.saveAs === "draft" ? "Save draft" : "Issue invoice"}
+            <T>
+              {editing ? "Save draft" : form.saveAs === "draft" ? "Save draft" : "Issue invoice"}
+            </T>
           </Button>
         </DialogFooter>
       </DialogContent>

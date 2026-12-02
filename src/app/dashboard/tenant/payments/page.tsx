@@ -280,11 +280,13 @@ const TenantPaymentsPage = () => {
               <T>{"Nothing here"}</T>
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              {tabRows.length > 0
-                ? "No bills match your search."
-                : tab === "history"
-                  ? "You have no past payments yet."
-                  : "All bills are settled."}
+              <T>
+                {tabRows.length > 0
+                  ? "No bills match your search."
+                  : tab === "history"
+                    ? "You have no past payments yet."
+                    : "All bills are settled."}
+              </T>
             </p>
           </div>
         ) : (
@@ -295,7 +297,9 @@ const TenantPaymentsPage = () => {
                   <TableHead>
                     <T>{"Bill"}</T>
                   </TableHead>
-                  <TableHead>{tab === "history" ? "Paid" : "Balance due"}</TableHead>
+                  <TableHead>
+                    <T>{tab === "history" ? "Paid" : "Balance due"}</T>
+                  </TableHead>
                   <TableHead>
                     <T>{"Due"}</T>
                   </TableHead>
@@ -480,7 +484,7 @@ const TenantPaymentsPage = () => {
               <SelectContent>
                 {INVOICE_METHODS.map((m) => (
                   <SelectItem key={m} value={m}>
-                    {m}
+                    <T>{m}</T>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -500,7 +504,7 @@ const TenantPaymentsPage = () => {
                 }
               />
               <p className="text-xs text-muted-foreground">
-                <T>{"Required for"}</T> {method}{" "}
+                <T>{"Required for"}</T> <T>{method}</T>{" "}
                 <T>{"so your landlord can reconcile the payment."}</T>
               </p>
             </div>

@@ -151,7 +151,7 @@ export function CommissionTermsFields({ value, onChange, disabled, monthlyRent }
             <p className="text-xs text-muted-foreground">
               <T>{"About"}</T> {formatCurrency(preview, "KES")} <T>{"on a rent of"}</T>{" "}
               {formatCurrency(monthlyRent ?? 0, "KES")}
-              {value.basis === "percentage_of_rent" ? " per month collected" : ""}.
+              <T>{value.basis === "percentage_of_rent" ? " per month collected" : ""}</T>.
             </p>
           ) : null}
         </div>

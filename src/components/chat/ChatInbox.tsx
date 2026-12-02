@@ -242,7 +242,7 @@ export function ChatInbox({
                       <div className="flex items-center justify-between gap-2">
                         <p className="truncate text-sm font-medium">{thread.contact}</p>
                         <span className="shrink-0 text-xs text-muted-foreground">
-                          {relativeTime(thread.lastAt)}
+                          <T>{relativeTime(thread.lastAt)}</T>
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2">
@@ -307,16 +307,18 @@ export function ChatInbox({
                               : "text-muted-foreground"
                           }`}
                         >
-                          {relativeTime(message.at)}
+                          <T>{relativeTime(message.at)}</T>
                         </p>
                       </div>
                     ))}
                   </div>
                   {composerBlocked ? (
                     <div className="border-t border-border p-4 text-center text-xs text-muted-foreground">
-                      {selected.status === "pending"
-                        ? "Messaging opens once this request is approved."
-                        : "This conversation is closed."}
+                      <T>
+                        {selected.status === "pending"
+                          ? "Messaging opens once this request is approved."
+                          : "This conversation is closed."}
+                      </T>
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 border-t border-border p-3">
@@ -383,7 +385,7 @@ export function ChatInbox({
                       <div className="flex items-center justify-between gap-2">
                         <p className="truncate text-sm font-medium">{name}</p>
                         <span className="shrink-0 text-xs text-muted-foreground">
-                          {relativeTime(request.createdAt)}
+                          <T>{relativeTime(request.createdAt)}</T>
                         </span>
                       </div>
                       <p className="truncate text-xs text-muted-foreground">
@@ -533,7 +535,7 @@ function NewConversationDialog({
             aria-label={t("Email or phone number")}
           />
           <Button type="button" disabled={!query.trim() || searching} onClick={() => void search()}>
-            {searching ? "Searching…" : "Search"}
+            <T>{searching ? "Searching…" : "Search"}</T>
           </Button>
         </div>
         {error && (
@@ -555,7 +557,9 @@ function NewConversationDialog({
             <ContactAvatar name={result.name} className="h-10 w-10" />
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{result.name}</p>
-              <p className="truncate text-xs text-muted-foreground">{staffRoleLabel(chatRole)}</p>
+              <p className="truncate text-xs text-muted-foreground">
+                <T>{staffRoleLabel(chatRole)}</T>
+              </p>
             </div>
           </button>
         )}

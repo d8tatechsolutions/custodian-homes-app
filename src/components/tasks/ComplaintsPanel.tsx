@@ -174,7 +174,7 @@ export function ComplaintsPanel({ basePath, onCreateTask }: ComplaintsPanelProps
               }
             >
               <Plus className="mr-1 h-3.5 w-3.5" />
-              {(c.taskIds ?? []).length > 0 ? "Another task" : "Create task"}
+              <T>{(c.taskIds ?? []).length > 0 ? "Another task" : "Create task"}</T>
             </Button>
           ) : null
         }

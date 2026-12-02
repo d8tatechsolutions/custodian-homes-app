@@ -642,11 +642,13 @@ export const PropertyStructureEditor = ({
                       </div>
                       <div className="space-y-1">
                         <Label htmlFor={`floor-units-${blockIndex}-${floorIndex}`}>
-                          {hostel
-                            ? "Bed spaces"
-                            : layout && layout.takenByBelow > 0
-                              ? "Slots"
-                              : "Units"}
+                          <T>
+                            {hostel
+                              ? "Bed spaces"
+                              : layout && layout.takenByBelow > 0
+                                ? "Slots"
+                                : "Units"}
+                          </T>
                         </Label>
                         <Input
                           id={`floor-units-${blockIndex}-${floorIndex}`}
@@ -834,7 +836,7 @@ export const PropertyStructureEditor = ({
                         {!parking && (
                           <div className="min-w-0 space-y-1 sm:w-32">
                             <Label htmlFor={`floor-area-${blockIndex}-${floorIndex}`}>
-                              {hostel ? "Room size (m²)" : "Size each (m²)"}
+                              <T>{hostel ? "Room size (m²)" : "Size each (m²)"}</T>
                             </Label>
                             <Input
                               id={`floor-area-${blockIndex}-${floorIndex}`}
@@ -917,9 +919,11 @@ export const PropertyStructureEditor = ({
                       !layout.hasFloorAbove &&
                       (floor.duplex === true || floor.unitDuplex?.some((v) => v === true)) && (
                         <div className="flex flex-wrap items-center gap-2 text-xs text-destructive">
-                          {span === 3
-                            ? "Triplexes need two floors above this one."
-                            : "The top floor cannot hold duplex units (there is no floor above)."}
+                          <T>
+                            {span === 3
+                              ? "Triplexes need two floors above this one."
+                              : "The top floor cannot hold duplex units (there is no floor above)."}
+                          </T>
                           <Button
                             type="button"
                             variant="outline"
@@ -941,7 +945,7 @@ export const PropertyStructureEditor = ({
                       <div className="space-y-1">
                         <p className="text-xs text-muted-foreground">
                           <T>{"Tap a unit to switch it between"}</T>{" "}
-                          {span === 3 ? "triplex" : "duplex"} <T>{"and single floor."}</T>
+                          <T>{span === 3 ? "triplex" : "duplex"}</T> <T>{"and single floor."}</T>
                         </p>
                         <div className="flex flex-wrap gap-1.5">
                           {names.map((unitName, unitIndex) => {
@@ -1007,8 +1011,8 @@ export const PropertyStructureEditor = ({
                           htmlFor={`floor-upper-${blockIndex}-${floorIndex}`}
                           className="text-xs"
                         >
-                          {span === 3 ? "Floors" : "Floor"} <T>{"above these"}</T>{" "}
-                          {layout.duplexCount} {span === 3 ? "triplex" : "duplex"}{" "}
+                          <T>{span === 3 ? "Floors" : "Floor"}</T> <T>{"above these"}</T>{" "}
+                          {layout.duplexCount} <T>{span === 3 ? "triplex" : "duplex"}</T>{" "}
                           <T>{"unit(s)"}</T>
                         </Label>
                         <Select
@@ -1193,7 +1197,7 @@ export function PropertyStructurePreview({ blocks }: PropertyStructurePreviewPro
                       className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm"
                     >
                       <span className="text-muted-foreground">
-                        {floorLabel}
+                        <T>{floorLabel}</T>
                         {floor.purpose != null && (
                           <span className="ml-2 text-xs">
                             · <T>{PURPOSE_LABELS[floor.purpose] ?? ""}</T>
@@ -1206,7 +1210,7 @@ export function PropertyStructurePreview({ blocks }: PropertyStructurePreviewPro
                         )}
                         {duplexCount > 0 && (
                           <span className="ml-2 text-xs">
-                            · {duplexCount} {span === 3 ? "triplex" : "duplex"},{" "}
+                            · {duplexCount} <T>{span === 3 ? "triplex" : "duplex"}</T>,{" "}
                             {names.length - duplexCount} <T>{"single floor"}</T>
                           </span>
                         )}

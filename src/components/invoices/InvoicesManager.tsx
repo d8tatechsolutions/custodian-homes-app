@@ -254,7 +254,11 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
 
   const renderActions = (invoice: Invoice) => {
     if (invoice.status === "paid") {
-      return <span className="text-xs text-muted-foreground">{invoice.method ?? "Paid"}</span>;
+      return (
+        <span className="text-xs text-muted-foreground">
+          <T>{invoice.method ?? "Paid"}</T>
+        </span>
+      );
     }
     if (invoice.status === "void") {
       return (

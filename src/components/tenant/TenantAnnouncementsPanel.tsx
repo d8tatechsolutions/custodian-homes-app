@@ -89,7 +89,8 @@ export function TenantAnnouncementsPanel() {
                   </Badge>
                 )}
                 <span className="ml-auto text-xs text-muted-foreground">
-                  {a.audience === "all" ? "Everyone" : "Tenants"} · {relativeTime(a.createdAt)}
+                  <T>{a.audience === "all" ? "Everyone" : "Tenants"}</T> ·{" "}
+                  <T>{relativeTime(a.createdAt)}</T>
                 </span>
               </div>
               <h3 className="mt-3 font-display text-xl font-semibold tracking-tight">{a.title}</h3>

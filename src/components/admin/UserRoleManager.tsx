@@ -290,7 +290,7 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
                               : "whitespace-nowrap text-muted-foreground"
                           }
                         >
-                          {u.isActive ? "Active" : "Inactive"}
+                          <T>{u.isActive ? "Active" : "Inactive"}</T>
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
@@ -330,7 +330,7 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
                             onClick={() => setConfirmStatus({ user: u, isActive: !u.isActive })}
                           >
                             <Power className="mr-1 h-3.5 w-3.5" />
-                            {u.isActive ? "Deactivate" : "Reactivate"}
+                            <T>{u.isActive ? "Deactivate" : "Reactivate"}</T>
                             {statusBusy && (
                               <ShieldCheck className="ml-1 inline h-3.5 w-3.5 animate-pulse" />
                             )}
@@ -413,7 +413,9 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {confirmStatus?.isActive ? "Reactivate this account?" : "Deactivate this account?"}
+              <T>
+                {confirmStatus?.isActive ? "Reactivate this account?" : "Deactivate this account?"}
+              </T>
             </AlertDialogTitle>
             <AlertDialogDescription>
               {confirmStatus
@@ -428,7 +430,7 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
               <T>{"Cancel"}</T>
             </AlertDialogCancel>
             <AlertDialogAction disabled={statusPending} onClick={handleStatusConfirm}>
-              {confirmStatus?.isActive ? "Yes, reactivate" : "Yes, deactivate"}
+              <T>{confirmStatus?.isActive ? "Yes, reactivate" : "Yes, deactivate"}</T>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

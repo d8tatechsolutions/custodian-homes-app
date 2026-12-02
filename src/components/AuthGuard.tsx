@@ -62,7 +62,7 @@ export const AuthGuard = ({
               setRetrying(false);
             }}
           >
-            {retrying ? "Trying…" : "Try again"}
+            <T>{retrying ? "Trying…" : "Try again"}</T>
           </Button>
         </div>
       </div>

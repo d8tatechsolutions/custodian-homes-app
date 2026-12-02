@@ -310,7 +310,7 @@ export function AddBrokerDialog({ inviterRole, currentUserId, onAdded }: Props) 
                       </div>
                       <div className="space-y-1.5">
                         <Label htmlFor="ab-acc">
-                          {payoutType === "mpesa" ? "M-Pesa number" : "Account number"}
+                          <T>{payoutType === "mpesa" ? "M-Pesa number" : "Account number"}</T>
                         </Label>
                         <Input
                           id="ab-acc"
@@ -365,7 +365,9 @@ export function AddBrokerDialog({ inviterRole, currentUserId, onAdded }: Props) 
                 ) : null}
               </div>
               <DialogFooter className="gap-2 sm:items-center sm:justify-between">
-                <p className="text-xs text-muted-foreground">{problem}</p>
+                <p className="text-xs text-muted-foreground">
+                  <T>{problem}</T>
+                </p>
                 <div className="flex gap-2">
                   <Button
                     variant="outline"

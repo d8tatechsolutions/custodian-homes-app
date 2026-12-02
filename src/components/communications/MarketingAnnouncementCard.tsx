@@ -141,7 +141,7 @@ export function MarketingAnnouncementCard() {
               <T>{"Cancel"}</T>
             </AlertDialogCancel>
             <AlertDialogAction disabled={sending} onClick={() => void send()}>
-              {sending ? "Sending…" : "Send"}
+              <T>{sending ? "Sending…" : "Send"}</T>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

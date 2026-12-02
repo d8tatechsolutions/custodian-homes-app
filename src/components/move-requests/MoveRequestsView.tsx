@@ -126,7 +126,7 @@ export function MoveRequestsView({ nav, roleName, canDecide = true }: Props) {
             </SelectItem>
             {MOVE_REQUEST_STATUSES.map((s) => (
               <SelectItem key={s} value={s}>
-                {s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " ")}
+                <T>{s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " ")}</T>
               </SelectItem>
             ))}
           </SelectContent>
@@ -215,7 +215,7 @@ export function MoveRequestsView({ nav, roleName, canDecide = true }: Props) {
                         ],
                       }}
                     >
-                      {mr.type}
+                      <T>{mr.type}</T>
                     </TitleCell>
                   </TableCell>
                   <TableCell className="text-muted-foreground">

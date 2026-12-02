@@ -91,7 +91,7 @@ export function SearchBar({ className }: { className?: string }) {
               <span className="block truncate text-xs text-muted-foreground">{r.subtitle}</span>
             </span>
             <span className="shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground">
-              {r.type}
+              <T>{r.type}</T>
             </span>
           </Link>
         );

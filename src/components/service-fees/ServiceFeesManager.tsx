@@ -337,7 +337,9 @@ function ServiceFeeForm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{item ? "Edit service fee" : "Add service fee"}</DialogTitle>
+        <DialogTitle>
+          <T>{item ? "Edit service fee" : "Add service fee"}</T>
+        </DialogTitle>
         <DialogDescription>
           <T>{"Set a recurring monthly amount for this property."}</T>
         </DialogDescription>
@@ -457,7 +459,7 @@ function ServiceFeeForm({
           </Button>
           <Button type="submit" disabled={saving}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {item ? "Save changes" : "Add fee item"}
+            <T>{item ? "Save changes" : "Add fee item"}</T>
           </Button>
         </DialogFooter>
       </form>

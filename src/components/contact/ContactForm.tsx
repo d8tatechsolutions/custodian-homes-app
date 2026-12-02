@@ -77,7 +77,7 @@ export default function ContactForm() {
               href={`mailto:${BRAND.emails.info}`}
               className="inline-flex items-center gap-1.5 hover:text-foreground"
             >
-              <Mail className="h-4 w-4" /> {BRAND.emails.info}
+              <Mail className="h-4 w-4" /> <T>{BRAND.emails.info}</T>
             </a>
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="h-4 w-4" /> <T>{"Nairobi, Kenya"}</T>

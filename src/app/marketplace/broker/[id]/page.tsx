@@ -124,7 +124,7 @@ export default function BrokerListingPage() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="outline" className="capitalize">
-                  <T>{"For"}</T> {listing.purpose}
+                  <T>{"For"}</T> <T>{listing.purpose}</T>
                 </Badge>
                 {listing.propertyType ? (
                   <Badge variant="outline">{listing.propertyType}</Badge>
@@ -176,7 +176,7 @@ export default function BrokerListingPage() {
             <div className="sticky top-24 space-y-5 rounded-2xl border border-border bg-card p-6 shadow-soft">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {listing.purpose === "rent" ? "Rent" : "Asking price"}
+                  <T>{listing.purpose === "rent" ? "Rent" : "Asking price"}</T>
                 </p>
                 <p className="mt-1 text-3xl font-bold">
                   {formatCurrency(listing.price, "KES")}

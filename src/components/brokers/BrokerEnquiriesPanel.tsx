@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { type DataColumn, DataTable } from "@/components/common/DataTable";
 import { TitleCell } from "@/components/common/TitleCell";
+import { T } from "@/components/i18n/T";
 import {
   Select,
   SelectContent,
@@ -128,7 +129,7 @@ export function BrokerEnquiriesPanel() {
           <SelectContent>
             {(Object.keys(LABEL) as Enquiry["status"][]).map((s) => (
               <SelectItem key={s} value={s}>
-                {LABEL[s]}
+                <T>{LABEL[s]}</T>
               </SelectItem>
             ))}
           </SelectContent>

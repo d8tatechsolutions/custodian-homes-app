@@ -145,7 +145,7 @@ function AddNoteForm({
             <T>{"Cancel"}</T>
           </Button>
           <Button type="button" size="sm" disabled={saving || !text.trim()} onClick={save}>
-            {saving ? "Saving…" : "Save note"}
+            <T>{saving ? "Saving…" : "Save note"}</T>
           </Button>
         </div>
       </div>
@@ -174,9 +174,14 @@ function EntryCard({
             <T>{entry.label ?? ""}</T>
           </p>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            <span className="text-foreground">{entry.actor.name}</span>
+            <span className="text-foreground">
+              <T>{entry.actor.name}</T>
+            </span>
             {entry.actor.name !== entry.actor.role && !entry.actor.isYou && (
-              <span> · {entry.actor.role}</span>
+              <span>
+                {" "}
+                · <T>{entry.actor.role}</T>
+              </span>
             )}
             {entry.propertyTitle && <span> · {entry.propertyTitle}</span>}
           </p>
@@ -186,7 +191,7 @@ function EntryCard({
           title={formatWhen(entry.at)}
           className="shrink-0 text-xs text-muted-foreground"
         >
-          {entry.at ? relativeTime(entry.at) : ""}
+          <T>{entry.at ? relativeTime(entry.at) : ""}</T>
         </time>
       </div>
 
@@ -389,9 +394,11 @@ export function AuditHistoryView() {
             <T>{"Nothing recorded yet"}</T>
           </p>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            {filtersActive
-              ? "No entries match these filters."
-              : "Changes you're allowed to see will appear here as they happen."}
+            <T>
+              {filtersActive
+                ? "No entries match these filters."
+                : "Changes you're allowed to see will appear here as they happen."}
+            </T>
           </p>
         </div>
       ) : (

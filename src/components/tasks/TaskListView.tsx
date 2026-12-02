@@ -278,7 +278,7 @@ export function TaskListView({
                   ) : (
                     <KanbanSquare className="h-3.5 w-3.5" />
                   )}
-                  {v === "list" ? "List" : "Board"}
+                  <T>{v === "list" ? "List" : "Board"}</T>
                 </button>
               ))}
             </fieldset>

@@ -82,13 +82,13 @@ export function MoneyInput({
                   disabled={disabled}
                   onChange={() => onChange({ ...value, currency })}
                 />
-                {currency}
+                <T>{currency}</T>
               </label>
             ))}
           </fieldset>
         ) : (
           <span className="inline-flex items-center rounded-full border border-input px-3 text-xs font-semibold text-muted-foreground">
-            {value.currency}
+            <T>{value.currency}</T>
           </span>
         )}
         <Input

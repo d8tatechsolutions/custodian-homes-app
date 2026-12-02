@@ -39,3 +39,11 @@ describe("numbered floor names", () => {
     expect(translate("sw", "Floor 3B wing")).toBe("Floor 3B wing");
   });
 });
+
+describe("time-ago text", () => {
+  it("translates through the dictionary keys", () => {
+    expect(translate("sw", "3 hours ago")).toBe("saa 3 zilizopita");
+    expect(translate("sw", "1 day ago")).toBe("siku 1 iliyopita");
+    expect(translate("sw", "Just now")).toBe("Sasa hivi");
+  });
+});

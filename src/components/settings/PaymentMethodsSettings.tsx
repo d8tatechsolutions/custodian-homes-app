@@ -211,7 +211,7 @@ export function PaymentMethodsSettings() {
                 : "shrink-0 bg-muted capitalize text-muted-foreground hover:bg-muted"
             }
           >
-            {paystackAvailable ? "Available" : "Not configured"}
+            <T>{paystackAvailable ? "Available" : "Not configured"}</T>
           </Badge>
         </div>
       </div>

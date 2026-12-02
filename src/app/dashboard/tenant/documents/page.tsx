@@ -120,9 +120,11 @@ const TenantDocumentsPage = () => {
               <T>{"No documents yet"}</T>
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              {items.length > 0
-                ? "No documents match your search."
-                : "Lease agreements and receipts will be added here by the landlord."}
+              <T>
+                {items.length > 0
+                  ? "No documents match your search."
+                  : "Lease agreements and receipts will be added here by the landlord."}
+              </T>
             </p>
           </div>
         ) : (

@@ -132,9 +132,11 @@ export const PortfolioView = ({
               <T>{"No properties in this view"}</T>
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              {query.trim()
-                ? "Try a different search or filter."
-                : "Change the filter to see more."}
+              <T>
+                {query.trim()
+                  ? "Try a different search or filter."
+                  : "Change the filter to see more."}
+              </T>
             </p>
           </div>
         ) : (

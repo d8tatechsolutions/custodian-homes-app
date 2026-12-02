@@ -162,7 +162,7 @@ export function ComplaintWorkProgress({
               ) : (
                 <XCircle className="mr-1.5 h-4 w-4" />
               )}
-              {showNote ? "Send: not fixed" : "No, not fixed"}
+              <T>{showNote ? "Send: not fixed" : "No, not fixed"}</T>
             </Button>
           </div>
         </div>

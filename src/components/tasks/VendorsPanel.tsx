@@ -142,7 +142,9 @@ function VendorDialog({
     <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{vendor ? "Edit service provider" : "Add service provider"}</DialogTitle>
+          <DialogTitle>
+            <T>{vendor ? "Edit service provider" : "Add service provider"}</T>
+          </DialogTitle>
           <DialogDescription>
             <T>
               {
@@ -275,7 +277,9 @@ function VendorDialog({
           </Label>
         </div>
         <DialogFooter className="gap-2 sm:items-center sm:justify-between">
-          <p className="text-xs text-muted-foreground">{problem || ""}</p>
+          <p className="text-xs text-muted-foreground">
+            <T>{problem || ""}</T>
+          </p>
           <div className="flex gap-2">
             <Button
               variant="outline"

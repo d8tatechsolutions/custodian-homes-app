@@ -219,11 +219,13 @@ export function BidRequestsPanel({ bids, onChanged }: { bids: BidView[]; onChang
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {mode?.action === "approve"
-                ? "Approve broker"
-                : mode?.action === "counter"
-                  ? "Send a counter-offer"
-                  : "Reject request"}
+              <T>
+                {mode?.action === "approve"
+                  ? "Approve broker"
+                  : mode?.action === "counter"
+                    ? "Send a counter-offer"
+                    : "Reject request"}
+              </T>
             </DialogTitle>
             <DialogDescription>
               {mode?.bid.broker.name} · {mode?.bid.listingHeadline}
@@ -241,7 +243,9 @@ export function BidRequestsPanel({ bids, onChanged }: { bids: BidView[]; onChang
           ) : null}
           <div className="space-y-1.5">
             <Label htmlFor="bid-note">
-              {mode?.action === "reject" ? "Reason (the broker sees this)" : "Note (optional)"}
+              <T>
+                {mode?.action === "reject" ? "Reason (the broker sees this)" : "Note (optional)"}
+              </T>
             </Label>
             <Textarea
               id="bid-note"
@@ -271,11 +275,13 @@ export function BidRequestsPanel({ bids, onChanged }: { bids: BidView[]; onChang
               onClick={() => void confirm()}
             >
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              {mode?.action === "approve"
-                ? "Approve"
-                : mode?.action === "counter"
-                  ? "Send counter-offer"
-                  : "Reject"}
+              <T>
+                {mode?.action === "approve"
+                  ? "Approve"
+                  : mode?.action === "counter"
+                    ? "Send counter-offer"
+                    : "Reject"}
+              </T>
             </Button>
           </DialogFooter>
         </DialogContent>

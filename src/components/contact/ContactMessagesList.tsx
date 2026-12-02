@@ -70,7 +70,7 @@ export const ContactMessagesList = () => {
             className="rounded-full capitalize"
             onClick={() => setFilter(t)}
           >
-            {t}
+            <T>{t}</T>
           </Button>
         ))}
         <Button size="sm" variant="ghost" className="ml-auto" onClick={() => void load()}>
@@ -128,7 +128,7 @@ export const ContactMessagesList = () => {
                     {m.message}
                   </TableCell>
                   <TableCell className="align-top text-xs text-muted-foreground">
-                    {relativeTime(new Date(m.createdAt))}
+                    <T>{relativeTime(new Date(m.createdAt))}</T>
                   </TableCell>
                   <TableCell className="align-top">
                     {m.status === "new" ? (

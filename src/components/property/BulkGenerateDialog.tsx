@@ -250,7 +250,9 @@ function GroupFields({
             </div>
           )}
           <div className="space-y-1">
-            <Label htmlFor={`${id}-area`}>{hostel ? "Room size (m²)" : "Size each (m²)"}</Label>
+            <Label htmlFor={`${id}-area`}>
+              <T>{hostel ? "Room size (m²)" : "Size each (m²)"}</T>
+            </Label>
             <Input
               id={`${id}-area`}
               type="number"
@@ -263,7 +265,7 @@ function GroupFields({
           </div>
           <div className="space-y-1">
             <Label htmlFor={`${id}-rent`}>
-              {hostel ? "Rent per bed (KES)" : "Rent each (KES)"}
+              <T>{hostel ? "Rent per bed (KES)" : "Rent each (KES)"}</T>
             </Label>
             <Input
               id={`${id}-rent`}
@@ -800,9 +802,11 @@ export function BulkGenerateDialog({
                     {spec.duplex && (
                       <div className="max-w-sm space-y-1">
                         <Label htmlFor="bulk-upper-mode">
-                          {spec.span === 3
-                            ? "The floors above each triplex"
-                            : "The floor above each duplex"}
+                          <T>
+                            {spec.span === 3
+                              ? "The floors above each triplex"
+                              : "The floor above each duplex"}
+                          </T>
                         </Label>
                         <Select
                           value={spec.upperFloorMode ?? "keep"}
@@ -890,7 +894,7 @@ export function BulkGenerateDialog({
 
           <div className="rounded-xl bg-muted/50 p-3 text-sm" aria-live="polite">
             <p className="font-medium">
-              {summary.code} · {summary.units} {summary.units === 1 ? "unit" : "units"}
+              {summary.code} · {summary.units} <T>{summary.units === 1 ? "unit" : "units"}</T>
             </p>
             <ul className="mt-1 space-y-0.5 text-muted-foreground">
               {summary.lines.map((line) => (

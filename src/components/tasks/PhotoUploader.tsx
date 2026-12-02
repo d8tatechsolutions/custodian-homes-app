@@ -120,7 +120,7 @@ export function PhotoUploader({
           ) : (
             <Upload className="mr-1.5 h-3.5 w-3.5" />
           )}
-          {isUploading ? "Uploading…" : "Add"}
+          <T>{isUploading ? "Uploading…" : "Add"}</T>
         </Button>
       </div>
 

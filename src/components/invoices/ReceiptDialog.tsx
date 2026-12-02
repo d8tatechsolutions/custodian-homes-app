@@ -95,7 +95,9 @@ export const ReceiptDialog = ({ open, onOpenChange, invoice }: ReceiptDialogProp
               <span className="text-muted-foreground">
                 <T>{"Method"}</T>
               </span>
-              <span>{invoice.method ?? "—"}</span>
+              <span>
+                <T>{invoice.method ?? "—"}</T>
+              </span>
             </div>
             {invoice.paymentReference && (
               <div className="flex items-center justify-between">

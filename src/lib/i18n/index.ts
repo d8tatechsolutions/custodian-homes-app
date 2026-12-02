@@ -23,6 +23,13 @@ export function isLanguage(value: unknown): value is Language {
 const PATTERNS: [RegExp, string][] = [
   [/^Floor (\d+)$/, "Floor {n}"],
   [/^Basement (\d+)$/, "Basement {n}"],
+  // Time-ago text from relativeTime, shown through <T>.
+  [/^(\d+) minute ago$/, "{n} minute ago"],
+  [/^(\d+) minutes ago$/, "{n} minutes ago"],
+  [/^(\d+) hour ago$/, "{n} hour ago"],
+  [/^(\d+) hours ago$/, "{n} hours ago"],
+  [/^(\d+) day ago$/, "{n} day ago"],
+  [/^(\d+) days ago$/, "{n} days ago"],
 ];
 
 function lookup(text: string): string | undefined {

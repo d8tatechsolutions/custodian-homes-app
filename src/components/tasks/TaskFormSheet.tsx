@@ -162,9 +162,11 @@ export function TaskFormSheet({
             <T>{"New task"}</T>
           </SheetTitle>
           <SheetDescription>
-            {prefill?.complaintIds?.length
-              ? "Raised from a tenant complaint — it will be linked automatically."
-              : "Describe the job, where it is and who will do it."}
+            <T>
+              {prefill?.complaintIds?.length
+                ? "Raised from a tenant complaint — it will be linked automatically."
+                : "Describe the job, where it is and who will do it."}
+            </T>
           </SheetDescription>
         </SheetHeader>
 

@@ -115,7 +115,9 @@ export function OwnerReportSection() {
             </CardTitle>
             <CardDescription>
               <T>{"Last 12 months."}</T>
-              {showUsd ? " Each payment is converted at the rate on the day it was paid." : ""}
+              <T>
+                {showUsd ? " Each payment is converted at the rate on the day it was paid." : ""}
+              </T>
             </CardDescription>
           </div>
           {data.usdEnabled ? (
@@ -134,7 +136,7 @@ export function OwnerReportSection() {
                     currency === c ? "bg-primary text-primary-foreground" : "text-muted-foreground",
                   )}
                 >
-                  {c}
+                  <T>{c}</T>
                 </button>
               ))}
             </fieldset>

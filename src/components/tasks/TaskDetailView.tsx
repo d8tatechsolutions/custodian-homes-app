@@ -399,8 +399,8 @@ export function TaskDetailView({
                           <p className="text-xs capitalize text-muted-foreground">
                             {c.status.replace("-", " ")}
                             {c.unitName ? ` · ${c.unitName}` : ""}
-                            {confirmation === "fixed" ? " · tenant confirmed fixed" : ""}
-                            {confirmation === "not_fixed" ? " · tenant says not fixed" : ""}
+                            <T>{confirmation === "fixed" ? " · tenant confirmed fixed" : ""}</T>
+                            <T>{confirmation === "not_fixed" ? " · tenant says not fixed" : ""}</T>
                           </p>
                         </div>
                         {!closed ? (

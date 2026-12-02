@@ -218,7 +218,7 @@ export const NotificationsList = () => {
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
         {filtered.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">
-            {tab === "unread" ? "No unread notifications." : "No notifications yet."}
+            <T>{tab === "unread" ? "No unread notifications." : "No notifications yet."}</T>
           </p>
         ) : (
           <ul className="divide-y divide-border">
@@ -244,7 +244,9 @@ export const NotificationsList = () => {
                       )}
                       aria-hidden="true"
                     />
-                    <span className="sr-only">{isUnread ? "Unread: " : ""}</span>
+                    <span className="sr-only">
+                      <T>{isUnread ? "Unread: " : ""}</T>
+                    </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="font-medium">
@@ -263,7 +265,7 @@ export const NotificationsList = () => {
                         </span>
                       )}
                       <span className="mt-1 block text-xs text-muted-foreground">
-                        {relativeTime(notification.createdAt, t)}
+                        <T>{relativeTime(notification.createdAt, t)}</T>
                       </span>
                     </span>
                   </button>

@@ -16,14 +16,14 @@ export const SupportEmailNote = () => (
         href={`mailto:${BRAND.emails.info}`}
         className="font-medium text-foreground underline-offset-4 hover:underline"
       >
-        {BRAND.emails.info}
+        <T>{BRAND.emails.info}</T>
       </a>
       <T>{". Check spam if you don't see them. Need a hand? Email"}</T>{" "}
       <a
         href={`mailto:${BRAND.emails.info}`}
         className="font-medium text-foreground underline-offset-4 hover:underline"
       >
-        {BRAND.emails.info}
+        <T>{BRAND.emails.info}</T>
       </a>
       .
     </span>

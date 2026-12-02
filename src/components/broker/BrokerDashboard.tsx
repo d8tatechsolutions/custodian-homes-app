@@ -326,9 +326,11 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
               {statusBadge()}
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
-              {profile?.status === "verified"
-                ? "You are authorized to distribute properties and earn verified commission."
-                : "Submit or update your profile details for administrator review and verification."}
+              <T>
+                {profile?.status === "verified"
+                  ? "You are authorized to distribute properties and earn verified commission."
+                  : "Submit or update your profile details for administrator review and verification."}
+              </T>
             </p>
           </div>
           {profile?.status === "verified" && (
@@ -448,11 +450,13 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
 
               {listings.length === 0 ? (
                 <div className="p-8 text-center text-sm text-muted-foreground">
-                  {profile?.status !== "verified"
-                    ? "Your broker profile must be verified by an administrator to distribute listings."
-                    : authorizations.length === 0
-                      ? "No property or unit authorizations assigned yet. Contact the property owner for access."
-                      : "No active listings found under your current authorizations."}
+                  <T>
+                    {profile?.status !== "verified"
+                      ? "Your broker profile must be verified by an administrator to distribute listings."
+                      : authorizations.length === 0
+                        ? "No property or unit authorizations assigned yet. Contact the property owner for access."
+                        : "No active listings found under your current authorizations."}
+                  </T>
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -779,7 +783,7 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                           {a.propertyTitle || "A property"}
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
-                          {scopeLabel(a.scopeType)}
+                          <T>{scopeLabel(a.scopeType)}</T>
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
                           {formatDate(a.grantedAt)}
@@ -837,7 +841,7 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                       <TableRow key={agr._id}>
                         <TableCell className="font-medium">
                           {agr.propertyTitle || "A property"}
-                          {agr.scopeType === "unit" ? " · one unit" : ""}
+                          <T>{agr.scopeType === "unit" ? " · one unit" : ""}</T>
                         </TableCell>
                         {/* The real terms: first-month agreements carry their own % (was always
                             shown as 100%, even for a 0% agreement). */}
@@ -852,11 +856,13 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                                   : "destructive"
                             }
                           >
-                            {agr.status === "active"
-                              ? "Active"
-                              : agr.status === "draft"
-                                ? "Waiting for you"
-                                : "Ended"}
+                            <T>
+                              {agr.status === "active"
+                                ? "Active"
+                                : agr.status === "draft"
+                                  ? "Waiting for you"
+                                  : "Ended"}
+                            </T>
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">
@@ -966,7 +972,11 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                     {payoutType !== "none" && (
                       <div className="space-y-2">
                         <Label htmlFor="accountNumber">
-                          {payoutType === "mpesa" ? "M-Pesa Phone Number" : "Account Number / IBAN"}
+                          <T>
+                            {payoutType === "mpesa"
+                              ? "M-Pesa Phone Number"
+                              : "Account Number / IBAN"}
+                          </T>
                         </Label>
                         <Input
                           id="accountNumber"
@@ -981,7 +991,7 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
 
                 <div className="pt-4 flex justify-end">
                   <Button type="submit" disabled={savingProfile}>
-                    {savingProfile ? "Saving..." : "Save Profile Information"}
+                    <T>{savingProfile ? "Saving..." : "Save Profile Information"}</T>
                   </Button>
                 </div>
               </form>

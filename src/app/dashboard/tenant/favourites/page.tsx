@@ -322,7 +322,7 @@ export default function TenantFavouritesPage() {
 
                 <Button asChild size="sm" variant="outline" className="mt-4 w-full rounded-full">
                   <Link href={`/properties/${unit.property._id}`}>
-                    {unit.status === "available" ? "View and request" : "View property"}
+                    <T>{unit.status === "available" ? "View and request" : "View property"}</T>
                   </Link>
                 </Button>
               </div>

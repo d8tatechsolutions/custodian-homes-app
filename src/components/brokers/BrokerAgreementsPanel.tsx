@@ -152,7 +152,7 @@ export function BrokerAgreementsPanel({ brokerName, propertyTitle, refreshKey = 
                   <p className="break-words font-medium">{brokerName(a.brokerId)}</p>
                   <p className="break-words text-sm text-muted-foreground">
                     {propertyTitle(a.propertyId)}
-                    {a.scopeType === "unit" ? " · one unit" : ""}
+                    <T>{a.scopeType === "unit" ? " · one unit" : ""}</T>
                   </p>
                 </div>
                 <Badge

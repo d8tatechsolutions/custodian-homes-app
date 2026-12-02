@@ -295,7 +295,7 @@ const AdminDocumentsPage = () => {
               <T>{"Cancel"}</T>
             </Button>
             <Button className="rounded-full" disabled={pending} onClick={() => void submit()}>
-              {pending ? "Adding…" : "Add document"}
+              <T>{pending ? "Adding…" : "Add document"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>

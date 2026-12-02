@@ -208,7 +208,7 @@ export const UserInviteCard = ({ onCreated }: { onCreated?: () => void } = {}) =
             ) : (
               <UserPlus className="mr-2 h-4 w-4" />
             )}
-            {pending ? "Creating…" : "Add user"}
+            <T>{pending ? "Creating…" : "Add user"}</T>
           </Button>
         </div>
       </form>

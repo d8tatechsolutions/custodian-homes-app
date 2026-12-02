@@ -93,9 +93,11 @@ function PropertySettings({ propertyId }: { propertyId: string }) {
               <T>{"Approval limit"}</T>
             </span>
             <span className="block text-xs text-muted-foreground">
-              {limitOn
-                ? "Quotes above this amount wait for the owner's approval."
-                : "No limit set: every quote waits for the owner's approval."}
+              <T>
+                {limitOn
+                  ? "Quotes above this amount wait for the owner's approval."
+                  : "No limit set: every quote waits for the owner's approval."}
+              </T>
             </span>
           </span>
           <Switch

@@ -248,7 +248,7 @@ export default function ListingDetailPage() {
               ) : (
                 <Share2 className="mr-1.5 h-4 w-4" />
               )}
-              {copied ? "Copied" : "Share"}
+              <T>{copied ? "Copied" : "Share"}</T>
             </Button>
           </div>
         </div>
@@ -472,7 +472,7 @@ export default function ListingDetailPage() {
                         <T>{"Cancel"}</T>
                       </Button>
                       <Button onClick={handleApply} disabled={submitting}>
-                        {submitting ? "Submitting..." : "Submit Application"}
+                        <T>{submitting ? "Submitting..." : "Submit Application"}</T>
                       </Button>
                     </DialogFooter>
                   </DialogContent>

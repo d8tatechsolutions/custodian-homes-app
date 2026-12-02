@@ -388,9 +388,11 @@ export default function AdminBrokersPage() {
                     {commissionBasis !== "fixed" && (
                       <div className="space-y-2">
                         <Label htmlFor="rateInput">
-                          {commissionBasis === "first_month_rent"
-                            ? "% of the first month's rent"
-                            : "% of rent collected"}
+                          <T>
+                            {commissionBasis === "first_month_rent"
+                              ? "% of the first month's rent"
+                              : "% of rent collected"}
+                          </T>
                         </Label>
                         <Input
                           id="rateInput"
@@ -425,7 +427,7 @@ export default function AdminBrokersPage() {
                     <T>{"Cancel"}</T>
                   </Button>
                   <Button type="submit" disabled={submittingAuth}>
-                    {submittingAuth ? "Authorizing..." : "Confirm Authorization"}
+                    <T>{submittingAuth ? "Authorizing..." : "Confirm Authorization"}</T>
                   </Button>
                 </DialogFooter>
               </form>
@@ -506,11 +508,13 @@ export default function AdminBrokersPage() {
                         <TableCell className="font-medium">{brokerName(a.brokerId)}</TableCell>
                         <TableCell>{propertyTitle(a.propertyId)}</TableCell>
                         <TableCell className="whitespace-nowrap">
-                          {a.scopeType === "unit"
-                            ? "One unit"
-                            : a.scopeType === "block"
-                              ? "One block"
-                              : "Whole property"}
+                          <T>
+                            {a.scopeType === "unit"
+                              ? "One unit"
+                              : a.scopeType === "block"
+                                ? "One block"
+                                : "Whole property"}
+                          </T>
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
                           {formatDate(a.grantedAt)}

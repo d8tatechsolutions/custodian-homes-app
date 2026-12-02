@@ -95,9 +95,11 @@ export function StatusChangeDialog({ task, to, onClose, onChanged }: StatusChang
                   {linked > 1 ? "s" : ""}?
                 </span>
                 <span className="block text-xs text-muted-foreground">
-                  {to === "done"
-                    ? "The tenant is asked to confirm it is fixed."
-                    : "The tenant sees the request as closed."}
+                  <T>
+                    {to === "done"
+                      ? "The tenant is asked to confirm it is fixed."
+                      : "The tenant sees the request as closed."}
+                  </T>
                 </span>
               </span>
             </Label>
@@ -107,7 +109,7 @@ export function StatusChangeDialog({ task, to, onClose, onChanged }: StatusChang
         <div className="space-y-1.5">
           <Label htmlFor="status-note">
             <T>{"Note"}</T>{" "}
-            {asksAboutComplaints && resolve ? "(shown to the tenant)" : "(optional)"}
+            <T>{asksAboutComplaints && resolve ? "(shown to the tenant)" : "(optional)"}</T>
           </Label>
           <Textarea
             id="status-note"

@@ -167,10 +167,16 @@ export function StaffAnnouncementsPanel() {
                   </Badge>
                 )}
                 <Badge variant="outline" className="capitalize">
-                  {a.audience === "all" ? "Everyone" : a.audience === "staff" ? "Staff" : "Tenants"}
+                  <T>
+                    {a.audience === "all"
+                      ? "Everyone"
+                      : a.audience === "staff"
+                        ? "Staff"
+                        : "Tenants"}
+                  </T>
                 </Badge>
                 <span className="ml-auto text-xs text-muted-foreground">
-                  {relativeTime(a.createdAt)}
+                  <T>{relativeTime(a.createdAt)}</T>
                 </span>
                 {canDelete(a) && (
                   <Button

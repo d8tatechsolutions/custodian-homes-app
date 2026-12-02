@@ -224,7 +224,7 @@ function BrokersPanel({ currentUserId }: { currentUserId: string }) {
                 onClick={() => void decide(r, "verified", "Activated by the platform")}
               >
                 <RotateCcw className="mr-1 h-3.5 w-3.5" />{" "}
-                {r.status === "pending" ? "Verify" : "Reactivate"}
+                <T>{r.status === "pending" ? "Verify" : "Reactivate"}</T>
               </Button>
             )}
             {r.addedVia && r.addedVia !== "self" ? (
@@ -425,7 +425,7 @@ function ReviewPanel() {
                 <T>{row.title ?? ""}</T>
               </h3>
               <p className="text-xs text-muted-foreground">
-                <T>{"For"}</T> {row.purpose} · {row.area}, {row.county} <T>{"· by"}</T>{" "}
+                <T>{"For"}</T> <T>{row.purpose}</T> · {row.area}, {row.county} <T>{"· by"}</T>{" "}
                 {row.broker?.agency || row.broker?.name}
                 {row.broker?.profileStatus && row.broker.profileStatus !== "verified"
                   ? ` (${row.broker.profileStatus})`
@@ -536,7 +536,7 @@ function ReviewPanel() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {deciding?.decision === "approve" ? "Approve listing" : "Reject listing"}
+              <T>{deciding?.decision === "approve" ? "Approve listing" : "Reject listing"}</T>
             </DialogTitle>
             <DialogDescription>
               <T>{deciding?.row.title ?? ""}</T>
@@ -544,9 +544,11 @@ function ReviewPanel() {
           </DialogHeader>
           <div className="space-y-1.5">
             <Label htmlFor="review-note">
-              {deciding?.decision === "reject"
-                ? "Reason (the broker sees this)"
-                : "Note (optional)"}
+              <T>
+                {deciding?.decision === "reject"
+                  ? "Reason (the broker sees this)"
+                  : "Note (optional)"}
+              </T>
             </Label>
             <Textarea
               id="review-note"
@@ -589,7 +591,7 @@ function ReviewPanel() {
               }}
             >
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              {deciding?.decision === "approve" ? "Approve" : "Reject"}
+              <T>{deciding?.decision === "approve" ? "Approve" : "Reject"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -685,7 +687,9 @@ function FlagsPanel() {
                   />
                 </a>
                 <figcaption className="text-xs">
-                  <span className="font-medium">{i === 0 ? "New: " : "Matches: "}</span>
+                  <span className="font-medium">
+                    <T>{i === 0 ? "New: " : "Matches: "}</T>
+                  </span>
                   {side.title}
                   <span className="block text-muted-foreground">{side.place}</span>
                 </figcaption>

@@ -192,7 +192,7 @@ export const CaretakerPrivilegesTable = ({
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     <Badge variant="secondary">{c.propertyCount}</Badge>{" "}
-                    {c.propertyCount === 1 ? "property" : "properties"}
+                    <T>{c.propertyCount === 1 ? "property" : "properties"}</T>
                   </p>
                 </div>
                 {canRemove && (
@@ -225,7 +225,7 @@ export const CaretakerPrivilegesTable = ({
                 {PRIVILEGE_GROUPS.map((group) => (
                   <fieldset key={group.title} className="min-w-0 space-y-1.5">
                     <legend className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      {group.title}
+                      <T>{group.title}</T>
                     </legend>
                     {group.items.map((priv) => (
                       <div

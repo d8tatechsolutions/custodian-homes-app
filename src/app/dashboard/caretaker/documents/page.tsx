@@ -146,9 +146,11 @@ const CaretakerDocumentsPage = () => {
               <TableRow>
                 <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
                   <FileUser className="mx-auto mb-2 h-6 w-6 opacity-50" />
-                  {scopedTenants.length === 0
-                    ? "No tenants are assigned to your properties yet."
-                    : "No tenants match your search."}
+                  <T>
+                    {scopedTenants.length === 0
+                      ? "No tenants are assigned to your properties yet."
+                      : "No tenants match your search."}
+                  </T>
                 </TableCell>
               </TableRow>
             ) : (

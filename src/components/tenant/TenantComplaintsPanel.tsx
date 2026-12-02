@@ -197,7 +197,7 @@ export function TenantComplaintsPanel() {
               <h3 className="mt-3 font-display text-lg font-semibold">{c.subject}</h3>
               <p className="mt-1 text-xs text-muted-foreground">
                 <T>{c.category ?? ""}</T> · {c.unitName ? `Unit ${c.unitName} · ` : ""}
-                {c.property} · {relativeTime(c.createdAt)}
+                {c.property} · <T>{relativeTime(c.createdAt)}</T>
               </p>
               <p className="mt-3 text-sm text-muted-foreground">{c.message}</p>
               {c.status === "resolved" && c.resolution && (
@@ -254,7 +254,7 @@ export function TenantComplaintsPanel() {
                   <SelectContent>
                     {categories.map((c) => (
                       <SelectItem key={c} value={c}>
-                        {c}
+                        <T>{c}</T>
                       </SelectItem>
                     ))}
                   </SelectContent>

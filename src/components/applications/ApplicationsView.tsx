@@ -131,7 +131,7 @@ export function ApplicationsView({ nav, roleName, canDecide = true }: Props) {
             </SelectItem>
             {APPLICATION_STATUSES.map((s) => (
               <SelectItem key={s} value={s}>
-                {s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " ")}
+                <T>{s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " ")}</T>
               </SelectItem>
             ))}
           </SelectContent>
@@ -245,7 +245,7 @@ export function ApplicationsView({ nav, roleName, canDecide = true }: Props) {
                             }
                             onClick={() => act(a.id, "approved")}
                           >
-                            {a.unitId ? "Approve & move in" : "Admit"}
+                            <T>{a.unitId ? "Approve & move in" : "Admit"}</T>
                           </Button>
                           <Button
                             size="sm"

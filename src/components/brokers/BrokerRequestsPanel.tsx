@@ -88,7 +88,7 @@ export function BrokerRequestsPanel({
               {bid.offers.map((o, i) => (
                 <li key={`${o.at}-${i}`}>
                   <span className="font-medium">
-                    {o.by === "broker" ? "You proposed" : "Owner countered"}:
+                    <T>{o.by === "broker" ? "You proposed" : "Owner countered"}</T>:
                   </span>{" "}
                   {describeTerms(o)}
                   {o.message ? (

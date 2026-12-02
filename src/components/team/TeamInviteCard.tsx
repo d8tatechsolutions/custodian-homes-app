@@ -309,13 +309,19 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
             <p className="text-muted-foreground">
               {currentMatch.name}
               {currentMatch.email ? ` · ${currentMatch.email}` : ""}
-              {currentMatch.isActive && currentMatch.hasVerifiedEmail ? " · Active" : " · Pending"}
+              <T>
+                {currentMatch.isActive && currentMatch.hasVerifiedEmail
+                  ? " · Active"
+                  : " · Pending"}
+              </T>
             </p>
             {currentMatch.canLink && (
               <p className="mt-1 text-muted-foreground">
-                {currentMatch.isActive && currentMatch.hasVerifiedEmail
-                  ? "We'll send them a team request. They join your team once they accept, and nothing on their account changes before then."
-                  : "We'll email them a link to activate their account. Activating it adds them to your team."}
+                <T>
+                  {currentMatch.isActive && currentMatch.hasVerifiedEmail
+                    ? "We'll send them a team request. They join your team once they accept, and nothing on their account changes before then."
+                    : "We'll email them a link to activate their account. Activating it adds them to your team."}
+                </T>
               </p>
             )}
           </div>
@@ -341,11 +347,13 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
             ) : (
               <UserPlus className="mr-2 h-4 w-4" />
             )}
-            {currentMatch?.canLink
-              ? currentMatch.isActive && currentMatch.hasVerifiedEmail
-                ? "Send team request"
-                : "Send invitation"
-              : "Check account and continue"}
+            <T>
+              {currentMatch?.canLink
+                ? currentMatch.isActive && currentMatch.hasVerifiedEmail
+                  ? "Send team request"
+                  : "Send invitation"
+                : "Check account and continue"}
+            </T>
           </Button>
         </div>
       </form>

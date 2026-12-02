@@ -287,11 +287,15 @@ export const PropertyDialog = ({
     >
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{mode === "create" ? "Add property" : "Edit property"}</DialogTitle>
+          <DialogTitle>
+            <T>{mode === "create" ? "Add property" : "Edit property"}</T>
+          </DialogTitle>
           <DialogDescription>
-            {mode === "create"
-              ? "List a new property in your portfolio."
-              : "Update the details of this property."}
+            <T>
+              {mode === "create"
+                ? "List a new property in your portfolio."
+                : "Update the details of this property."}
+            </T>
           </DialogDescription>
         </DialogHeader>
 
@@ -648,7 +652,7 @@ export const PropertyDialog = ({
             </Button>
             <Button type="submit" className="rounded-full" disabled={pending}>
               {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {mode === "create" ? "Create property" : "Save changes"}
+              <T>{mode === "create" ? "Create property" : "Save changes"}</T>
             </Button>
           </DialogFooter>
         </form>

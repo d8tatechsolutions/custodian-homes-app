@@ -238,7 +238,9 @@ function ListingForm({
     <Sheet open={open} onOpenChange={(o) => !saving && onOpenChange(o)}>
       <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-xl">
         <SheetHeader className="border-b border-border px-6 py-4 text-left">
-          <SheetTitle>{editing ? "Edit property" : "List a property"}</SheetTitle>
+          <SheetTitle>
+            <T>{editing ? "Edit property" : "List a property"}</T>
+          </SheetTitle>
           <SheetDescription>
             <T>
               {
@@ -668,7 +670,7 @@ export function BrokerOwnListingsPanel() {
                       <T>{row.title ?? ""}</T>
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      <T>{"For"}</T> {row.purpose} · {row.area}, {row.county}
+                      <T>{"For"}</T> <T>{row.purpose}</T> · {row.area}, {row.county}
                     </p>
                   </div>
                   <StatusBadge tone={s.tone}>

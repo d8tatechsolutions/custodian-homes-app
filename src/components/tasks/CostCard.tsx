@@ -447,7 +447,7 @@ export function CostCard({
                 <T>{"Service provider payment"}</T>
               </h4>
               <StatusBadge tone={vendorPaid ? "success" : "warning"}>
-                {vendorPaid ? "Paid" : "Not paid"}
+                <T>{vendorPaid ? "Paid" : "Not paid"}</T>
               </StatusBadge>
             </div>
             {isSupervisor ? (

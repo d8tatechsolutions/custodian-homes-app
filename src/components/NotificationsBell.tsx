@@ -133,7 +133,7 @@ function NotificationPanel({ onClose }: { onClose: () => void }) {
                   <T>{notification.body}</T>
                 </span>
                 <span className="block text-xs text-muted-foreground/70">
-                  {relativeTime(notification.createdAt, t)}
+                  <T>{relativeTime(notification.createdAt, t)}</T>
                 </span>
               </span>
             </button>

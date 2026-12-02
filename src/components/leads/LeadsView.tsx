@@ -217,14 +217,16 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
               <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
                 <Users className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
                 <p className="mt-3 font-display text-lg">
-                  {leads.length === 0 ? "No leads yet" : "No leads match this view"}
+                  <T>{leads.length === 0 ? "No leads yet" : "No leads match this view"}</T>
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {leads.length === 0
-                    ? canAdd
-                      ? "Add someone who called or walked in, so the team can follow up."
-                      : "Leads the owners record will show here."
-                    : "Try another status or search."}
+                  <T>
+                    {leads.length === 0
+                      ? canAdd
+                        ? "Add someone who called or walked in, so the team can follow up."
+                        : "Leads the owners record will show here."
+                      : "Try another status or search."}
+                  </T>
                 </p>
               </div>
             ) : (
@@ -449,7 +451,7 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
             </AlertDialogTitle>
             <AlertDialogDescription>
               <T>{"This creates a tenant record with their name, phone and email"}</T>
-              {converting?.propertyId ? " on the property they asked about" : ""}
+              <T>{converting?.propertyId ? " on the property they asked about" : ""}</T>
               <T>
                 {
                   ". They can sign in later through the usual invitation. You can then give them a unit from the Tenants page."

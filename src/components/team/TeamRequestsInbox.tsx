@@ -56,7 +56,7 @@ export const TeamRequestsInbox = () => {
           >
             <p className="text-sm">
               <span className="font-medium">{request.ownerName}</span>{" "}
-              <T>{"invited you to join their team as a"}</T> {ROLE_WORD[request.role]}.
+              <T>{"invited you to join their team as a"}</T> <T>{ROLE_WORD[request.role]}</T>.
             </p>
             <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
               <Button
