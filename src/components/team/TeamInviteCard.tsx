@@ -4,6 +4,7 @@ import { Copy, Loader2, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CountryCodeSelect } from "@/components/account/CountryCodeSelect";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { type TeamInviteRole, useTeamInvites } from "@/hooks/use-team-invites";
+import { useT } from "@/lib/i18n/client";
 import { DEFAULT_COUNTRY, formatPhone, isValidE164, toE164 } from "@/lib/phone";
 
 const ROLE_LABELS: Record<TeamInviteRole, string> = {
@@ -54,6 +56,7 @@ interface ExistingAccountMatch {
 }
 
 export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInviteCardProps) => {
+  const t = useT();
   const { inviteMember, pending } = useTeamInvites();
   const [role, setRole] = useState<TeamInviteRole>(allowedRoles[0]);
   const [name, setName] = useState("");
@@ -159,26 +162,26 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
       });
 
       if (result.requested) {
-        toast.success("Team request sent", {
-          description: "They join your team once they accept it.",
+        toast.success(t("Team request sent"), {
+          description: t("They join your team once they accept it."),
         });
       } else if (result.linked) {
-        toast.success("Team member linked");
+        toast.success(t("Team member linked"));
       } else if (contactEmail) {
-        toast.success("Invitation sent", {
-          description: "They will receive an email to activate their account.",
+        toast.success(t("Invitation sent"), {
+          description: t("They will receive an email to activate their account."),
         });
       } else if (contactPhone && result.temporaryPassword) {
         setCredentials({ phone: contactPhone, password: result.temporaryPassword });
-        toast.success("Team member added", {
-          description: "Share the temporary password with them once.",
+        toast.success(t("Team member added"), {
+          description: t("Share the temporary password with them once."),
         });
       } else {
-        toast.success("Team member linked");
+        toast.success(t("Team member linked"));
       }
       resetForm();
     } catch (err) {
-      toast.error("Could not check or invite team member", {
+      toast.error(t("Could not check or invite team member"), {
         description: err instanceof Error ? err.message : undefined,
       });
     } finally {
@@ -193,9 +196,11 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
           <UserPlus className="h-5 w-5" />
         </div>
         <div>
-          <h3 className="font-display text-lg">Invite a team member</h3>
+          <h3 className="font-display text-lg">
+            <T>{"Invite a team member"}</T>
+          </h3>
           <p className="text-sm text-muted-foreground">
-            Invite by email or phone. Phone-only accounts get a temporary password.
+            <T>{"Invite by email or phone. Phone-only accounts get a temporary password."}</T>
           </p>
         </div>
       </div>
@@ -204,7 +209,9 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
         <div className="grid gap-4 sm:grid-cols-2">
           {allowedRoles.length > 1 && (
             <div className="space-y-2">
-              <Label>Role</Label>
+              <Label>
+                <T>{"Role"}</T>
+              </Label>
               <Select
                 value={role}
                 onValueChange={(value) => {
@@ -212,13 +219,13 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
                   clearIdentityCheck();
                 }}
               >
-                <SelectTrigger aria-label="Role">
+                <SelectTrigger aria-label={t("Role")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {allowedRoles.map((allowed) => (
                     <SelectItem key={allowed} value={allowed}>
-                      {ROLE_LABELS[allowed]}
+                      <T>{ROLE_LABELS[allowed] ?? ""}</T>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -226,24 +233,28 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
             </div>
           )}
           <div className="space-y-2">
-            <Label htmlFor="team-invite-name">Name</Label>
+            <Label htmlFor="team-invite-name">
+              <T>{"Name"}</T>
+            </Label>
             <Input
               id="team-invite-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Optional"
+              placeholder={t("Optional")}
             />
           </div>
         </div>
 
         <div className="space-y-2">
-          <Label>Email or phone</Label>
+          <Label>
+            <T>{"Email or phone"}</T>
+          </Label>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Input
-                aria-label="Email"
+                aria-label={t("Email")}
                 type="email"
-                placeholder="teammate@example.com"
+                placeholder={t("teammate@example.com")}
                 value={email}
                 onChange={(event) => {
                   setEmail(event.target.value);
@@ -256,7 +267,7 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
               <div className="flex gap-2">
                 <CountryCodeSelect value={dial} onChange={setDial} />
                 <Input
-                  aria-label="Phone"
+                  aria-label={t("Phone")}
                   id="team-invite-phone"
                   inputMode="tel"
                   placeholder="712 345 678"
@@ -274,7 +285,9 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
 
         {systemAdmin && role === "custodian" && (
           <div className="space-y-2">
-            <Label htmlFor="team-invite-owner">Owner id</Label>
+            <Label htmlFor="team-invite-owner">
+              <T>{"Owner id"}</T>
+            </Label>
             <Input
               id="team-invite-owner"
               value={ownerId}
@@ -282,7 +295,7 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
                 setOwnerId(event.target.value);
                 clearIdentityCheck();
               }}
-              placeholder="24-hex owner user id"
+              placeholder={t("24-hex owner user id")}
             />
             {errors.ownerId && <p className="text-xs text-destructive">{errors.ownerId}</p>}
           </div>
@@ -291,18 +304,24 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
         {currentMatch && (
           <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm" role="status">
             <p className="font-medium">
-              An existing {ROLE_LABELS[role].toLowerCase()} account was found
+              <T>{"An existing"}</T> {ROLE_LABELS[role].toLowerCase()} <T>{"account was found"}</T>
             </p>
             <p className="text-muted-foreground">
               {currentMatch.name}
               {currentMatch.email ? ` · ${currentMatch.email}` : ""}
-              {currentMatch.isActive && currentMatch.hasVerifiedEmail ? " · Active" : " · Pending"}
+              <T>
+                {currentMatch.isActive && currentMatch.hasVerifiedEmail
+                  ? " · Active"
+                  : " · Pending"}
+              </T>
             </p>
             {currentMatch.canLink && (
               <p className="mt-1 text-muted-foreground">
-                {currentMatch.isActive && currentMatch.hasVerifiedEmail
-                  ? "We'll send them a team request. They join your team once they accept, and nothing on their account changes before then."
-                  : "We'll email them a link to activate their account. Activating it adds them to your team."}
+                <T>
+                  {currentMatch.isActive && currentMatch.hasVerifiedEmail
+                    ? "We'll send them a team request. They join your team once they accept, and nothing on their account changes before then."
+                    : "We'll email them a link to activate their account. Activating it adds them to your team."}
+                </T>
               </p>
             )}
           </div>
@@ -328,11 +347,13 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
             ) : (
               <UserPlus className="mr-2 h-4 w-4" />
             )}
-            {currentMatch?.canLink
-              ? currentMatch.isActive && currentMatch.hasVerifiedEmail
-                ? "Send team request"
-                : "Send invitation"
-              : "Check account and continue"}
+            <T>
+              {currentMatch?.canLink
+                ? currentMatch.isActive && currentMatch.hasVerifiedEmail
+                  ? "Send team request"
+                  : "Send invitation"
+                : "Check account and continue"}
+            </T>
           </Button>
         </div>
       </form>
@@ -345,18 +366,26 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Temporary password</DialogTitle>
+            <DialogTitle>
+              <T>{"Temporary password"}</T>
+            </DialogTitle>
             <DialogDescription>
-              Share these sign-in details with them once. The password cannot be shown again.
+              <T>
+                {"Share these sign-in details with them once. The password cannot be shown again."}
+              </T>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 rounded-xl border border-border bg-muted/40 p-4 text-sm">
             <div>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Phone</p>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                <T>{"Phone"}</T>
+              </p>
               <p className="font-medium">{formatPhone(credentials?.phone ?? "")}</p>
             </div>
             <div>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Password</p>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                <T>{"Password"}</T>
+              </p>
               <p className="break-all font-mono">{credentials?.password}</p>
             </div>
           </div>
@@ -367,14 +396,14 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
               onClick={() => {
                 if (!credentials) return;
                 void navigator.clipboard?.writeText(credentials.password);
-                toast.success("Password copied");
+                toast.success(t("Password copied"));
               }}
             >
               <Copy className="h-4 w-4" />
-              Copy password
+              <T>{"Copy password"}</T>
             </Button>
             <Button className="rounded-full" onClick={() => setCredentials(null)}>
-              Done
+              <T>{"Done"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>

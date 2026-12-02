@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -43,6 +43,7 @@ import {
 } from "@/hooks/use-service-fees";
 import { useUnits } from "@/hooks/use-units";
 import { formatKES } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import type { ServiceFeeItem } from "@/types/service-fees";
 
 const feeFormSchema = z
@@ -72,6 +73,7 @@ interface Props {
 }
 
 export function ServiceFeesManager({ propertyId }: Props) {
+  const t = useT();
   const { items, loading, error, refetch } = usePropertyServiceFees(propertyId);
   const [dialogOpen, setDialogOpen] = useState(false);
   // The unit picker lives in the dialog: load units the first time it opens
@@ -97,7 +99,7 @@ export function ServiceFeesManager({ propertyId }: Props) {
       await updateServiceFee(propertyId, item._id, { active });
       refetch();
     } catch (cause) {
-      toast.error("Could not update service fee", {
+      toast.error(t("Could not update service fee"), {
         description: cause instanceof Error ? cause.message : undefined,
       });
     } finally {
@@ -109,10 +111,10 @@ export function ServiceFeesManager({ propertyId }: Props) {
     setPendingItemId(item._id);
     try {
       await disableServiceFee(propertyId, item._id);
-      toast.success("Service fee disabled");
+      toast.success(t("Service fee disabled"));
       refetch();
     } catch (cause) {
-      toast.error("Could not disable service fee", {
+      toast.error(t("Could not disable service fee"), {
         description: cause instanceof Error ? cause.message : undefined,
       });
     } finally {
@@ -128,16 +130,16 @@ export function ServiceFeesManager({ propertyId }: Props) {
     try {
       if (editing) {
         await updateServiceFee(propertyId, editing._id, payload);
-        toast.success("Service fee updated");
+        toast.success(t("Service fee updated"));
       } else {
         await createServiceFee(propertyId, payload);
-        toast.success("Service fee added");
+        toast.success(t("Service fee added"));
       }
       setDialogOpen(false);
       setEditing(null);
       refetch();
     } catch (cause) {
-      toast.error("Could not save service fee", {
+      toast.error(t("Could not save service fee"), {
         description: cause instanceof Error ? cause.message : undefined,
       });
     }
@@ -148,15 +150,15 @@ export function ServiceFeesManager({ propertyId }: Props) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="service-fees-title" className="font-display text-lg">
-            Service fees
+            <T>{"Service fees"}</T>
           </h2>
           <p className="text-xs text-muted-foreground">
-            Monthly charges included on each unit's rent invoice.
+            <T>{"Monthly charges included on each unit's rent invoice."}</T>
           </p>
         </div>
         <Button onClick={openCreate}>
           <Plus className="mr-2 h-4 w-4" />
-          Add fee item
+          <T>{"Add fee item"}</T>
         </Button>
       </div>
 
@@ -164,18 +166,28 @@ export function ServiceFeesManager({ propertyId }: Props) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Fee item</TableHead>
-              <TableHead>Monthly amount</TableHead>
-              <TableHead>Applies to</TableHead>
-              <TableHead>Active</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>
+                <T>{"Fee item"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Monthly amount"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Applies to"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Active"}</T>
+              </TableHead>
+              <TableHead className="text-right">
+                <T>{"Actions"}</T>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow>
                 <TableCell colSpan={5} className="py-7 text-center text-muted-foreground">
-                  Loading service fees…
+                  <T>{"Loading service fees…"}</T>
                 </TableCell>
               </TableRow>
             ) : error ? (
@@ -187,13 +199,15 @@ export function ServiceFeesManager({ propertyId }: Props) {
             ) : items.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={5} className="py-7 text-center text-muted-foreground">
-                  No service fees configured.
+                  <T>{"No service fees configured."}</T>
                 </TableCell>
               </TableRow>
             ) : (
               items.map((item) => (
                 <TableRow key={item._id}>
-                  <TableCell className="font-medium">{item.label}</TableCell>
+                  <TableCell className="font-medium">
+                    <T>{item.label ?? ""}</T>
+                  </TableCell>
                   <TableCell className="tabular-nums">{formatKES(item.amount)}</TableCell>
                   <TableCell className="text-muted-foreground">
                     {item.appliesTo === "all"
@@ -272,6 +286,7 @@ function ServiceFeeForm({
   onCancel: () => void;
   onSubmit: (values: FeeFormValues) => Promise<void>;
 }) {
+  const t = useT();
   const [unitQuery, setUnitQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const {
@@ -322,18 +337,26 @@ function ServiceFeeForm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{item ? "Edit service fee" : "Add service fee"}</DialogTitle>
-        <DialogDescription>Set a recurring monthly amount for this property.</DialogDescription>
+        <DialogTitle>
+          <T>{item ? "Edit service fee" : "Add service fee"}</T>
+        </DialogTitle>
+        <DialogDescription>
+          <T>{"Set a recurring monthly amount for this property."}</T>
+        </DialogDescription>
       </DialogHeader>
       <form className="space-y-4" onSubmit={handleSubmit(submit)}>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2 sm:col-span-2">
-            <Label htmlFor="service-fee-label">Fee name</Label>
+            <Label htmlFor="service-fee-label">
+              <T>{"Fee name"}</T>
+            </Label>
             <Input id="service-fee-label" autoFocus {...register("label")} />
             {errors.label && <p className="text-xs text-destructive">{errors.label.message}</p>}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="service-fee-amount">Monthly amount (KES)</Label>
+            <Label htmlFor="service-fee-amount">
+              <T>{"Monthly amount (KES)"}</T>
+            </Label>
             <Input
               id="service-fee-amount"
               type="number"
@@ -344,7 +367,9 @@ function ServiceFeeForm({
             {errors.amount && <p className="text-xs text-destructive">{errors.amount.message}</p>}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="service-fee-sort">Display order</Label>
+            <Label htmlFor="service-fee-sort">
+              <T>{"Display order"}</T>
+            </Label>
             <Input
               id="service-fee-sort"
               type="number"
@@ -353,7 +378,9 @@ function ServiceFeeForm({
             />
           </div>
           <div className="space-y-2 sm:col-span-2">
-            <Label>Applies to</Label>
+            <Label>
+              <T>{"Applies to"}</T>
+            </Label>
             <Select
               value={appliesTo}
               onValueChange={(value) =>
@@ -366,19 +393,25 @@ function ServiceFeeForm({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All current and future units</SelectItem>
-                <SelectItem value="selected">Selected units</SelectItem>
+                <SelectItem value="all">
+                  <T>{"All current and future units"}</T>
+                </SelectItem>
+                <SelectItem value="selected">
+                  <T>{"Selected units"}</T>
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
           {appliesTo === "selected" && (
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="service-fee-unit-search">Units</Label>
+              <Label htmlFor="service-fee-unit-search">
+                <T>{"Units"}</T>
+              </Label>
               <Input
                 id="service-fee-unit-search"
                 value={unitQuery}
                 onChange={(event) => setUnitQuery(event.target.value)}
-                placeholder="Search by unit, block or floor"
+                placeholder={t("Search by unit, block or floor")}
               />
               <div className="max-h-48 divide-y overflow-y-auto rounded-md border">
                 {matchingUnits.map((unit) => (
@@ -399,7 +432,9 @@ function ServiceFeeForm({
                   </label>
                 ))}
                 {matchingUnits.length === 0 && (
-                  <p className="px-3 py-4 text-sm text-muted-foreground">No matching units.</p>
+                  <p className="px-3 py-4 text-sm text-muted-foreground">
+                    <T>{"No matching units."}</T>
+                  </p>
                 )}
               </div>
               {errors.unitIds && (
@@ -408,21 +443,23 @@ function ServiceFeeForm({
             </div>
           )}
           <div className="flex items-center justify-between gap-3 sm:col-span-2">
-            <span className="text-sm font-medium">Active</span>
+            <span className="text-sm font-medium">
+              <T>{"Active"}</T>
+            </span>
             <Switch
               checked={watch("active")}
               onCheckedChange={(active) => setValue("active", active)}
-              aria-label="Active service fee"
+              aria-label={t("Active service fee")}
             />
           </div>
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
-            Cancel
+            <T>{"Cancel"}</T>
           </Button>
           <Button type="submit" disabled={saving}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {item ? "Save changes" : "Add fee item"}
+            <T>{item ? "Save changes" : "Add fee item"}</T>
           </Button>
         </DialogFooter>
       </form>

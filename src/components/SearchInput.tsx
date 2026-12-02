@@ -3,6 +3,7 @@
 import { Search, X } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
+import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 interface SearchInputProps {
@@ -24,6 +25,7 @@ export function SearchInput({
   ariaLabel = "Search",
   className,
 }: SearchInputProps) {
+  const t = useT();
   return (
     <div className={cn("relative", className)}>
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -37,7 +39,7 @@ export function SearchInput({
       {value && (
         <button
           type="button"
-          aria-label="Clear search"
+          aria-label={t("Clear search")}
           onClick={() => onChange("")}
           className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >

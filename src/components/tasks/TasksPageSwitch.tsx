@@ -3,10 +3,12 @@
 import { Loader2 } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 import { DashboardShell, type DashNavItem } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { TaskDetailView } from "@/components/tasks/TaskDetailView";
 import { type HubRole, TasksHub } from "@/components/tasks/TasksHub";
 import { useAuth } from "@/hooks/use-auth";
 import { useReleaseFlags } from "@/hooks/use-fx";
+import { useT } from "@/lib/i18n/client";
 
 interface ShellProps {
   roleName: string;
@@ -14,10 +16,11 @@ interface ShellProps {
 }
 
 function Loading({ roleName, nav }: ShellProps) {
+  const t = useT();
   return (
-    <DashboardShell roleName={roleName} nav={nav} title="Tasks & Maintenance">
+    <DashboardShell roleName={roleName} nav={nav} title={t("Tasks & Maintenance")}>
       <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+        <Loader2 className="h-4 w-4 animate-spin" /> <T>{"Loading…"}</T>
       </p>
     </DashboardShell>
   );
@@ -42,13 +45,16 @@ export function TasksPageSwitch({
   Legacy?: ComponentType;
   subtitle?: string;
 }) {
+  const t = useT();
   const { flags, loading } = useReleaseFlags();
   if (loading) return <Loading roleName={roleName} nav={nav} />;
   if (!flags.tasksV2) {
     if (Legacy) return <Legacy />;
     return (
-      <DashboardShell roleName={roleName} nav={nav} title="Tasks & Maintenance">
-        <p className="text-sm text-muted-foreground">This page is not available yet.</p>
+      <DashboardShell roleName={roleName} nav={nav} title={t("Tasks & Maintenance")}>
+        <p className="text-sm text-muted-foreground">
+          <T>{"This page is not available yet."}</T>
+        </p>
       </DashboardShell>
     );
   }
@@ -56,7 +62,7 @@ export function TasksPageSwitch({
     <DashboardShell
       roleName={roleName}
       nav={nav}
-      title="Tasks & Maintenance"
+      title={t("Tasks & Maintenance")}
       subtitle={
         subtitle ?? "Repairs, tenant complaints, approvals and recurring jobs in one place."
       }
@@ -80,18 +86,21 @@ export function TaskDetailPage({
   basePath: string;
   invoicesHref?: string;
 }): ReactNode {
+  const t = useT();
   const { flags, loading } = useReleaseFlags();
   const { user, loading: authLoading } = useAuth();
   if (loading || authLoading || !user) return <Loading roleName={roleName} nav={nav} />;
   if (!flags.tasksV2) {
     return (
-      <DashboardShell roleName={roleName} nav={nav} title="Task">
-        <p className="text-sm text-muted-foreground">This page is not available yet.</p>
+      <DashboardShell roleName={roleName} nav={nav} title={t("Task")}>
+        <p className="text-sm text-muted-foreground">
+          <T>{"This page is not available yet."}</T>
+        </p>
       </DashboardShell>
     );
   }
   return (
-    <DashboardShell roleName={roleName} nav={nav} title="Task">
+    <DashboardShell roleName={roleName} nav={nav} title={t("Task")}>
       <TaskDetailView
         taskId={taskId}
         viewerRole={role}

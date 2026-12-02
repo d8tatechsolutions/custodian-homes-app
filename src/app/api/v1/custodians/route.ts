@@ -7,6 +7,7 @@ import { readJsonBody } from "@/app/api/v1/_helpers";
 import { writeAuditEvent } from "@/lib/audit";
 import { authenticateSession } from "@/lib/auth-scope";
 import { sendInviteEmail } from "@/lib/email";
+import { languageFromCookieHeader } from "@/lib/i18n";
 import { hashLinkToken } from "@/lib/link-tokens";
 import { getStaffIdsForOwner } from "@/lib/managed-owner";
 import { maskEmail } from "@/lib/mask-email";
@@ -304,7 +305,13 @@ export async function POST(request: NextRequest) {
       privileges: [],
       invitedByUserId: callerId,
     });
-    const emailSent = await sendInviteEmail(email, displayName, "custodian", verificationToken);
+    const emailSent = await sendInviteEmail(
+      email,
+      displayName,
+      "custodian",
+      verificationToken,
+      languageFromCookieHeader(request.headers.get("cookie")),
+    );
     if (!emailSent) {
       console.error("[invite] Invitation email could not be sent", {
         role: "custodian",
@@ -401,7 +408,13 @@ export async function POST(request: NextRequest) {
     privileges: [],
     invitedByUserId: callerId,
   });
-  const emailSent = await sendInviteEmail(email, created.name, "custodian", verificationToken);
+  const emailSent = await sendInviteEmail(
+    email,
+    created.name,
+    "custodian",
+    verificationToken,
+    languageFromCookieHeader(request.headers.get("cookie")),
+  );
   if (!emailSent) {
     console.error("[invite] Invitation email could not be sent", {
       role: "custodian",

@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { LoadError } from "@/components/common/LoadError";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import {
@@ -48,6 +49,7 @@ import {
 import { useProperties } from "@/hooks/use-properties";
 import { LEAD_STATUSES, type LeadStatus } from "@/lib/domain-enums";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { matchesQuery } from "@/lib/search";
 
 const STATUS_CLASS: Record<LeadStatus, string> = {
@@ -82,6 +84,7 @@ interface Props {
  * the same order and who may see which lead.
  */
 export function LeadsView({ nav, roleName, canAdd = true }: Props) {
+  const t = useT();
   const { leads, loading, error, refetch } = useLeads();
   const { createLead, moveLead, pending } = useLeadMutations();
   const { properties } = useProperties();
@@ -112,7 +115,7 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
 
   const submit = async () => {
     if (!form.name.trim() || !form.phone.trim()) {
-      toast.error("Name and phone are required");
+      toast.error(t("Name and phone are required"));
       return;
     }
     try {
@@ -124,12 +127,12 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
         ...(form.source.trim() ? { source: form.source.trim() } : {}),
         ...(form.notes.trim() ? { notes: form.notes.trim() } : {}),
       });
-      toast.success("Lead added");
+      toast.success(t("Lead added"));
       setOpen(false);
       setForm(EMPTY_FORM);
       refetch();
     } catch (err) {
-      toast.error("Could not add the lead", {
+      toast.error(t("Could not add the lead"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -145,7 +148,7 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
       );
       refetch();
     } catch (err) {
-      toast.error("Could not update the lead", {
+      toast.error(t("Could not update the lead"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -155,7 +158,7 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
     <DashboardShell
       roleName={roleName}
       nav={nav}
-      title="Leads"
+      title={t("Leads")}
       subtitle="People interested in renting who haven't applied yet: walk-ins, calls and referrals."
     >
       {error ? (
@@ -176,14 +179,16 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <Select value={filter} onValueChange={(v) => setFilter(v as "all" | LeadStatus)}>
-                <SelectTrigger aria-label="Lead status" className="w-full sm:w-48">
+                <SelectTrigger aria-label={t("Lead status")} className="w-full sm:w-48">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All statuses</SelectItem>
+                  <SelectItem value="all">
+                    <T>{"All statuses"}</T>
+                  </SelectItem>
                   {LEAD_STATUSES.map((s) => (
                     <SelectItem key={s} value={s}>
-                      {LEAD_STATUS_LABELS[s]}
+                      <T>{LEAD_STATUS_LABELS[s] ?? ""}</T>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -191,33 +196,37 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
               <SearchInput
                 value={query}
                 onChange={setQuery}
-                placeholder="Search leads…"
+                placeholder={t("Search leads…")}
                 className="w-full sm:w-64"
               />
             </div>
             {canAdd && (
               <Button className="w-full rounded-full sm:w-auto" onClick={() => setOpen(true)}>
                 <Plus className="h-4 w-4" />
-                Add lead
+                <T>{"Add lead"}</T>
               </Button>
             )}
           </div>
 
           <div className="mt-6">
             {loading ? (
-              <p className="text-muted-foreground">Loading leads…</p>
+              <p className="text-muted-foreground">
+                <T>{"Loading leads…"}</T>
+              </p>
             ) : visible.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
                 <Users className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
                 <p className="mt-3 font-display text-lg">
-                  {leads.length === 0 ? "No leads yet" : "No leads match this view"}
+                  <T>{leads.length === 0 ? "No leads yet" : "No leads match this view"}</T>
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {leads.length === 0
-                    ? canAdd
-                      ? "Add someone who called or walked in, so the team can follow up."
-                      : "Leads the owners record will show here."
-                    : "Try another status or search."}
+                  <T>
+                    {leads.length === 0
+                      ? canAdd
+                        ? "Add someone who called or walked in, so the team can follow up."
+                        : "Leads the owners record will show here."
+                      : "Try another status or search."}
+                  </T>
                 </p>
               </div>
             ) : (
@@ -251,12 +260,14 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
                         variant="outline"
                         className={`whitespace-nowrap ${STATUS_CLASS[lead.status]}`}
                       >
-                        {LEAD_STATUS_LABELS[lead.status]}
+                        <T>{LEAD_STATUS_LABELS[lead.status] ?? ""}</T>
                       </Badge>
                     </div>
                     <dl className="mt-3 grid gap-1 text-sm">
                       <div className="flex gap-2">
-                        <dt className="text-muted-foreground">Property</dt>
+                        <dt className="text-muted-foreground">
+                          <T>{"Property"}</T>
+                        </dt>
                         <dd className="min-w-0 break-words">
                           {lead.propertyId
                             ? (propertyTitle.get(lead.propertyId) ?? "A property")
@@ -265,12 +276,16 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
                       </div>
                       {lead.source && (
                         <div className="flex gap-2">
-                          <dt className="text-muted-foreground">Source</dt>
+                          <dt className="text-muted-foreground">
+                            <T>{"Source"}</T>
+                          </dt>
                           <dd className="min-w-0 break-words">{lead.source}</dd>
                         </div>
                       )}
                       <div className="flex gap-2">
-                        <dt className="text-muted-foreground">Added</dt>
+                        <dt className="text-muted-foreground">
+                          <T>{"Added"}</T>
+                        </dt>
                         <dd>{formatDate(lead.createdAt)}</dd>
                       </div>
                     </dl>
@@ -279,8 +294,11 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
                     )}
                     {lead.status === "approved" && !lead.propertyId ? (
                       <p className="mt-4 border-t border-border pt-4 text-sm text-muted-foreground">
-                        A tenant needs a property. Add this person again with the property to
-                        convert them.
+                        <T>
+                          {
+                            "A tenant needs a property. Add this person again with the property to convert them."
+                          }
+                        </T>
                       </p>
                     ) : (
                       NEXT_LEAD_STATUSES[lead.status].length > 0 && (
@@ -313,15 +331,23 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add a lead</DialogTitle>
+            <DialogTitle>
+              <T>{"Add a lead"}</T>
+            </DialogTitle>
             <DialogDescription>
-              Someone who asked about renting. You can follow up and convert them to a tenant later.
+              <T>
+                {
+                  "Someone who asked about renting. You can follow up and convert them to a tenant later."
+                }
+              </T>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="lead-name">Name</Label>
+                <Label htmlFor="lead-name">
+                  <T>{"Name"}</T>
+                </Label>
                 <Input
                   id="lead-name"
                   value={form.name}
@@ -330,7 +356,9 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="lead-phone">Phone</Label>
+                <Label htmlFor="lead-phone">
+                  <T>{"Phone"}</T>
+                </Label>
                 <Input
                   id="lead-phone"
                   type="tel"
@@ -343,7 +371,9 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="lead-email">Email (optional)</Label>
+              <Label htmlFor="lead-email">
+                <T>{"Email (optional)"}</T>
+              </Label>
               <Input
                 id="lead-email"
                 type="email"
@@ -354,16 +384,20 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Property (optional)</Label>
+                <Label>
+                  <T>{"Property (optional)"}</T>
+                </Label>
                 <Select
                   value={form.propertyId || "none"}
                   onValueChange={(v) => setForm({ ...form, propertyId: v === "none" ? "" : v })}
                 >
-                  <SelectTrigger aria-label="Property">
+                  <SelectTrigger aria-label={t("Property")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">No particular property</SelectItem>
+                    <SelectItem value="none">
+                      <T>{"No particular property"}</T>
+                    </SelectItem>
                     {properties.map((p) => (
                       <SelectItem key={p._id} value={p._id}>
                         {p.title}
@@ -373,10 +407,12 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="lead-source">Source (optional)</Label>
+                <Label htmlFor="lead-source">
+                  <T>{"Source (optional)"}</T>
+                </Label>
                 <Input
                   id="lead-source"
-                  placeholder="Walk-in, phone call, referral…"
+                  placeholder={t("Walk-in, phone call, referral…")}
                   value={form.source}
                   onChange={(e) => setForm({ ...form, source: e.target.value })}
                   maxLength={100}
@@ -384,7 +420,9 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="lead-notes">Notes (optional)</Label>
+              <Label htmlFor="lead-notes">
+                <T>{"Notes (optional)"}</T>
+              </Label>
               <Textarea
                 id="lead-notes"
                 rows={3}
@@ -396,10 +434,10 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
           </div>
           <DialogFooter>
             <Button variant="outline" className="rounded-full" onClick={() => setOpen(false)}>
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button className="rounded-full" disabled={pending} onClick={() => void submit()}>
-              Add lead
+              <T>{"Add lead"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -408,23 +446,30 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
       <AlertDialog open={!!converting} onOpenChange={(o) => !o && setConverting(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Convert {converting?.name} to a tenant?</AlertDialogTitle>
+            <AlertDialogTitle>
+              <T>{"Convert"}</T> {converting?.name} <T>{"to a tenant?"}</T>
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              This creates a tenant record with their name, phone and email
-              {converting?.propertyId ? " on the property they asked about" : ""}. They can sign in
-              later through the usual invitation. You can then give them a unit from the Tenants
-              page.
+              <T>{"This creates a tenant record with their name, phone and email"}</T>
+              <T>{converting?.propertyId ? " on the property they asked about" : ""}</T>
+              <T>
+                {
+                  ". They can sign in later through the usual invitation. You can then give them a unit from the Tenants page."
+                }
+              </T>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Not now</AlertDialogCancel>
+            <AlertDialogCancel>
+              <T>{"Not now"}</T>
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 if (converting) void move(converting, "converted");
                 setConverting(null);
               }}
             >
-              Convert to tenant
+              <T>{"Convert to tenant"}</T>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

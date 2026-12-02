@@ -136,6 +136,28 @@ export async function sendTeamRequest(input: {
       text: `${from} invited you to join their team as a ${ROLE_WORD[input.role]}. Review it at ${getAppUrl()}${link}`,
       linkUrl: `${getAppUrl()}${link}`,
     },
+    localize: (t) => {
+      const role = t(ROLE_WORD[input.role]);
+      return {
+        title: t("Team request"),
+        body: t(
+          "{from} invited you to join their team as a {role}. Accept or decline from your dashboard.",
+          {
+            from,
+            role,
+          },
+        ),
+        email: {
+          subjectPrefix: t("You have a team request"),
+          content: `
+        <p style="margin: 0 0 16px; font-size: 16px; line-height: 1.6;">${escapeHtml(t("Hi there,"))}</p>
+        <p style="margin: 0 0 24px; font-size: 15px; line-height: 1.6;">${t("{from} invited you to join their team as a {role}. Nothing changes on your account until you accept.", { from: `<strong>${escapeHtml(from)}</strong>`, role: escapeHtml(role) })}</p>
+        <p style="text-align: center; margin: 32px 0;"><a href="{{APP_URL}}" style="font-weight: 600;">${escapeHtml(t("Review the request"))}</a></p>
+      `,
+          text: `${t("{from} invited you to join their team as a {role}. Nothing changes on your account until you accept.", { from, role })} ${t("Review the request")}: ${getAppUrl()}${link}`,
+        },
+      };
+    },
   });
   return { id, alreadyPending: false };
 }
@@ -210,6 +232,15 @@ async function notifyDecision(row: MembershipRow, accepted: boolean, memberName:
       body: accepted
         ? `${memberName} accepted and is now on your team.`
         : `${memberName} declined your team request.`,
+      localize: (t) => ({
+        title: t(accepted ? "Team request accepted" : "Team request declined"),
+        body: t(
+          accepted
+            ? "{name} accepted and is now on your team."
+            : "{name} declined your team request.",
+          { name: memberName },
+        ),
+      }),
       data: { eventId: `${id}:${status}`, teamMembershipId: id },
       link: teamPath,
       channels: ["in-app"],

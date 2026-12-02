@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { TitleCell } from "@/components/common/TitleCell";
+import { T } from "@/components/i18n/T";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -39,12 +40,24 @@ export const InvoiceTable = ({ invoices, tenantNames, renderActions }: InvoiceTa
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Invoice</TableHead>
-            <TableHead>Tenant</TableHead>
-            <TableHead>Amount</TableHead>
-            <TableHead>Due</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">Action</TableHead>
+            <TableHead>
+              <T>{"Invoice"}</T>
+            </TableHead>
+            <TableHead>
+              <T>{"Tenant"}</T>
+            </TableHead>
+            <TableHead>
+              <T>{"Amount"}</T>
+            </TableHead>
+            <TableHead>
+              <T>{"Due"}</T>
+            </TableHead>
+            <TableHead>
+              <T>{"Status"}</T>
+            </TableHead>
+            <TableHead className="text-right">
+              <T>{"Action"}</T>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -83,13 +96,13 @@ export const InvoiceTable = ({ invoices, tenantNames, renderActions }: InvoiceTa
                   >
                     {invoice.invoiceNumber || (
                       <span className="font-normal text-muted-foreground">
-                        Draft · number on issue
+                        <T>{"Draft · number on issue"}</T>
                       </span>
                     )}
                   </TitleCell>
                   {invoice.paymentReference && (
                     <p className="text-xs font-normal text-muted-foreground">
-                      Ref: {invoice.paymentReference}
+                      <T>{"Ref:"}</T> {invoice.paymentReference}
                     </p>
                   )}
                 </TableCell>
@@ -103,13 +116,17 @@ export const InvoiceTable = ({ invoices, tenantNames, renderActions }: InvoiceTa
                   <div>{formatKES(invoice.amountDue)}</div>
                   {serviceFeeAmount > 0 && (
                     <div className="mt-1 space-y-0.5 text-[11px] font-normal text-muted-foreground">
-                      <div>Rent {formatKES(rentAmount)}</div>
-                      <div>Service fee {formatKES(serviceFeeAmount)}</div>
+                      <div>
+                        <T>{"Rent"}</T> {formatKES(rentAmount)}
+                      </div>
+                      <div>
+                        <T>{"Service fee"}</T> {formatKES(serviceFeeAmount)}
+                      </div>
                     </div>
                   )}
                   {partial && (
                     <p className="text-xs font-normal text-muted-foreground">
-                      {formatKES(amountPaid)} received
+                      {formatKES(amountPaid)} <T>{"received"}</T>
                     </p>
                   )}
                 </TableCell>

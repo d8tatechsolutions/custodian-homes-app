@@ -331,6 +331,41 @@ describe("notifyInvoicePaid", () => {
     expect(caretakerRow.link).toBe("/dashboard/caretaker/accounting");
   });
 
+  it("speaks the recipient's language: Kiswahili row, email subject and text", async () => {
+    isEmailConfiguredMock.mockReturnValue(true);
+    sendNotificationEmailMock.mockResolvedValue(true);
+    user.findById.mockReturnValue(
+      buildQuery({
+        _id: USER_ID,
+        role: "tenant",
+        email: "t@home.co",
+        settings: { language: "sw" },
+      }),
+    );
+    tenant.findById.mockReturnValue(buildQuery({ _id: TENANT_ID, userId: USER_ID }));
+    mockStaffAssignments();
+
+    await notifyInvoicePaid({
+      _id: INVOICE_ID,
+      invoiceNumber: "INV-1",
+      tenantId: TENANT_ID,
+      propertyId: PROPERTY_ID,
+      ownerId: OWNER_ID,
+      period: "2026-09",
+      amountDue: 25000,
+    });
+    const tenantRow = notification.create.mock.calls[0][0] as Record<string, unknown>;
+    expect(tenantRow.title).toBe("Malipo yamepokelewa");
+    expect(String(tenantRow.body)).toContain("yamepokelewa. Asante!");
+    const sent = sendNotificationEmailMock.mock.calls[0][0];
+    expect(sent.language).toBe("sw");
+    expect(sent.subjectPrefix).toBe(`Ankara INV-1 imelipwa - ${BRAND.name}`);
+    expect(sent.text).toContain("Habari,");
+    // The content builder gets the Kiswahili translator.
+    const t = createInvoicePaidContentMock.mock.calls.at(-1)?.[1] as (s: string) => string;
+    expect(t("View Invoice")).toBe("Tazama ankara");
+  });
+
   it("also notifies the owner's custodians", async () => {
     user.findById.mockReturnValue(buildQuery({ _id: USER_ID, role: "tenant", email: "t@home.co" }));
     tenant.findById.mockReturnValue(buildQuery({ _id: TENANT_ID, userId: USER_ID }));

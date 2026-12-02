@@ -4,6 +4,7 @@ import { Link2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { LoadError } from "@/components/common/LoadError";
+import { T } from "@/components/i18n/T";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,6 +26,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useOpenedOnce } from "@/hooks/use-opened-once";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 type Source = "broker" | "direct" | "platform" | "admin";
 type Status = "provisional" | "locked" | "confirmed" | "reversed" | "disputed";
@@ -68,6 +70,7 @@ const STATUS_LABEL: Record<Status, string> = {
  * which replaces the record with a corrected one (the old one stays as history).
  */
 export function AttributionsPanel({ canDispute = false }: { canDispute?: boolean }) {
+  const t = useT();
   const [rows, setRows] = useState<AttributionRow[]>([]);
   const [brokers, setBrokers] = useState<BrokerOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -124,11 +127,11 @@ export function AttributionsPanel({ canDispute = false }: { canDispute?: boolean
   const resolve = async () => {
     if (!disputing) return;
     if (!reason.trim()) {
-      toast.error("Give the reason for the change");
+      toast.error(t("Give the reason for the change"));
       return;
     }
     if (source === "broker" && !brokerUserId) {
-      toast.error("Pick the broker who should get the credit");
+      toast.error(t("Pick the broker who should get the credit"));
       return;
     }
     setBusy(true);
@@ -144,13 +147,13 @@ export function AttributionsPanel({ canDispute = false }: { canDispute?: boolean
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(json.error || "Could not resolve the dispute");
-      toast.success("Credit corrected", { description: "The old record stays as history." });
+      toast.success(t("Credit corrected"), { description: t("The old record stays as history.") });
       setDisputing(null);
       setReason("");
       setBrokerUserId("");
       void load();
     } catch (err) {
-      toast.error("Could not resolve the dispute", {
+      toast.error(t("Could not resolve the dispute"), {
         description: err instanceof Error ? err.message : undefined,
       });
     } finally {
@@ -159,14 +162,21 @@ export function AttributionsPanel({ canDispute = false }: { canDispute?: boolean
   };
 
   if (error) return <LoadError message={error} />;
-  if (loading) return <p className="text-muted-foreground">Loading attributions…</p>;
+  if (loading)
+    return (
+      <p className="text-muted-foreground">
+        <T>{"Loading attributions…"}</T>
+      </p>
+    );
   if (rows.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
         <Link2 className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
-        <p className="mt-3 font-display text-lg">No attributions yet</p>
+        <p className="mt-3 font-display text-lg">
+          <T>{"No attributions yet"}</T>
+        </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          When a tenant arrives through a broker's link, the credit is recorded here.
+          <T>{"When a tenant arrives through a broker's link, the credit is recorded here."}</T>
         </p>
       </div>
     );
@@ -197,11 +207,11 @@ export function AttributionsPanel({ canDispute = false }: { canDispute?: boolean
                 </Badge>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
-                Recorded {formatDate(r.createdAt)}
+                <T>{"Recorded"}</T> {formatDate(r.createdAt)}
               </p>
               {r.disputeReason && (
                 <p className="mt-1 break-words text-sm text-muted-foreground">
-                  Dispute: {r.disputeReason}
+                  <T>{"Dispute:"}</T> {r.disputeReason}
                 </p>
               )}
               {canDispute && !settled && (
@@ -215,7 +225,7 @@ export function AttributionsPanel({ canDispute = false }: { canDispute?: boolean
                       setSource(r.source === "broker" ? "broker" : r.source);
                     }}
                   >
-                    Resolve a dispute
+                    <T>{"Resolve a dispute"}</T>
                   </Button>
                 </div>
               )}
@@ -235,17 +245,24 @@ export function AttributionsPanel({ canDispute = false }: { canDispute?: boolean
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Correct who gets the credit</DialogTitle>
+            <DialogTitle>
+              <T>{"Correct who gets the credit"}</T>
+            </DialogTitle>
             <DialogDescription>
-              This replaces the record with a confirmed one. Commission follows the new record; the
-              old one stays as history with your reason.
+              <T>
+                {
+                  "This replaces the record with a confirmed one. Commission follows the new record; the old one stays as history with your reason."
+                }
+              </T>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label>Credit goes to</Label>
+              <Label>
+                <T>{"Credit goes to"}</T>
+              </Label>
               <Select value={source} onValueChange={(v) => setSource(v as Source)}>
-                <SelectTrigger aria-label="Credit goes to">
+                <SelectTrigger aria-label={t("Credit goes to")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -259,9 +276,11 @@ export function AttributionsPanel({ canDispute = false }: { canDispute?: boolean
             </div>
             {source === "broker" && (
               <div className="space-y-1.5">
-                <Label>Broker</Label>
+                <Label>
+                  <T>{"Broker"}</T>
+                </Label>
                 <Select value={brokerUserId} onValueChange={setBrokerUserId}>
-                  <SelectTrigger aria-label="Broker">
+                  <SelectTrigger aria-label={t("Broker")}>
                     <SelectValue
                       placeholder={
                         brokers.length ? "Pick a verified broker" : "No verified brokers"
@@ -271,7 +290,7 @@ export function AttributionsPanel({ canDispute = false }: { canDispute?: boolean
                   <SelectContent>
                     {brokers.map((b) => (
                       <SelectItem key={b.userId} value={b.userId}>
-                        {b.label}
+                        <T>{b.label ?? ""}</T>
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -279,7 +298,9 @@ export function AttributionsPanel({ canDispute = false }: { canDispute?: boolean
               </div>
             )}
             <div className="space-y-1.5">
-              <Label htmlFor="dispute-reason">Reason</Label>
+              <Label htmlFor="dispute-reason">
+                <T>{"Reason"}</T>
+              </Label>
               <Textarea
                 id="dispute-reason"
                 rows={3}
@@ -291,10 +312,10 @@ export function AttributionsPanel({ canDispute = false }: { canDispute?: boolean
           </div>
           <DialogFooter>
             <Button variant="outline" className="rounded-full" onClick={() => setDisputing(null)}>
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button className="rounded-full" disabled={busy} onClick={() => void resolve()}>
-              Save correction
+              <T>{"Save correction"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>

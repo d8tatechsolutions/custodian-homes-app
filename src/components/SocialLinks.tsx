@@ -1,3 +1,4 @@
+import { T } from "@/components/i18n/T";
 import { cn } from "@/lib/utils";
 
 /**
@@ -67,7 +68,9 @@ export function SocialLinks({ className }: { className?: string }) {
             <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px] fill-current">
               <path d={s.path} />
             </svg>
-            <span className="sr-only">{s.name}</span>
+            <span className="sr-only">
+              <T>{s.name}</T>
+            </span>
           </a>
         </li>
       ))}

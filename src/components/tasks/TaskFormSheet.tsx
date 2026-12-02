@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import { type AssigneeChoice, AssigneeSelect } from "@/components/tasks/AssigneeSelect";
 import {
   isLocationComplete,
@@ -31,6 +32,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { taskActions, useTaskCategories } from "@/hooks/use-maintenance";
 import { useProperties } from "@/hooks/use-properties";
+import { useT } from "@/lib/i18n/client";
 import { addDays, nairobiToday } from "@/lib/maintenance/dates";
 import { MAX_TASK_PHOTOS_PER_SIDE } from "@/lib/maintenance/enums";
 import type { MaintenanceTask, TaskPriority } from "@/types/maintenance";
@@ -73,6 +75,7 @@ export function TaskFormSheet({
   prefill,
   onCreated,
 }: TaskFormSheetProps) {
+  const t = useT();
   const { properties } = useProperties();
   const { categories } = useTaskCategories();
   const isCaretaker = role === "caretaker";
@@ -141,7 +144,7 @@ export function TaskFormSheet({
         complaintIds: prefill?.complaintIds ?? [],
         photosBefore: photos,
       });
-      toast.success("Task created");
+      toast.success(t("Task created"));
       onCreated(task);
       onOpenChange(false);
     } catch (error) {
@@ -155,38 +158,48 @@ export function TaskFormSheet({
     <Sheet open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
       <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-xl">
         <SheetHeader className="border-b border-border px-6 py-4 text-left">
-          <SheetTitle>New task</SheetTitle>
+          <SheetTitle>
+            <T>{"New task"}</T>
+          </SheetTitle>
           <SheetDescription>
-            {prefill?.complaintIds?.length
-              ? "Raised from a tenant complaint — it will be linked automatically."
-              : "Describe the job, where it is and who will do it."}
+            <T>
+              {prefill?.complaintIds?.length
+                ? "Raised from a tenant complaint — it will be linked automatically."
+                : "Describe the job, where it is and who will do it."}
+            </T>
           </SheetDescription>
         </SheetHeader>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-          <Section title="What">
+          <Section title={t("What")}>
             <div className="space-y-1.5">
-              <Label htmlFor="task-title">Title</Label>
+              <Label htmlFor="task-title">
+                <T>{"Title"}</T>
+              </Label>
               <Input
                 id="task-title"
                 value={title}
                 maxLength={200}
-                placeholder="e.g. Fix leaking kitchen tap"
+                placeholder={t("e.g. Fix leaking kitchen tap")}
                 onChange={(e) => setTitle(e.target.value)}
               />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Category</Label>
+                <Label>
+                  <T>{"Category"}</T>
+                </Label>
                 <Select
                   value={category || "__none__"}
                   onValueChange={(v) => setCategory(v === "__none__" ? "" : v)}
                 >
-                  <SelectTrigger aria-label="Category">
+                  <SelectTrigger aria-label={t("Category")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="__none__">No category</SelectItem>
+                    <SelectItem value="__none__">
+                      <T>{"No category"}</T>
+                    </SelectItem>
                     {categories.map((c) => (
                       <SelectItem key={`${c.builtIn}-${c.name}`} value={c.name}>
                         {c.name}
@@ -196,35 +209,47 @@ export function TaskFormSheet({
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label>Priority</Label>
+                <Label>
+                  <T>{"Priority"}</T>
+                </Label>
                 <Select value={priority} onValueChange={(v) => setPriority(v as TaskPriority)}>
-                  <SelectTrigger aria-label="Priority">
+                  <SelectTrigger aria-label={t("Priority")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="low">Low</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="low">
+                      <T>{"Low"}</T>
+                    </SelectItem>
+                    <SelectItem value="medium">
+                      <T>{"Medium"}</T>
+                    </SelectItem>
+                    <SelectItem value="high">
+                      <T>{"High"}</T>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="task-notes">Details</Label>
+              <Label htmlFor="task-notes">
+                <T>{"Details"}</T>
+              </Label>
               <Textarea
                 id="task-notes"
                 value={notes}
                 maxLength={2000}
                 rows={3}
-                placeholder="What exactly needs doing?"
+                placeholder={t("What exactly needs doing?")}
                 onChange={(e) => setNotes(e.target.value)}
               />
             </div>
           </Section>
 
-          <Section title="Where">
+          <Section title={t("Where")}>
             <div className="space-y-1.5">
-              <Label>Property</Label>
+              <Label>
+                <T>{"Property"}</T>
+              </Label>
               <Select
                 value={propertyId}
                 disabled={Boolean(prefill?.propertyId)}
@@ -234,8 +259,8 @@ export function TaskFormSheet({
                   setAssignee(isCaretaker ? { kind: "staff", userId: currentUserId } : null);
                 }}
               >
-                <SelectTrigger aria-label="Property">
-                  <SelectValue placeholder="Choose a property" />
+                <SelectTrigger aria-label={t("Property")}>
+                  <SelectValue placeholder={t("Choose a property")} />
                 </SelectTrigger>
                 <SelectContent>
                   {properties.map((p) => (
@@ -254,7 +279,7 @@ export function TaskFormSheet({
             />
           </Section>
 
-          <Section title="Who">
+          <Section title={t("Who")}>
             <AssigneeSelect
               propertyId={propertyId}
               value={assignee}
@@ -263,14 +288,18 @@ export function TaskFormSheet({
               allowUnassigned={!isCaretaker}
             />
             {isCaretaker ? (
-              <p className="text-xs text-muted-foreground">Tasks you create are assigned to you.</p>
+              <p className="text-xs text-muted-foreground">
+                <T>{"Tasks you create are assigned to you."}</T>
+              </p>
             ) : null}
           </Section>
 
-          <Section title="When">
+          <Section title={t("When")}>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="task-due">Due date</Label>
+                <Label htmlFor="task-due">
+                  <T>{"Due date"}</T>
+                </Label>
                 <Input
                   id="task-due"
                   type="date"
@@ -279,7 +308,9 @@ export function TaskFormSheet({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="task-scheduled">Scheduled for (optional)</Label>
+                <Label htmlFor="task-scheduled">
+                  <T>{"Scheduled for (optional)"}</T>
+                </Label>
                 <Input
                   id="task-scheduled"
                   type="date"
@@ -289,12 +320,15 @@ export function TaskFormSheet({
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              Tenants see the scheduled date on their request. Repeating jobs are set up under
-              Recurring.
+              <T>
+                {
+                  "Tenants see the scheduled date on their request. Repeating jobs are set up under Recurring."
+                }
+              </T>
             </p>
           </Section>
 
-          <Section title="Before photos">
+          <Section title={t("Before photos")}>
             <PhotoUploader
               label="Before photos"
               max={MAX_TASK_PHOTOS_PER_SIDE}
@@ -316,7 +350,7 @@ export function TaskFormSheet({
               disabled={saving}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button
               className="rounded-full"
@@ -324,7 +358,7 @@ export function TaskFormSheet({
               onClick={() => void submit()}
             >
               {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Create task
+              <T>{"Create task"}</T>
             </Button>
           </div>
         </SheetFooter>

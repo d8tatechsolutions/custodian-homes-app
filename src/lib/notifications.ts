@@ -9,6 +9,8 @@ import {
   sendNotificationEmail,
 } from "@/lib/email";
 import { formatKES, formatPeriod } from "@/lib/format";
+import { isLanguage, type Language, translatorFor } from "@/lib/i18n";
+import type { Translate } from "@/lib/i18n/plain";
 import { type RecipientPreferences, wantsEmail, wantsSms } from "@/lib/notification-preferences";
 import { isSmsConfigured, sendSms, smsText } from "@/lib/sms";
 import { Invoice } from "@/models/Invoice";
@@ -72,6 +74,16 @@ export interface NotifyUserInput {
   link?: string;
   channels?: NotificationChannel[];
   email?: NotifyEmailInput;
+  /**
+   * The same title, body and email in the recipient's language (Settings →
+   * Language). Called with a translator once the recipient is known; anything
+   * it leaves out falls back to the English fields above.
+   */
+  localize?: (t: Translate) => {
+    title?: string;
+    body?: string;
+    email?: Omit<NotifyEmailInput, "to" | "linkUrl">;
+  };
 }
 
 /**
@@ -85,16 +97,30 @@ export async function notifyUser(userId: string, input: NotifyUserInput): Promis
     const channels = input.channels ?? ["in-app"];
     const dedupeKey = resolveDedupeKey(input.type, data);
 
-    let recipient: (RecipientPreferences & { email?: string; phone?: string }) | null = null;
+    let recipient:
+      | (RecipientPreferences & {
+          email?: string;
+          phone?: string;
+          settings?: RecipientPreferences["settings"] & { language?: string };
+        })
+      | null = null;
     try {
       recipient = await User.findById(userId)
         .select(
-          "role email phone settings.emailNotifications settings.smsNotifications settings.moderationReminders",
+          "role email phone settings.emailNotifications settings.smsNotifications settings.moderationReminders settings.language",
         )
         .lean();
     } catch (_error) {
       console.warn(`[notifications] user lookup failed userId=${userId}`);
     }
+
+    // In the recipient's language when the caller can build it (English otherwise).
+    const savedLanguage = recipient?.settings?.language;
+    const language: Language = isLanguage(savedLanguage) ? savedLanguage : "en";
+    const localized = input.localize?.(translatorFor(language));
+    const title = localized?.title ?? input.title;
+    const body = localized?.body ?? input.body;
+    const email = input.email ? { ...input.email, ...(localized?.email ?? {}) } : undefined;
 
     let created: { _id: unknown } | null = null;
     try {
@@ -102,8 +128,8 @@ export async function notifyUser(userId: string, input: NotifyUserInput): Promis
         recipientUserId: userId,
         recipientRole: recipient?.role,
         type: input.type,
-        title: input.title,
-        body: input.body,
+        title,
+        body,
         data,
         link: input.link ?? "",
         channels,
@@ -121,20 +147,20 @@ export async function notifyUser(userId: string, input: NotifyUserInput): Promis
 
     // Urgent events also go out by text, when SMS is set up and wanted.
     if (isSmsConfigured() && recipient?.phone && wantsSms(recipient, input.type)) {
-      await sendSms(recipient.phone, smsText(input.title, input.body));
+      await sendSms(recipient.phone, smsText(title, body));
     }
 
     if (
       channels.includes("email") &&
-      input.email &&
+      email &&
       isEmailConfigured() &&
       wantsEmail(recipient, input.type)
     ) {
-      const to = input.email.to ?? recipient?.email;
+      const to = email.to ?? recipient?.email;
       if (!to) {
         console.warn(`[notifications] no recipient email for userId=${userId}; email skipped`);
       } else {
-        const sent = await sendNotificationEmail({ ...input.email, to });
+        const sent = await sendNotificationEmail({ ...email, to, language });
         if (sent) {
           await Notification.updateOne(
             { _id: created?._id, emailSentAt: null },
@@ -375,6 +401,14 @@ export async function notifyInvoicePaid(invoice: InvoiceLike): Promise<boolean> 
     const amount = formatKES(amountPaid);
     const data = { invoiceId, period, amountDue, amountPaid };
     const base = getAppUrl();
+    const staffPaid = (t: Translate) => ({
+      title: t("Payment received"),
+      body: t("A payment of {amount} was recorded for invoice {number} ({period})", {
+        amount,
+        number: invoiceNumber,
+        period: periodLabel,
+      }),
+    });
 
     let ok = true;
 
@@ -397,6 +431,27 @@ export async function notifyInvoicePaid(invoice: InvoiceLike): Promise<boolean> 
               `View your invoice: ${base}/dashboard/tenant/payments`,
             linkUrl: `${base}/dashboard/tenant/payments`,
           },
+          localize: (t) => ({
+            title: t("Payment received"),
+            body: t("Payment of {amount} for {period} received. Thank you!", {
+              amount,
+              period: periodLabel,
+            }),
+            email: {
+              subjectPrefix: t("Invoice {number} paid - {brand}", {
+                number: invoiceNumber,
+                brand: BRAND.name,
+              }),
+              content: createInvoicePaidContent(
+                { invoiceNumber, period, amountDue, amountPaid },
+                t,
+              ),
+              text:
+                `${t("Hi there,")}\n\n${t("We're confirming receipt of your payment of {amount} for {period}.", { amount, period: periodLabel })}\n\n` +
+                `${t("Invoice {number}", { number: invoiceNumber })} · ${amount} · ${periodLabel}\n\n` +
+                `${t("View Invoice")}: ${base}/dashboard/tenant/payments`,
+            },
+          }),
         })) && ok;
     }
 
@@ -405,6 +460,7 @@ export async function notifyInvoicePaid(invoice: InvoiceLike): Promise<boolean> 
         type: "invoice:paid",
         title: "Payment received",
         body: `A payment of ${amount} was recorded for invoice ${invoiceNumber} (${periodLabel})`,
+        localize: staffPaid,
         data,
         link: "/dashboard/admin/accounting",
         channels: ["in-app"],
@@ -417,6 +473,7 @@ export async function notifyInvoicePaid(invoice: InvoiceLike): Promise<boolean> 
           type: "invoice:paid",
           title: "Payment received",
           body: `A payment of ${amount} was recorded for invoice ${invoiceNumber} (${periodLabel})`,
+          localize: staffPaid,
           data,
           link: "/dashboard/caretaker/accounting",
           channels: ["in-app"],
@@ -430,6 +487,7 @@ export async function notifyInvoicePaid(invoice: InvoiceLike): Promise<boolean> 
           type: "invoice:paid",
           title: "Payment received",
           body: `A payment of ${amount} was recorded for invoice ${invoiceNumber} (${periodLabel})`,
+          localize: staffPaid,
           data,
           link: "/dashboard/custodian/accounting",
           channels: ["in-app"],
@@ -457,6 +515,14 @@ export async function notifyInvoiceOverdue(invoice: InvoiceLike): Promise<boolea
     let ok = true;
     const staffTitle = "Invoice overdue";
     const staffBody = `Invoice ${invoiceNumber} (${periodLabel}) is overdue for ${amount}`;
+    const staffOverdue = (t: Translate) => ({
+      title: t("Invoice overdue"),
+      body: t("Invoice {number} ({period}) is overdue for {amount}", {
+        number: invoiceNumber,
+        period: periodLabel,
+        amount,
+      }),
+    });
 
     const tenantUserId = await resolveTenantUserId(invoice.tenantId);
     if (tenantUserId) {
@@ -477,6 +543,24 @@ export async function notifyInvoiceOverdue(invoice: InvoiceLike): Promise<boolea
               `Pay now: ${base}/dashboard/tenant/payments`,
             linkUrl: `${base}/dashboard/tenant/payments`,
           },
+          localize: (t) => ({
+            title: t("Invoice overdue"),
+            body: t("Your invoice for {period} ({amount}) is overdue.", {
+              period: periodLabel,
+              amount,
+            }),
+            email: {
+              subjectPrefix: t("Invoice {number} overdue - {brand}", {
+                number: invoiceNumber,
+                brand: BRAND.name,
+              }),
+              content: createOverdueContent({ invoiceNumber, period, amountDue }, t),
+              text:
+                `${t("Hi there,")}\n\n${t("Your invoice {number} for {period} ({amount}) is now overdue.", { number: invoiceNumber, period: periodLabel, amount })}\n\n` +
+                `${t("Please arrange payment as soon as possible to keep your account in good standing.")}\n\n` +
+                `${t("Pay Now")}: ${base}/dashboard/tenant/payments`,
+            },
+          }),
         })) && ok;
     }
 
@@ -485,6 +569,7 @@ export async function notifyInvoiceOverdue(invoice: InvoiceLike): Promise<boolea
         type: "invoice:overdue",
         title: staffTitle,
         body: staffBody,
+        localize: staffOverdue,
         data,
         link: "/dashboard/admin/accounting",
         channels: ["in-app"],
@@ -497,6 +582,7 @@ export async function notifyInvoiceOverdue(invoice: InvoiceLike): Promise<boolea
           type: "invoice:overdue",
           title: staffTitle,
           body: staffBody,
+          localize: staffOverdue,
           data,
           link: "/dashboard/caretaker/accounting",
           channels: ["in-app"],
@@ -510,6 +596,7 @@ export async function notifyInvoiceOverdue(invoice: InvoiceLike): Promise<boolea
           type: "invoice:overdue",
           title: staffTitle,
           body: staffBody,
+          localize: staffOverdue,
           data,
           link: "/dashboard/custodian/accounting",
           channels: ["in-app"],
@@ -577,6 +664,17 @@ export async function notifyLeaseExpiry(lease: LeaseLike, daysUntil: number): Pr
         })
       : "soon";
     const rent = lease.rentAmount != null ? ` (${formatKES(lease.rentAmount)}/month)` : "";
+    const leaseContent = (t: Translate) =>
+      createLeaseExpiryContent(
+        { daysUntil, endDate: lease.endDate ?? undefined, rentAmount: lease.rentAmount },
+        t,
+      );
+    const inDays = (t: Translate) =>
+      daysUntil === 1 ? t("1 day") : t("{n} days", { n: daysUntil });
+    const staffLease = (t: Translate) => ({
+      title: t("Lease expiring soon"),
+      body: t("A lease ends in {period}.", { period: inDays(t) }),
+    });
 
     let ok = true;
 
@@ -602,6 +700,15 @@ export async function notifyLeaseExpiry(lease: LeaseLike, daysUntil: number): Pr
               `View your lease details: ${base}/dashboard/tenant/payments`,
             linkUrl: `${base}/dashboard/tenant/payments`,
           },
+          localize: (t) => ({
+            title: t("Lease expiring soon"),
+            body: t("Your lease ends in {period}.", { period: inDays(t) }),
+            email: {
+              subjectPrefix: t("Lease expiring soon - {brand}", { brand: BRAND.name }),
+              content: leaseContent(t),
+              text: `${t("Hi there,")}\n\n${t("Your lease ends in {period}.", { period: inDays(t) })}\n\n${t("View Lease")}: ${base}/dashboard/tenant/payments`,
+            },
+          }),
         })) && ok;
     }
 
@@ -625,6 +732,14 @@ export async function notifyLeaseExpiry(lease: LeaseLike, daysUntil: number): Pr
             `View your leases: ${base}/dashboard/admin/accounting`,
           linkUrl: `${base}/dashboard/admin/accounting`,
         },
+        localize: (t) => ({
+          ...staffLease(t),
+          email: {
+            subjectPrefix: t("Lease expiring soon - {brand}", { brand: BRAND.name }),
+            content: leaseContent(t),
+            text: `${t("Hi there,")}\n\n${t("A lease ends in {period}.", { period: inDays(t) })}\n\n${t("View Lease")}: ${base}/dashboard/admin/accounting`,
+          },
+        }),
       })) && ok;
 
     const caretakerIds = await resolveCaretakerIds(lease.propertyId);
@@ -636,6 +751,7 @@ export async function notifyLeaseExpiry(lease: LeaseLike, daysUntil: number): Pr
           body: staffBody,
           data,
           link: "/dashboard/caretaker/accounting",
+          localize: staffLease,
           channels: ["in-app"],
         })) && ok;
     }
@@ -649,6 +765,7 @@ export async function notifyLeaseExpiry(lease: LeaseLike, daysUntil: number): Pr
           body: staffBody,
           data,
           link: "/dashboard/custodian/accounting",
+          localize: staffLease,
           channels: ["in-app"],
         })) && ok;
     }
@@ -695,6 +812,13 @@ export async function notifyComplaintCreated(complaint: ComplaintLike): Promise<
           type: "complaint:created",
           title,
           body,
+          localize: (t) => ({
+            title: t("New complaint"),
+            body: t("New {priority} priority complaint: {subject}", {
+              priority: t(complaint.priority ?? "medium"),
+              subject: complaint.subject,
+            }),
+          }),
           data,
           link: communicationLink(recipient.role),
           channels: ["in-app"],
@@ -735,6 +859,22 @@ export async function notifyComplaintStatusChange(complaint: ComplaintLike): Pro
           `View complaint: ${getAppUrl()}/dashboard/tenant/home`,
         linkUrl: `${getAppUrl()}/dashboard/tenant/home`,
       },
+      localize: (t) => ({
+        title: t("Complaint update"),
+        body: t("Your complaint {subject} is now {status}.", {
+          subject: `"${subject}"`,
+          status: t(status),
+        }),
+        email: {
+          subjectPrefix: t("Complaint {subject} {status} - {brand}", {
+            subject: `"${sanitizeHeader(subject)}"`,
+            status: t(status),
+            brand: BRAND.name,
+          }),
+          content: createComplaintStatusContent({ subject, status }, t),
+          text: `${t("Hi there,")}\n\n${t("Your complaint {subject} is now {status}.", { subject: `"${subject}"`, status: t(status) })}\n\n${t("View Complaint")}: ${getAppUrl()}/dashboard/tenant/home`,
+        },
+      }),
     });
   } catch (_error) {
     console.warn("[notifications] notifyComplaintStatusChange failed");
@@ -760,6 +900,7 @@ export async function notifyMessageReply(
       type: "chat:reply",
       title: "New message",
       body: message.text,
+      localize: (t) => ({ title: t("New message") }),
       data: { messageId: String(message._id), threadId: message.threadId },
       link,
       channels: ["in-app"],
@@ -792,6 +933,12 @@ export async function notifyChatRequest(
       type: "chat:request",
       title: "New message request",
       body: "Someone would like to start a conversation with you. Review and approve to enable messaging.",
+      localize: (t) => ({
+        title: t("New message request"),
+        body: t(
+          "Someone would like to start a conversation with you. Review and approve to enable messaging.",
+        ),
+      }),
       // Keyed per request and status so a re-opened request notifies again.
       data: { chatRequestId, status: "pending", eventId: `${chatRequestId}:pending` },
       link,
@@ -820,6 +967,14 @@ export async function notifyChatRequestDecided(
       body: approved
         ? "Your message request was approved. You can now send messages."
         : "Your message request was declined.",
+      localize: (t) => ({
+        title: t(approved ? "Message request approved" : "Message request declined"),
+        body: t(
+          approved
+            ? "Your message request was approved. You can now send messages."
+            : "Your message request was declined.",
+        ),
+      }),
       data: { chatRequestId, status, eventId: `${chatRequestId}:${status}` },
       link,
       channels: ["in-app"],
@@ -903,6 +1058,21 @@ export async function notifyMoveRequestCreated(request: MoveRequestLike): Promis
           type: "move-request:created",
           title,
           body,
+          localize: (t) => ({
+            title: t(request.type === "move-in" ? "New move-in request" : "New move-out request"),
+            body: request.requestedFor
+              ? t(
+                  request.type === "move-in"
+                    ? "A move-in request is awaiting review (requested for {date})."
+                    : "A move-out request is awaiting review (requested for {date}).",
+                  { date: request.requestedFor },
+                )
+              : t(
+                  request.type === "move-in"
+                    ? "A move-in request is awaiting review."
+                    : "A move-out request is awaiting review.",
+                ),
+          }),
           data,
           link: `${dashboardBase(recipient.role)}/move-requests`,
           channels: ["in-app"],
@@ -940,6 +1110,14 @@ export async function notifyMoveRequestDecided(request: MoveRequestLike): Promis
       type: "move-request:decided",
       title: `Move request ${status}`,
       body,
+      localize: (t) => {
+        const kind = t(typeLabel === "move-in" ? "move-in" : "move-out");
+        const said = t("Your {kind} request was {status}.", { kind, status: t(status) });
+        return {
+          title: t("Move request {status}", { status: t(status) }),
+          body: decisionNote ? `${said} ${decisionNote}` : said,
+        };
+      },
       // Keyed per status so a re-decision to a different status notifies again.
       data: { moveRequestId, status, eventId: `${moveRequestId}:${status}` },
       link,
@@ -1010,6 +1188,15 @@ export async function notifyUnitAvailable(
           type: "unit:available",
           title: "Unit is now available",
           body: `${unitLabel} at ${title} is now available.`,
+          localize: (t) => ({
+            title: t("Unit is now available"),
+            body: t("{unit} at {property} is now available.", {
+              unit: unit.blockName
+                ? t("Unit {name} (Block {block})", { name: unit.name, block: unit.blockName })
+                : t("Unit {name}", { name: unit.name }),
+              property: title,
+            }),
+          }),
           data,
           link: `/properties/${unit.propertyId}`,
           channels: ["in-app"],

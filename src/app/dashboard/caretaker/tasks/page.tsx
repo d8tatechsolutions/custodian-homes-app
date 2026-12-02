@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { LoadError } from "@/components/common/LoadError";
 import { hasCaretakerPrivilege, NoAccessPage } from "@/components/common/NoAccessPage";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { LegacyTaskBoard, type TaskView, TaskViewToggle } from "@/components/tasks/LegacyTaskBoard";
@@ -36,6 +37,7 @@ import { useCaretakerNav } from "@/hooks/use-caretaker-nav";
 import { useProperties } from "@/hooks/use-properties";
 import { useTaskMutations, useTasks } from "@/hooks/use-tasks";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { isAccessNotice } from "@/lib/not-assigned";
 import { matchesQuery } from "@/lib/search";
 
@@ -54,6 +56,7 @@ const priorityClass: Record<TaskPriority, string> = {
 type Filter = "open" | "in-progress" | "done";
 
 const CaretakerTasksPage = () => {
+  const t = useT();
   const nav = useCaretakerNav();
   const { user } = useAuth();
   const caretakerName = user?.name ?? "Caretaker";
@@ -92,7 +95,7 @@ const CaretakerTasksPage = () => {
 
   const submit = async () => {
     if (!title.trim()) {
-      toast.error("Task title is required");
+      toast.error(t("Task title is required"));
       return;
     }
     try {
@@ -106,7 +109,9 @@ const CaretakerTasksPage = () => {
         dueDate: dueDate ? `${dueDate}T23:59:59` : new Date().toISOString(),
         notes: notes.trim() || undefined,
       });
-      toast.success("Task created", { description: `${title.trim()} has been assigned to you.` });
+      toast.success(t("Task created"), {
+        description: `${title.trim()} has been assigned to you.`,
+      });
       setTitle("");
       setNotes("");
       setOpen(false);
@@ -139,7 +144,7 @@ const CaretakerTasksPage = () => {
     <DashboardShell
       roleName="Caretaker"
       nav={nav}
-      title="Tasks & Maintenance"
+      title={t("Tasks & Maintenance")}
       subtitle="Keep maintenance work moving across your properties."
     >
       {!isAccessNotice(error) && (
@@ -158,7 +163,7 @@ const CaretakerTasksPage = () => {
                   <TabsList>
                     {(["open", "in-progress", "done"] as const).map((f) => (
                       <TabsTrigger key={f} value={f}>
-                        {f === "open" ? "Open" : f === "done" ? "Completed" : "In progress"}
+                        <T>{f === "open" ? "Open" : f === "done" ? "Completed" : "In progress"}</T>
                         <span className="ml-1.5 text-xs text-muted-foreground">{counts[f]}</span>
                       </TabsTrigger>
                     ))}
@@ -170,12 +175,12 @@ const CaretakerTasksPage = () => {
               <SearchInput
                 value={query}
                 onChange={setQuery}
-                placeholder="Search tasks…"
+                placeholder={t("Search tasks…")}
                 className="w-full sm:w-56"
               />
               <Button className="rounded-full" onClick={() => setOpen(true)}>
                 <Plus className="h-4 w-4" />
-                New task
+                <T>{"New task"}</T>
               </Button>
             </div>
           </div>
@@ -184,7 +189,7 @@ const CaretakerTasksPage = () => {
 
       {loading && (
         <div className="mt-6 flex items-center gap-2 text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading tasks…
+          <Loader2 className="h-4 w-4 animate-spin" /> <T>{"Loading tasks…"}</T>
         </div>
       )}
       <LoadError message={error} className={isAccessNotice(error) ? undefined : "mt-6"} />
@@ -206,14 +211,16 @@ const CaretakerTasksPage = () => {
             <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center md:col-span-3">
               <ClipboardList className="mx-auto h-8 w-8 text-muted-foreground" />
               <h3 className="mt-3 font-display text-xl">
-                {filter === "done" ? "No completed tasks yet" : "Nothing in this view"}
+                <T>{filter === "done" ? "No completed tasks yet" : "Nothing in this view"}</T>
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                {items.some((t) => t.status === filter)
-                  ? "No tasks match your search."
-                  : filter === "done"
-                    ? "Tasks you finish will land here."
-                    : "Create a task to keep maintenance on track."}
+                <T>
+                  {items.some((t) => t.status === filter)
+                    ? "No tasks match your search."
+                    : filter === "done"
+                      ? "Tasks you finish will land here."
+                      : "Create a task to keep maintenance on track."}
+                </T>
               </p>
             </div>
           ) : (
@@ -226,12 +233,12 @@ const CaretakerTasksPage = () => {
                   <Badge
                     className={`${priorityClass[task.priority as TaskPriority]} capitalize hover:opacity-100`}
                   >
-                    {task.priority} priority
+                    <T>{task.priority ?? ""}</T> <T>{"priority"}</T>
                   </Badge>
                   <Badge
                     className={`${statusClass[task.status as TaskStatus]} capitalize hover:opacity-100`}
                   >
-                    {task.status === "in-progress" ? "In progress" : task.status}
+                    <T>{task.status === "in-progress" ? "In progress" : task.status}</T>
                   </Badge>
                 </div>
                 <h3 className="mt-3 font-display text-lg font-semibold leading-snug">
@@ -241,7 +248,7 @@ const CaretakerTasksPage = () => {
                 {task.notes && <p className="mt-3 text-sm text-muted-foreground">{task.notes}</p>}
                 <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
                   <span>
-                    Due {formatDate(task.dueDate)}
+                    <T>{"Due"}</T> {formatDate(task.dueDate)}
                     {task.completedAt ? ` · done ${formatDate(task.completedAt)}` : ""}
                   </span>
                   <span className="font-medium text-foreground">
@@ -259,7 +266,7 @@ const CaretakerTasksPage = () => {
                         setStatus(task._id, task.status === "open" ? "in-progress" : "open")
                       }
                     >
-                      {task.status === "open" ? "Start work" : "Reopen"}
+                      <T>{task.status === "open" ? "Start work" : "Reopen"}</T>
                     </Button>
                   )}
                   {task.status !== "done" ? (
@@ -270,7 +277,7 @@ const CaretakerTasksPage = () => {
                       onClick={() => setStatus(task._id, "done")}
                     >
                       <CheckCircle2 className="h-4 w-4" />
-                      Mark done
+                      <T>{"Mark done"}</T>
                     </Button>
                   ) : (
                     <Button
@@ -280,7 +287,7 @@ const CaretakerTasksPage = () => {
                       disabled={pending}
                       onClick={() => setStatus(task._id, "open")}
                     >
-                      Reopen
+                      <T>{"Reopen"}</T>
                     </Button>
                   )}
                 </div>
@@ -293,26 +300,32 @@ const CaretakerTasksPage = () => {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>New maintenance task</DialogTitle>
+            <DialogTitle>
+              <T>{"New maintenance task"}</T>
+            </DialogTitle>
             <DialogDescription>
-              Assign work to yourself or a vendor for one of your properties.
+              <T>{"Assign work to yourself or a vendor for one of your properties."}</T>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <div className="text-sm font-medium text-muted-foreground">Title</div>
+              <div className="text-sm font-medium text-muted-foreground">
+                <T>{"Title"}</T>
+              </div>
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Repair lobby gate"
+                placeholder={t("e.g. Repair lobby gate")}
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <div className="text-sm font-medium text-muted-foreground">Property</div>
+                <div className="text-sm font-medium text-muted-foreground">
+                  <T>{"Property"}</T>
+                </div>
                 <Select value={property} onValueChange={setProperty}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select property" />
+                    <SelectValue placeholder={t("Select property")} />
                   </SelectTrigger>
                   <SelectContent>
                     {properties.map((p) => (
@@ -324,36 +337,48 @@ const CaretakerTasksPage = () => {
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <div className="text-sm font-medium text-muted-foreground">Priority</div>
+                <div className="text-sm font-medium text-muted-foreground">
+                  <T>{"Priority"}</T>
+                </div>
                 <Select value={priority} onValueChange={(v) => setPriority(v as TaskPriority)}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="low">Low</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="low">
+                      <T>{"Low"}</T>
+                    </SelectItem>
+                    <SelectItem value="medium">
+                      <T>{"Medium"}</T>
+                    </SelectItem>
+                    <SelectItem value="high">
+                      <T>{"High"}</T>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
             <div className="space-y-1.5">
-              <div className="text-sm font-medium text-muted-foreground">Due date</div>
+              <div className="text-sm font-medium text-muted-foreground">
+                <T>{"Due date"}</T>
+              </div>
               <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <div className="text-sm font-medium text-muted-foreground">Notes</div>
+              <div className="text-sm font-medium text-muted-foreground">
+                <T>{"Notes"}</T>
+              </div>
               <Textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={3}
-                placeholder="Any instructions or service provider details…"
+                placeholder={t("Any instructions or service provider details…")}
               />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" className="rounded-full" onClick={() => setOpen(false)}>
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button className="rounded-full" disabled={pending} onClick={submit}>
               {pending ? (
@@ -361,7 +386,7 @@ const CaretakerTasksPage = () => {
               ) : (
                 <Plus className="mr-2 h-4 w-4" />
               )}
-              Create task
+              <T>{"Create task"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -372,6 +397,7 @@ const CaretakerTasksPage = () => {
 
 /** New hub when TASKS_V2_ENABLED is on; the page above is unchanged otherwise. */
 const TasksPage = () => {
+  const t = useT();
   const nav = useCaretakerNav();
   const { user } = useAuth();
   // Tasks need "Manage tasks" (decision 2026-11-30: no exception for own tasks).
@@ -380,7 +406,7 @@ const TasksPage = () => {
       <NoAccessPage
         nav={nav}
         roleName="Caretaker"
-        title="Tasks & Maintenance"
+        title={t("Tasks & Maintenance")}
         subtitle="Keep maintenance work moving across your properties."
       />
     );

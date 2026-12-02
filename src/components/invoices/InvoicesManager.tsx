@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import {
@@ -30,6 +31,7 @@ import type { DashNavItem } from "@/config/dashboardNav";
 import { useAmounts } from "@/hooks/use-amounts";
 import { useInvoiceMutations, useStaffInvoices } from "@/hooks/use-invoices";
 import { formatKES, formatPeriod } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { currentPeriod, invoiceStatusLabel, isOpenInvoiceStatus } from "@/lib/invoicing";
 import type { InvoiceInput, InvoiceMarkPaidInput, InvoiceUpdate } from "@/lib/schemas";
 import { matchesQuery } from "@/lib/search";
@@ -68,6 +70,7 @@ interface InvoicesManagerProps {
 }
 
 export const InvoicesManager = (props: InvoicesManagerProps) => {
+  const t = useT();
   const { canManage, roleName, tenantNames } = props;
   const [period, setPeriod] = useState(currentPeriod());
   const { invoices, loading, error, refetch } = useStaffInvoices({ period });
@@ -141,7 +144,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
     try {
       if (editingInvoice) {
         await updateInvoice(editingInvoice._id, input as InvoiceUpdate);
-        toast.success("Draft saved", {
+        toast.success(t("Draft saved"), {
           description: `The draft for ${formatPeriod(editingInvoice.period)} was updated.`,
         });
       } else {
@@ -166,41 +169,41 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
   const handleMarkPaid = async (id: string, input: InvoiceMarkPaidInput) => {
     try {
       await markPaid(id, input);
-      toast.success("Payment recorded", {
+      toast.success(t("Payment recorded"), {
         description: `Recorded via ${input.method ?? "the selected method"}.`,
       });
       setRecording(null);
       refetch();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Something went wrong";
-      toast.error("Could not record payment", { description: message });
+      toast.error(t("Could not record payment"), { description: message });
     }
   };
 
   const handleVoid = async (id: string) => {
     try {
       await voidInvoice(id);
-      toast.success("Invoice voided", {
-        description: "The invoice was removed from billing.",
+      toast.success(t("Invoice voided"), {
+        description: t("The invoice was removed from billing."),
       });
       setVoiding(null);
       refetch();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Something went wrong";
-      toast.error("Could not void invoice", { description: message });
+      toast.error(t("Could not void invoice"), { description: message });
     }
   };
 
   const handleIssue = async (invoice: Invoice) => {
     try {
       const issued = await issueInvoice(invoice._id);
-      toast.success("Invoice issued", {
+      toast.success(t("Invoice issued"), {
         description: `${issued.invoiceNumber} is now Unpaid.`,
       });
       refetch();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Something went wrong";
-      toast.error("Could not issue invoice", { description: message });
+      toast.error(t("Could not issue invoice"), { description: message });
     }
   };
 
@@ -208,13 +211,13 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
     try {
       // The copy is billed for the month currently selected on this page.
       await duplicateInvoice(invoice._id, period);
-      toast.success("Draft created", {
+      toast.success(t("Draft created"), {
         description: `Copied as a draft for ${formatPeriod(period)}.`,
       });
       refetch();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Something went wrong";
-      toast.error("Could not duplicate invoice", { description: message });
+      toast.error(t("Could not duplicate invoice"), { description: message });
     }
   };
 
@@ -222,21 +225,21 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
     if (!deleting) return;
     try {
       await deleteInvoice(deleting._id);
-      toast.success("Draft deleted", {
+      toast.success(t("Draft deleted"), {
         description: `The draft for ${formatPeriod(deleting.period)} was removed.`,
       });
       setDeleting(null);
       refetch();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to delete invoice";
-      toast.error("Could not delete draft", { description: message });
+      toast.error(t("Could not delete draft"), { description: message });
     }
   };
 
   const handleGenerate = async (period: string) => {
     try {
       const result = await generate(period);
-      toast.success("Invoices generated", {
+      toast.success(t("Invoices generated"), {
         description: `${result.created} created, ${result.skipped} skipped for ${formatPeriod(period)}.`,
       });
       setGenerateOpen(false);
@@ -244,17 +247,25 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
       return result;
     } catch (err) {
       const message = err instanceof Error ? err.message : "Something went wrong";
-      toast.error("Could not generate invoices", { description: message });
+      toast.error(t("Could not generate invoices"), { description: message });
       throw err;
     }
   };
 
   const renderActions = (invoice: Invoice) => {
     if (invoice.status === "paid") {
-      return <span className="text-xs text-muted-foreground">{invoice.method ?? "Paid"}</span>;
+      return (
+        <span className="text-xs text-muted-foreground">
+          <T>{invoice.method ?? "Paid"}</T>
+        </span>
+      );
     }
     if (invoice.status === "void") {
-      return <span className="text-xs text-muted-foreground">Voided</span>;
+      return (
+        <span className="text-xs text-muted-foreground">
+          <T>{"Voided"}</T>
+        </span>
+      );
     }
     if (!canManage) return null;
     // Drafts are templates: edit, issue, copy or delete. They are never paid directly.
@@ -262,7 +273,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
       return (
         <div className="flex flex-wrap justify-end gap-2">
           <Button size="sm" variant="outline" onClick={() => openEdit(invoice)}>
-            Edit
+            <T>{"Edit"}</T>
           </Button>
           <Button
             size="sm"
@@ -270,7 +281,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
             disabled={pending}
             onClick={() => void handleIssue(invoice)}
           >
-            Issue
+            <T>{"Issue"}</T>
           </Button>
           <Button
             size="sm"
@@ -278,7 +289,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
             disabled={pending}
             onClick={() => void handleDuplicate(invoice)}
           >
-            Duplicate
+            <T>{"Duplicate"}</T>
           </Button>
           <Button
             size="sm"
@@ -286,7 +297,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
             className="text-destructive hover:text-destructive"
             onClick={() => setDeleting(invoice)}
           >
-            Delete
+            <T>{"Delete"}</T>
           </Button>
         </div>
       );
@@ -296,10 +307,10 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
       <div className="flex justify-end gap-2">
         <Button size="sm" className="rounded-full" onClick={() => setRecording(invoice)}>
           <Plus className="h-4 w-4" />
-          Record
+          <T>{"Record"}</T>
         </Button>
         <Button size="sm" variant="outline" onClick={() => setVoiding(invoice)}>
-          Void
+          <T>{"Void"}</T>
         </Button>
       </div>
     );
@@ -311,7 +322,9 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
     <>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-soft">
         <div className="space-y-1.5">
-          <div className="text-sm font-medium text-muted-foreground">Rent period</div>
+          <div className="text-sm font-medium text-muted-foreground">
+            <T>{"Rent period"}</T>
+          </div>
           <Input
             type="month"
             value={period}
@@ -320,8 +333,8 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
           />
         </div>
         <p className="max-w-md text-xs text-muted-foreground">
-          Contracted, billed, collected and outstanding are for {formatPeriod(period)}. Potential
-          and occupied rent are current monthly snapshots.
+          <T>{"Contracted, billed, collected and outstanding are for"}</T> {formatPeriod(period)}
+          <T>{". Potential and occupied rent are current monthly snapshots."}</T>
         </p>
       </div>
 
@@ -378,7 +391,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
           <TabsList>
             {STATUS_TABS.map(({ key, label }) => (
               <TabsTrigger key={key} value={key}>
-                {label}
+                <T>{label ?? ""}</T>
                 <span className="ml-1.5 text-xs text-muted-foreground">{counts[key]}</span>
               </TabsTrigger>
             ))}
@@ -389,13 +402,13 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
           <SearchInput
             value={query}
             onChange={setQuery}
-            placeholder="Search invoices…"
+            placeholder={t("Search invoices…")}
             className="w-full sm:w-56"
           />
           {canCreate && (
             <Button className="rounded-full" onClick={openCreate}>
               <Plus className="h-4 w-4" />
-              Create invoice
+              <T>{"Create invoice"}</T>
             </Button>
           )}
           {canManage && (
@@ -405,7 +418,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
               onClick={() => setGenerateOpen(true)}
             >
               <CalendarPlus className="h-4 w-4" />
-              Generate month
+              <T>{"Generate month"}</T>
             </Button>
           )}
         </div>
@@ -414,19 +427,25 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <section className="rounded-2xl border border-border bg-card p-6 shadow-soft lg:col-span-2">
           <h3 className="font-display text-lg font-semibold">
-            Invoices for {formatPeriod(period)}
+            <T>{"Invoices for"}</T> {formatPeriod(period)}
           </h3>
           <div className="mt-4">
             {loading ? (
-              <p className="text-muted-foreground">Loading invoices…</p>
+              <p className="text-muted-foreground">
+                <T>{"Loading invoices…"}</T>
+              </p>
             ) : error ? (
               <p className="text-destructive">{error}</p>
             ) : visible.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
                 <CircleDollarSign className="mx-auto h-8 w-8 text-muted-foreground" />
-                <h3 className="mt-3 font-display text-xl">No invoices here</h3>
+                <h3 className="mt-3 font-display text-xl">
+                  <T>{"No invoices here"}</T>
+                </h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Nothing matches this view. Try another status, period or generate a month.
+                  <T>
+                    {"Nothing matches this view. Try another status, period or generate a month."}
+                  </T>
                 </p>
               </div>
             ) : (
@@ -440,9 +459,15 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
         </section>
 
         <section className="rounded-2xl border border-border bg-card p-6 shadow-soft">
-          <h3 className="font-display text-lg font-semibold">Payments by rent period</h3>
+          <h3 className="font-display text-lg font-semibold">
+            <T>{"Payments by rent period"}</T>
+          </h3>
           <div className="mt-4 space-y-3 text-sm">
-            {byPeriod.length === 0 && <p className="text-muted-foreground">No data yet.</p>}
+            {byPeriod.length === 0 && (
+              <p className="text-muted-foreground">
+                <T>{"No data yet."}</T>
+              </p>
+            )}
             {byPeriod.map((row) => (
               <button
                 key={row.period}
@@ -455,8 +480,8 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
                 <div>
                   <p className="font-medium">{formatPeriod(row.period)}</p>
                   <p className="text-xs text-muted-foreground">
-                    {Math.round((row.collected / Math.max(row.billed, 1)) * 100)}% of billed ·{" "}
-                    {row.open} open
+                    {Math.round((row.collected / Math.max(row.billed, 1)) * 100)}
+                    <T>{"% of billed ·"}</T> {row.open} <T>{"open"}</T>
                   </p>
                 </div>
                 <p className="font-medium">{formatKES(row.collected)}</p>
@@ -511,16 +536,20 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this draft?</AlertDialogTitle>
+            <AlertDialogTitle>
+              <T>{"Delete this draft?"}</T>
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Only draft invoices can be deleted. This cannot be undone.
+              <T>{"Only draft invoices can be deleted. This cannot be undone."}</T>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>
+              <T>{"Cancel"}</T>
+            </AlertDialogCancel>
             <Button variant="destructive" disabled={pending} onClick={handleDelete}>
               {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Delete draft
+              <T>{"Delete draft"}</T>
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

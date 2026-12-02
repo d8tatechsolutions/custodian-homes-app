@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { TitleCell } from "@/components/common/TitleCell";
+import { T } from "@/components/i18n/T";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -47,6 +48,7 @@ import {
 } from "@/lib/domain-enums";
 import { floorName } from "@/lib/floor-names";
 import { formatKES } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { effectivePurpose, effectiveRent } from "@/lib/schemas/structure";
 import { statusLabel } from "@/lib/status-labels";
 
@@ -102,6 +104,7 @@ export function PropertyUnitsTable({
   canManage = true,
   onChanged,
 }: Props) {
+  const t = useT();
   const { units, loading, error, refetch } = useUnits({ propertyId }, { fetchAll: true });
   const { updateUnit, deleteUnit, pending } = useUnitMutations();
   const { unassignedTenants, loading: tenantsLoading } = usePropertyTenants(propertyId, {
@@ -201,12 +204,12 @@ export function PropertyUnitsTable({
         baths: asNumberOrUndefined(form.baths),
         area: asNumberOrUndefined(form.area),
       });
-      toast.success("Unit updated");
+      toast.success(t("Unit updated"));
       setEditing(null);
       refetch();
       onChanged?.();
     } catch (err) {
-      toast.error("Could not update unit", {
+      toast.error(t("Could not update unit"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -215,11 +218,11 @@ export function PropertyUnitsTable({
   const remove = async (unit: Unit) => {
     try {
       await deleteUnit(unit._id);
-      toast.success("Unit deleted");
+      toast.success(t("Unit deleted"));
       refetch();
       onChanged?.();
     } catch (err) {
-      toast.error("Could not delete unit", {
+      toast.error(t("Could not delete unit"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -229,7 +232,7 @@ export function PropertyUnitsTable({
     if (!assigningUnit || !selectedTenantId) return;
     try {
       await assignUnit(selectedTenantId, assigningUnit._id);
-      toast.success("Tenant assigned", {
+      toast.success(t("Tenant assigned"), {
         description: `${assigningUnit.name} is now assigned.`,
       });
       setAssigningUnit(null);
@@ -237,7 +240,7 @@ export function PropertyUnitsTable({
       refetch();
       onChanged?.();
     } catch (err) {
-      toast.error("Could not assign tenant", {
+      toast.error(t("Could not assign tenant"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -248,14 +251,14 @@ export function PropertyUnitsTable({
     if (!occupantId) return;
     try {
       await vacateUnit(occupantId);
-      toast.success("Tenant unassigned", {
+      toast.success(t("Tenant unassigned"), {
         description: `${vacatingUnit.name} is now vacant.`,
       });
       setVacatingUnit(null);
       refetch();
       onChanged?.();
     } catch (err) {
-      toast.error("Could not unassign tenant", {
+      toast.error(t("Could not unassign tenant"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -271,21 +274,39 @@ export function PropertyUnitsTable({
           <Table className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-card">
             <TableHeader>
               <TableRow>
-                <TableHead>Unit</TableHead>
-                <TableHead>Block</TableHead>
-                <TableHead>Floor</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Beds</TableHead>
-                <TableHead className="text-right">Baths</TableHead>
-                <TableHead>Rent</TableHead>
-                {canManage && <TableHead className="text-right">Actions</TableHead>}
+                <TableHead>
+                  <T>{"Unit"}</T>
+                </TableHead>
+                <TableHead>
+                  <T>{"Block"}</T>
+                </TableHead>
+                <TableHead>
+                  <T>{"Floor"}</T>
+                </TableHead>
+                <TableHead>
+                  <T>{"Status"}</T>
+                </TableHead>
+                <TableHead className="text-right">
+                  <T>{"Beds"}</T>
+                </TableHead>
+                <TableHead className="text-right">
+                  <T>{"Baths"}</T>
+                </TableHead>
+                <TableHead>
+                  <T>{"Rent"}</T>
+                </TableHead>
+                {canManage && (
+                  <TableHead className="text-right">
+                    <T>{"Actions"}</T>
+                  </TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
                   <TableCell colSpan={colSpan} className="py-8 text-center text-muted-foreground">
-                    Loading units…
+                    <T>{"Loading units…"}</T>
                   </TableCell>
                 </TableRow>
               ) : error ? (
@@ -298,7 +319,7 @@ export function PropertyUnitsTable({
                 <TableRow>
                   <TableCell colSpan={colSpan} className="py-8 text-center text-muted-foreground">
                     <DoorOpen className="mx-auto mb-2 h-6 w-6 opacity-50" />
-                    No units yet. Add blocks and floors above to create units.
+                    <T>{"No units yet. Add blocks and floors above to create units."}</T>
                   </TableCell>
                 </TableRow>
               ) : (
@@ -344,7 +365,7 @@ export function PropertyUnitsTable({
                               variant="outline"
                               className="text-[10px] font-normal px-1 py-0 text-muted-foreground"
                             >
-                              {PURPOSE_UNIT_LABELS[effectivePurposeFor(unit)]}
+                              <T>{PURPOSE_UNIT_LABELS[effectivePurposeFor(unit)] ?? ""}</T>
                             </Badge>
                             {unitKindLabel(unit) && (
                               <span className="ml-1 text-[11px] text-muted-foreground">
@@ -357,11 +378,11 @@ export function PropertyUnitsTable({
                           {unit.blockName}
                         </TableCell>
                         <TableCell className="whitespace-nowrap text-muted-foreground">
-                          {floorName(unit.floorLevel, unit.floorLabel)}
+                          <T>{floorName(unit.floorLevel, unit.floorLabel) ?? ""}</T>
                         </TableCell>
                         <TableCell>
                           <Badge variant={STATUS_VARIANT[unit.status]}>
-                            {statusLabel(unit.status)}
+                            <T>{statusLabel(unit.status) ?? ""}</T>
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right tabular-nums">{seat(unit.beds)}</TableCell>
@@ -442,14 +463,19 @@ export function PropertyUnitsTable({
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit unit{editing ? ` ${editing.name}` : ""}</DialogTitle>
+            <DialogTitle>
+              <T>{"Edit unit"}</T>
+              {editing ? ` ${editing.name}` : ""}
+            </DialogTitle>
             <DialogDescription>
-              Update the unit name, rent override, size or status.
+              <T>{"Update the unit name, rent override, size or status."}</T>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="prop-unit-name">Unit name</Label>
+              <Label htmlFor="prop-unit-name">
+                <T>{"Unit name"}</T>
+              </Label>
               <Input
                 id="prop-unit-name"
                 value={form.name}
@@ -458,7 +484,9 @@ export function PropertyUnitsTable({
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-2">
-                <Label htmlFor="prop-unit-beds">Bedrooms</Label>
+                <Label htmlFor="prop-unit-beds">
+                  <T>{"Bedrooms"}</T>
+                </Label>
                 <Input
                   id="prop-unit-beds"
                   type="number"
@@ -468,7 +496,9 @@ export function PropertyUnitsTable({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="prop-unit-baths">Bathrooms</Label>
+                <Label htmlFor="prop-unit-baths">
+                  <T>{"Bathrooms"}</T>
+                </Label>
                 <Input
                   id="prop-unit-baths"
                   type="number"
@@ -478,7 +508,9 @@ export function PropertyUnitsTable({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="prop-unit-area">Area (m²)</Label>
+                <Label htmlFor="prop-unit-area">
+                  <T>{"Area (m²)"}</T>
+                </Label>
                 <Input
                   id="prop-unit-area"
                   type="number"
@@ -489,7 +521,9 @@ export function PropertyUnitsTable({
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="prop-unit-rent">Rent override (blank = inherit)</Label>
+              <Label htmlFor="prop-unit-rent">
+                <T>{"Rent override (blank = inherit)"}</T>
+              </Label>
               <Input
                 id="prop-unit-rent"
                 type="number"
@@ -499,26 +533,32 @@ export function PropertyUnitsTable({
               />
             </div>
             <div className="space-y-2">
-              <Label>Purpose</Label>
+              <Label>
+                <T>{"Purpose"}</T>
+              </Label>
               <Select
                 value={form.purpose}
                 onValueChange={(v) => setForm((f) => ({ ...f, purpose: v }))}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Inherit" />
+                  <SelectValue placeholder={t("Inherit")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="inherit">Inherit</SelectItem>
+                  <SelectItem value="inherit">
+                    <T>{"Inherit"}</T>
+                  </SelectItem>
                   {UNIT_PURPOSES.map((p) => (
                     <SelectItem key={p} value={p}>
-                      {PURPOSE_LABELS[p]}
+                      <T>{PURPOSE_LABELS[p] ?? ""}</T>
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Status</Label>
+              <Label>
+                <T>{"Status"}</T>
+              </Label>
               <Select
                 value={form.status}
                 onValueChange={(v) => setForm((f) => ({ ...f, status: v as UnitStatus }))}
@@ -529,7 +569,7 @@ export function PropertyUnitsTable({
                 <SelectContent>
                   {UNIT_STATUSES.map((s) => (
                     <SelectItem key={s} value={s} className="">
-                      {statusLabel(s)}
+                      <T>{statusLabel(s) ?? ""}</T>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -538,11 +578,11 @@ export function PropertyUnitsTable({
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditing(null)} disabled={pending}>
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button onClick={saveEdit} disabled={pending}>
               {pending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Save
+              <T>{"Save"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -560,24 +600,29 @@ export function PropertyUnitsTable({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              Assign tenant{assigningUnit ? ` to ${assigningUnit.name}` : ""}
+              <T>{"Assign tenant"}</T>
+              {assigningUnit ? ` to ${assigningUnit.name}` : ""}
             </DialogTitle>
             <DialogDescription>
-              Move an unassigned active tenant at this property into this vacant unit.
+              <T>{"Move an unassigned active tenant at this property into this vacant unit."}</T>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label>Tenant</Label>
+            <Label>
+              <T>{"Tenant"}</T>
+            </Label>
             {tenantsLoading ? (
-              <p className="text-sm text-muted-foreground">Loading tenants…</p>
+              <p className="text-sm text-muted-foreground">
+                <T>{"Loading tenants…"}</T>
+              </p>
             ) : unassignedTenants.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                No unassigned active tenants at this property. Add a tenant first.
+                <T>{"No unassigned active tenants at this property. Add a tenant first."}</T>
               </p>
             ) : (
               <Select value={selectedTenantId} onValueChange={setSelectedTenantId}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select a tenant" />
+                  <SelectValue placeholder={t("Select a tenant")} />
                 </SelectTrigger>
                 <SelectContent>
                   {unassignedTenants.map((t) => (
@@ -598,11 +643,11 @@ export function PropertyUnitsTable({
               }}
               disabled={assignPending}
             >
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button onClick={assign} disabled={!selectedTenantId || assignPending}>
               {assignPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Assign tenant
+              <T>{"Assign tenant"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -616,10 +661,15 @@ export function PropertyUnitsTable({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              Unassign tenant{vacatingUnit ? ` from ${vacatingUnit.name}` : ""}?
+              <T>{"Unassign tenant"}</T>
+              {vacatingUnit ? ` from ${vacatingUnit.name}` : ""}?
             </DialogTitle>
             <DialogDescription>
-              This frees the unit. The tenant keeps their account but no longer occupies this unit.
+              <T>
+                {
+                  "This frees the unit. The tenant keeps their account but no longer occupies this unit."
+                }
+              </T>
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -628,11 +678,11 @@ export function PropertyUnitsTable({
               onClick={() => setVacatingUnit(null)}
               disabled={assignPending}
             >
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button onClick={vacate} disabled={assignPending}>
               {assignPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Unassign tenant
+              <T>{"Unassign tenant"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>

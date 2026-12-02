@@ -3,6 +3,7 @@
 import { ChevronDown, History, MessageSquarePlus, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import type { AuditEntryView, AuditNoteView } from "@/lib/audit-view";
 import { relativeTime } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 const PAGE_LIMIT = 20;
@@ -66,7 +68,7 @@ function NoteList({ notes }: { notes: AuditNoteView[] }) {
         >
           <p className="whitespace-pre-wrap break-words text-foreground">{note.text}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Note by {note.authorName}
+            <T>{"Note by"}</T> {note.authorName}
             {note.createdAt ? ` · ${formatWhen(note.createdAt)}` : ""}
           </p>
         </li>
@@ -82,6 +84,7 @@ function AddNoteForm({
   entryId: string;
   onAdded: (note: AuditNoteView) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
@@ -101,7 +104,7 @@ function AddNoteForm({
       onAdded(json.data as AuditNoteView);
       setText("");
       setOpen(false);
-      toast.success("Note added");
+      toast.success(t("Note added"));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not add the note");
     } finally {
@@ -118,14 +121,14 @@ function AddNoteForm({
         className="mt-2 h-8 px-2 text-xs"
         onClick={() => setOpen(true)}
       >
-        <MessageSquarePlus className="mr-1 h-3.5 w-3.5" /> Add note
+        <MessageSquarePlus className="mr-1 h-3.5 w-3.5" /> <T>{"Add note"}</T>
       </Button>
     );
   }
   return (
     <div className="mt-3 space-y-2">
       <Label htmlFor={`note-${entryId}`} className="text-xs">
-        Note (kept beside the entry; the entry itself is never changed)
+        <T>{"Note (kept beside the entry; the entry itself is never changed)"}</T>
       </Label>
       <Textarea
         id={`note-${entryId}`}
@@ -133,16 +136,16 @@ function AddNoteForm({
         maxLength={1000}
         rows={3}
         onChange={(e) => setText(e.target.value)}
-        placeholder="e.g. Confirmed with the owner by phone on 28 Nov"
+        placeholder={t("e.g. Confirmed with the owner by phone on 28 Nov")}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground">{text.length}/1000</span>
         <div className="flex gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
-            Cancel
+            <T>{"Cancel"}</T>
           </Button>
           <Button type="button" size="sm" disabled={saving || !text.trim()} onClick={save}>
-            {saving ? "Saving…" : "Save note"}
+            <T>{saving ? "Saving…" : "Save note"}</T>
           </Button>
         </div>
       </div>
@@ -167,11 +170,18 @@ function EntryCard({
     <li className="rounded-2xl border border-border bg-card p-4 shadow-soft">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
         <div className="min-w-0">
-          <p className="font-medium text-foreground">{entry.label}</p>
+          <p className="font-medium text-foreground">
+            <T>{entry.label ?? ""}</T>
+          </p>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            <span className="text-foreground">{entry.actor.name}</span>
+            <span className="text-foreground">
+              <T>{entry.actor.name}</T>
+            </span>
             {entry.actor.name !== entry.actor.role && !entry.actor.isYou && (
-              <span> · {entry.actor.role}</span>
+              <span>
+                {" "}
+                · <T>{entry.actor.role}</T>
+              </span>
             )}
             {entry.propertyTitle && <span> · {entry.propertyTitle}</span>}
           </p>
@@ -181,7 +191,7 @@ function EntryCard({
           title={formatWhen(entry.at)}
           className="shrink-0 text-xs text-muted-foreground"
         >
-          {entry.at ? relativeTime(entry.at) : ""}
+          <T>{entry.at ? relativeTime(entry.at) : ""}</T>
         </time>
       </div>
 
@@ -217,7 +227,9 @@ function EntryCard({
                         <span className="mx-1.5 text-muted-foreground" aria-hidden="true">
                           →
                         </span>
-                        <span className="sr-only">changed to</span>
+                        <span className="sr-only">
+                          <T>{"changed to"}</T>
+                        </span>
                       </>
                     )}
                     <span className="text-foreground">{change.after}</span>
@@ -242,6 +254,7 @@ function EntryCard({
  * (need-to-know); this view only filters and pages through it.
  */
 export function AuditHistoryView() {
+  const t = useT();
   const [entries, setEntries] = useState<AuditEntryView[]>([]);
   const [pagination, setPagination] = useState<Pagination>({ page: 1, total: 0, totalPages: 0 });
   const [canAddNotes, setCanAddNotes] = useState(false);
@@ -291,7 +304,9 @@ export function AuditHistoryView() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-card p-4 shadow-soft">
         <div className="w-full min-w-0 space-y-1.5 sm:w-56">
-          <Label htmlFor="history-type">Show</Label>
+          <Label htmlFor="history-type">
+            <T>{"Show"}</T>
+          </Label>
           <Select value={type} onValueChange={setType}>
             <SelectTrigger id="history-type" className="w-full">
               <SelectValue />
@@ -299,14 +314,16 @@ export function AuditHistoryView() {
             <SelectContent>
               {TYPE_FILTERS.map((f) => (
                 <SelectItem key={f.value} value={f.value}>
-                  {f.label}
+                  <T>{f.label ?? ""}</T>
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="min-w-0 flex-1 space-y-1.5 sm:w-40 sm:flex-none">
-          <Label htmlFor="history-from">From</Label>
+          <Label htmlFor="history-from">
+            <T>{"From"}</T>
+          </Label>
           <Input
             id="history-from"
             type="date"
@@ -316,7 +333,9 @@ export function AuditHistoryView() {
           />
         </div>
         <div className="min-w-0 flex-1 space-y-1.5 sm:w-40 sm:flex-none">
-          <Label htmlFor="history-to">To</Label>
+          <Label htmlFor="history-to">
+            <T>{"To"}</T>
+          </Label>
           <Input
             id="history-to"
             type="date"
@@ -336,14 +355,14 @@ export function AuditHistoryView() {
                 setTo("");
               }}
             >
-              Clear
+              <T>{"Clear"}</T>
             </Button>
           )}
           <Button
             type="button"
             variant="outline"
             onClick={() => void load(pagination.page)}
-            aria-label="Refresh history"
+            aria-label={t("Refresh history")}
           >
             <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
           </Button>
@@ -371,11 +390,15 @@ export function AuditHistoryView() {
       ) : entries.length === 0 && !error ? (
         <div className="flex flex-col items-center rounded-2xl border border-dashed border-border p-10 text-center">
           <History className="h-8 w-8 text-muted-foreground" />
-          <p className="mt-3 font-medium">Nothing recorded yet</p>
+          <p className="mt-3 font-medium">
+            <T>{"Nothing recorded yet"}</T>
+          </p>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            {filtersActive
-              ? "No entries match these filters."
-              : "Changes you're allowed to see will appear here as they happen."}
+            <T>
+              {filtersActive
+                ? "No entries match these filters."
+                : "Changes you're allowed to see will appear here as they happen."}
+            </T>
           </p>
         </div>
       ) : (
@@ -394,7 +417,8 @@ export function AuditHistoryView() {
       {pagination.totalPages > 1 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">
-            Page {pagination.page} of {pagination.totalPages} · {pagination.total} entries
+            <T>{"Page"}</T> {pagination.page} <T>{"of"}</T> {pagination.totalPages} ·{" "}
+            {pagination.total} <T>{"entries"}</T>
           </p>
           <div className="flex gap-2">
             <Button
@@ -404,7 +428,7 @@ export function AuditHistoryView() {
               disabled={loading || pagination.page <= 1}
               onClick={() => void load(pagination.page - 1)}
             >
-              Previous
+              <T>{"Previous"}</T>
             </Button>
             <Button
               type="button"
@@ -413,7 +437,7 @@ export function AuditHistoryView() {
               disabled={loading || pagination.page >= pagination.totalPages}
               onClick={() => void load(pagination.page + 1)}
             >
-              Next
+              <T>{"Next"}</T>
             </Button>
           </div>
         </div>
@@ -421,9 +445,11 @@ export function AuditHistoryView() {
 
       <p className="text-xs text-muted-foreground">
         <Badge variant="outline" className="mr-2 align-middle">
-          Read-only
+          <T>{"Read-only"}</T>
         </Badge>
-        Entries can't be edited or deleted. You see the changes your role needs to know about.
+        <T>
+          {"Entries can't be edited or deleted. You see the changes your role needs to know about."}
+        </T>
       </p>
     </div>
   );

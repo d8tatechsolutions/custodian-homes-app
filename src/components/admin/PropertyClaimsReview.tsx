@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { LoadError } from "@/components/common/LoadError";
+import { T } from "@/components/i18n/T";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 interface ClaimRow {
   id: string;
@@ -44,6 +46,7 @@ const STATUS_LABEL: Record<ClaimRow["status"], string> = {
 
 /** System admin: review owners' claims on existing properties. */
 export function PropertyClaimsReview() {
+  const t = useT();
   const [tab, setTab] = useState<"pending" | "decided">("pending");
   const [rows, setRows] = useState<ClaimRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -86,13 +89,13 @@ export function PropertyClaimsReview() {
       const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(json.error || "Could not save the decision");
       toast.success(deciding.decision === "approved" ? "Claim approved" : "Claim not approved", {
-        description: "The owner who claimed it has been notified.",
+        description: t("The owner who claimed it has been notified."),
       });
       setDeciding(null);
       setNote("");
       void load();
     } catch (err) {
-      toast.error("Could not save the decision", {
+      toast.error(t("Could not save the decision"), {
         description: err instanceof Error ? err.message : undefined,
       });
     } finally {
@@ -110,23 +113,27 @@ export function PropertyClaimsReview() {
       <Tabs value={tab} onValueChange={(v) => setTab(v as "pending" | "decided")}>
         <TabsList>
           <TabsTrigger value="pending">
-            Waiting
+            <T>{"Waiting"}</T>
             <span className="ml-1.5 text-xs text-muted-foreground">{pendingRows.length}</span>
           </TabsTrigger>
-          <TabsTrigger value="decided">Decided</TabsTrigger>
+          <TabsTrigger value="decided">
+            <T>{"Decided"}</T>
+          </TabsTrigger>
         </TabsList>
       </Tabs>
 
       {loading ? (
-        <p className="text-muted-foreground">Loading claims…</p>
+        <p className="text-muted-foreground">
+          <T>{"Loading claims…"}</T>
+        </p>
       ) : visible.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
           <ShieldQuestion className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
           <p className="mt-3 font-display text-lg">
-            {tab === "pending" ? "No claims to review" : "No decided claims yet"}
+            <T>{tab === "pending" ? "No claims to review" : "No decided claims yet"}</T>
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Owners claim a property from its public page when they say it is theirs.
+            <T>{"Owners claim a property from its public page when they say it is theirs."}</T>
           </p>
         </div>
       ) : (
@@ -154,7 +161,9 @@ export function PropertyClaimsReview() {
               </div>
               <dl className="mt-3 grid gap-1 text-sm">
                 <div className="flex flex-wrap gap-x-2">
-                  <dt className="text-muted-foreground">Claimed by</dt>
+                  <dt className="text-muted-foreground">
+                    <T>{"Claimed by"}</T>
+                  </dt>
                   <dd className="min-w-0 break-words">
                     {c.claimantName}
                     {c.claimantEmail && (
@@ -165,24 +174,30 @@ export function PropertyClaimsReview() {
                   </dd>
                 </div>
                 <div className="flex flex-wrap gap-x-2">
-                  <dt className="text-muted-foreground">Current owner</dt>
+                  <dt className="text-muted-foreground">
+                    <T>{"Current owner"}</T>
+                  </dt>
                   <dd className="min-w-0 break-words">
                     {c.currentOwnerName || "No owner on record"}
                   </dd>
                 </div>
                 <div className="flex flex-wrap gap-x-2">
-                  <dt className="text-muted-foreground">Sent</dt>
+                  <dt className="text-muted-foreground">
+                    <T>{"Sent"}</T>
+                  </dt>
                   <dd>{c.createdAt ? formatDate(c.createdAt) : "—"}</dd>
                 </div>
               </dl>
               <div className="mt-3 rounded-xl bg-muted/40 p-3 text-sm">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Evidence
+                  <T>{"Evidence"}</T>
                 </p>
                 <p className="mt-1 whitespace-pre-wrap break-words">{c.evidence || "—"}</p>
               </div>
               {c.status !== "pending" && c.decisionNote && (
-                <p className="mt-2 text-sm text-muted-foreground">Note: {c.decisionNote}</p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  <T>{"Note:"}</T> {c.decisionNote}
+                </p>
               )}
               {c.status === "pending" && (
                 <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
@@ -192,7 +207,7 @@ export function PropertyClaimsReview() {
                     onClick={() => setDeciding({ claim: c, decision: "approved" })}
                   >
                     <CheckCircle2 className="h-4 w-4" />
-                    Approve
+                    <T>{"Approve"}</T>
                   </Button>
                   <Button
                     size="sm"
@@ -201,7 +216,7 @@ export function PropertyClaimsReview() {
                     onClick={() => setDeciding({ claim: c, decision: "rejected" })}
                   >
                     <XCircle className="h-4 w-4" />
-                    Reject
+                    <T>{"Reject"}</T>
                   </Button>
                 </div>
               )}
@@ -222,7 +237,9 @@ export function PropertyClaimsReview() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {deciding?.decision === "approved" ? "Approve this claim?" : "Reject this claim?"}
+              <T>
+                {deciding?.decision === "approved" ? "Approve this claim?" : "Reject this claim?"}
+              </T>
             </DialogTitle>
             <DialogDescription>
               {deciding?.decision === "approved"
@@ -231,7 +248,9 @@ export function PropertyClaimsReview() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <Label htmlFor="claim-note">Note to the owner (optional)</Label>
+            <Label htmlFor="claim-note">
+              <T>{"Note to the owner (optional)"}</T>
+            </Label>
             <Textarea
               id="claim-note"
               rows={3}
@@ -242,7 +261,7 @@ export function PropertyClaimsReview() {
           </div>
           <DialogFooter>
             <Button variant="outline" className="rounded-full" onClick={() => setDeciding(null)}>
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button
               className="rounded-full"
@@ -250,7 +269,7 @@ export function PropertyClaimsReview() {
               disabled={busy}
               onClick={() => void decide()}
             >
-              {deciding?.decision === "approved" ? "Approve claim" : "Reject claim"}
+              <T>{deciding?.decision === "approved" ? "Approve claim" : "Reject claim"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>

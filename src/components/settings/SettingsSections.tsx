@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AccountDetailsForm } from "@/components/account/AccountDetailsForm";
+import { T } from "@/components/i18n/T";
 import { PaymentMethodsSettings } from "@/components/settings/PaymentMethodsSettings";
 import { SettingsCard } from "@/components/settings/SettingsShell";
 import type { SettingsRole } from "@/components/settings/settings-config";
@@ -133,7 +134,7 @@ export function SecuritySection() {
   return (
     <>
       <SettingsCard
-        title="Change password"
+        title={t("Change password")}
         description="Other devices are signed out when your password changes."
       >
         <form onSubmit={changePassword} className="space-y-4">
@@ -194,7 +195,7 @@ export function SecuritySection() {
       </SettingsCard>
 
       <SettingsCard
-        title="Devices"
+        title={t("Devices")}
         description="Lost a phone, or signed in on a shared computer? End every other session."
       >
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -356,7 +357,9 @@ export function LanguageSection() {
                 active ? "border-primary bg-primary/5" : "border-border hover:bg-muted/60"
               }`}
             >
-              <span className="block font-medium">{o.label}</span>
+              <span className="block font-medium">
+                <T>{o.label ?? ""}</T>
+              </span>
               <span className="block text-sm text-muted-foreground">{o.hint}</span>
             </button>
           );

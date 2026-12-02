@@ -1,3 +1,4 @@
+import { T } from "@/components/i18n/T";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
@@ -8,7 +9,7 @@ export const MarketingShell = ({ children }: { children: React.ReactNode }) => {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-foreground focus:shadow-elevated"
       >
-        Skip to content
+        <T>{"Skip to content"}</T>
       </a>
       <SiteHeader />
       <main id="main-content" className="flex-1">

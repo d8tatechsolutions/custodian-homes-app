@@ -22,6 +22,7 @@ import { LoadError } from "@/components/common/LoadError";
 import { DashboardShell } from "@/components/DashboardShell";
 import { DeletePropertyDialog } from "@/components/dialogs/DeletePropertyDialog";
 import { PropertyDialog } from "@/components/dialogs/PropertyDialog";
+import { T } from "@/components/i18n/T";
 import { PropertyCover } from "@/components/property/PropertyCover";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
@@ -33,6 +34,7 @@ import { useOpenedOnce } from "@/hooks/use-opened-once";
 import { type Property, useProperties } from "@/hooks/use-properties";
 import { useUnitSummary } from "@/hooks/use-unit-summary";
 import { formatKES } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { matchesQuery } from "@/lib/search";
 
 const statusClass: Record<string, string> = {
@@ -48,6 +50,7 @@ const statusLabel: Record<string, string> = {
 };
 
 const CaretakerPortfolioPage = () => {
+  const t = useT();
   const nav = useCaretakerNav();
   const { user } = useAuth();
   const { properties, loading, error, refetch } = useProperties();
@@ -88,7 +91,7 @@ const CaretakerPortfolioPage = () => {
   const handleEdit = (property: Property) => {
     const ownerApproved = property.ownerId === (user?.managedByOwnerId ?? "");
     if (!ownerApproved) {
-      toast.error("You can only edit properties owned by the landlord you manage for.");
+      toast.error(t("You can only edit properties owned by the landlord you manage for."));
       return;
     }
     setEditing(property);
@@ -97,7 +100,7 @@ const CaretakerPortfolioPage = () => {
   const handleDelete = (property: Property) => {
     const ownerApproved = property.ownerId === (user?.managedByOwnerId ?? "");
     if (!ownerApproved) {
-      toast.error("You can only delete properties owned by the landlord you manage for.");
+      toast.error(t("You can only delete properties owned by the landlord you manage for."));
       return;
     }
     setDeleting(property);
@@ -107,7 +110,7 @@ const CaretakerPortfolioPage = () => {
     <DashboardShell
       roleName="Caretaker"
       nav={nav}
-      title="My portfolio"
+      title={t("My portfolio")}
       subtitle="Every property under your care at a glance."
     >
       <div className="grid grid-cols-2 gap-3 sm:gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 md:grid-cols-4 md:[&>*:last-child:nth-child(odd)]:col-span-1">
@@ -140,32 +143,36 @@ const CaretakerPortfolioPage = () => {
         <SearchInput
           value={query}
           onChange={setQuery}
-          placeholder="Search properties…"
+          placeholder={t("Search properties…")}
           className="w-full sm:w-64"
         />
         {canCreate && (
           <Button className="rounded-full" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
-            Add property
+            <T>{"Add property"}</T>
           </Button>
         )}
       </div>
 
       <div className="mt-6">
         {loading ? (
-          <p className="text-muted-foreground">Loading properties…</p>
+          <p className="text-muted-foreground">
+            <T>{"Loading properties…"}</T>
+          </p>
         ) : error ? (
           <LoadError message={error} />
         ) : visibleProperties.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
             <Building2 className="mx-auto h-8 w-8 text-muted-foreground" />
             <h3 className="mt-3 font-display text-xl">
-              {query.trim() ? "No properties match your search." : "No properties yet."}
+              <T>{query.trim() ? "No properties match your search." : "No properties yet."}</T>
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              {query.trim()
-                ? "Try a different search."
-                : "The owner will assign properties to you from their portfolio."}
+              <T>
+                {query.trim()
+                  ? "Try a different search."
+                  : "The owner will assign properties to you from their portfolio."}
+              </T>
             </p>
           </div>
         ) : (
@@ -193,7 +200,8 @@ const CaretakerPortfolioPage = () => {
                         <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                         <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
                           <span className="rounded-full bg-background/90 px-3 py-1 text-xs font-medium">
-                            {formatKES(p.price)}/mo advertised property rate
+                            {formatKES(p.price)}
+                            <T>{"/mo advertised property rate"}</T>
                           </span>
                           <Badge
                             className={`${statusClass[p.status]} capitalize hover:opacity-100`}
@@ -213,8 +221,8 @@ const CaretakerPortfolioPage = () => {
                         {(units.byProperty[p._id]?.total ?? 0) > 0 && (
                           <p className="mt-2 text-xs text-muted-foreground">
                             <span className="font-medium text-foreground">
-                              {units.byProperty[p._id].available} of {units.byProperty[p._id].total}{" "}
-                              units vacant
+                              {units.byProperty[p._id].available} <T>{"of"}</T>{" "}
+                              {units.byProperty[p._id].total} <T>{"units vacant"}</T>
                             </span>
                             {units.byProperty[p._id].occupied > 0 &&
                               ` · ${units.byProperty[p._id].occupied} occupied`}
@@ -225,11 +233,11 @@ const CaretakerPortfolioPage = () => {
                         <div className="mt-4 flex items-center gap-4 border-t border-border pt-3 text-xs text-muted-foreground">
                           <span className="flex items-center gap-1">
                             <BedDouble className="h-3.5 w-3.5" />
-                            {p.beds} bd
+                            {p.beds} <T>{"bd"}</T>
                           </span>
                           <span className="flex items-center gap-1">
                             <Bath className="h-3.5 w-3.5" />
-                            {p.baths} ba
+                            {p.baths} <T>{"ba"}</T>
                           </span>
                           <span className="flex items-center gap-1">
                             <Ruler className="h-3.5 w-3.5" />

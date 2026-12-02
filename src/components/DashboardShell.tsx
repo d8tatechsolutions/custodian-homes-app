@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { findGroupForPath, groupNavItems } from "@/config/dashboardNav";
@@ -230,21 +231,25 @@ export const DashboardShell = ({
           </div>
           {/* Short screens: links first; the help box returns when there is room. */}
           <div className="mt-2 shrink-0 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground [@media(max-height:860px)]:hidden">
-            <p className="mb-2 font-medium text-foreground">Need help?</p>
+            <p className="mb-2 font-medium text-foreground">
+              <T>{"Need help?"}</T>
+            </p>
             <p>
-              Email{" "}
+              <T>{"Email"}</T>{" "}
               <a
                 href={`mailto:${BRAND.emails.info}`}
                 className="font-medium text-foreground underline-offset-4 hover:underline"
               >
-                {BRAND.emails.info}
+                <T>{BRAND.emails.info}</T>
               </a>{" "}
-              — typically reply in under an hour.
+              <T>{"— typically reply in under an hour."}</T>
             </p>
           </div>
         </aside>
 
-        <main className="flex-1 min-w-0">
+        {/* At least a screen tall, so the footer rests at the bottom on short pages
+            and follows the content on long ones. */}
+        <main className="flex min-h-[calc(100dvh-3rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-w-0 flex-1 flex-col">
           {/* Phones: menu and icons share the first row and the title gets the
               full width below, so long titles never break mid-word. */}
           <div className="mb-8 flex flex-wrap items-start justify-between gap-x-4 gap-y-3 sm:flex-nowrap">
@@ -311,7 +316,7 @@ export const DashboardShell = ({
               </Button>
             </div>
           </div>
-          {children}
+          <div className="flex-1">{children}</div>
           <FooterBar className="mt-12 border-t border-border pt-6" />
         </main>
       </div>

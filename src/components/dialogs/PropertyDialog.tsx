@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { T } from "@/components/i18n/T";
 import { AmenityPicker } from "@/components/property/AmenityPicker";
 import { PropertyImageManager } from "@/components/property/PropertyImageManager";
 import {
@@ -42,6 +43,7 @@ import {
 } from "@/hooks/use-properties";
 import { usePropertyTypes } from "@/hooks/use-property-types";
 import { PURPOSE_LABELS, UNIT_PURPOSES, type UnitPurpose } from "@/lib/domain-enums";
+import { useT } from "@/lib/i18n/client";
 import { mergeImageUrls } from "@/lib/images";
 import { propertyTypeLabel } from "@/lib/property-types";
 import { statusLabel } from "@/lib/status-labels";
@@ -95,6 +97,7 @@ export const PropertyDialog = ({
   systemAdmin = false,
   onSuccess,
 }: PropertyDialogProps) => {
+  const t = useT();
   const { createProperty, updateProperty, pending } = usePropertyMutations();
   const { types } = usePropertyTypes();
   const [blocks, setBlocks] = useState<BlockInputPayload[]>([]);
@@ -107,13 +110,13 @@ export const PropertyDialog = ({
       const urls = res.map((file) => file.ufsUrl);
       setValue("images", mergeImageUrls(getValues("images"), urls));
       setUploadProgress(0);
-      toast.success("Images uploaded", {
+      toast.success(t("Images uploaded"), {
         description: `${urls.length} image${urls.length === 1 ? "" : "s"} added.`,
       });
     },
     onUploadError: (error) => {
       setUploadProgress(0);
-      toast.error("Image upload failed", { description: error.message });
+      toast.error(t("Image upload failed"), { description: error.message });
     },
   });
 
@@ -256,12 +259,12 @@ export const PropertyDialog = ({
     try {
       if (mode === "create") {
         await createProperty(payload);
-        toast.success("Property created", {
+        toast.success(t("Property created"), {
           description: `${payload.title} was added to your portfolio.`,
         });
       } else if (property) {
         await updateProperty(property._id, payload);
-        toast.success("Property updated", {
+        toast.success(t("Property updated"), {
           description: `${payload.title} was saved.`,
         });
       }
@@ -284,20 +287,26 @@ export const PropertyDialog = ({
     >
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{mode === "create" ? "Add property" : "Edit property"}</DialogTitle>
+          <DialogTitle>
+            <T>{mode === "create" ? "Add property" : "Edit property"}</T>
+          </DialogTitle>
           <DialogDescription>
-            {mode === "create"
-              ? "List a new property in your portfolio."
-              : "Update the details of this property."}
+            <T>
+              {mode === "create"
+                ? "List a new property in your portfolio."
+                : "Update the details of this property."}
+            </T>
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="property-title">Title</Label>
+            <Label htmlFor="property-title">
+              <T>{"Title"}</T>
+            </Label>
             <Input
               id="property-title"
-              placeholder="e.g. Sunlit Studio in Kilimani"
+              placeholder={t("e.g. Sunlit Studio in Kilimani")}
               {...register("title")}
             />
             {errors.title && <p className="text-xs text-destructive">{errors.title.message}</p>}
@@ -305,7 +314,9 @@ export const PropertyDialog = ({
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Type</Label>
+              <Label>
+                <T>{"Type"}</T>
+              </Label>
               <Select
                 value={selectedType}
                 onValueChange={(v) => setValue("type", v as FormValues["type"])}
@@ -316,14 +327,16 @@ export const PropertyDialog = ({
                 <SelectContent>
                   {typeOptions.map((t) => (
                     <SelectItem key={t.key} value={t.key}>
-                      {t.label}
+                      <T>{t.label ?? ""}</T>
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="property-price">Price (KES/month)</Label>
+              <Label htmlFor="property-price">
+                <T>{"Price (KES/month)"}</T>
+              </Label>
               <Input
                 id="property-price"
                 type="number"
@@ -336,10 +349,12 @@ export const PropertyDialog = ({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="property-location">Location</Label>
+            <Label htmlFor="property-location">
+              <T>{"Location"}</T>
+            </Label>
             <Input
               id="property-location"
-              placeholder="e.g. Kilimani, Nairobi"
+              placeholder={t("e.g. Kilimani, Nairobi")}
               {...register("location")}
             />
             {errors.location && (
@@ -349,44 +364,52 @@ export const PropertyDialog = ({
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="property-purpose">Property Purpose</Label>
+              <Label htmlFor="property-purpose">
+                <T>{"Property Purpose"}</T>
+              </Label>
               <Select
                 value={watch("purpose")}
                 onValueChange={(val) => setValue("purpose", val as UnitPurpose)}
               >
-                <SelectTrigger id="property-purpose" aria-label="Property Purpose">
-                  <SelectValue placeholder="Select purpose" />
+                <SelectTrigger id="property-purpose" aria-label={t("Property Purpose")}>
+                  <SelectValue placeholder={t("Select purpose")} />
                 </SelectTrigger>
                 <SelectContent>
                   {UNIT_PURPOSES.map((p) => (
                     <SelectItem key={p} value={p}>
-                      {PURPOSE_LABELS[p]}
+                      <T>{PURPOSE_LABELS[p] ?? ""}</T>
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="property-date-completed">Date Completed</Label>
+              <Label htmlFor="property-date-completed">
+                <T>{"Date Completed"}</T>
+              </Label>
               <Input id="property-date-completed" type="date" {...register("dateCompleted")} />
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="property-description">Description</Label>
+            <Label htmlFor="property-description">
+              <T>{"Description"}</T>
+            </Label>
             <Textarea
               id="property-description"
               rows={3}
-              placeholder="A short description of the property…"
+              placeholder={t("A short description of the property…")}
               {...register("description")}
             />
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="property-images">Images</Label>
+              <Label htmlFor="property-images">
+                <T>{"Images"}</T>
+              </Label>
               <span className="text-xs text-muted-foreground">
-                {splitLines(watch("images")).length} selected
+                {splitLines(watch("images")).length} <T>{"selected"}</T>
               </span>
             </div>
             <PropertyImageManager
@@ -396,7 +419,7 @@ export const PropertyDialog = ({
             />
             <details className="rounded-lg border border-border bg-muted/20 px-3 py-2">
               <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
-                Add image URLs manually
+                <T>{"Add image URLs manually"}</T>
               </summary>
               <Textarea
                 id="property-images"
@@ -443,7 +466,9 @@ export const PropertyDialog = ({
           </div>
 
           <div className="space-y-2">
-            <Label>Amenities</Label>
+            <Label>
+              <T>{"Amenities"}</T>
+            </Label>
             <AmenityPicker
               value={watch("amenities")}
               onChange={(next) => setValue("amenities", next)}
@@ -453,7 +478,9 @@ export const PropertyDialog = ({
 
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="property-beds">Beds</Label>
+              <Label htmlFor="property-beds">
+                <T>{"Beds"}</T>
+              </Label>
               <Input
                 id="property-beds"
                 type="number"
@@ -462,7 +489,9 @@ export const PropertyDialog = ({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="property-baths">Baths</Label>
+              <Label htmlFor="property-baths">
+                <T>{"Baths"}</T>
+              </Label>
               <Input
                 id="property-baths"
                 type="number"
@@ -471,7 +500,9 @@ export const PropertyDialog = ({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="property-area">Area (m²)</Label>
+              <Label htmlFor="property-area">
+                <T>{"Area (m²)"}</T>
+              </Label>
               <Input
                 id="property-area"
                 type="number"
@@ -495,9 +526,11 @@ export const PropertyDialog = ({
 
           <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-3">
             <div className="space-y-0.5">
-              <Label htmlFor="property-published">Published (visible on public site)</Label>
+              <Label htmlFor="property-published">
+                <T>{"Published (visible on public site)"}</T>
+              </Label>
               <p className="text-xs text-muted-foreground">
-                Published properties appear on the public listings.
+                <T>{"Published properties appear on the public listings."}</T>
               </p>
             </div>
             <Switch
@@ -509,7 +542,9 @@ export const PropertyDialog = ({
 
           {mode === "edit" && (
             <div className="space-y-2">
-              <Label>Status</Label>
+              <Label>
+                <T>{"Status"}</T>
+              </Label>
               <Select
                 value={selectedStatus}
                 onValueChange={(v) => setValue("status", v as Property["status"])}
@@ -520,7 +555,7 @@ export const PropertyDialog = ({
                 <SelectContent>
                   {statuses.map((s) => (
                     <SelectItem key={s} value={s} className="">
-                      {statusLabel(s)}
+                      <T>{statusLabel(s) ?? ""}</T>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -530,24 +565,28 @@ export const PropertyDialog = ({
 
           {systemAdmin && mode === "create" && (
             <div className="space-y-2">
-              <Label htmlFor="property-owner">Property owner id</Label>
+              <Label htmlFor="property-owner">
+                <T>{"Property owner id"}</T>
+              </Label>
               <Input
                 id="property-owner"
-                placeholder="24-hex owner user id"
+                placeholder={t("24-hex owner user id")}
                 {...register("targetOwnerId")}
               />
               {errors.targetOwnerId && (
                 <p className="text-xs text-destructive">{errors.targetOwnerId.message}</p>
               )}
               <p className="text-xs text-muted-foreground">
-                The property is created on behalf of this owner.
+                <T>{"The property is created on behalf of this owner."}</T>
               </p>
             </div>
           )}
 
           {allowCaretakerIds && caretakerOptions.length > 0 && (
             <div className="space-y-2">
-              <Label>Assigned caretakers</Label>
+              <Label>
+                <T>{"Assigned caretakers"}</T>
+              </Label>
               <div className="flex flex-wrap gap-2">
                 {caretakerOptions.map((c) => {
                   const selected = selectedCaretakerIds.includes(c.id);
@@ -564,7 +603,7 @@ export const PropertyDialog = ({
                           : "border-border bg-background text-muted-foreground hover:border-primary/50",
                       )}
                     >
-                      {c.label}
+                      <T>{c.label ?? ""}</T>
                     </button>
                   );
                 })}
@@ -574,7 +613,9 @@ export const PropertyDialog = ({
 
           {allowCaretakerIds && custodianOptions.length > 0 && (
             <div className="space-y-2">
-              <Label>Assigned custodians</Label>
+              <Label>
+                <T>{"Assigned custodians"}</T>
+              </Label>
               <div className="flex flex-wrap gap-2">
                 {custodianOptions.map((c) => {
                   const selected = selectedCustodianIds.includes(c.id);
@@ -591,7 +632,7 @@ export const PropertyDialog = ({
                           : "border-border bg-background text-muted-foreground hover:border-primary/50",
                       )}
                     >
-                      {c.label}
+                      <T>{c.label ?? ""}</T>
                     </button>
                   );
                 })}
@@ -607,11 +648,11 @@ export const PropertyDialog = ({
               disabled={pending}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button type="submit" className="rounded-full" disabled={pending}>
               {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {mode === "create" ? "Create property" : "Save changes"}
+              <T>{mode === "create" ? "Create property" : "Save changes"}</T>
             </Button>
           </DialogFooter>
         </form>

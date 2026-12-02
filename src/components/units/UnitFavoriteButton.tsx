@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useAccountSavesVersion, useDeviceSaved } from "@/hooks/use-device-saved";
+import { useT } from "@/lib/i18n/client";
 
 interface UnitFavoriteButtonProps {
   unitId: string;
@@ -14,6 +15,7 @@ interface UnitFavoriteButtonProps {
 }
 
 export function UnitFavoriteButton({ unitId, onChange }: UnitFavoriteButtonProps) {
+  const t = useT();
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   // Signed out: the heart saves on this device; a tenant's sign-in adds these to the account.
@@ -41,7 +43,7 @@ export function UnitFavoriteButton({ unitId, onChange }: UnitFavoriteButtonProps
       })
       .catch((error: unknown) => {
         if (!cancelled) {
-          toast.error("Could not load favourite status", {
+          toast.error(t("Could not load favourite status"), {
             description: error instanceof Error ? error.message : "Please try again.",
           });
         }
@@ -53,7 +55,7 @@ export function UnitFavoriteButton({ unitId, onChange }: UnitFavoriteButtonProps
     return () => {
       cancelled = true;
     };
-  }, [unitId, user, validUnitId, accountVersion]);
+  }, [unitId, user, validUnitId, accountVersion, t]);
 
   const toggle = async () => {
     if (!validUnitId) return;
@@ -61,8 +63,8 @@ export function UnitFavoriteButton({ unitId, onChange }: UnitFavoriteButtonProps
       const next = setDeviceSaved(!deviceSaved);
       onChange?.(next);
       if (next) {
-        toast.success("Unit saved on this device", {
-          description: "Sign in to keep it on all your devices.",
+        toast.success(t("Unit saved on this device"), {
+          description: t("Sign in to keep it on all your devices."),
           action: { label: "View saved", onClick: () => router.push("/saved") },
         });
       }
@@ -91,7 +93,7 @@ export function UnitFavoriteButton({ unitId, onChange }: UnitFavoriteButtonProps
       onChange?.(savedState);
     } catch (error) {
       setFavourited(previous);
-      toast.error("Could not update favourite", {
+      toast.error(t("Could not update favourite"), {
         description: error instanceof Error ? error.message : "Please try again.",
       });
     } finally {

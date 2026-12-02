@@ -3,6 +3,7 @@
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -50,7 +51,9 @@ export function DetailSheet({
         <dl className="mt-6 divide-y divide-border/60 rounded-xl border border-border">
           {fields.map((field) => (
             <div key={field.label} className="grid grid-cols-3 gap-3 px-4 py-3 text-sm">
-              <dt className="text-muted-foreground">{field.label}</dt>
+              <dt className="text-muted-foreground">
+                <T>{field.label ?? ""}</T>
+              </dt>
               <dd className="col-span-2 break-words text-foreground">
                 {field.value === "" || field.value == null ? "—" : field.value}
               </dd>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { T } from "@/components/i18n/T";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useFxRate } from "@/hooks/use-fx";
@@ -54,7 +55,7 @@ export function MoneyInput({
   return (
     <div className={cn("space-y-1.5", className)}>
       <Label htmlFor={id}>
-        {label}
+        <T>{label ?? ""}</T>
         {required ? <span className="text-destructive"> *</span> : null}
       </Label>
       <div className="flex gap-2">
@@ -81,13 +82,13 @@ export function MoneyInput({
                   disabled={disabled}
                   onChange={() => onChange({ ...value, currency })}
                 />
-                {currency}
+                <T>{currency}</T>
               </label>
             ))}
           </fieldset>
         ) : (
           <span className="inline-flex items-center rounded-full border border-input px-3 text-xs font-semibold text-muted-foreground">
-            {value.currency}
+            <T>{value.currency}</T>
           </span>
         )}
         <Input
@@ -108,11 +109,16 @@ export function MoneyInput({
       </div>
       {converted !== null ? (
         <p className="text-xs text-muted-foreground" aria-live="polite">
-          ≈ {formatCurrency(converted, other)} at 1 USD = {quote?.rate.toFixed(2)} KES
+          ≈ {formatCurrency(converted, other)} <T>{"at 1 USD ="}</T> {quote?.rate.toFixed(2)}{" "}
+          <T>{"KES"}</T>
           {quote?.effectiveDate ? ` (${quote.effectiveDate})` : ""}
         </p>
       ) : null}
-      {hint && !error ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      {hint && !error ? (
+        <p className="text-xs text-muted-foreground">
+          <T>{hint ?? ""}</T>
+        </p>
+      ) : null}
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
     </div>
   );

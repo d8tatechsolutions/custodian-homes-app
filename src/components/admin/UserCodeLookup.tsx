@@ -2,6 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useState } from "react";
+import { T } from "@/components/i18n/T";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -58,7 +59,9 @@ export function UserCodeLookup() {
     <section className="rounded-2xl border border-border bg-card p-5 shadow-soft">
       <form onSubmit={lookup} className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="min-w-0 flex-1 space-y-1.5">
-          <Label htmlFor="user-code">Find an account by user code</Label>
+          <Label htmlFor="user-code">
+            <T>{"Find an account by user code"}</T>
+          </Label>
           <Input
             id="user-code"
             value={code}
@@ -80,18 +83,22 @@ export function UserCodeLookup() {
           disabled={busy || !normalized}
         >
           <Search className="h-4 w-4" />
-          Find
+          <T>{"Find"}</T>
         </Button>
       </form>
       {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
       {result === "none" && (
-        <p className="mt-3 text-sm text-muted-foreground">No account has that code.</p>
+        <p className="mt-3 text-sm text-muted-foreground">
+          <T>{"No account has that code."}</T>
+        </p>
       )}
       {result && result !== "none" && (
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-muted/40 px-3 py-2 text-sm">
           <span className="font-medium">{result.name || "No name"}</span>
           <span className="font-mono text-xs text-muted-foreground">{result.userCode}</span>
-          <Badge variant="secondary">{roleLabel(result.role)}</Badge>
+          <Badge variant="secondary">
+            <T>{roleLabel(result.role) ?? ""}</T>
+          </Badge>
           <Badge
             variant="outline"
             className={
@@ -100,7 +107,7 @@ export function UserCodeLookup() {
                 : "text-muted-foreground"
             }
           >
-            {result.isActive ? "Active" : "Inactive"}
+            <T>{result.isActive ? "Active" : "Inactive"}</T>
           </Badge>
         </div>
       )}

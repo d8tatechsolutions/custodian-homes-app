@@ -3,6 +3,7 @@
 import { ArrowLeft, ArrowRight, GripVertical, ImageOff, Star, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { type ReactNode, useRef } from "react";
+import { T } from "@/components/i18n/T";
 import { isOptimizableImage } from "@/lib/image-hosts";
 import {
   moveImage,
@@ -69,7 +70,7 @@ export const PropertyImageManager = ({
       >
         <ImageOff className="h-5 w-5 text-muted-foreground" />
         <p className="text-xs text-muted-foreground">
-          No images yet. Upload files or add URLs below.
+          <T>{"No images yet. Upload files or add URLs below."}</T>
         </p>
       </div>
     );
@@ -115,7 +116,7 @@ export const PropertyImageManager = ({
           {index === 0 && (
             <span className="absolute right-1 top-1 inline-flex items-center gap-0.5 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground shadow-soft">
               <Star className="h-3 w-3" />
-              Cover
+              <T>{"Cover"}</T>
             </span>
           )}
 

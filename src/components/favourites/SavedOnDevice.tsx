@@ -3,6 +3,7 @@
 import { Heart } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { T } from "@/components/i18n/T";
 import { PropertyCard } from "@/components/PropertyCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -238,7 +239,7 @@ export function SavedOnDevice() {
                       </h3>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {unit.blockName ? `${blockLabel(unit.blockName)} · ` : ""}
-                        {floorName(unit.floorLevel ?? 0, unit.floorLabel, null, t)}
+                        <T>{floorName(unit.floorLevel ?? 0, unit.floorLabel, null, t) ?? ""}</T>
                       </p>
                       <Link
                         href={`/properties/${unit.property._id}`}

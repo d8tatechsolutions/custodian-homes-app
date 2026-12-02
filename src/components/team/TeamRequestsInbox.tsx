@@ -2,8 +2,10 @@
 
 import { Check, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import { useReceivedTeamRequests } from "@/hooks/use-team-requests";
+import { useT } from "@/lib/i18n/client";
 
 const ROLE_WORD = { caretaker: "caretaker", custodian: "custodian" } as const;
 
@@ -12,6 +14,7 @@ const ROLE_WORD = { caretaker: "caretaker", custodian: "custodian" } as const;
  * Shown at the top of their dashboard home; hidden when there are none.
  */
 export const TeamRequestsInbox = () => {
+  const t = useT();
   const { requests, loading, answer, pendingId } = useReceivedTeamRequests();
 
   if (loading || requests.length === 0) return null;
@@ -24,10 +27,10 @@ export const TeamRequestsInbox = () => {
         // What you can see now depends on the team: reload the dashboard.
         window.location.reload();
       } else {
-        toast.success("Request declined");
+        toast.success(t("Request declined"));
       }
     } catch (err) {
-      toast.error("Could not answer the request", {
+      toast.error(t("Could not answer the request"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -37,11 +40,13 @@ export const TeamRequestsInbox = () => {
     <section
       id="team-requests"
       className="mb-6 scroll-mt-24 rounded-2xl border border-primary/30 bg-primary/5 p-5"
-      aria-label="Team requests"
+      aria-label={t("Team requests")}
     >
       <div className="mb-3 flex items-center gap-2">
         <UserPlus className="h-4 w-4 text-primary" />
-        <h2 className="font-display text-lg">Team requests</h2>
+        <h2 className="font-display text-lg">
+          <T>{"Team requests"}</T>
+        </h2>
       </div>
       <ul className="space-y-3">
         {requests.map((request) => (
@@ -50,8 +55,8 @@ export const TeamRequestsInbox = () => {
             className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <p className="text-sm">
-              <span className="font-medium">{request.ownerName}</span> invited you to join their
-              team as a {ROLE_WORD[request.role]}.
+              <span className="font-medium">{request.ownerName}</span>{" "}
+              <T>{"invited you to join their team as a"}</T> <T>{ROLE_WORD[request.role]}</T>.
             </p>
             <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
               <Button
@@ -61,7 +66,7 @@ export const TeamRequestsInbox = () => {
                 onClick={() => void respond(request.id, "decline", request.ownerName)}
               >
                 <X className="mr-1 h-4 w-4" />
-                Decline
+                <T>{"Decline"}</T>
               </Button>
               <Button
                 className="rounded-full"
@@ -69,7 +74,7 @@ export const TeamRequestsInbox = () => {
                 onClick={() => void respond(request.id, "accept", request.ownerName)}
               >
                 <Check className="mr-1 h-4 w-4" />
-                Accept
+                <T>{"Accept"}</T>
               </Button>
             </div>
           </li>

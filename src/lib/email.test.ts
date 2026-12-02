@@ -616,3 +616,26 @@ describe("Email templates and transport", () => {
     expect(secondHtml).not.toContain(firstUrl);
   });
 });
+
+describe("emails in the recipient's language", () => {
+  it("builds the payment email in Kiswahili, values escaped", async () => {
+    const { createInvoicePaidContent, emailT } = await import("@/lib/email");
+    const html = createInvoicePaidContent(
+      { invoiceNumber: "INV<1>", period: "2026-09", amountPaid: 25000 },
+      emailT("sw"),
+    );
+    expect(html).toContain("Habari,");
+    expect(html).toContain("Tunathibitisha kupokea malipo yako ya");
+    expect(html).toContain("Tazama ankara");
+    expect(html).toContain("INV&lt;1&gt;");
+    expect(html).not.toContain("View Invoice");
+  });
+
+  it("English stays the default", async () => {
+    const { createOverdueContent } = await import("@/lib/email");
+    const html = createOverdueContent({ invoiceNumber: "INV-2", period: "2026-09", amountDue: 1 });
+    expect(html).toContain("Hi there,");
+    expect(html).toContain("is now overdue.");
+    expect(html).toContain("Pay Now");
+  });
+});

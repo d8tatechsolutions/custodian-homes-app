@@ -2,22 +2,27 @@
 
 import { SystemBrokersDirectory } from "@/components/brokers/SystemBrokersDirectory";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { systemAdminNav } from "@/config/dashboardNav";
 import { useReleaseFlags } from "@/hooks/use-fx";
+import { useT } from "@/lib/i18n/client";
 
 export default function SystemAdminMarketplacePage() {
+  const t = useT();
   const { flags, loading } = useReleaseFlags();
   return (
     <DashboardShell
       roleName="System Administrator"
       nav={systemAdminNav}
-      title="Brokers & Listings"
+      title={t("Brokers & Listings")}
       subtitle="Approve brokers' own listings, review possible duplicates, and manage brokers and owners."
     >
       {loading ? null : flags.brokerBids ? (
         <SystemBrokersDirectory />
       ) : (
-        <p className="text-sm text-muted-foreground">This page is not available yet.</p>
+        <p className="text-sm text-muted-foreground">
+          <T>{"This page is not available yet."}</T>
+        </p>
       )}
     </DashboardShell>
   );

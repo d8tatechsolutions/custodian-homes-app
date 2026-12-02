@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { PropertyStatusControl } from "@/components/property/PropertyStatusControl";
 import {
   PropertyStructureEditor,
@@ -35,6 +36,7 @@ import {
   usePropertyMutations,
 } from "@/hooks/use-properties";
 import { formatKES } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 interface Props {
   propertyId: string;
@@ -70,6 +72,7 @@ const OCCUPANCY_LEGEND: {
  * destructive edits.
  */
 export function PropertyStructureView({ propertyId, nav, roleName, backHref }: Props) {
+  const t = useT();
   const { updateStructure, pending } = usePropertyMutations();
   const [property, setProperty] = useState<Property | null>(null);
   const [blocks, setBlocks] = useState<BlockInputPayload[]>([]);
@@ -141,7 +144,7 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
 
   const handleSave = async () => {
     if (errors.length > 0) {
-      toast.error("Fix the structure issues before saving.");
+      toast.error(t("Fix the structure issues before saving."));
       return;
     }
     try {
@@ -151,8 +154,8 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
       setEditing(false);
       setUnitsRefreshKey((k) => k + 1);
       void loadCounts();
-      toast.success("Structure saved", {
-        description: "Blocks, floors and units have been updated.",
+      toast.success(t("Structure saved"), {
+        description: t("Blocks, floors and units have been updated."),
       });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to save structure");
@@ -168,7 +171,7 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
     <DashboardShell
       roleName={roleName}
       nav={nav}
-      title="Manage structure"
+      title={t("Manage structure")}
       subtitle={
         property ? `${property.title} · blocks, floors and units` : "Blocks, floors and units"
       }
@@ -176,13 +179,15 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
       <div className="mb-4">
         <Button asChild variant="ghost" size="sm">
           <Link href={backHref}>
-            <ArrowLeft className="mr-1 h-4 w-4" /> Back to portfolio
+            <ArrowLeft className="mr-1 h-4 w-4" /> <T>{"Back to portfolio"}</T>
           </Link>
         </Button>
       </div>
 
       {loading ? (
-        <p className="text-muted-foreground">Loading structure…</p>
+        <p className="text-muted-foreground">
+          <T>{"Loading structure…"}</T>
+        </p>
       ) : loadError ? (
         <div className="rounded-2xl border border-destructive/40 bg-destructive/5 p-6 text-sm text-destructive">
           {loadError}
@@ -203,9 +208,9 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
           {counts && (
             <div className="rounded-2xl border border-border bg-card px-5 py-3 text-sm">
               <p className="text-muted-foreground">
-                Current occupancy{" "}
+                <T>{"Current occupancy"}</T>{" "}
                 <span className="text-xs">
-                  (saved units — structure edits don&apos;t move tenants)
+                  <T>{"(saved units — structure edits don't move tenants)"}</T>
                 </span>
               </p>
               <div className="mt-2 grid grid-cols-3 gap-2">
@@ -214,7 +219,7 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
                     <p className="font-display text-xl font-semibold tabular-nums">{counts[key]}</p>
                     <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
                       <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${dot}`} />
-                      {label}
+                      <T>{label ?? ""}</T>
                     </p>
                   </div>
                 ))}
@@ -229,14 +234,16 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h2 className="font-display text-lg">Structure</h2>
+                <h2 className="font-display text-lg">
+                  <T>{"Structure"}</T>
+                </h2>
                 <p className="text-xs text-muted-foreground">
-                  Blocks, floors and how many units each floor holds.
+                  <T>{"Blocks, floors and how many units each floor holds."}</T>
                 </p>
               </div>
               {!editing && canEditProperty && (
                 <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-                  <Pencil className="mr-1 h-4 w-4" /> Edit
+                  <Pencil className="mr-1 h-4 w-4" /> <T>{"Edit"}</T>
                 </Button>
               )}
             </div>
@@ -256,14 +263,17 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
                     ) : (
                       <Save className="mr-1 h-4 w-4" />
                     )}
-                    Save structure
+                    <T>{"Save structure"}</T>
                   </Button>
                   <Button variant="outline" onClick={cancelEdit} disabled={pending}>
-                    Cancel
+                    <T>{"Cancel"}</T>
                   </Button>
                   <p className="text-xs text-muted-foreground">
-                    Occupied units are preserved; blocks and floors holding tenants cannot be
-                    removed.
+                    <T>
+                      {
+                        "Occupied units are preserved; blocks and floors holding tenants cannot be removed."
+                      }
+                    </T>
                   </p>
                 </div>
               </>
@@ -280,9 +290,11 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
 
           <section className="space-y-3">
             <div>
-              <h2 className="font-display text-lg">Units</h2>
+              <h2 className="font-display text-lg">
+                <T>{"Units"}</T>
+              </h2>
               <p className="text-xs text-muted-foreground">
-                Every unit in this property, with its details and per-unit actions.
+                <T>{"Every unit in this property, with its details and per-unit actions."}</T>
               </p>
             </div>
             <PropertyUnitsTable

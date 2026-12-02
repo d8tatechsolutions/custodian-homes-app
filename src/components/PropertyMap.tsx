@@ -1,6 +1,7 @@
 "use client";
 
 import { MapPin } from "lucide-react";
+import { T } from "@/components/i18n/T";
 
 interface PropertyMapProps {
   address: string;
@@ -34,7 +35,7 @@ export const PropertyMap = ({ address, title, className }: PropertyMapProps) => 
           rel="noreferrer"
           className="font-medium text-primary underline-offset-4 hover:underline"
         >
-          Get directions
+          <T>{"Get directions"}</T>
         </a>
       </div>
     </div>

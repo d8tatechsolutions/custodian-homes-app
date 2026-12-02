@@ -1,9 +1,16 @@
 import { isIP } from "node:net";
 import nodemailer from "nodemailer";
 import { BRAND, getAppUrl } from "@/lib/brand";
+import { type Language, languageOfTranslator, translatorFor } from "@/lib/i18n";
+import { plainText, type Translate } from "@/lib/i18n/plain";
 import { maskEmail, maskEmailsInText } from "@/lib/mask-email";
 import { roleLabel as displayRole } from "@/lib/role-labels";
 import { formatKES, formatPeriod } from "./format";
+
+/** A translator for one email's recipient (English when not known). */
+export const emailT = translatorFor;
+const languageOf = languageOfTranslator;
+const strong = (value: string) => `<strong>${value}</strong>`;
 
 /**
  * Strips CR/LF and other control characters from a value destined for an email
@@ -198,14 +205,19 @@ const BORDER_COLOR = "#e2e8f0";
 const TEXT_PRIMARY = "#1e293b";
 const TEXT_SECONDARY = "#475569";
 
-function createTextFooter(recipientEmail: string): string {
-  return `\n\nThis email was sent to ${recipientEmail}. If you didn't request this, please ignore this email or contact support at ${BRAND.emails.info}.\n\n© ${new Date().getFullYear()} ${BRAND.name}. All rights reserved.`;
+function createTextFooter(recipientEmail: string, t: Translate = plainText): string {
+  return `\n\n${t("This email was sent to {email}. If you didn't request this, please ignore this email or contact support at {support}.", { email: recipientEmail, support: BRAND.emails.info })}\n\n© ${new Date().getFullYear()} ${BRAND.name}. ${t("All rights reserved.")}`;
 }
 
-function createEmailTemplate(content: string, recipientEmail: string): string {
+function createEmailTemplate(
+  content: string,
+  recipientEmail: string,
+  t: Translate = plainText,
+): string {
+  const lang = languageOf(t);
   return `
 <!DOCTYPE html>
-<html lang="en">
+<html lang="${lang}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -233,7 +245,7 @@ function createEmailTemplate(content: string, recipientEmail: string): string {
                 <span style="font-size: 24px; font-weight: 700; color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">CH</span>
               </div>
               <h1 style="margin: 16px 0 0; color: #ffffff; font-size: 24px; font-weight: 700; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">${BRAND.name}</h1>
-              <p style="margin: 8px 0 0; color: rgba(255, 255, 255, 0.9); font-size: 14px; font-weight: 400;">Where home begins</p>
+              <p style="margin: 8px 0 0; color: rgba(255, 255, 255, 0.9); font-size: 14px; font-weight: 400;">${t("Where home begins")}</p>
             </td>
           </tr>
           
@@ -258,12 +270,12 @@ function createEmailTemplate(content: string, recipientEmail: string): string {
                 <tr>
                   <td style="text-align: center; padding-bottom: 16px;">
                     <p style="margin: 0 0 8px; font-size: 13px; color: ${SECONDARY_COLOR}; font-weight: 500;">${BRAND.name}</p>
-                    <p style="margin: 0; font-size: 12px; color: ${SECONDARY_COLOR}; line-height: 1.6;">This email was sent to <strong>{{EMAIL}}</strong>. If you didn't request this, please ignore this email or contact support at ${BRAND.emails.info}.</p>
+                    <p style="margin: 0; font-size: 12px; color: ${SECONDARY_COLOR}; line-height: 1.6;">${t("This email was sent to {email}. If you didn't request this, please ignore this email or contact support at {support}.", { email: "<strong>{{EMAIL}}</strong>", support: BRAND.emails.info })}</p>
                   </td>
                 </tr>
                 <tr>
                   <td style="text-align: center;">
-                    <p style="margin: 0; font-size: 11px; color: ${SECONDARY_COLOR}; opacity: 0.7;">&copy; ${new Date().getFullYear()} ${BRAND.name}. All rights reserved.</p>
+                    <p style="margin: 0; font-size: 11px; color: ${SECONDARY_COLOR}; opacity: 0.7;">&copy; ${new Date().getFullYear()} ${BRAND.name}. ${t("All rights reserved.")}</p>
                   </td>
                 </tr>
               </table>
@@ -278,53 +290,58 @@ function createEmailTemplate(content: string, recipientEmail: string): string {
   `.replace("{{EMAIL}}", () => escapeHtml(recipientEmail));
 }
 
-function createVerificationContent(name: string): string {
+function createVerificationContent(name: string, t: Translate = plainText): string {
   return `
-    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">Hi <strong>${escapeHtml(name)}</strong>,</p>
-    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">Welcome to ${BRAND.name}! We're excited to have you on board. To get started, please verify your email address by clicking the button below:</p>
+    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">${t("Hi {name},", { name: strong(escapeHtml(name)) })}</p>
+    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${t("Welcome to {brand}! We're excited to have you on board. To get started, please verify your email address by clicking the button below:", { brand: BRAND.name })}</p>
     <div style="text-align: center; margin: 32px 0;">
-      <a href="{{VERIFY_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(173, 72, 41, 0.35); transition: all 0.2s ease;">Verify Your Email</a>
+      <a href="{{VERIFY_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(173, 72, 41, 0.35); transition: all 0.2s ease;">${t("Verify Your Email")}</a>
     </div>
-    <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6; text-align: center;">Or copy and paste this link into your browser:<br><span style="word-break: break-all; color: ${BRAND_COLOR}; font-size: 13px;">{{VERIFY_URL}}</span></p>
+    <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6; text-align: center;">${t("Or copy and paste this link into your browser:")}<br><span style="word-break: break-all; color: ${BRAND_COLOR}; font-size: 13px;">{{VERIFY_URL}}</span></p>
     <div style="margin-top: 32px; padding: 16px; background-color: ${BACKGROUND_COLOR}; border-radius: 8px; border: 1px solid ${BORDER_COLOR};">
-      <p style="margin: 0; font-size: 13px; color: ${SECONDARY_COLOR}; line-height: 1.6;"><strong>⏱ This link expires in 24 hours.</strong> If it expires, you can request a new verification email from the app.</p>
+      <p style="margin: 0; font-size: 13px; color: ${SECONDARY_COLOR}; line-height: 1.6;"><strong>⏱ ${t("This link expires in 24 hours.")}</strong> ${t("If it expires, you can request a new verification email from the app.")}</p>
     </div>
-    <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6;">If you didn't create an account with ${BRAND.name}, you can safely ignore this email.</p>
+    <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6;">${t("If you didn't create an account with {brand}, you can safely ignore this email.", { brand: BRAND.name })}</p>
   `;
 }
 
-function createPasswordResetContent(name: string): string {
+function createPasswordResetContent(name: string, t: Translate = plainText): string {
   return `
-    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">Hi <strong>${escapeHtml(name)}</strong>,</p>
-    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">We received a request to reset your password for your ${BRAND.name} account. Click the button below to create a new password:</p>
+    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">${t("Hi {name},", { name: strong(escapeHtml(name)) })}</p>
+    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${t("We received a request to reset your password for your {brand} account. Click the button below to create a new password:", { brand: BRAND.name })}</p>
     <div style="text-align: center; margin: 32px 0;">
-      <a href="{{RESET_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(173, 72, 41, 0.35);">Reset Your Password</a>
+      <a href="{{RESET_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(173, 72, 41, 0.35);">${t("Reset Your Password")}</a>
     </div>
-    <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6; text-align: center;">Or copy and paste this link into your browser:<br><span style="word-break: break-all; color: ${BRAND_COLOR}; font-size: 13px;">{{RESET_URL}}</span></p>
+    <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6; text-align: center;">${t("Or copy and paste this link into your browser:")}<br><span style="word-break: break-all; color: ${BRAND_COLOR}; font-size: 13px;">{{RESET_URL}}</span></p>
     <div style="margin-top: 32px; padding: 16px; background-color: #fef2f2; border-radius: 8px; border: 1px solid #fecaca;">
-      <p style="margin: 0; font-size: 13px; color: #991b1b; line-height: 1.6;"><strong>⚠ Security notice:</strong> This link expires in 1 hour. If you didn't request a password reset, please ignore this email and your password will remain unchanged.</p>
+      <p style="margin: 0; font-size: 13px; color: #991b1b; line-height: 1.6;"><strong>⚠ ${t("Security notice:")}</strong> ${t("This link expires in 1 hour. If you didn't request a password reset, please ignore this email and your password will remain unchanged.")}</p>
     </div>
   `;
 }
 
-function createWelcomeContent(name: string, role: string): string {
+function createWelcomeContent(name: string, role: string, t: Translate = plainText): string {
   // Shown with the same names users see in the app (e.g. admin -> "Owner").
-  const roleLabel = escapeHtml(displayRole(role));
+  const roleLabel = escapeHtml(t(displayRole(role)));
   return `
-    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">Hi <strong>${escapeHtml(name)}</strong>,</p>
-    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">Welcome to ${BRAND.name}! Your email has been verified and your account is now active as a <strong>${roleLabel}</strong>.</p>
-    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">You can now access your dashboard and start managing your properties, applications, and more.</p>
+    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">${t("Hi {name},", { name: strong(escapeHtml(name)) })}</p>
+    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${t("Welcome to {brand}! Your email has been verified and your account is now active as a {role}.", { brand: BRAND.name, role: strong(roleLabel) })}</p>
+    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${t("You can now access your dashboard and start managing your properties, applications, and more.")}</p>
     <div style="text-align: center; margin: 32px 0;">
-      <a href="{{APP_URL}}/dashboard" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(173, 72, 41, 0.35);">Go to Dashboard</a>
+      <a href="{{APP_URL}}/dashboard" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(173, 72, 41, 0.35);">${t("Go to Dashboard")}</a>
     </div>
-    <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6;">If you have any questions, our support team is here to help.</p>
+    <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6;">${t("If you have any questions, our support team is here to help.")}</p>
   `;
 }
 
-function renderTemplate(content: string, url: string, recipientEmail: string): string {
+function renderTemplate(
+  content: string,
+  url: string,
+  recipientEmail: string,
+  t: Translate = plainText,
+): string {
   const safeUrl = escapeHtml(url);
   const filledContent = content.replace(/{{VERIFY_URL}}|{{RESET_URL}}|{{APP_URL}}/g, () => safeUrl);
-  return createEmailTemplate(filledContent, recipientEmail);
+  return createEmailTemplate(filledContent, recipientEmail, t);
 }
 
 export interface SendNotificationEmailOptions {
@@ -333,6 +350,8 @@ export interface SendNotificationEmailOptions {
   content: string;
   text: string;
   linkUrl: string;
+  /** The recipient's language (layout and footer follow it). */
+  language?: Language | null;
 }
 
 /**
@@ -343,12 +362,13 @@ export interface SendNotificationEmailOptions {
 export async function sendNotificationEmail(
   options: SendNotificationEmailOptions,
 ): Promise<boolean> {
-  const html = renderTemplate(options.content, options.linkUrl, options.to);
+  const t = emailT(options.language);
+  const html = renderTemplate(options.content, options.linkUrl, options.to, t);
   return sendEmail({
     to: options.to,
     subject: uniqueSubject(options.subjectPrefix),
     html,
-    text: `${options.text}${createTextFooter(options.to)}`,
+    text: `${options.text}${createTextFooter(options.to, t)}`,
   });
 }
 
@@ -359,38 +379,47 @@ export interface NotificationLeadContentInput {
   amountPaid?: number;
 }
 
-export function createInvoicePaidContent(input: NotificationLeadContentInput): string {
+export function createInvoicePaidContent(
+  input: NotificationLeadContentInput,
+  t: Translate = plainText,
+): string {
   const amount = formatKES(input.amountPaid ?? input.amountDue ?? 0);
   return `
-    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">Hi there,</p>
-    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">We're confirming receipt of your payment of <strong>${amount}</strong> for <strong>${escapeHtml(formatPeriod(input.period))}</strong>.</p>
+    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">${t("Hi there,")}</p>
+    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${t("We're confirming receipt of your payment of {amount} for {period}.", { amount: strong(amount), period: strong(escapeHtml(formatPeriod(input.period))) })}</p>
     <div style="text-align: center; margin: 32px 0;">
-      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">View Invoice</a>
+      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">${t("View Invoice")}</a>
     </div>
-    <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6;">Invoice <strong>${escapeHtml(input.invoiceNumber ?? "")}</strong> · ${amount} · ${escapeHtml(formatPeriod(input.period))}</p>
+    <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6;">${t("Invoice {number}", { number: strong(escapeHtml(input.invoiceNumber ?? "")) })} · ${amount} · ${escapeHtml(formatPeriod(input.period))}</p>
   `;
 }
 
-export function createInvoicePaidStaffContent(input: NotificationLeadContentInput): string {
+export function createInvoicePaidStaffContent(
+  input: NotificationLeadContentInput,
+  t: Translate = plainText,
+): string {
   const amount = formatKES(input.amountPaid ?? input.amountDue ?? 0);
   return `
-    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">Hi there,</p>
-    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">A payment of <strong>${amount}</strong> was recorded for invoice <strong>${escapeHtml(input.invoiceNumber ?? "")}</strong> for <strong>${escapeHtml(formatPeriod(input.period))}</strong>.</p>
+    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">${t("Hi there,")}</p>
+    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${t("A payment of {amount} was recorded for invoice {number} for {period}.", { amount: strong(amount), number: strong(escapeHtml(input.invoiceNumber ?? "")), period: strong(escapeHtml(formatPeriod(input.period))) })}</p>
     <div style="text-align: center; margin: 32px 0;">
-      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">View Invoice</a>
+      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">${t("View Invoice")}</a>
     </div>
   `;
 }
 
-export function createOverdueContent(input: NotificationLeadContentInput): string {
+export function createOverdueContent(
+  input: NotificationLeadContentInput,
+  t: Translate = plainText,
+): string {
   const amount = formatKES(input.amountDue ?? 0);
   return `
-    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">Hi there,</p>
-    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">Your invoice <strong>${escapeHtml(input.invoiceNumber ?? "")}</strong> for <strong>${escapeHtml(formatPeriod(input.period))}</strong> (${amount}) is now overdue.</p>
+    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">${t("Hi there,")}</p>
+    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${t("Your invoice {number} for {period} ({amount}) is now overdue.", { number: strong(escapeHtml(input.invoiceNumber ?? "")), period: strong(escapeHtml(formatPeriod(input.period))), amount })}</p>
     <div style="text-align: center; margin: 32px 0;">
-      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">Pay Now</a>
+      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">${t("Pay Now")}</a>
     </div>
-    <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6;">Please arrange payment as soon as possible to keep your account in good standing.</p>
+    <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6;">${t("Please arrange payment as soon as possible to keep your account in good standing.")}</p>
   `;
 }
 
@@ -400,21 +429,27 @@ export interface LeaseExpiryContentInput {
   rentAmount?: number;
 }
 
-export function createLeaseExpiryContent(input: LeaseExpiryContentInput): string {
+export function createLeaseExpiryContent(
+  input: LeaseExpiryContentInput,
+  t: Translate = plainText,
+): string {
   const when = input.endDate
-    ? new Date(input.endDate).toLocaleDateString(undefined, {
+    ? new Date(input.endDate).toLocaleDateString(languageOf(t) === "sw" ? "sw-KE" : "en-KE", {
         year: "numeric",
         month: "long",
         day: "numeric",
       })
-    : "soon";
-  const period = input.daysUntil === 1 ? "1 day" : `${input.daysUntil} days`;
-  const rent = input.rentAmount != null ? ` (${formatKES(input.rentAmount)}/month)` : "";
+    : t("soon");
+  const period = input.daysUntil === 1 ? t("1 day") : t("{n} days", { n: input.daysUntil });
+  const rent =
+    input.rentAmount != null
+      ? ` (${t("{amount}/month", { amount: formatKES(input.rentAmount) })})`
+      : "";
   return `
-    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">Hi there,</p>
-    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">Your lease ends in <strong>${period}</strong> (${when})${rent}. Let us know if you'd like to renew.</p>
+    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">${t("Hi there,")}</p>
+    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${t("Your lease ends in {period} ({when}){rent}. Let us know if you'd like to renew.", { period: strong(period), when, rent })}</p>
     <div style="text-align: center; margin: 32px 0;">
-      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">View Lease</a>
+      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">${t("View Lease")}</a>
     </div>
   `;
 }
@@ -424,12 +459,15 @@ export interface ComplaintStatusContentInput {
   status: string;
 }
 
-export function createComplaintStatusContent(input: ComplaintStatusContentInput): string {
+export function createComplaintStatusContent(
+  input: ComplaintStatusContentInput,
+  t: Translate = plainText,
+): string {
   return `
-    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">Hi there,</p>
-    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">Your complaint "<strong>${escapeHtml(input.subject)}</strong>" is now <strong>${escapeHtml(input.status)}</strong>.</p>
+    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">${t("Hi there,")}</p>
+    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${t("Your complaint {subject} is now {status}.", { subject: `"${strong(escapeHtml(input.subject))}"`, status: strong(escapeHtml(t(input.status))) })}</p>
     <div style="text-align: center; margin: 32px 0;">
-      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">View Complaint</a>
+      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">${t("View Complaint")}</a>
     </div>
   `;
 }
@@ -439,13 +477,16 @@ export interface AnnouncementContentInput {
   body: string;
 }
 
-export function createAnnouncementContent(input: AnnouncementContentInput): string {
+export function createAnnouncementContent(
+  input: AnnouncementContentInput,
+  t: Translate = plainText,
+): string {
   return `
-    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">Hi there,</p>
+    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">${t("Hi there,")}</p>
     <p style="margin: 0 0 8px; font-size: 15px; color: ${TEXT_PRIMARY}; line-height: 1.6; font-weight: 600;">${escapeHtml(input.title)}</p>
     <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${escapeHtml(input.body)}</p>
     <div style="text-align: center; margin: 32px 0;">
-      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">View Announcement</a>
+      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">${t("View Announcement")}</a>
     </div>
   `;
 }
@@ -458,19 +499,23 @@ export async function sendVerificationEmail(
   email: string,
   token: string,
   name: string,
+  language?: Language | null,
 ): Promise<boolean> {
+  const t = emailT(language);
   const verifyUrl = `${getAppUrl()}/auth/verify?token=${token}`;
-  const content = createVerificationContent(name);
-  const html = renderTemplate(content, verifyUrl, email);
+  const content = createVerificationContent(name, t);
+  const html = renderTemplate(content, verifyUrl, email, t);
   const text =
-    `Hi ${name},\n\nWelcome to ${BRAND.name}! We're excited to have you on board. To get started, please verify your email address: ${verifyUrl}\n\n` +
-    `This link expires in 24 hours. If it expires, you can request a new verification email from the app.\n\n` +
-    `If you didn't create an account with ${BRAND.name}, you can safely ignore this email.` +
-    createTextFooter(email);
+    `${t("Hi {name},", { name })}\n\n${t("Welcome to {brand}! We're excited to have you on board. To get started, please verify your email address by clicking the button below:", { brand: BRAND.name })} ${verifyUrl}\n\n` +
+    `${t("This link expires in 24 hours.")} ${t("If it expires, you can request a new verification email from the app.")}\n\n` +
+    t("If you didn't create an account with {brand}, you can safely ignore this email.", {
+      brand: BRAND.name,
+    }) +
+    createTextFooter(email, t);
 
   return sendEmail({
     to: email,
-    subject: uniqueSubject(`Verify your email - ${BRAND.name}`),
+    subject: uniqueSubject(t("Verify your email - {brand}", { brand: BRAND.name })),
     html,
     text,
   });
@@ -480,32 +525,38 @@ export async function sendPasswordResetEmail(
   email: string,
   token: string,
   name: string,
+  language?: Language | null,
 ): Promise<boolean> {
+  const t = emailT(language);
   const resetUrl = `${getAppUrl()}/auth/reset-password?token=${token}`;
-  const content = createPasswordResetContent(name);
-  const html = renderTemplate(content, resetUrl, email);
+  const content = createPasswordResetContent(name, t);
+  const html = renderTemplate(content, resetUrl, email, t);
   const text =
-    `Hi ${name},\n\nWe received a request to reset your password for your ${BRAND.name} account. Click this link to create a new password: ${resetUrl}\n\n` +
-    `Security notice: This link expires in 1 hour. If you didn't request a password reset, please ignore this email and your password will remain unchanged.` +
-    createTextFooter(email);
+    `${t("Hi {name},", { name })}\n\n${t("We received a request to reset your password for your {brand} account. Click the button below to create a new password:", { brand: BRAND.name })} ${resetUrl}\n\n` +
+    `${t("Security notice:")} ${t("This link expires in 1 hour. If you didn't request a password reset, please ignore this email and your password will remain unchanged.")}` +
+    createTextFooter(email, t);
 
   return sendEmail({
     to: email,
-    subject: uniqueSubject(`Reset your password - ${BRAND.name}`),
+    subject: uniqueSubject(t("Reset your password - {brand}", { brand: BRAND.name })),
     html,
     text,
   });
 }
 
-function createAccountExistsContent(name: string, resetUrl: string): string {
+function createAccountExistsContent(
+  name: string,
+  resetUrl: string,
+  t: Translate = plainText,
+): string {
   return `
-    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">Hi <strong>${escapeHtml(name)}</strong>,</p>
-    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">Someone tried to create a ${BRAND.name} account with this email address. You already have an account, so no new one was created and nothing about your account was changed.</p>
+    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">${t("Hi {name},", { name: strong(escapeHtml(name)) })}</p>
+    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${t("Someone tried to create a {brand} account with this email address. You already have an account, so no new one was created and nothing about your account was changed.", { brand: BRAND.name })}</p>
     <div style="text-align: center; margin: 32px 0;">
-      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(173, 72, 41, 0.35);">Sign in</a>
+      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(173, 72, 41, 0.35);">${t("Sign in")}</a>
     </div>
-    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">Forgot your password? <a href="${resetUrl}" style="color: ${BRAND_COLOR}; font-weight: 600;">Reset it here</a>.</p>
-    <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6;">If this wasn't you, you can safely ignore this email.</p>
+    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${t("Forgot your password?")} <a href="${resetUrl}" style="color: ${BRAND_COLOR}; font-weight: 600;">${t("Reset it here")}</a>.</p>
+    <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6;">${t("If this wasn't you, you can safely ignore this email.")}</p>
   `;
 }
 
@@ -514,43 +565,61 @@ function createAccountExistsContent(name: string, resetUrl: string): string {
  * sign-up form answers the same way as for a new address, so the form never
  * reveals which emails are registered; the inbox owner hears about it here.
  */
-export async function sendAccountExistsEmail(email: string, name: string): Promise<boolean> {
+export async function sendAccountExistsEmail(
+  email: string,
+  name: string,
+  language?: Language | null,
+): Promise<boolean> {
+  const t = emailT(language);
   const appUrl = getAppUrl();
   const signInUrl = `${appUrl}/auth`;
   const resetUrl = `${appUrl}/auth/forgot-password`;
-  const html = renderTemplate(createAccountExistsContent(name, resetUrl), signInUrl, email);
+  const html = renderTemplate(createAccountExistsContent(name, resetUrl, t), signInUrl, email, t);
   const text =
-    `Hi ${name},\n\nSomeone tried to create a ${BRAND.name} account with this email address. You already have an account, so no new one was created and nothing about your account was changed.\n\n` +
-    `Sign in: ${signInUrl}\nForgot your password? Reset it here: ${resetUrl}\n\nIf this wasn't you, you can safely ignore this email.` +
-    createTextFooter(email);
+    `${t("Hi {name},", { name })}\n\n${t("Someone tried to create a {brand} account with this email address. You already have an account, so no new one was created and nothing about your account was changed.", { brand: BRAND.name })}\n\n` +
+    `${t("Sign in")}: ${signInUrl}\n${t("Forgot your password?")} ${t("Reset it here")}: ${resetUrl}\n\n${t("If this wasn't you, you can safely ignore this email.")}` +
+    createTextFooter(email, t);
 
   return sendEmail({
     to: email,
-    subject: uniqueSubject(`You already have an account - ${BRAND.name}`),
+    subject: uniqueSubject(t("You already have an account - {brand}", { brand: BRAND.name })),
     html,
     text,
   });
 }
 
-function inviteRoleCopy(role: string): string {
+function inviteRoleCopy(role: string, t: Translate = plainText): string {
+  const brand = { brand: BRAND.name };
   return role === "caretaker"
-    ? `You've been added as a caretaker at ${BRAND.name}. You can now help manage properties, tenants, and day-to-day operations once your account is active.`
+    ? t(
+        "You've been added as a caretaker at {brand}. You can now help manage properties, tenants, and day-to-day operations once your account is active.",
+        brand,
+      )
     : role === "custodian"
-      ? `You've been added as a custodian at ${BRAND.name}. You can now help manage properties and units on behalf of an owner once your account is active.`
+      ? t(
+          "You've been added as a custodian at {brand}. You can now help manage properties and units on behalf of an owner once your account is active.",
+          brand,
+        )
       : role === "broker"
-        ? `You've been added as a verified broker at ${BRAND.name}. Once your account is active you can request to list properties, share listings and track your commissions.`
-        : `You've been added as a tenant at ${BRAND.name}. You can now view your lease, invoices, and announcements once your account is active.`;
+        ? t(
+            "You've been added as a verified broker at {brand}. Once your account is active you can request to list properties, share listings and track your commissions.",
+            brand,
+          )
+        : t(
+            "You've been added as a tenant at {brand}. You can now view your lease, invoices, and announcements once your account is active.",
+            brand,
+          );
 }
 
-function createInviteContent(name: string, role: string): string {
+function createInviteContent(name: string, role: string, t: Translate = plainText): string {
   return `
-    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">Hi <strong>${escapeHtml(name)}</strong>,</p>
-    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${inviteRoleCopy(role)}</p>
+    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">${t("Hi {name},", { name: strong(escapeHtml(name)) })}</p>
+    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${inviteRoleCopy(role, t)}</p>
     <div style="text-align: center; margin: 32px 0;">
-      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(173, 72, 41, 0.35);">Verify your email</a>
+      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-shadow: 0 4px 14px 0 rgba(173, 72, 41, 0.35);">${t("Verify your email")}</a>
     </div>
-    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">Click the link above to verify your email and activate your account. You'll then set your password and complete your profile.</p>
-    <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6;">If you weren't expecting this invitation, you can safely ignore this email.</p>
+    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${t("Click the link above to verify your email and activate your account. You'll then set your password and complete your profile.")}</p>
+    <p style="margin: 24px 0 0; font-size: 14px; color: ${SECONDARY_COLOR}; line-height: 1.6;">${t("If you weren't expecting this invitation, you can safely ignore this email.")}</p>
   `;
 }
 
@@ -559,24 +628,26 @@ export async function sendInviteEmail(
   name: string,
   role: string,
   token?: string,
+  language?: Language | null,
 ): Promise<boolean> {
+  const t = emailT(language);
   const appUrl = getAppUrl();
   // Magic-link style invite: a single-use verification token takes the invitee
   // straight to the verify page, which activates the account and signs them in.
   const verifyUrl = token
     ? `${appUrl}/auth/verify?token=${token}&invited=1`
     : `${appUrl}/auth?invited=1&email=${encodeURIComponent(email)}&role=${role}`;
-  const content = createInviteContent(name, role);
-  const html = renderTemplate(content, verifyUrl, email);
+  const content = createInviteContent(name, role, t);
+  const html = renderTemplate(content, verifyUrl, email, t);
   const text =
-    `Hi ${name},\n\n${inviteRoleCopy(role)}\n\n` +
-    `Verify your email using this link and activate your account. You'll then set your password and complete your profile: ${verifyUrl}\n\n` +
-    `If you weren't expecting this invitation, you can safely ignore this email.` +
-    createTextFooter(email);
+    `${t("Hi {name},", { name })}\n\n${inviteRoleCopy(role, t)}\n\n` +
+    `${t("Click the link above to verify your email and activate your account. You'll then set your password and complete your profile.")} ${verifyUrl}\n\n` +
+    t("If you weren't expecting this invitation, you can safely ignore this email.") +
+    createTextFooter(email, t);
 
   return sendEmail({
     to: email,
-    subject: uniqueSubject(`You've been invited to ${BRAND.name}`),
+    subject: uniqueSubject(t("You've been invited to {brand}", { brand: BRAND.name })),
     html,
     text,
   });
@@ -586,19 +657,21 @@ export async function sendWelcomeEmail(
   email: string,
   name: string,
   role: string,
+  language?: Language | null,
 ): Promise<boolean> {
+  const t = emailT(language);
   const appUrl = getAppUrl();
-  const content = createWelcomeContent(name, role);
-  const html = renderTemplate(content, appUrl, email);
+  const content = createWelcomeContent(name, role, t);
+  const html = renderTemplate(content, appUrl, email, t);
   const text =
-    `Hi ${name},\n\nWelcome to ${BRAND.name}! Your email has been verified and your account is now active as a ${displayRole(role)}.\n\n` +
-    `You can now access your dashboard and start managing your properties, applications, and more: ${appUrl}/dashboard\n\n` +
-    `If you have any questions, our support team is here to help.` +
-    createTextFooter(email);
+    `${t("Hi {name},", { name })}\n\n${t("Welcome to {brand}! Your email has been verified and your account is now active as a {role}.", { brand: BRAND.name, role: t(displayRole(role)) })}\n\n` +
+    `${t("You can now access your dashboard and start managing your properties, applications, and more.")} ${appUrl}/dashboard\n\n` +
+    t("If you have any questions, our support team is here to help.") +
+    createTextFooter(email, t);
 
   return sendEmail({
     to: email,
-    subject: uniqueSubject(`Welcome to ${BRAND.name} - Your account is active`),
+    subject: uniqueSubject(t("Welcome to {brand} - Your account is active", { brand: BRAND.name })),
     html,
     text,
   });
@@ -646,6 +719,7 @@ export interface MarketingEmailInput {
   text: string;
   linkUrl: string;
   unsubscribeUrl: string;
+  language?: Language | null;
 }
 
 /**
@@ -654,15 +728,16 @@ export interface MarketingEmailInput {
  * the body and in the List-Unsubscribe headers (RFC 8058).
  */
 export async function sendMarketingEmail(input: MarketingEmailInput): Promise<boolean> {
+  const t = emailT(input.language);
   const unsubscribe = `
-    <p style="margin: 32px 0 0; font-size: 12px; color: ${SECONDARY_COLOR}; line-height: 1.6; text-align: center;">You get this because Marketing emails are on in your ${escapeHtml(BRAND.name)} settings. <a href="${escapeHtml(input.unsubscribeUrl)}" style="color: ${SECONDARY_COLOR};">Unsubscribe</a></p>`;
+    <p style="margin: 32px 0 0; font-size: 12px; color: ${SECONDARY_COLOR}; line-height: 1.6; text-align: center;">${t("You get this because Marketing emails are on in your {brand} settings.", { brand: escapeHtml(BRAND.name) })} <a href="${escapeHtml(input.unsubscribeUrl)}" style="color: ${SECONDARY_COLOR};">${t("Unsubscribe")}</a></p>`;
   return sendEmail({
     to: input.to,
     subject: sanitizeHeader(input.subject),
-    html: renderTemplate(input.content + unsubscribe, input.linkUrl, input.to),
+    html: renderTemplate(input.content + unsubscribe, input.linkUrl, input.to, t),
     text: `${input.text}
 
-Unsubscribe: ${input.unsubscribeUrl}${createTextFooter(input.to)}`,
+${t("Unsubscribe")}: ${input.unsubscribeUrl}${createTextFooter(input.to, t)}`,
     headers: {
       "List-Unsubscribe": `<${input.unsubscribeUrl}>`,
       "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",

@@ -7,9 +7,11 @@ import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import AuthLayout from "@/components/AuthLayout";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useT } from "@/lib/i18n/client";
 
 type VerifyState =
   | { status: "checking" }
@@ -44,6 +46,7 @@ function verifyOnce(token: string): Promise<VerifyResult> {
   return request;
 }
 const VerifyForm = () => {
+  const t = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
@@ -104,9 +107,9 @@ const VerifyForm = () => {
         throw new Error(data.error || "Failed to resend verification email");
       }
       setEmailSent(email);
-      toast.success("Check your inbox");
+      toast.success(t("Check your inbox"));
     } catch (err) {
-      toast.error("Resend failed", {
+      toast.error(t("Resend failed"), {
         description: err instanceof Error ? err.message : "Please try again later.",
       });
     } finally {
@@ -115,11 +118,13 @@ const VerifyForm = () => {
   };
 
   return (
-    <AuthLayout title="Verify your email" subtitle="Confirming your account.">
+    <AuthLayout title={t("Verify your email")} subtitle="Confirming your account.">
       {state.status === "checking" && (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card p-8 text-center">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          <p className="text-sm text-muted-foreground">Verifying your email…</p>
+          <p className="text-sm text-muted-foreground">
+            <T>{"Verifying your email…"}</T>
+          </p>
         </div>
       )}
 
@@ -129,13 +134,19 @@ const VerifyForm = () => {
             <CheckCircle2 className="h-6 w-6 text-emerald-600" />
           </span>
           <div>
-            <h2 className="font-display text-xl font-semibold">Email verified</h2>
+            <h2 className="font-display text-xl font-semibold">
+              <T>{"Email verified"}</T>
+            </h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Your account is active and you are now signed in. Redirecting to your dashboard…
+              <T>
+                {"Your account is active and you are now signed in. Redirecting to your dashboard…"}
+              </T>
             </p>
           </div>
           <Button asChild className="w-full rounded-full">
-            <Link href={state.redirectTo}>Continue to dashboard</Link>
+            <Link href={state.redirectTo}>
+              <T>{"Continue to dashboard"}</T>
+            </Link>
           </Button>
         </div>
       )}
@@ -146,18 +157,20 @@ const VerifyForm = () => {
             <XCircle className="h-6 w-6 text-destructive" />
           </span>
           <div>
-            <h2 className="font-display text-xl font-semibold">Verification failed</h2>
+            <h2 className="font-display text-xl font-semibold">
+              <T>{"Verification failed"}</T>
+            </h2>
             <p className="mt-2 text-sm text-muted-foreground">{state.message}</p>
           </div>
 
           <form onSubmit={onResend} className="w-full space-y-3 border-t border-border pt-5">
             <Label htmlFor="resend-email" className="text-left">
-              Enter your email to resend the verification link
+              <T>{"Enter your email to resend the verification link"}</T>
             </Label>
             <Input
               id="resend-email"
               type="email"
-              placeholder="you@example.com"
+              placeholder={t("you@example.com")}
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -168,19 +181,25 @@ const VerifyForm = () => {
               ) : (
                 <Mail className="h-4 w-4" />
               )}
-              Resend verification email
+              <T>{"Resend verification email"}</T>
             </Button>
           </form>
 
           {emailSent && (
             <p className="text-xs text-muted-foreground">
-              If <strong>{emailSent}</strong> has an account that isn't confirmed yet, a new link is
-              on its way. Check your inbox.
+              <T>{"If"}</T> <strong>{emailSent}</strong>{" "}
+              <T>
+                {
+                  "has an account that isn't confirmed yet, a new link is on its way. Check your inbox."
+                }
+              </T>
             </p>
           )}
 
           <Button asChild variant="ghost" className="w-full rounded-full">
-            <Link href="/auth">Back to sign in</Link>
+            <Link href="/auth">
+              <T>{"Back to sign in"}</T>
+            </Link>
           </Button>
         </div>
       )}

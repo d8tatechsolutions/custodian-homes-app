@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { T } from "@/components/i18n/T";
 import { MarketingShell } from "@/components/MarketingShell";
 import { Button } from "@/components/ui/button";
 import { BRAND_TITLE_TEMPLATE } from "@/lib/brand";
@@ -29,10 +30,14 @@ export default async function UnsubscribedPage({
           </p>
           <div className="mt-6 grid gap-2 sm:flex sm:justify-center">
             <Button asChild className="rounded-full">
-              <Link href="/properties">Find a home</Link>
+              <Link href="/properties">
+                <T>{"Find a home"}</T>
+              </Link>
             </Button>
             <Button asChild variant="outline" className="rounded-full">
-              <Link href="/auth">Sign in</Link>
+              <Link href="/auth">
+                <T>{"Sign in"}</T>
+              </Link>
             </Button>
           </div>
         </div>

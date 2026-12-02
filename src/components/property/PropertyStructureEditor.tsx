@@ -2,6 +2,7 @@
 
 import { DoorOpen, Plus, Trash2, Wand2 } from "lucide-react";
 import { useState } from "react";
+import { T } from "@/components/i18n/T";
 import { BulkGenerateDialog } from "@/components/property/BulkGenerateDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ import {
 } from "@/lib/duplex-layout";
 import { defaultFloorName, floorName, MAX_FLOOR_LEVEL, MIN_FLOOR_LEVEL } from "@/lib/floor-names";
 import { formatKES } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { effectiveRent, MAX_UNITS_PER_PROPERTY, structureProblems } from "@/lib/schemas/structure";
 import { countPreviewUnits, previewBlock } from "@/lib/structure-preview";
 
@@ -211,6 +213,7 @@ export const PropertyStructureEditor = ({
   baseRent = 0,
   disabled = false,
 }: PropertyStructureEditorProps) => {
+  const t = useT();
   const [bulkOpen, setBulkOpen] = useState(false);
   const update = (next: BlockInputPayload[]) => onChange(next);
 
@@ -382,18 +385,19 @@ export const PropertyStructureEditor = ({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <Label className="flex items-center gap-2">
-            <DoorOpen className="h-4 w-4" /> Blocks &amp; units
+            <DoorOpen className="h-4 w-4" /> <T>{"Blocks & units"}</T>
           </Label>
           <p className="text-xs text-muted-foreground">
-            Optional. Add blocks, floors and how many units each floor holds. Units are named
-            automatically (B1A in Basement 1, GA on the ground floor, 3A on Floor 3) and can be
-            renamed later. Give a floor a use (homes, shops, offices, parking, storage); parking
-            floors hold no units. A home can be a duplex (2 floors) or triplex (3 floors), come with
-            a servant quarter (DSQ), or be hostel rooms let bed by bed. A block can also be a group
-            of houses (bungalows, maisonettes, townhouses, villas).
+            <T>
+              {
+                "Optional. Add blocks, floors and how many units each floor holds. Units are named automatically (B1A in Basement 1, GA on the ground floor, 3A on Floor 3) and can be renamed later. Give a floor a use (homes, shops, offices, parking, storage); parking floors hold no units. A home can be a duplex (2 floors) or triplex (3 floors), come with a servant quarter (DSQ), or be hostel rooms let bed by bed. A block can also be a group of houses (bungalows, maisonettes, townhouses, villas)."
+              }
+            </T>
           </p>
         </div>
-        <span className="shrink-0 text-xs font-medium text-muted-foreground">{total} units</span>
+        <span className="shrink-0 text-xs font-medium text-muted-foreground">
+          {total} <T>{"units"}</T>
+        </span>
       </div>
 
       {blocks.map((block, blockIndex) => {
@@ -405,17 +409,21 @@ export const PropertyStructureEditor = ({
                 and remove. Wider screens: one row. */}
             <div className="grid grid-cols-2 items-end gap-2 sm:flex">
               <div className="col-span-2 space-y-1 sm:flex-1">
-                <Label htmlFor={`block-name-${blockIndex}`}>Block name</Label>
+                <Label htmlFor={`block-name-${blockIndex}`}>
+                  <T>{"Block name"}</T>
+                </Label>
                 <Input
                   id={`block-name-${blockIndex}`}
                   value={block.name}
                   disabled={disabled}
                   onChange={(e) => updateBlock(blockIndex, { name: e.target.value })}
-                  placeholder="e.g. Block A"
+                  placeholder={t("e.g. Block A")}
                 />
               </div>
               <div className="min-w-0 space-y-1 sm:w-40">
-                <Label htmlFor={`block-rent-${blockIndex}`}>Rent override</Label>
+                <Label htmlFor={`block-rent-${blockIndex}`}>
+                  <T>{"Rent override"}</T>
+                </Label>
                 <Input
                   id={`block-rent-${blockIndex}`}
                   type="number"
@@ -431,7 +439,9 @@ export const PropertyStructureEditor = ({
                 />
               </div>
               <div className="min-w-0 space-y-1 sm:w-36">
-                <Label>Use</Label>
+                <Label>
+                  <T>{"Use"}</T>
+                </Label>
                 <Select
                   value={block.purpose ?? "inherit"}
                   disabled={disabled}
@@ -442,13 +452,15 @@ export const PropertyStructureEditor = ({
                   }
                 >
                   <SelectTrigger className="h-9" aria-label={`${block.name || "Block"} use`}>
-                    <SelectValue placeholder="Same as property" />
+                    <SelectValue placeholder={t("Same as property")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="inherit">Same as property</SelectItem>
+                    <SelectItem value="inherit">
+                      <T>{"Same as property"}</T>
+                    </SelectItem>
                     {PROPERTY_PURPOSES.map((p) => (
                       <SelectItem key={p} value={p}>
-                        {PURPOSE_LABELS[p]}
+                        <T>{PURPOSE_LABELS[p] ?? ""}</T>
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -466,7 +478,7 @@ export const PropertyStructureEditor = ({
                     aria-label={`${block.name} duplex`}
                     onCheckedChange={() => toggleBlockDuplex(blockIndex)}
                   />
-                  Duplex
+                  <T>{"Duplex"}</T>
                 </span>
                 <Button
                   type="button"
@@ -484,7 +496,9 @@ export const PropertyStructureEditor = ({
             {/* How this block's units are numbered: 1A / 101, with an optional prefix. */}
             <div className="grid grid-cols-2 items-end gap-2 sm:flex">
               <div className="col-span-2 min-w-0 space-y-1 sm:w-56">
-                <Label htmlFor={`block-kind-${blockIndex}`}>Block type</Label>
+                <Label htmlFor={`block-kind-${blockIndex}`}>
+                  <T>{"Block type"}</T>
+                </Label>
                 <Select
                   value={block.kind ?? "building"}
                   disabled={disabled}
@@ -496,7 +510,7 @@ export const PropertyStructureEditor = ({
                   <SelectContent>
                     {BLOCK_KINDS.map((kind) => (
                       <SelectItem key={kind} value={kind}>
-                        {BLOCK_KIND_LABELS[kind]}
+                        <T>{BLOCK_KIND_LABELS[kind] ?? ""}</T>
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -504,7 +518,9 @@ export const PropertyStructureEditor = ({
               </div>
               {!houses && (
                 <div className="min-w-0 space-y-1 sm:w-64">
-                  <Label htmlFor={`block-numbering-${blockIndex}`}>Unit numbering</Label>
+                  <Label htmlFor={`block-numbering-${blockIndex}`}>
+                    <T>{"Unit numbering"}</T>
+                  </Label>
                   <Select
                     value={block.numbering ?? "letters"}
                     disabled={disabled}
@@ -521,7 +537,7 @@ export const PropertyStructureEditor = ({
                     <SelectContent>
                       {NUMBERING_STYLES.map((style) => (
                         <SelectItem key={style} value={style}>
-                          {NUMBERING_LABELS[style]}
+                          <T>{NUMBERING_LABELS[style] ?? ""}</T>
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -529,7 +545,9 @@ export const PropertyStructureEditor = ({
                 </div>
               )}
               <div className="min-w-0 space-y-1 sm:w-32">
-                <Label htmlFor={`block-prefix-${blockIndex}`}>Prefix (optional)</Label>
+                <Label htmlFor={`block-prefix-${blockIndex}`}>
+                  <T>{"Prefix (optional)"}</T>
+                </Label>
                 <Input
                   id={`block-prefix-${blockIndex}`}
                   maxLength={6}
@@ -584,7 +602,9 @@ export const PropertyStructureEditor = ({
                         unit names + remove. Wider screens: one row. */}
                     <div className="grid grid-cols-3 items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_110px_70px_auto_auto]">
                       <div className="space-y-1">
-                        <Label htmlFor={`floor-level-${blockIndex}-${floorIndex}`}>Floor</Label>
+                        <Label htmlFor={`floor-level-${blockIndex}-${floorIndex}`}>
+                          <T>{"Floor"}</T>
+                        </Label>
                         <Input
                           id={`floor-level-${blockIndex}-${floorIndex}`}
                           type="number"
@@ -603,11 +623,13 @@ export const PropertyStructureEditor = ({
                           id={`floor-name-${blockIndex}-${floorIndex}`}
                           className="truncate text-[11px] text-muted-foreground"
                         >
-                          {defaultFloorName(floor.level, floor.special)}
+                          <T>{defaultFloorName(floor.level, floor.special)}</T>
                         </p>
                       </div>
                       <div className="space-y-1">
-                        <Label htmlFor={`floor-label-${blockIndex}-${floorIndex}`}>Label</Label>
+                        <Label htmlFor={`floor-label-${blockIndex}-${floorIndex}`}>
+                          <T>{"Label"}</T>
+                        </Label>
                         <Input
                           id={`floor-label-${blockIndex}-${floorIndex}`}
                           disabled={disabled}
@@ -620,11 +642,13 @@ export const PropertyStructureEditor = ({
                       </div>
                       <div className="space-y-1">
                         <Label htmlFor={`floor-units-${blockIndex}-${floorIndex}`}>
-                          {hostel
-                            ? "Bed spaces"
-                            : layout && layout.takenByBelow > 0
-                              ? "Slots"
-                              : "Units"}
+                          <T>
+                            {hostel
+                              ? "Bed spaces"
+                              : layout && layout.takenByBelow > 0
+                                ? "Slots"
+                                : "Units"}
+                          </T>
                         </Label>
                         <Input
                           id={`floor-units-${blockIndex}-${floorIndex}`}
@@ -640,7 +664,9 @@ export const PropertyStructureEditor = ({
                         />
                       </div>
                       <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1">
-                        <Label>Use</Label>
+                        <Label>
+                          <T>{"Use"}</T>
+                        </Label>
                         <Select
                           value={floor.purpose ?? "inherit"}
                           disabled={disabled}
@@ -651,16 +677,16 @@ export const PropertyStructureEditor = ({
                           }
                         >
                           <SelectTrigger className="h-9" aria-label={`Use of ${floorLabelText}`}>
-                            <SelectValue placeholder="Same as block" />
+                            <SelectValue placeholder={t("Same as block")} />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="inherit">
-                              Same as block
-                              {block.purpose ? ` (${PURPOSE_LABELS[block.purpose]})` : ""}
+                              <T>{"Same as block"}</T>
+                              <T>{block.purpose ? ` (${PURPOSE_LABELS[block.purpose]})` : ""}</T>
                             </SelectItem>
                             {PROPERTY_PURPOSES.map((p) => (
                               <SelectItem key={p} value={p}>
-                                {PURPOSE_LABELS[p]}
+                                <T>{PURPOSE_LABELS[p] ?? ""}</T>
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -685,7 +711,7 @@ export const PropertyStructureEditor = ({
                           }
                           onCheckedChange={() => toggleFloorDuplex(blockIndex, floorIndex)}
                         />
-                        Duplex
+                        <T>{"Duplex"}</T>
                       </span>
                       <span
                         className="col-span-2 flex h-9 min-w-0 items-center truncate text-xs text-muted-foreground sm:col-span-1"
@@ -702,7 +728,7 @@ export const PropertyStructureEditor = ({
                         variant="ghost"
                         size="icon"
                         className="justify-self-end"
-                        aria-label="Remove floor"
+                        aria-label={t("Remove floor")}
                         disabled={disabled || block.floors.length === 1}
                         onClick={() => removeFloor(blockIndex, floorIndex)}
                       >
@@ -716,7 +742,7 @@ export const PropertyStructureEditor = ({
                         {!parking && homes && (
                           <div className="min-w-0 space-y-1 sm:w-36">
                             <Label htmlFor={`floor-beds-${blockIndex}-${floorIndex}`}>
-                              Hostel rooms
+                              <T>{"Hostel rooms"}</T>
                             </Label>
                             <Select
                               value={String(floor.bedsPerRoom ?? 1)}
@@ -749,7 +775,7 @@ export const PropertyStructureEditor = ({
                         {!parking && homes && !hostel && (
                           <div className="min-w-0 space-y-1 sm:w-40">
                             <Label htmlFor={`floor-type-${blockIndex}-${floorIndex}`}>
-                              Unit type
+                              <T>{"Unit type"}</T>
                             </Label>
                             <Select
                               value={floor.unitLayout ?? "none"}
@@ -767,10 +793,12 @@ export const PropertyStructureEditor = ({
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="none">Set per unit</SelectItem>
+                                <SelectItem value="none">
+                                  <T>{"Set per unit"}</T>
+                                </SelectItem>
                                 {HOME_LAYOUTS.map((l) => (
                                   <SelectItem key={l} value={l}>
-                                    {UNIT_LAYOUT_LABELS[l]}
+                                    <T>{UNIT_LAYOUT_LABELS[l] ?? ""}</T>
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -780,7 +808,7 @@ export const PropertyStructureEditor = ({
                         {!parking && homes && !hostel && (
                           <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1 sm:w-60">
                             <Label htmlFor={`floor-dsq-${blockIndex}-${floorIndex}`}>
-                              Servant quarter (DSQ)
+                              <T>{"Servant quarter (DSQ)"}</T>
                             </Label>
                             <Select
                               value={floor.dsq ?? "none"}
@@ -798,7 +826,7 @@ export const PropertyStructureEditor = ({
                               <SelectContent>
                                 {DSQ_MODES.map((mode) => (
                                   <SelectItem key={mode} value={mode}>
-                                    {DSQ_MODE_LABELS[mode]}
+                                    <T>{DSQ_MODE_LABELS[mode] ?? ""}</T>
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -808,14 +836,14 @@ export const PropertyStructureEditor = ({
                         {!parking && (
                           <div className="min-w-0 space-y-1 sm:w-32">
                             <Label htmlFor={`floor-area-${blockIndex}-${floorIndex}`}>
-                              {hostel ? "Room size (m²)" : "Size each (m²)"}
+                              <T>{hostel ? "Room size (m²)" : "Size each (m²)"}</T>
                             </Label>
                             <Input
                               id={`floor-area-${blockIndex}-${floorIndex}`}
                               type="number"
                               min={0}
                               disabled={disabled}
-                              placeholder="Optional"
+                              placeholder={t("Optional")}
                               value={floor.unitArea ?? ""}
                               onChange={(e) =>
                                 updateFloor(blockIndex, floorIndex, {
@@ -828,7 +856,7 @@ export const PropertyStructureEditor = ({
                         {isTop && floor.level >= 1 && (
                           <div className="min-w-0 space-y-1 sm:w-40">
                             <Label htmlFor={`floor-special-${blockIndex}-${floorIndex}`}>
-                              Top level
+                              <T>{"Top level"}</T>
                             </Label>
                             <Select
                               value={floor.special ?? "none"}
@@ -846,10 +874,12 @@ export const PropertyStructureEditor = ({
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="none">Ordinary floor</SelectItem>
+                                <SelectItem value="none">
+                                  <T>{"Ordinary floor"}</T>
+                                </SelectItem>
                                 {FLOOR_SPECIALS.map((sp) => (
                                   <SelectItem key={sp} value={sp}>
-                                    {FLOOR_SPECIAL_LABELS[sp]}
+                                    <T>{FLOOR_SPECIAL_LABELS[sp] ?? ""}</T>
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -869,7 +899,8 @@ export const PropertyStructureEditor = ({
 
                     {dsqNames.length > 0 && (
                       <p className="text-xs text-muted-foreground">
-                        Plus {dsqNames.length} servant quarter(s) let separately:{" "}
+                        <T>{"Plus"}</T> {dsqNames.length}{" "}
+                        <T>{"servant quarter(s) let separately:"}</T>{" "}
                         {dsqNames.length > 4
                           ? `${dsqNames.slice(0, 4).join(", ")}…`
                           : dsqNames.join(", ")}
@@ -878,8 +909,9 @@ export const PropertyStructureEditor = ({
 
                     {hostel && (floor.unitsPerFloor ?? 0) > 0 && (
                       <p className="text-xs text-muted-foreground">
-                        {Math.floor((floor.unitsPerFloor ?? 0) / (floor.bedsPerRoom ?? 1))} room(s)
-                        of {floor.bedsPerRoom} beds; each bed is let on its own.
+                        {Math.floor((floor.unitsPerFloor ?? 0) / (floor.bedsPerRoom ?? 1))}{" "}
+                        <T>{"room(s) of"}</T> {floor.bedsPerRoom}{" "}
+                        <T>{"beds; each bed is let on its own."}</T>
                       </p>
                     )}
 
@@ -887,9 +919,11 @@ export const PropertyStructureEditor = ({
                       !layout.hasFloorAbove &&
                       (floor.duplex === true || floor.unitDuplex?.some((v) => v === true)) && (
                         <div className="flex flex-wrap items-center gap-2 text-xs text-destructive">
-                          {span === 3
-                            ? "Triplexes need two floors above this one."
-                            : "The top floor cannot hold duplex units (there is no floor above)."}
+                          <T>
+                            {span === 3
+                              ? "Triplexes need two floors above this one."
+                              : "The top floor cannot hold duplex units (there is no floor above)."}
+                          </T>
                           <Button
                             type="button"
                             variant="outline"
@@ -902,7 +936,7 @@ export const PropertyStructureEditor = ({
                               })
                             }
                           >
-                            Make all single floor
+                            <T>{"Make all single floor"}</T>
                           </Button>
                         </div>
                       )}
@@ -910,8 +944,8 @@ export const PropertyStructureEditor = ({
                     {layout?.hasFloorAbove && !hostel && names.length > 0 && (
                       <div className="space-y-1">
                         <p className="text-xs text-muted-foreground">
-                          Tap a unit to switch it between {span === 3 ? "triplex" : "duplex"} and
-                          single floor.
+                          <T>{"Tap a unit to switch it between"}</T>{" "}
+                          <T>{span === 3 ? "triplex" : "duplex"}</T> <T>{"and single floor."}</T>
                         </p>
                         <div className="flex flex-wrap gap-1.5">
                           {names.map((unitName, unitIndex) => {
@@ -949,7 +983,7 @@ export const PropertyStructureEditor = ({
                           htmlFor={`floor-span-${blockIndex}-${floorIndex}`}
                           className="text-xs"
                         >
-                          Each spans
+                          <T>{"Each spans"}</T>
                         </Label>
                         <Select
                           value={String(span)}
@@ -965,16 +999,21 @@ export const PropertyStructureEditor = ({
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="2">2 floors (duplex)</SelectItem>
-                            <SelectItem value="3">3 floors (triplex)</SelectItem>
+                            <SelectItem value="2">
+                              <T>{"2 floors (duplex)"}</T>
+                            </SelectItem>
+                            <SelectItem value="3">
+                              <T>{"3 floors (triplex)"}</T>
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                         <Label
                           htmlFor={`floor-upper-${blockIndex}-${floorIndex}`}
                           className="text-xs"
                         >
-                          {span === 3 ? "Floors" : "Floor"} above these {layout.duplexCount}{" "}
-                          {span === 3 ? "triplex" : "duplex"} unit(s)
+                          <T>{span === 3 ? "Floors" : "Floor"}</T> <T>{"above these"}</T>{" "}
+                          {layout.duplexCount} <T>{span === 3 ? "triplex" : "duplex"}</T>{" "}
+                          <T>{"unit(s)"}</T>
                         </Label>
                         <Select
                           value={layout.upperFloorMode}
@@ -994,7 +1033,7 @@ export const PropertyStructureEditor = ({
                           <SelectContent>
                             {UPPER_FLOOR_MODES.map((mode) => (
                               <SelectItem key={mode} value={mode}>
-                                {UPPER_FLOOR_MODE_LABELS[mode]}
+                                <T>{UPPER_FLOOR_MODE_LABELS[mode] ?? ""}</T>
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -1017,7 +1056,7 @@ export const PropertyStructureEditor = ({
                     }
                     onClick={() => addFloor(blockIndex, "above")}
                   >
-                    <Plus className="mr-1 h-3.5 w-3.5" /> Add floor above
+                    <Plus className="mr-1 h-3.5 w-3.5" /> <T>{"Add floor above"}</T>
                   </Button>
                   <Button
                     type="button"
@@ -1029,7 +1068,7 @@ export const PropertyStructureEditor = ({
                     }
                     onClick={() => addFloor(blockIndex, "below")}
                   >
-                    <Plus className="mr-1 h-3.5 w-3.5" /> Add basement
+                    <Plus className="mr-1 h-3.5 w-3.5" /> <T>{"Add basement"}</T>
                   </Button>
                   {!block.floors.some((fl) => fl.level === MEZZANINE_LEVEL) &&
                     block.floors.some((fl) => fl.level === 0) && (
@@ -1040,7 +1079,7 @@ export const PropertyStructureEditor = ({
                         disabled={disabled}
                         onClick={() => addMezzanine(blockIndex)}
                       >
-                        <Plus className="mr-1 h-3.5 w-3.5" /> Add mezzanine
+                        <Plus className="mr-1 h-3.5 w-3.5" /> <T>{"Add mezzanine"}</T>
                       </Button>
                     )}
                 </div>
@@ -1051,7 +1090,7 @@ export const PropertyStructureEditor = ({
       })}
 
       <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={addBlock}>
-        <Plus className="mr-1 h-3.5 w-3.5" /> Add block
+        <Plus className="mr-1 h-3.5 w-3.5" /> <T>{"Add block"}</T>
       </Button>
       <Button
         type="button"
@@ -1061,7 +1100,7 @@ export const PropertyStructureEditor = ({
         onClick={() => setBulkOpen(true)}
         data-testid="bulk-generate-button"
       >
-        <Wand2 className="mr-1 h-3.5 w-3.5" /> Bulk generate
+        <Wand2 className="mr-1 h-3.5 w-3.5" /> <T>{"Bulk generate"}</T>
       </Button>
 
       <BulkGenerateDialog
@@ -1097,8 +1136,11 @@ export function PropertyStructurePreview({ blocks }: PropertyStructurePreviewPro
     return (
       <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
         <DoorOpen className="mx-auto mb-2 h-6 w-6 opacity-50" />
-        No blocks yet. Click <span className="font-medium text-foreground">Edit</span> to add blocks
-        and floors.
+        <T>{"No blocks yet. Click"}</T>{" "}
+        <span className="font-medium text-foreground">
+          <T>{"Edit"}</T>
+        </span>{" "}
+        <T>{"to add blocks and floors."}</T>
       </div>
     );
   }
@@ -1113,16 +1155,18 @@ export function PropertyStructurePreview({ blocks }: PropertyStructurePreviewPro
               <span className="font-medium">{block.name || `Block ${blockIndex + 1}`}</span>
               {block.kind === "houses" && (
                 <Badge variant="outline" className="text-xs">
-                  Houses
+                  <T>{"Houses"}</T>
                 </Badge>
               )}
               {block.purpose != null && (
                 <Badge variant="outline" className="text-xs">
-                  {PURPOSE_LABELS[block.purpose]}
+                  <T>{PURPOSE_LABELS[block.purpose] ?? ""}</T>
                 </Badge>
               )}
               {block.rentOverride != null && (
-                <Badge variant="secondary">Rent {formatKES(block.rentOverride)}</Badge>
+                <Badge variant="secondary">
+                  <T>{"Rent"}</T> {formatKES(block.rentOverride)}
+                </Badge>
               )}
             </div>
             <ul className="space-y-1.5">
@@ -1153,34 +1197,42 @@ export function PropertyStructurePreview({ blocks }: PropertyStructurePreviewPro
                       className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm"
                     >
                       <span className="text-muted-foreground">
-                        {floorLabel}
+                        <T>{floorLabel}</T>
                         {floor.purpose != null && (
-                          <span className="ml-2 text-xs">· {PURPOSE_LABELS[floor.purpose]}</span>
+                          <span className="ml-2 text-xs">
+                            · <T>{PURPOSE_LABELS[floor.purpose] ?? ""}</T>
+                          </span>
                         )}
                         {floor.rentOverride != null && (
                           <span className="ml-2 text-xs">
-                            · rent {formatKES(floor.rentOverride)}
+                            <T>{"· rent"}</T> {formatKES(floor.rentOverride)}
                           </span>
                         )}
                         {duplexCount > 0 && (
                           <span className="ml-2 text-xs">
-                            · {duplexCount} {span === 3 ? "triplex" : "duplex"},{" "}
-                            {names.length - duplexCount} single floor
+                            · {duplexCount} <T>{span === 3 ? "triplex" : "duplex"}</T>,{" "}
+                            {names.length - duplexCount} <T>{"single floor"}</T>
                           </span>
                         )}
                         {floor.unitLayout != null && beds <= 1 && (
                           <span className="ml-2 text-xs">
-                            · {UNIT_LAYOUT_LABELS[floor.unitLayout]}
+                            · <T>{UNIT_LAYOUT_LABELS[floor.unitLayout] ?? ""}</T>
                           </span>
                         )}
                         {beds > 1 && (
-                          <span className="ml-2 text-xs">· hostel, {beds} beds per room</span>
+                          <span className="ml-2 text-xs">
+                            <T>{"· hostel,"}</T> {beds} <T>{"beds per room"}</T>
+                          </span>
                         )}
                         {floor.dsq === "included" && (
-                          <span className="ml-2 text-xs">· with DSQ</span>
+                          <span className="ml-2 text-xs">
+                            <T>{"· with DSQ"}</T>
+                          </span>
                         )}
                         {dsqCount > 0 && (
-                          <span className="ml-2 text-xs">· + {dsqCount} DSQ let separately</span>
+                          <span className="ml-2 text-xs">
+                            · + {dsqCount} <T>{"DSQ let separately"}</T>
+                          </span>
                         )}
                       </span>
                       <span className="text-muted-foreground">
@@ -1216,12 +1268,15 @@ interface HousesRowProps {
 
 /** A group of houses: how many, their style, storeys, bedrooms, size and DSQ. */
 function HousesRow({ blockIndex, floor, names, dsqCount, disabled, onChange }: HousesRowProps) {
+  const t = useT();
   const id = (name: string) => `houses-${name}-${blockIndex}`;
   return (
     <div className="space-y-2 rounded-md border border-dashed border-border/60 p-2">
       <div className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
         <div className="min-w-0 space-y-1 sm:w-24">
-          <Label htmlFor={id("count")}>Houses</Label>
+          <Label htmlFor={id("count")}>
+            <T>{"Houses"}</T>
+          </Label>
           <Input
             id={id("count")}
             type="number"
@@ -1232,7 +1287,9 @@ function HousesRow({ blockIndex, floor, names, dsqCount, disabled, onChange }: H
           />
         </div>
         <div className="min-w-0 space-y-1 sm:w-40">
-          <Label htmlFor={id("style")}>Style</Label>
+          <Label htmlFor={id("style")}>
+            <T>{"Style"}</T>
+          </Label>
           <Select
             value={floor.houseStyle ?? "bungalow"}
             disabled={disabled}
@@ -1249,14 +1306,16 @@ function HousesRow({ blockIndex, floor, names, dsqCount, disabled, onChange }: H
             <SelectContent>
               {HOUSE_STYLES.map((style) => (
                 <SelectItem key={style} value={style}>
-                  {HOUSE_STYLE_LABELS[style]}
+                  <T>{HOUSE_STYLE_LABELS[style] ?? ""}</T>
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="min-w-0 space-y-1 sm:w-28">
-          <Label htmlFor={id("storeys")}>Storeys</Label>
+          <Label htmlFor={id("storeys")}>
+            <T>{"Storeys"}</T>
+          </Label>
           <Select
             value={String(floor.houseStoreys ?? 1)}
             disabled={disabled}
@@ -1275,7 +1334,9 @@ function HousesRow({ blockIndex, floor, names, dsqCount, disabled, onChange }: H
           </Select>
         </div>
         <div className="min-w-0 space-y-1 sm:w-40">
-          <Label htmlFor={id("type")}>Bedrooms</Label>
+          <Label htmlFor={id("type")}>
+            <T>{"Bedrooms"}</T>
+          </Label>
           <Select
             value={floor.unitLayout ?? "none"}
             disabled={disabled}
@@ -1287,17 +1348,21 @@ function HousesRow({ blockIndex, floor, names, dsqCount, disabled, onChange }: H
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">Set per house</SelectItem>
+              <SelectItem value="none">
+                <T>{"Set per house"}</T>
+              </SelectItem>
               {HOME_LAYOUTS.map((l) => (
                 <SelectItem key={l} value={l}>
-                  {UNIT_LAYOUT_LABELS[l]}
+                  <T>{UNIT_LAYOUT_LABELS[l] ?? ""}</T>
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1 sm:w-60">
-          <Label htmlFor={id("dsq")}>Servant quarter (DSQ)</Label>
+          <Label htmlFor={id("dsq")}>
+            <T>{"Servant quarter (DSQ)"}</T>
+          </Label>
           <Select
             value={floor.dsq ?? "none"}
             disabled={disabled}
@@ -1309,20 +1374,22 @@ function HousesRow({ blockIndex, floor, names, dsqCount, disabled, onChange }: H
             <SelectContent>
               {DSQ_MODES.map((mode) => (
                 <SelectItem key={mode} value={mode}>
-                  {DSQ_MODE_LABELS[mode]}
+                  <T>{DSQ_MODE_LABELS[mode] ?? ""}</T>
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="min-w-0 space-y-1 sm:w-28">
-          <Label htmlFor={id("area")}>Size (m²)</Label>
+          <Label htmlFor={id("area")}>
+            <T>{"Size (m²)"}</T>
+          </Label>
           <Input
             id={id("area")}
             type="number"
             min={0}
             disabled={disabled}
-            placeholder="Optional"
+            placeholder={t("Optional")}
             value={floor.unitArea ?? ""}
             onChange={(e) =>
               onChange({ unitArea: e.target.value === "" ? null : Number(e.target.value) })

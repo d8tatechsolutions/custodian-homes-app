@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-
+import { T } from "@/components/i18n/T";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { type Property, usePropertyMutations } from "@/hooks/use-properties";
+import { useT } from "@/lib/i18n/client";
 
 interface DeletePropertyDialogProps {
   open: boolean;
@@ -28,20 +29,21 @@ export const DeletePropertyDialog = ({
   property,
   onDeleted,
 }: DeletePropertyDialogProps) => {
+  const t = useT();
   const { deleteProperty, pending } = usePropertyMutations();
 
   const handleDelete = async () => {
     if (!property) return;
     try {
       await deleteProperty(property._id);
-      toast.success("Property deleted", {
+      toast.success(t("Property deleted"), {
         description: `${property.title} was removed from your portfolio.`,
       });
       onDeleted?.();
       onOpenChange(false);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to delete property";
-      toast.error("Could not delete property", { description: message });
+      toast.error(t("Could not delete property"), { description: message });
     }
   };
 
@@ -54,17 +56,24 @@ export const DeletePropertyDialog = ({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete {property?.title ?? "this property"}?</AlertDialogTitle>
+          <AlertDialogTitle>
+            <T>{"Delete"}</T> {property?.title ?? "this property"}?
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            This permanently removes the property from your portfolio. Properties that still have
-            tenants assigned cannot be deleted.
+            <T>
+              {
+                "This permanently removes the property from your portfolio. Properties that still have tenants assigned cannot be deleted."
+              }
+            </T>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>
+            <T>{"Cancel"}</T>
+          </AlertDialogCancel>
           <Button variant="destructive" onClick={handleDelete} disabled={pending}>
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Delete property
+            <T>{"Delete property"}</T>
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

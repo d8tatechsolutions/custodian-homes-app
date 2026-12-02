@@ -3,6 +3,7 @@
 import { CheckCircle2, Clock, FileText, XCircle } from "lucide-react";
 import Link from "next/link";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { PropertyCard } from "@/components/PropertyCard";
 import { RecentlyViewedProperties } from "@/components/property/RecentlyViewedProperties";
 import { StatCard } from "@/components/StatCard";
@@ -109,17 +110,23 @@ const TenantDashboard = () => {
 
       <div className="mt-10">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-2xl font-semibold tracking-tight">Your requests</h2>
+          <h2 className="font-display text-2xl font-semibold tracking-tight">
+            <T>{"Your requests"}</T>
+          </h2>
         </div>
         {recent.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
             <FileText className="mx-auto h-8 w-8 text-muted-foreground" />
-            <h3 className="mt-3 font-display text-xl">No applications yet</h3>
+            <h3 className="mt-3 font-display text-xl">
+              <T>{"No applications yet"}</T>
+            </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Find a home you love and apply — we&apos;ll track the response here.
+              <T>{"Find a home you love and apply — we'll track the response here."}</T>
             </p>
             <Button asChild className="mt-5 rounded-full">
-              <Link href="/properties">Browse properties</Link>
+              <Link href="/properties">
+                <T>{"Browse properties"}</T>
+              </Link>
             </Button>
           </div>
         ) : (
@@ -127,9 +134,15 @@ const TenantDashboard = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Property</TableHead>
-                  <TableHead>Submitted</TableHead>
-                  <TableHead className="text-right">Status</TableHead>
+                  <TableHead>
+                    <T>{"Property"}</T>
+                  </TableHead>
+                  <TableHead>
+                    <T>{"Submitted"}</T>
+                  </TableHead>
+                  <TableHead className="text-right">
+                    <T>{"Status"}</T>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -148,7 +161,7 @@ const TenantDashboard = () => {
                         className={`${statusClass[r.status]} gap-1 capitalize hover:opacity-100`}
                       >
                         {statusIcon[r.status]}
-                        {r.status}
+                        <T>{r.status ?? ""}</T>
                       </Badge>
                     </TableCell>
                   </TableRow>
@@ -161,11 +174,13 @@ const TenantDashboard = () => {
 
       <div className="mt-12">
         <h2 className="mb-4 font-display text-2xl font-semibold tracking-tight">
-          Recommended for you
+          <T>{"Recommended for you"}</T>
         </h2>
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {loading ? (
-            <p className="text-muted-foreground">Loading properties...</p>
+            <p className="text-muted-foreground">
+              <T>{"Loading properties..."}</T>
+            </p>
           ) : (
             recommended.map((p) => (
               <PropertyCard

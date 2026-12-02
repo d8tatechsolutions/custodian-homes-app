@@ -10,6 +10,7 @@ import {
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from "@/lib/email";
+import { languageFromCookieHeader, preferredLanguage } from "@/lib/i18n";
 import { hashLinkToken, storedLinkTokenMatch } from "@/lib/link-tokens";
 import { connectToDatabase } from "@/lib/mongoose";
 import { isValidE164, isValidNationalId, normalizeNationalId } from "@/lib/phone";
@@ -257,7 +258,12 @@ export async function POST(request: Request) {
           const verifyUrl = `${appBaseUrl}/auth/verify?token=${verificationToken}`;
 
           const emailSent = isEmailConfigured()
-            ? await sendVerificationEmail(email, verificationToken, parsed.data.name)
+            ? await sendVerificationEmail(
+                email,
+                verificationToken,
+                parsed.data.name,
+                languageFromCookieHeader(request.headers.get("cookie")),
+              )
             : false;
 
           if (!emailSent) {
@@ -289,11 +295,26 @@ export async function POST(request: Request) {
           existing.verificationTokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
           await existing.save();
           noticeSent = isEmailConfigured()
-            ? await sendVerificationEmail(email, freshToken, existing.name || "there")
+            ? await sendVerificationEmail(
+                email,
+                freshToken,
+                existing.name || "there",
+                preferredLanguage(
+                  (existing as { settings?: { language?: string } }).settings?.language,
+                  request.headers.get("cookie"),
+                ),
+              )
             : false;
         } else {
           noticeSent = isEmailConfigured()
-            ? await sendAccountExistsEmail(email, existing.name || "there")
+            ? await sendAccountExistsEmail(
+                email,
+                existing.name || "there",
+                preferredLanguage(
+                  (existing as { settings?: { language?: string } }).settings?.language,
+                  request.headers.get("cookie"),
+                ),
+              )
             : false;
         }
         if (!noticeSent) {
@@ -334,7 +355,12 @@ export async function POST(request: Request) {
       const verifyUrl = `${appBaseUrl}/auth/verify?token=${verificationToken}`;
 
       const emailSent = isEmailConfigured()
-        ? await sendVerificationEmail(email, verificationToken, parsed.data.name)
+        ? await sendVerificationEmail(
+            email,
+            verificationToken,
+            parsed.data.name,
+            languageFromCookieHeader(request.headers.get("cookie")),
+          )
         : false;
 
       if (!emailSent) {
@@ -442,7 +468,15 @@ export async function POST(request: Request) {
       const verifyUrl = `${appBaseUrl}/auth/verify?token=${verificationToken}`;
 
       const emailSent = isEmailConfigured()
-        ? await sendVerificationEmail(normalizedEmail, verificationToken, user.name || "User")
+        ? await sendVerificationEmail(
+            normalizedEmail,
+            verificationToken,
+            user.name || "User",
+            preferredLanguage(
+              (user as { settings?: { language?: string } }).settings?.language,
+              request.headers.get("cookie"),
+            ),
+          )
         : false;
 
       if (!emailSent) {
@@ -492,7 +526,15 @@ export async function POST(request: Request) {
 
       const resetUrl = `${getAppUrl()}/auth/reset-password?token=${resetToken}`;
       const emailSent = isEmailConfigured()
-        ? await sendPasswordResetEmail(user.email, resetToken, user.name || "User")
+        ? await sendPasswordResetEmail(
+            user.email,
+            resetToken,
+            user.name || "User",
+            preferredLanguage(
+              (user as { settings?: { language?: string } }).settings?.language,
+              request.headers.get("cookie"),
+            ),
+          )
         : false;
 
       if (!emailSent) {

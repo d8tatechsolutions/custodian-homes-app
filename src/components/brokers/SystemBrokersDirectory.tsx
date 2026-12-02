@@ -19,6 +19,7 @@ import { type DataColumn, DataTable } from "@/components/common/DataTable";
 import { EmptyState } from "@/components/common/EmptyState";
 import { StatusBadge, type StatusTone } from "@/components/common/StatusBadge";
 import { TitleCell } from "@/components/common/TitleCell";
+import { T } from "@/components/i18n/T";
 import { Money } from "@/components/money/Money";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,6 +37,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest } from "@/hooks/use-maintenance";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import type { BrokerListingView } from "@/types/brokers";
 
 interface BrokerRow {
@@ -105,6 +107,7 @@ function useLoad<T>(load: () => Promise<T>, initial: T) {
 }
 
 function BrokersPanel({ currentUserId }: { currentUserId: string }) {
+  const t = useT();
   const { data, loading, error, refetch } = useLoad(
     () => json<{ brokers: BrokerRow[] }>("/api/v1/brokers?limit=100").then((r) => r.brokers ?? []),
     [] as BrokerRow[],
@@ -175,7 +178,11 @@ function BrokersPanel({ currentUserId }: { currentUserId: string }) {
       key: "status",
       header: "Status",
       sortValue: (r) => r.status,
-      cell: (r) => <StatusBadge tone={BROKER_TONE[r.status]}>{r.status}</StatusBadge>,
+      cell: (r) => (
+        <StatusBadge tone={BROKER_TONE[r.status]}>
+          <T>{r.status ?? ""}</T>
+        </StatusBadge>
+      ),
     },
   ];
 
@@ -208,7 +215,7 @@ function BrokersPanel({ currentUserId }: { currentUserId: string }) {
                   setReason("");
                 }}
               >
-                <Ban className="mr-1 h-3.5 w-3.5" /> Suspend
+                <Ban className="mr-1 h-3.5 w-3.5" /> <T>{"Suspend"}</T>
               </Button>
             ) : (
               <Button
@@ -217,7 +224,7 @@ function BrokersPanel({ currentUserId }: { currentUserId: string }) {
                 onClick={() => void decide(r, "verified", "Activated by the platform")}
               >
                 <RotateCcw className="mr-1 h-3.5 w-3.5" />{" "}
-                {r.status === "pending" ? "Verify" : "Reactivate"}
+                <T>{r.status === "pending" ? "Verify" : "Reactivate"}</T>
               </Button>
             )}
             {r.addedVia && r.addedVia !== "self" ? (
@@ -225,7 +232,7 @@ function BrokersPanel({ currentUserId }: { currentUserId: string }) {
                 size="sm"
                 variant="ghost"
                 onClick={() => void newLink(r)}
-                aria-label="Re-send set-password link"
+                aria-label={t("Re-send set-password link")}
               >
                 <Link2 className="h-3.5 w-3.5" />
               </Button>
@@ -236,14 +243,21 @@ function BrokersPanel({ currentUserId }: { currentUserId: string }) {
       <Dialog open={Boolean(suspending)} onOpenChange={(o) => !o && setSuspending(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Suspend broker</DialogTitle>
+            <DialogTitle>
+              <T>{"Suspend broker"}</T>
+            </DialogTitle>
             <DialogDescription>
-              They can no longer log in, request listings or share links. Commission already earned
-              is still paid.
+              <T>
+                {
+                  "They can no longer log in, request listings or share links. Commission already earned is still paid."
+                }
+              </T>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <Label htmlFor="suspend-reason">Reason</Label>
+            <Label htmlFor="suspend-reason">
+              <T>{"Reason"}</T>
+            </Label>
             <Textarea
               id="suspend-reason"
               rows={3}
@@ -253,7 +267,7 @@ function BrokersPanel({ currentUserId }: { currentUserId: string }) {
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" className="rounded-full" onClick={() => setSuspending(null)}>
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button
               variant="destructive"
@@ -265,7 +279,7 @@ function BrokersPanel({ currentUserId }: { currentUserId: string }) {
                 setSuspending(null);
               }}
             >
-              Suspend
+              <T>{"Suspend"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -273,24 +287,31 @@ function BrokersPanel({ currentUserId }: { currentUserId: string }) {
       <Dialog open={Boolean(link)} onOpenChange={(o) => !o && setLink(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>New set-password link</DialogTitle>
+            <DialogTitle>
+              <T>{"New set-password link"}</T>
+            </DialogTitle>
             <DialogDescription>
-              The email could not be sent, so share this link yourself. Valid for 24 hours; any
-              older link stops working.
+              <T>
+                {
+                  "The email could not be sent, so share this link yourself. Valid for 24 hours; any older link stops working."
+                }
+              </T>
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-2">
             <Input
               readOnly
               value={link ?? ""}
-              aria-label="Link"
+              aria-label={t("Link")}
               onFocus={(e) => e.target.select()}
             />
             <Button
               variant="outline"
-              aria-label="Copy link"
+              aria-label={t("Copy link")}
               onClick={() =>
-                void navigator.clipboard.writeText(link ?? "").then(() => toast.success("Copied"))
+                void navigator.clipboard
+                  .writeText(link ?? "")
+                  .then(() => toast.success(t("Copied")))
               }
             >
               <Copy className="h-4 w-4" />
@@ -337,9 +358,13 @@ function OwnersPanel() {
       header: "Status",
       cell: (r) =>
         r.isActive === false ? (
-          <StatusBadge tone="muted">Inactive</StatusBadge>
+          <StatusBadge tone="muted">
+            <T>{"Inactive"}</T>
+          </StatusBadge>
         ) : (
-          <StatusBadge tone="success">Active</StatusBadge>
+          <StatusBadge tone="success">
+            <T>{"Active"}</T>
+          </StatusBadge>
         ),
     },
   ];
@@ -357,6 +382,7 @@ function OwnersPanel() {
 }
 
 function ReviewPanel() {
+  const t = useT();
   const { data, loading, error, refetch } = useLoad(
     () => apiRequest<BrokerListingView[]>("/api/v1/broker-listings/review?status=submitted"),
     [] as BrokerListingView[],
@@ -371,7 +397,7 @@ function ReviewPanel() {
   if (loading)
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+        <Loader2 className="h-4 w-4 animate-spin" /> <T>{"Loading…"}</T>
       </p>
     );
   if (error)
@@ -383,7 +409,7 @@ function ReviewPanel() {
   if (data.length === 0) {
     return (
       <EmptyState
-        title="Nothing to review"
+        title={t("Nothing to review")}
         description="Brokers' own listings waiting for approval appear here."
       />
     );
@@ -395,9 +421,11 @@ function ReviewPanel() {
         <article key={row._id} className="rounded-2xl border border-border bg-card p-5 shadow-soft">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h3 className="font-semibold">{row.title}</h3>
+              <h3 className="font-semibold">
+                <T>{row.title ?? ""}</T>
+              </h3>
               <p className="text-xs text-muted-foreground">
-                For {row.purpose} · {row.area}, {row.county} · by{" "}
+                <T>{"For"}</T> <T>{row.purpose}</T> · {row.area}, {row.county} <T>{"· by"}</T>{" "}
                 {row.broker?.agency || row.broker?.name}
                 {row.broker?.profileStatus && row.broker.profileStatus !== "verified"
                   ? ` (${row.broker.profileStatus})`
@@ -406,10 +434,13 @@ function ReviewPanel() {
             </div>
             {row.duplicateFlags ? (
               <StatusBadge tone="danger">
-                {row.duplicateFlags} possible duplicate photo{row.duplicateFlags > 1 ? "s" : ""}
+                {row.duplicateFlags} <T>{"possible duplicate photo"}</T>
+                {row.duplicateFlags > 1 ? "s" : ""}
               </StatusBadge>
             ) : (
-              <StatusBadge tone="success">No duplicate photos found</StatusBadge>
+              <StatusBadge tone="success">
+                <T>{"No duplicate photos found"}</T>
+              </StatusBadge>
             )}
           </div>
           <ul className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -428,29 +459,35 @@ function ReviewPanel() {
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <dl className="space-y-1 text-sm">
               <div className="flex justify-between gap-2">
-                <dt className="text-muted-foreground">Price</dt>
+                <dt className="text-muted-foreground">
+                  <T>{"Price"}</T>
+                </dt>
                 <dd>
                   <Money amount={row.price} />
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-muted-foreground">Bedrooms</dt>
+                <dt className="text-muted-foreground">
+                  <T>{"Bedrooms"}</T>
+                </dt>
                 <dd>{row.bedrooms}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-muted-foreground">Submitted</dt>
+                <dt className="text-muted-foreground">
+                  <T>{"Submitted"}</T>
+                </dt>
                 <dd>{row.updatedAt ? formatDate(row.updatedAt) : ""}</dd>
               </div>
             </dl>
             <div className="space-y-2 rounded-xl bg-muted/50 p-3 text-sm">
               <p className="text-xs font-semibold uppercase text-muted-foreground">
-                Private evidence
+                <T>{"Private evidence"}</T>
               </p>
               <p className="flex items-center gap-1.5">
                 <MapPin className="h-4 w-4" /> {row.exactLocation.address}
               </p>
               <p className="flex items-center gap-1.5">
-                <Phone className="h-4 w-4" /> Owner: {row.ownerContact.name} ·{" "}
+                <Phone className="h-4 w-4" /> <T>{"Owner:"}</T> {row.ownerContact.name} ·{" "}
                 <a href={`tel:${row.ownerContact.phone}`} className="text-primary">
                   {row.ownerContact.phone}
                 </a>
@@ -462,7 +499,7 @@ function ReviewPanel() {
                   rel="noopener noreferrer"
                   className="flex items-center gap-1.5 text-primary"
                 >
-                  <FileText className="h-4 w-4" /> Mandate letter
+                  <FileText className="h-4 w-4" /> <T>{"Mandate letter"}</T>
                 </a>
               ) : null}
             </div>
@@ -480,7 +517,7 @@ function ReviewPanel() {
                 setNote("");
               }}
             >
-              <Check className="mr-1.5 h-4 w-4" /> Approve (live 60 days)
+              <Check className="mr-1.5 h-4 w-4" /> <T>{"Approve (live 60 days)"}</T>
             </Button>
             <Button
               variant="outline"
@@ -490,7 +527,7 @@ function ReviewPanel() {
                 setNote("");
               }}
             >
-              <X className="mr-1.5 h-4 w-4" /> Reject
+              <X className="mr-1.5 h-4 w-4" /> <T>{"Reject"}</T>
             </Button>
           </div>
         </article>
@@ -499,15 +536,19 @@ function ReviewPanel() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {deciding?.decision === "approve" ? "Approve listing" : "Reject listing"}
+              <T>{deciding?.decision === "approve" ? "Approve listing" : "Reject listing"}</T>
             </DialogTitle>
-            <DialogDescription>{deciding?.row.title}</DialogDescription>
+            <DialogDescription>
+              <T>{deciding?.row.title ?? ""}</T>
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
             <Label htmlFor="review-note">
-              {deciding?.decision === "reject"
-                ? "Reason (the broker sees this)"
-                : "Note (optional)"}
+              <T>
+                {deciding?.decision === "reject"
+                  ? "Reason (the broker sees this)"
+                  : "Note (optional)"}
+              </T>
             </Label>
             <Textarea
               id="review-note"
@@ -523,7 +564,7 @@ function ReviewPanel() {
               disabled={busy}
               onClick={() => setDeciding(null)}
             >
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button
               className="rounded-full"
@@ -550,7 +591,7 @@ function ReviewPanel() {
               }}
             >
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              {deciding?.decision === "approve" ? "Approve" : "Reject"}
+              <T>{deciding?.decision === "approve" ? "Approve" : "Reject"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -572,6 +613,7 @@ interface FlagRow {
 }
 
 function FlagsPanel() {
+  const t = useT();
   const { data, loading, error, refetch } = useLoad(
     () => apiRequest<FlagRow[]>("/api/v1/listing-flags"),
     [] as FlagRow[],
@@ -599,7 +641,7 @@ function FlagsPanel() {
   if (loading)
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+        <Loader2 className="h-4 w-4 animate-spin" /> <T>{"Loading…"}</T>
       </p>
     );
   if (error)
@@ -611,7 +653,7 @@ function FlagsPanel() {
   if (data.length === 0) {
     return (
       <EmptyState
-        title="No duplicate photos flagged"
+        title={t("No duplicate photos flagged")}
         description="Photos reused on another property are flagged here automatically."
       />
     );
@@ -645,7 +687,9 @@ function FlagsPanel() {
                   />
                 </a>
                 <figcaption className="text-xs">
-                  <span className="font-medium">{i === 0 ? "New: " : "Matches: "}</span>
+                  <span className="font-medium">
+                    <T>{i === 0 ? "New: " : "Matches: "}</T>
+                  </span>
                   {side.title}
                   <span className="block text-muted-foreground">{side.place}</span>
                 </figcaption>
@@ -653,7 +697,8 @@ function FlagsPanel() {
             ))}
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            Similarity: {Math.round(((64 - f.distance) / 64) * 100)}% · {formatDate(f.createdAt)}
+            <T>{"Similarity:"}</T> {Math.round(((64 - f.distance) / 64) * 100)}% ·{" "}
+            {formatDate(f.createdAt)}
           </p>
           <div className="mt-3 flex gap-2">
             <Button
@@ -663,7 +708,7 @@ function FlagsPanel() {
               disabled={busy === f._id}
               onClick={() => void resolve(f, "dismiss")}
             >
-              Not a duplicate
+              <T>{"Not a duplicate"}</T>
             </Button>
             <Button
               size="sm"
@@ -675,7 +720,7 @@ function FlagsPanel() {
                 setReason("");
               }}
             >
-              Take listing down
+              <T>{"Take listing down"}</T>
             </Button>
           </div>
         </li>
@@ -683,13 +728,17 @@ function FlagsPanel() {
       <Dialog open={Boolean(takingDown)} onOpenChange={(o) => !o && setTakingDown(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Take the listing down?</DialogTitle>
+            <DialogTitle>
+              <T>{"Take the listing down?"}</T>
+            </DialogTitle>
             <DialogDescription>
-              It is withdrawn from the marketplace. Record why for the audit trail.
+              <T>{"It is withdrawn from the marketplace. Record why for the audit trail."}</T>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <Label htmlFor="takedown-reason">Reason</Label>
+            <Label htmlFor="takedown-reason">
+              <T>{"Reason"}</T>
+            </Label>
             <Textarea
               id="takedown-reason"
               rows={3}
@@ -699,7 +748,7 @@ function FlagsPanel() {
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" className="rounded-full" onClick={() => setTakingDown(null)}>
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button
               variant="destructive"
@@ -711,7 +760,7 @@ function FlagsPanel() {
                 setTakingDown(null);
               }}
             >
-              Take down
+              <T>{"Take down"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -727,10 +776,18 @@ export function SystemBrokersDirectory() {
     <Tabs defaultValue="review">
       <div className="-mx-1 overflow-x-auto px-1 pb-1">
         <TabsList className="w-max">
-          <TabsTrigger value="review">Listings to review</TabsTrigger>
-          <TabsTrigger value="flags">Duplicate photos</TabsTrigger>
-          <TabsTrigger value="brokers">Brokers</TabsTrigger>
-          <TabsTrigger value="owners">Owners</TabsTrigger>
+          <TabsTrigger value="review">
+            <T>{"Listings to review"}</T>
+          </TabsTrigger>
+          <TabsTrigger value="flags">
+            <T>{"Duplicate photos"}</T>
+          </TabsTrigger>
+          <TabsTrigger value="brokers">
+            <T>{"Brokers"}</T>
+          </TabsTrigger>
+          <TabsTrigger value="owners">
+            <T>{"Owners"}</T>
+          </TabsTrigger>
         </TabsList>
       </div>
       <TabsContent value="review" className="mt-6">

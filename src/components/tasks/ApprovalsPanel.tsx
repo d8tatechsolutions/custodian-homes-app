@@ -5,15 +5,18 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/common/EmptyState";
+import { T } from "@/components/i18n/T";
 import { Money } from "@/components/money/Money";
 import { TaskPriorityBadge } from "@/components/tasks/TaskBadges";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { taskActions, useApprovals } from "@/hooks/use-maintenance";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 /** Costs waiting for the current user's decision, oldest first. */
 export function ApprovalsPanel({ basePath }: { basePath: string }) {
+  const tr = useT();
   const { approvals, loading, error, refetch } = useApprovals();
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -21,7 +24,7 @@ export function ApprovalsPanel({ basePath }: { basePath: string }) {
   const decide = async (id: string, decision: "approve" | "reject") => {
     const note = (notes[id] ?? "").trim();
     if (decision === "reject" && !note) {
-      toast.error("Add a short reason to reject");
+      toast.error(tr("Add a short reason to reject"));
       return;
     }
     setBusy(`${id}:${decision}`);
@@ -39,7 +42,7 @@ export function ApprovalsPanel({ basePath }: { basePath: string }) {
   if (loading) {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading approvals…
+        <Loader2 className="h-4 w-4 animate-spin" /> <T>{"Loading approvals…"}</T>
       </p>
     );
   }
@@ -57,7 +60,7 @@ export function ApprovalsPanel({ basePath }: { basePath: string }) {
     return (
       <EmptyState
         icon={BadgeCheck}
-        title="Nothing waiting for your approval"
+        title={tr("Nothing waiting for your approval")}
         description="When a quote is above a property's approval limit, it appears here for you to approve or reject."
       />
     );
@@ -86,7 +89,9 @@ export function ApprovalsPanel({ basePath }: { basePath: string }) {
             <TaskPriorityBadge priority={t.priority} />
           </div>
           <div className="rounded-xl bg-muted/50 p-3">
-            <p className="text-xs text-muted-foreground">Quoted</p>
+            <p className="text-xs text-muted-foreground">
+              <T>{"Quoted"}</T>
+            </p>
             <Money amount={t.cost?.quote?.amount ?? 0} className="text-lg font-semibold" />
             {t.cost?.quote?.note ? <p className="mt-1 text-sm">{t.cost.quote.note}</p> : null}
             <p className="mt-2 text-xs text-muted-foreground">
@@ -97,7 +102,7 @@ export function ApprovalsPanel({ basePath }: { basePath: string }) {
           <Input
             value={notes[t._id] ?? ""}
             maxLength={1000}
-            placeholder="Note (required to reject)"
+            placeholder={tr("Note (required to reject)")}
             aria-label={`Decision note for ${t.title}`}
             onChange={(e) => setNotes((prev) => ({ ...prev, [t._id]: e.target.value }))}
           />
@@ -110,7 +115,7 @@ export function ApprovalsPanel({ basePath }: { basePath: string }) {
               {busy === `${t._id}:approve` ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : null}
-              Approve
+              <T>{"Approve"}</T>
             </Button>
             <Button
               variant="outline"
@@ -118,7 +123,7 @@ export function ApprovalsPanel({ basePath }: { basePath: string }) {
               disabled={busy !== null}
               onClick={() => void decide(t._id, "reject")}
             >
-              Reject
+              <T>{"Reject"}</T>
             </Button>
           </div>
         </li>

@@ -3,14 +3,17 @@
 import { Building2, CheckCircle2, DoorOpen, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { StatCard } from "@/components/StatCard";
 import { TeamRequestsInbox } from "@/components/team/TeamRequestsInbox";
 import { Button } from "@/components/ui/button";
 import { custodianNav as nav } from "@/config/dashboardNav";
 import { useProperties } from "@/hooks/use-properties";
 import { useUnitSummary } from "@/hooks/use-unit-summary";
+import { useT } from "@/lib/i18n/client";
 
 const CustodianDashboard = () => {
+  const t = useT();
   const { properties, loading } = useProperties();
   // Exact counts over every unit in scope (the units list stops at its first page).
   const units = useUnitSummary();
@@ -21,13 +24,15 @@ const CustodianDashboard = () => {
     <DashboardShell
       roleName="Custodian"
       nav={nav}
-      title="Custodian overview"
+      title={t("Custodian overview")}
       subtitle="Manage the owner's portfolio on their behalf."
     >
       <TeamRequestsInbox />
       <div className="mb-6 flex justify-end">
         <Button asChild className="rounded-full">
-          <Link href="/dashboard/custodian/portfolio">Manage portfolio</Link>
+          <Link href="/dashboard/custodian/portfolio">
+            <T>{"Manage portfolio"}</T>
+          </Link>
         </Button>
       </div>
 

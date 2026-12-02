@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { TitleCell } from "@/components/common/TitleCell";
 
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +34,7 @@ import {
 } from "@/hooks/use-applications";
 import { APPLICATION_STATUSES } from "@/lib/domain-enums";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { matchesQuery } from "@/lib/search";
 
 interface Props {
@@ -48,6 +50,7 @@ const statusClass: Record<ApplicationStatus, string> = {
 };
 
 export function ApplicationsView({ nav, roleName, canDecide = true }: Props) {
+  const t = useT();
   const [statusFilter, setStatusFilter] = useState<"all" | ApplicationStatus>("pending");
   const [query, setQuery] = useState("");
   const { applications, loading, refetch } = useApplications(
@@ -78,7 +81,7 @@ export function ApplicationsView({ nav, roleName, canDecide = true }: Props) {
       toast.success(`Application ${status}`);
       refetch();
     } catch (err) {
-      toast.error("Could not update application", {
+      toast.error(t("Could not update application"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -88,7 +91,7 @@ export function ApplicationsView({ nav, roleName, canDecide = true }: Props) {
     <DashboardShell
       roleName={roleName}
       nav={nav}
-      title="Applications"
+      title={t("Applications")}
       subtitle="Review tenancy applications and approve or reject them."
     >
       <div className="mb-6 grid gap-4 md:grid-cols-4">
@@ -123,10 +126,12 @@ export function ApplicationsView({ nav, roleName, canDecide = true }: Props) {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="all">
+              <T>{"All statuses"}</T>
+            </SelectItem>
             {APPLICATION_STATUSES.map((s) => (
               <SelectItem key={s} value={s}>
-                {s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " ")}
+                <T>{s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " ")}</T>
               </SelectItem>
             ))}
           </SelectContent>
@@ -134,7 +139,7 @@ export function ApplicationsView({ nav, roleName, canDecide = true }: Props) {
         <SearchInput
           value={query}
           onChange={setQuery}
-          placeholder="Search applications…"
+          placeholder={t("Search applications…")}
           className="w-full sm:w-64"
         />
       </div>
@@ -143,28 +148,46 @@ export function ApplicationsView({ nav, roleName, canDecide = true }: Props) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Property</TableHead>
-              <TableHead>Unit</TableHead>
-              <TableHead>Applicant</TableHead>
-              <TableHead>Contact</TableHead>
-              <TableHead>Message</TableHead>
-              <TableHead>Submitted</TableHead>
-              <TableHead>Status</TableHead>
-              {canDecide && <TableHead className="text-right">Actions</TableHead>}
+              <TableHead>
+                <T>{"Property"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Unit"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Applicant"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Contact"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Message"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Submitted"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Status"}</T>
+              </TableHead>
+              {canDecide && (
+                <TableHead className="text-right">
+                  <T>{"Actions"}</T>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow>
                 <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
-                  Loading applications…
+                  <T>{"Loading applications…"}</T>
                 </TableCell>
               </TableRow>
             ) : visible.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
                   <FileText className="mx-auto mb-2 h-6 w-6 opacity-50" />
-                  No applications.
+                  <T>{"No applications."}</T>
                 </TableCell>
               </TableRow>
             ) : (
@@ -205,7 +228,7 @@ export function ApplicationsView({ nav, roleName, canDecide = true }: Props) {
                     <Badge
                       className={`${statusClass[a.status]} gap-1 capitalize hover:opacity-100`}
                     >
-                      {a.status}
+                      <T>{a.status ?? ""}</T>
                     </Badge>
                   </TableCell>
                   {canDecide && (
@@ -222,7 +245,7 @@ export function ApplicationsView({ nav, roleName, canDecide = true }: Props) {
                             }
                             onClick={() => act(a.id, "approved")}
                           >
-                            {a.unitId ? "Approve & move in" : "Admit"}
+                            <T>{a.unitId ? "Approve & move in" : "Admit"}</T>
                           </Button>
                           <Button
                             size="sm"
@@ -230,11 +253,13 @@ export function ApplicationsView({ nav, roleName, canDecide = true }: Props) {
                             disabled={pending}
                             onClick={() => act(a.id, "rejected")}
                           >
-                            Reject
+                            <T>{"Reject"}</T>
                           </Button>
                         </div>
                       ) : (
-                        <span className="text-xs text-muted-foreground">Decided</span>
+                        <span className="text-xs text-muted-foreground">
+                          <T>{"Decided"}</T>
+                        </span>
                       )}
                     </TableCell>
                   )}

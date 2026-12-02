@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { DashboardShell } from "@/components/DashboardShell";
 import { PropertyDialog } from "@/components/dialogs/PropertyDialog";
+import { T } from "@/components/i18n/T";
 import { PropertyCardWithActions } from "@/components/property/PropertyCardWithActions";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
@@ -16,6 +17,7 @@ import { useOpenedOnce } from "@/hooks/use-opened-once";
 import { useProperties } from "@/hooks/use-properties";
 import { useUnitSummary } from "@/hooks/use-unit-summary";
 import { formatKES } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { matchesQuery } from "@/lib/search";
 import { statusLabel } from "@/lib/status-labels";
 
@@ -34,6 +36,7 @@ export const PortfolioView = ({
   systemAdmin = false,
   canSetCaretakerIds = true,
 }: PortfolioViewProps) => {
+  const t = useT();
   const { properties, loading, refetch } = useProperties();
   const { amounts } = useAmounts();
   // Exact unit counts (decision 2026-11-30): "Vacant" counts vacant units, not properties.
@@ -57,7 +60,7 @@ export const PortfolioView = ({
     <DashboardShell
       roleName={roleName}
       nav={nav}
-      title="Portfolio"
+      title={t("Portfolio")}
       subtitle={
         systemAdmin
           ? "Every property in the system, with full control."
@@ -97,7 +100,7 @@ export const PortfolioView = ({
           <TabsList className="h-auto flex-wrap">
             {(["all", "available", "occupied", "maintenance"] as const).map((f) => (
               <TabsTrigger key={f} value={f}>
-                {f === "all" ? "All" : statusLabel(f)}
+                <T>{(f === "all" ? "All" : statusLabel(f)) ?? ""}</T>
                 <span className="ml-1.5 text-xs text-muted-foreground">{counts[f]}</span>
               </TabsTrigger>
             ))}
@@ -107,27 +110,33 @@ export const PortfolioView = ({
           <SearchInput
             value={query}
             onChange={setQuery}
-            placeholder="Search properties…"
+            placeholder={t("Search properties…")}
             className="w-full sm:w-64"
           />
           <Button className="rounded-full" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
-            Add property
+            <T>{"Add property"}</T>
           </Button>
         </div>
       </div>
 
       <div className="mt-6">
         {loading ? (
-          <p className="text-muted-foreground">Loading properties…</p>
+          <p className="text-muted-foreground">
+            <T>{"Loading properties…"}</T>
+          </p>
         ) : matching.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
             <Building2 className="mx-auto h-8 w-8 text-muted-foreground" />
-            <h3 className="mt-3 font-display text-xl">No properties in this view</h3>
+            <h3 className="mt-3 font-display text-xl">
+              <T>{"No properties in this view"}</T>
+            </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              {query.trim()
-                ? "Try a different search or filter."
-                : "Change the filter to see more."}
+              <T>
+                {query.trim()
+                  ? "Try a different search or filter."
+                  : "Change the filter to see more."}
+              </T>
             </p>
           </div>
         ) : (

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { LoadError } from "@/components/common/LoadError";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
@@ -26,6 +27,7 @@ import {
   useThreadMessages,
 } from "@/hooks/use-chat";
 import { relativeTime } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { isAccessNotice } from "@/lib/not-assigned";
 import { matchesQuery } from "@/lib/search";
 import type { ChatRequest, ChatThread, ChatThreadStatus } from "@/types/communications";
@@ -51,12 +53,24 @@ const isThread = (result: ChatThread | ChatRequest): result is ChatThread => "la
 const ThreadStatusBadge = ({ status }: { status?: ChatThreadStatus }) => {
   if (!status) return null;
   if (status === "pending") {
-    return <Badge variant="secondary">Awaiting approval</Badge>;
+    return (
+      <Badge variant="secondary">
+        <T>{"Awaiting approval"}</T>
+      </Badge>
+    );
   }
   if (status === "declined" || status === "cancelled") {
-    return <Badge variant="destructive">Declined</Badge>;
+    return (
+      <Badge variant="destructive">
+        <T>{"Declined"}</T>
+      </Badge>
+    );
   }
-  return <Badge variant="outline">Active</Badge>;
+  return (
+    <Badge variant="outline">
+      <T>{"Active"}</T>
+    </Badge>
+  );
 };
 
 export interface ChatInboxProps {
@@ -83,6 +97,7 @@ export function ChatInbox({
   searchPlaceholder = "Search conversations…",
   footerNote,
 }: ChatInboxProps) {
+  const t = useT();
   const { items, error: threadsError, markThreadRead, bumpThread, refetch } = useChatThreads();
   const { items: requests, loading: requestsLoading, refetch: refetchRequests } = useChatRequests();
   const { approve, decline, pending: deciding } = useChatRequestMutations();
@@ -135,7 +150,7 @@ export function ChatInbox({
       refetch();
       refetchRequests();
     } catch (err) {
-      toast.error("Could not update message request", {
+      toast.error(t("Could not update message request"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -157,7 +172,7 @@ export function ChatInbox({
         setSelectedId(result._id);
         setTab("conversations");
       } else {
-        toast.info("Message request sent. You can chat once they approve it.");
+        toast.info(t("Message request sent. You can chat once they approve it."));
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to start conversation");
@@ -186,9 +201,11 @@ export function ChatInbox({
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as InboxTab)} className="mt-2">
         <TabsList>
-          <TabsTrigger value="conversations">Conversations</TabsTrigger>
+          <TabsTrigger value="conversations">
+            <T>{"Conversations"}</T>
+          </TabsTrigger>
           <TabsTrigger value="requests">
-            Requests
+            <T>{"Requests"}</T>
             {requests.length > 0 && (
               <Badge variant="secondary" className="ml-2">
                 {requests.length}
@@ -201,12 +218,14 @@ export function ChatInbox({
           <div className="grid overflow-hidden rounded-2xl border border-border bg-card shadow-soft md:grid-cols-[320px_1fr]">
             <div className={`border-r border-border ${selected ? "hidden md:block" : "block"}`}>
               <div className="border-b border-border p-4">
-                <h3 className="font-display text-lg font-semibold">Conversations</h3>
+                <h3 className="font-display text-lg font-semibold">
+                  <T>{"Conversations"}</T>
+                </h3>
               </div>
               <div className="max-h-[32rem] overflow-y-auto">
                 {visibleItems.length === 0 && (
                   <p className="p-4 text-sm text-muted-foreground">
-                    No conversations match your search.
+                    <T>{"No conversations match your search."}</T>
                   </p>
                 )}
                 {visibleItems.map((thread) => (
@@ -223,7 +242,7 @@ export function ChatInbox({
                       <div className="flex items-center justify-between gap-2">
                         <p className="truncate text-sm font-medium">{thread.contact}</p>
                         <span className="shrink-0 text-xs text-muted-foreground">
-                          {relativeTime(thread.lastAt)}
+                          <T>{relativeTime(thread.lastAt)}</T>
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2">
@@ -288,16 +307,18 @@ export function ChatInbox({
                               : "text-muted-foreground"
                           }`}
                         >
-                          {relativeTime(message.at)}
+                          <T>{relativeTime(message.at)}</T>
                         </p>
                       </div>
                     ))}
                   </div>
                   {composerBlocked ? (
                     <div className="border-t border-border p-4 text-center text-xs text-muted-foreground">
-                      {selected.status === "pending"
-                        ? "Messaging opens once this request is approved."
-                        : "This conversation is closed."}
+                      <T>
+                        {selected.status === "pending"
+                          ? "Messaging opens once this request is approved."
+                          : "This conversation is closed."}
+                      </T>
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 border-t border-border p-3">
@@ -309,7 +330,7 @@ export function ChatInbox({
                       />
                       <Button
                         size="icon"
-                        aria-label="Send message"
+                        aria-label={t("Send message")}
                         className="shrink-0 rounded-full"
                         disabled={!draft.trim()}
                         onClick={() => void send()}
@@ -333,19 +354,23 @@ export function ChatInbox({
         <TabsContent value="requests">
           <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
             <div className="border-b border-border p-4">
-              <h3 className="font-display text-lg font-semibold">Pending requests</h3>
+              <h3 className="font-display text-lg font-semibold">
+                <T>{"Pending requests"}</T>
+              </h3>
               <p className="text-xs text-muted-foreground">
-                Approve or decline requests to start a conversation.
+                <T>{"Approve or decline requests to start a conversation."}</T>
               </p>
             </div>
             {requestsLoading && requests.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">
-                Loading message requests…
+                <T>{"Loading message requests…"}</T>
               </p>
             ) : requests.length === 0 ? (
               <div className="flex flex-col items-center justify-center p-10 text-center">
                 <MessagesSquare className="h-10 w-10 text-muted-foreground" />
-                <p className="mt-3 text-sm text-muted-foreground">No pending message requests.</p>
+                <p className="mt-3 text-sm text-muted-foreground">
+                  <T>{"No pending message requests."}</T>
+                </p>
               </div>
             ) : (
               requests.map((request) => {
@@ -360,7 +385,7 @@ export function ChatInbox({
                       <div className="flex items-center justify-between gap-2">
                         <p className="truncate text-sm font-medium">{name}</p>
                         <span className="shrink-0 text-xs text-muted-foreground">
-                          {relativeTime(request.createdAt)}
+                          <T>{relativeTime(request.createdAt)}</T>
                         </span>
                       </div>
                       <p className="truncate text-xs text-muted-foreground">
@@ -376,7 +401,7 @@ export function ChatInbox({
                         aria-label={`Approve request from ${name}`}
                         onClick={() => void decide(request._id, "approved")}
                       >
-                        Approve
+                        <T>{"Approve"}</T>
                       </Button>
                       <Button
                         size="sm"
@@ -385,7 +410,7 @@ export function ChatInbox({
                         aria-label={`Decline request from ${name}`}
                         onClick={() => void decide(request._id, "declined")}
                       >
-                        Decline
+                        <T>{"Decline"}</T>
                       </Button>
                     </div>
                   </div>
@@ -408,7 +433,7 @@ export function ChatInbox({
           {canStartConversation && (
             <Button variant="outline" className="rounded-full" onClick={() => setPickerOpen(true)}>
               <Plus className="h-4 w-4" />
-              New conversation
+              <T>{"New conversation"}</T>
             </Button>
           )}
         </div>
@@ -451,6 +476,7 @@ function NewConversationDialog({
     propertyId?: string;
   }) => void;
 }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<StaffSearchResult | null>(null);
   const [searched, setSearched] = useState(false);
@@ -491,9 +517,11 @@ function NewConversationDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>New conversation</DialogTitle>
+          <DialogTitle>
+            <T>{"New conversation"}</T>
+          </DialogTitle>
           <DialogDescription>
-            Search by the email or phone number of a caretaker, custodian, or landlord.
+            <T>{"Search by the email or phone number of a caretaker, custodian, or landlord."}</T>
           </DialogDescription>
         </DialogHeader>
         <div className="flex items-center gap-2">
@@ -503,11 +531,11 @@ function NewConversationDialog({
             onKeyDown={(event) => {
               if (event.key === "Enter") void search();
             }}
-            placeholder="Email or phone number"
-            aria-label="Email or phone number"
+            placeholder={t("Email or phone number")}
+            aria-label={t("Email or phone number")}
           />
           <Button type="button" disabled={!query.trim() || searching} onClick={() => void search()}>
-            {searching ? "Searching…" : "Search"}
+            <T>{searching ? "Searching…" : "Search"}</T>
           </Button>
         </div>
         {error && (
@@ -517,7 +545,7 @@ function NewConversationDialog({
         )}
         {!error && searched && !result && (
           <p className="py-6 text-center text-sm text-muted-foreground">
-            No staff member found. Check the email or phone number and try again.
+            <T>{"No staff member found. Check the email or phone number and try again."}</T>
           </p>
         )}
         {result && chatRole && (
@@ -529,7 +557,9 @@ function NewConversationDialog({
             <ContactAvatar name={result.name} className="h-10 w-10" />
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{result.name}</p>
-              <p className="truncate text-xs text-muted-foreground">{staffRoleLabel(chatRole)}</p>
+              <p className="truncate text-xs text-muted-foreground">
+                <T>{staffRoleLabel(chatRole)}</T>
+              </p>
             </div>
           </button>
         )}

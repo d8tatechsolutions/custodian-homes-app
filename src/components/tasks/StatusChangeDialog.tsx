@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import { TaskStatusBadge } from "@/components/tasks/TaskBadges";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -70,7 +71,9 @@ export function StatusChangeDialog({ task, to, onClose, onChanged }: StatusChang
     <Dialog open={Boolean(task && to)} onOpenChange={(open) => !open && !saving && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Change status</DialogTitle>
+          <DialogTitle>
+            <T>{"Change status"}</T>
+          </DialogTitle>
           <DialogDescription className="flex flex-wrap items-center gap-2 pt-1">
             {task ? <TaskStatusBadge status={task.status} /> : null}
             <span aria-hidden="true">→</span>
@@ -88,12 +91,15 @@ export function StatusChangeDialog({ task, to, onClose, onChanged }: StatusChang
               />
               <span>
                 <span className="font-medium">
-                  Also resolve the tenant complaint{linked > 1 ? "s" : ""}?
+                  <T>{"Also resolve the tenant complaint"}</T>
+                  {linked > 1 ? "s" : ""}?
                 </span>
                 <span className="block text-xs text-muted-foreground">
-                  {to === "done"
-                    ? "The tenant is asked to confirm it is fixed."
-                    : "The tenant sees the request as closed."}
+                  <T>
+                    {to === "done"
+                      ? "The tenant is asked to confirm it is fixed."
+                      : "The tenant sees the request as closed."}
+                  </T>
                 </span>
               </span>
             </Label>
@@ -102,7 +108,8 @@ export function StatusChangeDialog({ task, to, onClose, onChanged }: StatusChang
 
         <div className="space-y-1.5">
           <Label htmlFor="status-note">
-            Note {asksAboutComplaints && resolve ? "(shown to the tenant)" : "(optional)"}
+            <T>{"Note"}</T>{" "}
+            <T>{asksAboutComplaints && resolve ? "(shown to the tenant)" : "(optional)"}</T>
           </Label>
           <Textarea
             id="status-note"
@@ -118,7 +125,7 @@ export function StatusChangeDialog({ task, to, onClose, onChanged }: StatusChang
 
         <DialogFooter className="gap-2">
           <Button variant="outline" className="rounded-full" onClick={onClose} disabled={saving}>
-            Cancel
+            <T>{"Cancel"}</T>
           </Button>
           <Button
             className="rounded-full"
@@ -127,7 +134,7 @@ export function StatusChangeDialog({ task, to, onClose, onChanged }: StatusChang
             disabled={saving}
           >
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            {to ? `Mark ${TASK_STATUS_LABELS[to].toLowerCase()}` : "Confirm"}
+            <T>{to ? `Mark ${TASK_STATUS_LABELS[to].toLowerCase()}` : "Confirm"}</T>
           </Button>
         </DialogFooter>
       </DialogContent>

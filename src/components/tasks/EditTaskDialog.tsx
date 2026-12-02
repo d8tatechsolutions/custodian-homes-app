@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import {
   isLocationComplete,
   LocationPicker,
@@ -29,6 +30,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { taskActions, useTaskCategories } from "@/hooks/use-maintenance";
 import { useProperties } from "@/hooks/use-properties";
+import { useT } from "@/lib/i18n/client";
 import type { MaintenanceTask, TaskPriority } from "@/types/maintenance";
 
 interface EditTaskDialogProps {
@@ -40,6 +42,7 @@ interface EditTaskDialogProps {
 
 /** Edits a task's details. Status and assignment have their own actions. */
 export function EditTaskDialog({ open, onOpenChange, task, onSaved }: EditTaskDialogProps) {
+  const t = useT();
   const { properties } = useProperties();
   const { categories } = useTaskCategories();
   const [title, setTitle] = useState(task.title);
@@ -87,7 +90,7 @@ export function EditTaskDialog({ open, onOpenChange, task, onSaved }: EditTaskDi
         scheduledFor,
         location,
       });
-      toast.success("Task updated");
+      toast.success(t("Task updated"));
       onSaved(updated);
       onOpenChange(false);
     } catch (error) {
@@ -101,14 +104,18 @@ export function EditTaskDialog({ open, onOpenChange, task, onSaved }: EditTaskDi
     <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Edit task</DialogTitle>
+          <DialogTitle>
+            <T>{"Edit task"}</T>
+          </DialogTitle>
           <DialogDescription>
-            Status and assignment are changed from the task page.
+            <T>{"Status and assignment are changed from the task page."}</T>
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="edit-title">Title</Label>
+            <Label htmlFor="edit-title">
+              <T>{"Title"}</T>
+            </Label>
             <Input
               id="edit-title"
               value={title}
@@ -118,16 +125,20 @@ export function EditTaskDialog({ open, onOpenChange, task, onSaved }: EditTaskDi
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>Category</Label>
+              <Label>
+                <T>{"Category"}</T>
+              </Label>
               <Select
                 value={category || "__none__"}
                 onValueChange={(v) => setCategory(v === "__none__" ? "" : v)}
               >
-                <SelectTrigger aria-label="Category">
+                <SelectTrigger aria-label={t("Category")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">No category</SelectItem>
+                  <SelectItem value="__none__">
+                    <T>{"No category"}</T>
+                  </SelectItem>
                   {category && !categories.some((c) => c.name === category) ? (
                     <SelectItem value={category}>{category}</SelectItem>
                   ) : null}
@@ -140,15 +151,23 @@ export function EditTaskDialog({ open, onOpenChange, task, onSaved }: EditTaskDi
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Priority</Label>
+              <Label>
+                <T>{"Priority"}</T>
+              </Label>
               <Select value={priority} onValueChange={(v) => setPriority(v as TaskPriority)}>
-                <SelectTrigger aria-label="Priority">
+                <SelectTrigger aria-label={t("Priority")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="low">Low</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
+                  <SelectItem value="low">
+                    <T>{"Low"}</T>
+                  </SelectItem>
+                  <SelectItem value="medium">
+                    <T>{"Medium"}</T>
+                  </SelectItem>
+                  <SelectItem value="high">
+                    <T>{"High"}</T>
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -161,7 +180,9 @@ export function EditTaskDialog({ open, onOpenChange, task, onSaved }: EditTaskDi
           />
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="edit-due">Due date</Label>
+              <Label htmlFor="edit-due">
+                <T>{"Due date"}</T>
+              </Label>
               <Input
                 id="edit-due"
                 type="date"
@@ -170,7 +191,9 @@ export function EditTaskDialog({ open, onOpenChange, task, onSaved }: EditTaskDi
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="edit-scheduled">Scheduled for</Label>
+              <Label htmlFor="edit-scheduled">
+                <T>{"Scheduled for"}</T>
+              </Label>
               <Input
                 id="edit-scheduled"
                 type="date"
@@ -180,7 +203,9 @@ export function EditTaskDialog({ open, onOpenChange, task, onSaved }: EditTaskDi
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="edit-notes">Details</Label>
+            <Label htmlFor="edit-notes">
+              <T>{"Details"}</T>
+            </Label>
             <Textarea
               id="edit-notes"
               rows={3}
@@ -197,10 +222,11 @@ export function EditTaskDialog({ open, onOpenChange, task, onSaved }: EditTaskDi
             disabled={saving}
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            <T>{"Cancel"}</T>
           </Button>
           <Button className="rounded-full" disabled={saving || invalid} onClick={() => void save()}>
-            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Save
+            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            <T>{"Save"}</T>
           </Button>
         </DialogFooter>
       </DialogContent>

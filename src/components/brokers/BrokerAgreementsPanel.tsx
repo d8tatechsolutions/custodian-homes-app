@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { type CommissionBasis, describeTerms } from "@/components/brokers/CommissionTermsFields";
 import { LoadError } from "@/components/common/LoadError";
+import { T } from "@/components/i18n/T";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 export interface AgreementRow {
   _id: string;
@@ -56,6 +58,7 @@ interface Props {
  * can be ended with a reason; the server checks the owner may end it.
  */
 export function BrokerAgreementsPanel({ brokerName, propertyTitle, refreshKey = 0 }: Props) {
+  const t = useT();
   const [rows, setRows] = useState<AgreementRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -97,14 +100,14 @@ export function BrokerAgreementsPanel({ brokerName, propertyTitle, refreshKey = 
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(json.error || "Could not end the agreement");
-      toast.success("Agreement ended", {
-        description: "The broker earns no further commission under it.",
+      toast.success(t("Agreement ended"), {
+        description: t("The broker earns no further commission under it."),
       });
       setEnding(null);
       setReason("");
       void load();
     } catch (err) {
-      toast.error("Could not end the agreement", {
+      toast.error(t("Could not end the agreement"), {
         description: err instanceof Error ? err.message : undefined,
       });
     } finally {
@@ -113,14 +116,21 @@ export function BrokerAgreementsPanel({ brokerName, propertyTitle, refreshKey = 
   };
 
   if (error) return <LoadError message={error} />;
-  if (loading) return <p className="text-muted-foreground">Loading agreements…</p>;
+  if (loading)
+    return (
+      <p className="text-muted-foreground">
+        <T>{"Loading agreements…"}</T>
+      </p>
+    );
   if (rows.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
         <Handshake className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
-        <p className="mt-3 font-display text-lg">No commission agreements yet</p>
+        <p className="mt-3 font-display text-lg">
+          <T>{"No commission agreements yet"}</T>
+        </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Authorizing a broker on a property creates one.
+          <T>{"Authorizing a broker on a property creates one."}</T>
         </p>
       </div>
     );
@@ -142,7 +152,7 @@ export function BrokerAgreementsPanel({ brokerName, propertyTitle, refreshKey = 
                   <p className="break-words font-medium">{brokerName(a.brokerId)}</p>
                   <p className="break-words text-sm text-muted-foreground">
                     {propertyTitle(a.propertyId)}
-                    {a.scopeType === "unit" ? " · one unit" : ""}
+                    <T>{a.scopeType === "unit" ? " · one unit" : ""}</T>
                   </p>
                 </div>
                 <Badge
@@ -157,18 +167,23 @@ export function BrokerAgreementsPanel({ brokerName, propertyTitle, refreshKey = 
                 </Badge>
               </div>
               <p className="mt-3 text-sm">
-                <span className="text-muted-foreground">Commission: </span>
+                <span className="text-muted-foreground">
+                  <T>{"Commission:"}</T>{" "}
+                </span>
                 {describeTerms(a)}
               </p>
               {earnsNothing && (
                 <p className="mt-2 flex items-start gap-2 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  0% rate: this broker earns nothing. End it and authorize the broker again with a
-                  rate.
+                  <T>
+                    {
+                      "0% rate: this broker earns nothing. End it and authorize the broker again with a rate."
+                    }
+                  </T>
                 </p>
               )}
               <p className="mt-1 text-xs text-muted-foreground">
-                Created {formatDate(a.createdAt)}
+                <T>{"Created"}</T> {formatDate(a.createdAt)}
                 {a.status === "terminated" && a.terminatedAt
                   ? ` · ended ${formatDate(a.terminatedAt)}${a.terminationReason ? ` (${a.terminationReason})` : ""}`
                   : ""}
@@ -181,7 +196,7 @@ export function BrokerAgreementsPanel({ brokerName, propertyTitle, refreshKey = 
                     className="rounded-full"
                     onClick={() => setEnding(a)}
                   >
-                    End agreement
+                    <T>{"End agreement"}</T>
                   </Button>
                 </div>
               )}
@@ -201,15 +216,24 @@ export function BrokerAgreementsPanel({ brokerName, propertyTitle, refreshKey = 
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>End this commission agreement?</AlertDialogTitle>
+            <AlertDialogTitle>
+              <T>{"End this commission agreement?"}</T>
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              {ending ? brokerName(ending.brokerId) : "The broker"} earns no further commission on{" "}
-              {ending ? propertyTitle(ending.propertyId) : "this property"}. Commission already
-              earned stays. This can't be undone; you can authorize them again later.
+              {ending ? brokerName(ending.brokerId) : "The broker"}{" "}
+              <T>{"earns no further commission on"}</T>{" "}
+              {ending ? propertyTitle(ending.propertyId) : "this property"}
+              <T>
+                {
+                  ". Commission already earned stays. This can't be undone; you can authorize them again later."
+                }
+              </T>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-1.5">
-            <Label htmlFor="end-reason">Reason (optional)</Label>
+            <Label htmlFor="end-reason">
+              <T>{"Reason (optional)"}</T>
+            </Label>
             <Textarea
               id="end-reason"
               rows={2}
@@ -219,9 +243,11 @@ export function BrokerAgreementsPanel({ brokerName, propertyTitle, refreshKey = 
             />
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
+            <AlertDialogCancel>
+              <T>{"Keep it"}</T>
+            </AlertDialogCancel>
             <AlertDialogAction disabled={busy} onClick={() => void end()}>
-              End agreement
+              <T>{"End agreement"}</T>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

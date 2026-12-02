@@ -4,6 +4,7 @@ import { Download, FileStack, FileText, Plus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +38,7 @@ import { useDocumentMutations, useDocuments } from "@/hooks/use-documents";
 import { useProperties } from "@/hooks/use-properties";
 import { DOCUMENT_CATEGORIES, type DocumentCategory } from "@/lib/domain-enums";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { matchesQuery } from "@/lib/search";
 import type { DashboardDocument } from "@/types/communications";
 
@@ -50,6 +52,7 @@ const categoryClass: Record<DocumentCategory, string> = {
 };
 
 const AdminDocumentsPage = () => {
+  const t = useT();
   const { items, loading, error, refetch } = useDocuments();
   const { createDocument, pending } = useDocumentMutations();
   const { properties } = useProperties();
@@ -76,12 +79,12 @@ const AdminDocumentsPage = () => {
     link.download = `${doc.name.replace(/\s+/g, "-").toLowerCase()}.txt`;
     link.click();
     URL.revokeObjectURL(url);
-    toast.success("Document downloaded");
+    toast.success(t("Document downloaded"));
   };
 
   const submit = async () => {
     if (!name.trim()) {
-      toast.error("Document name is required");
+      toast.error(t("Document name is required"));
       return;
     }
     try {
@@ -91,13 +94,13 @@ const AdminDocumentsPage = () => {
         scope: propertyId ? "property" : "landlord",
         propertyId,
       });
-      toast.success("Document added", { description: `${name.trim()} saved to the vault.` });
+      toast.success(t("Document added"), { description: `${name.trim()} saved to the vault.` });
       setName("");
       setPropertyId("");
       setOpen(false);
       refetch();
     } catch (err) {
-      toast.error("Could not add document", {
+      toast.error(t("Could not add document"), {
         description: err instanceof Error ? err.message : "Please try again.",
       });
     }
@@ -107,13 +110,13 @@ const AdminDocumentsPage = () => {
     <DashboardShell
       roleName="Owner"
       nav={nav}
-      title="Tenant Documents"
+      title={t("Tenant Documents")}
       subtitle="Vault for leases, inspection sheets, policy docs, and shared records."
     >
       <div className="mb-6 flex justify-end">
         <Button className="rounded-full" onClick={() => setOpen(true)}>
           <Plus className="mr-2 h-4 w-4" />
-          Add document
+          <T>{"Add document"}</T>
         </Button>
       </div>
 
@@ -134,7 +137,7 @@ const AdminDocumentsPage = () => {
       <div className="mt-8">
         <div className="mb-4">
           <SearchInput
-            placeholder="Search by name, category, uploader, property..."
+            placeholder={t("Search by name, category, uploader, property...")}
             value={query}
             onChange={setQuery}
           />
@@ -144,20 +147,34 @@ const AdminDocumentsPage = () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Property</TableHead>
-                <TableHead>Size</TableHead>
-                <TableHead>Uploaded by</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead className="text-right">Action</TableHead>
+                <TableHead>
+                  <T>{"Name"}</T>
+                </TableHead>
+                <TableHead>
+                  <T>{"Category"}</T>
+                </TableHead>
+                <TableHead>
+                  <T>{"Property"}</T>
+                </TableHead>
+                <TableHead>
+                  <T>{"Size"}</T>
+                </TableHead>
+                <TableHead>
+                  <T>{"Uploaded by"}</T>
+                </TableHead>
+                <TableHead>
+                  <T>{"Date"}</T>
+                </TableHead>
+                <TableHead className="text-right">
+                  <T>{"Action"}</T>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
                   <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
-                    Loading documents...
+                    <T>{"Loading documents..."}</T>
                   </TableCell>
                 </TableRow>
               ) : error ? (
@@ -169,7 +186,7 @@ const AdminDocumentsPage = () => {
               ) : sorted.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
-                    No documents found.
+                    <T>{"No documents found."}</T>
                   </TableCell>
                 </TableRow>
               ) : (
@@ -183,7 +200,7 @@ const AdminDocumentsPage = () => {
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline" className={categoryClass[doc.category]}>
-                        {doc.category}
+                        <T>{doc.category ?? ""}</T>
                       </Badge>
                     </TableCell>
                     <TableCell className="text-muted-foreground">{doc.property}</TableCell>
@@ -200,7 +217,7 @@ const AdminDocumentsPage = () => {
                         onClick={() => download(doc)}
                       >
                         <Download className="mr-1 h-3.5 w-3.5" />
-                        Download
+                        <T>{"Download"}</T>
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -214,22 +231,28 @@ const AdminDocumentsPage = () => {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-[480px]">
           <DialogHeader>
-            <DialogTitle>Add a document</DialogTitle>
+            <DialogTitle>
+              <T>{"Add a document"}</T>
+            </DialogTitle>
             <DialogDescription>
-              Store a lease template, policy or notice in the vault.
+              <T>{"Store a lease template, policy or notice in the vault."}</T>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <div className="text-sm font-medium text-muted-foreground">Document name</div>
+              <div className="text-sm font-medium text-muted-foreground">
+                <T>{"Document name"}</T>
+              </div>
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. 2026 lease template"
+                placeholder={t("e.g. 2026 lease template")}
               />
             </div>
             <div className="space-y-1.5">
-              <div className="text-sm font-medium text-muted-foreground">Category</div>
+              <div className="text-sm font-medium text-muted-foreground">
+                <T>{"Category"}</T>
+              </div>
               <Select value={category} onValueChange={(v) => setCategory(v as DocumentCategory)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -244,7 +267,9 @@ const AdminDocumentsPage = () => {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <div className="text-sm font-medium text-muted-foreground">Property</div>
+              <div className="text-sm font-medium text-muted-foreground">
+                <T>{"Property"}</T>
+              </div>
               <Select
                 value={propertyId || "portfolio"}
                 onValueChange={(v) => setPropertyId(v === "portfolio" ? "" : v)}
@@ -253,7 +278,9 @@ const AdminDocumentsPage = () => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="portfolio">Portfolio-wide</SelectItem>
+                  <SelectItem value="portfolio">
+                    <T>{"Portfolio-wide"}</T>
+                  </SelectItem>
                   {properties.map((property) => (
                     <SelectItem key={property._id} value={property._id}>
                       {property.title}
@@ -265,10 +292,10 @@ const AdminDocumentsPage = () => {
           </div>
           <DialogFooter>
             <Button variant="outline" className="rounded-full" onClick={() => setOpen(false)}>
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button className="rounded-full" disabled={pending} onClick={() => void submit()}>
-              {pending ? "Adding…" : "Add document"}
+              <T>{pending ? "Adding…" : "Add document"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>

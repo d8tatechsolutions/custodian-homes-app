@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { T } from "@/components/i18n/T";
 import { MarketingShell } from "@/components/MarketingShell";
 import { Button } from "@/components/ui/button";
 import { BRAND, BRAND_TITLE_TEMPLATE } from "@/lib/brand";
@@ -59,12 +60,14 @@ export default function PricingPage() {
     <MarketingShell>
       <section className="container py-16 md:py-24">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-medium uppercase tracking-widest text-primary">Pricing</p>
+          <p className="text-sm font-medium uppercase tracking-widest text-primary">
+            <T>{"Pricing"}</T>
+          </p>
           <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight md:text-5xl">
-            Simple, transparent pricing.
+            <T>{"Simple, transparent pricing."}</T>
           </h1>
           <p className="mt-4 text-muted-foreground">
-            Start free. Upgrade when you need portfolio-scale tools.
+            <T>{"Start free. Upgrade when you need portfolio-scale tools."}</T>
           </p>
         </div>
 
@@ -78,15 +81,19 @@ export default function PricingPage() {
                   : "border-border bg-card"
               }`}
             >
-              <h3 className="font-display text-2xl font-semibold tracking-tight">{p.name}</h3>
+              <h3 className="font-display text-2xl font-semibold tracking-tight">
+                <T>{p.name}</T>
+              </h3>
               <div className="mt-2 font-display text-4xl font-semibold tracking-tight">
-                {p.price}
+                <T>{p.price}</T>
               </div>
-              <p className="mt-2 text-sm text-muted-foreground">{p.desc}</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                <T>{p.desc}</T>
+              </p>
               <ul className="mt-6 flex-1 space-y-2 text-sm">
                 {p.features.map((f) => (
                   <li key={f} className="flex items-center gap-2">
-                    <span className="text-primary">✓</span> {f}
+                    <span className="text-primary">✓</span> <T>{f}</T>
                   </li>
                 ))}
               </ul>
@@ -95,7 +102,9 @@ export default function PricingPage() {
                 className="mt-6 w-full rounded-full"
                 variant={p.highlight ? "default" : "outline"}
               >
-                <Link href={p.cta.href}>{p.cta.label}</Link>
+                <Link href={p.cta.href}>
+                  <T>{p.cta.label}</T>
+                </Link>
               </Button>
             </div>
           ))}

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { writeAuditEvent } from "@/lib/audit";
 import { sendInviteEmail } from "@/lib/email";
+import { languageFromCookieHeader } from "@/lib/i18n";
 import { hashLinkToken } from "@/lib/link-tokens";
 import { maskEmail } from "@/lib/mask-email";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -336,7 +337,13 @@ export async function POST(request: NextRequest) {
           },
         },
       );
-      inviteEmailSent = await sendInviteEmail(email, parsed.data.name, "tenant", verificationToken);
+      inviteEmailSent = await sendInviteEmail(
+        email,
+        parsed.data.name,
+        "tenant",
+        verificationToken,
+        languageFromCookieHeader(request.headers.get("cookie")),
+      );
       if (!inviteEmailSent) {
         console.error("[invite] Invitation email could not be sent", {
           role: "tenant",
@@ -400,7 +407,13 @@ export async function POST(request: NextRequest) {
       }),
     );
 
-    inviteEmailSent = await sendInviteEmail(email, parsed.data.name, "tenant", verificationToken);
+    inviteEmailSent = await sendInviteEmail(
+      email,
+      parsed.data.name,
+      "tenant",
+      verificationToken,
+      languageFromCookieHeader(request.headers.get("cookie")),
+    );
     if (!inviteEmailSent) {
       console.error("[invite] Invitation email could not be sent", {
         role: "tenant",

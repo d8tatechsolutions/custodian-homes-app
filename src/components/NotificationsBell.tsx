@@ -3,15 +3,18 @@
 import { Bell, CheckCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import { useNotificationMutations, useNotifications } from "@/hooks/use-notifications";
 import { useUnreadCount } from "@/hooks/use-unread-count";
 import { relativeTime } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { isInAppPath } from "@/lib/in-app-path";
 import { cn } from "@/lib/utils";
 import type { AppNotification } from "@/types/notifications";
 
 export const NotificationsBell = () => {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const { count } = useUnreadCount();
@@ -39,7 +42,7 @@ export const NotificationsBell = () => {
       <Button
         variant="ghost"
         size="icon"
-        aria-label="Notifications"
+        aria-label={t("Notifications")}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
         className="relative"
@@ -57,6 +60,7 @@ export const NotificationsBell = () => {
 };
 
 function NotificationPanel({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const router = useRouter();
   const { notifications, loading, error, refetch } = useNotifications({ unread: true });
   const { markRead, markAllRead, pending } = useNotificationMutations();
@@ -78,7 +82,9 @@ function NotificationPanel({ onClose }: { onClose: () => void }) {
     // off the left edge). Wider screens: dropdown under the bell.
     <div className="fixed inset-x-4 top-[calc(env(safe-area-inset-top)+4.5rem)] z-50 rounded-2xl border border-border bg-card p-2 shadow-elevated sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80">
       <div className="flex items-center justify-between px-2 py-1">
-        <p className="text-sm font-semibold">Notifications</p>
+        <p className="text-sm font-semibold">
+          <T>{"Notifications"}</T>
+        </p>
         {notifications.length > 0 && (
           <Button
             variant="ghost"
@@ -90,18 +96,20 @@ function NotificationPanel({ onClose }: { onClose: () => void }) {
             }}
           >
             <CheckCheck className="h-3.5 w-3.5" />
-            Mark all read
+            <T>{"Mark all read"}</T>
           </Button>
         )}
       </div>
       <div className="max-h-80 overflow-y-auto">
         {loading ? (
-          <p className="px-2 py-6 text-center text-sm text-muted-foreground">Loading…</p>
+          <p className="px-2 py-6 text-center text-sm text-muted-foreground">
+            <T>{"Loading…"}</T>
+          </p>
         ) : error ? (
           <p className="px-2 py-6 text-center text-sm text-muted-foreground">{error}</p>
         ) : notifications.length === 0 ? (
           <p className="px-2 py-6 text-center text-sm text-muted-foreground">
-            You&apos;re all caught up
+            <T>{"You're all caught up"}</T>
           </p>
         ) : (
           notifications.map((notification) => (
@@ -118,12 +126,14 @@ function NotificationPanel({ onClose }: { onClose: () => void }) {
                 )}
               />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{notification.title}</span>
+                <span className="block truncate text-sm font-medium">
+                  <T>{notification.title}</T>
+                </span>
                 <span className="block truncate text-xs text-muted-foreground">
-                  {notification.body}
+                  <T>{notification.body}</T>
                 </span>
                 <span className="block text-xs text-muted-foreground/70">
-                  {relativeTime(notification.createdAt)}
+                  <T>{relativeTime(notification.createdAt, t)}</T>
                 </span>
               </span>
             </button>

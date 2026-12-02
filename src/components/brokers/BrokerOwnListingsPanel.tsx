@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/common/EmptyState";
 import { StatusBadge, type StatusTone } from "@/components/common/StatusBadge";
+import { T } from "@/components/i18n/T";
 import { Money } from "@/components/money/Money";
 import { MoneyInput, type MoneyValue } from "@/components/money/MoneyInput";
 import {
@@ -38,6 +39,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { apiRequest } from "@/hooks/use-maintenance";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { useUploadThing } from "@/lib/uploadthing";
 import type { BrokerListingView } from "@/types/brokers";
 
@@ -167,6 +169,7 @@ function ListingForm({
   onOpenChange: (open: boolean) => void;
   onSaved: () => void;
 }) {
+  const t = useT();
   const [form, setForm] = useState<FormState>(EMPTY);
   const [saving, setSaving] = useState(false);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -235,58 +238,79 @@ function ListingForm({
     <Sheet open={open} onOpenChange={(o) => !saving && onOpenChange(o)}>
       <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-xl">
         <SheetHeader className="border-b border-border px-6 py-4 text-left">
-          <SheetTitle>{editing ? "Edit property" : "List a property"}</SheetTitle>
+          <SheetTitle>
+            <T>{editing ? "Edit property" : "List a property"}</T>
+          </SheetTitle>
           <SheetDescription>
-            For properties you market that are not managed on the platform. The platform team checks
-            every listing before it goes live.
+            <T>
+              {
+                "For properties you market that are not managed on the platform. The platform team checks every listing before it goes live."
+              }
+            </T>
           </SheetDescription>
         </SheetHeader>
         <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
           {editing && (editing.status === "approved" || editing.status === "submitted") ? (
             <p className="rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm">
-              Saving changes takes this listing off the marketplace until it is approved again.
+              <T>
+                {
+                  "Saving changes takes this listing off the marketplace until it is approved again."
+                }
+              </T>
             </p>
           ) : null}
-          <Section title="Basics">
+          <Section title={t("Basics")}>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Listed for</Label>
+                <Label>
+                  <T>{"Listed for"}</T>
+                </Label>
                 <Select
                   value={form.purpose}
                   onValueChange={(v) => set("purpose", v as FormState["purpose"])}
                 >
-                  <SelectTrigger aria-label="Listed for">
+                  <SelectTrigger aria-label={t("Listed for")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="rent">Rent</SelectItem>
-                    <SelectItem value="sale">Sale</SelectItem>
+                    <SelectItem value="rent">
+                      <T>{"Rent"}</T>
+                    </SelectItem>
+                    <SelectItem value="sale">
+                      <T>{"Sale"}</T>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="bl-type">Property type</Label>
+                <Label htmlFor="bl-type">
+                  <T>{"Property type"}</T>
+                </Label>
                 <Input
                   id="bl-type"
                   value={form.propertyType}
                   maxLength={60}
-                  placeholder="Apartment, house…"
+                  placeholder={t("Apartment, house…")}
                   onChange={(e) => set("propertyType", e.target.value)}
                 />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="bl-title">Title</Label>
+              <Label htmlFor="bl-title">
+                <T>{"Title"}</T>
+              </Label>
               <Input
                 id="bl-title"
                 value={form.title}
                 maxLength={160}
-                placeholder="e.g. 2-bedroom apartment in Kilimani"
+                placeholder={t("e.g. 2-bedroom apartment in Kilimani")}
                 onChange={(e) => set("title", e.target.value)}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="bl-desc">Description</Label>
+              <Label htmlFor="bl-desc">
+                <T>{"Description"}</T>
+              </Label>
               <Textarea
                 id="bl-desc"
                 rows={4}
@@ -297,7 +321,9 @@ function ListingForm({
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="bl-beds">Bedrooms</Label>
+                <Label htmlFor="bl-beds">
+                  <T>{"Bedrooms"}</T>
+                </Label>
                 <Input
                   id="bl-beds"
                   type="number"
@@ -307,7 +333,9 @@ function ListingForm({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="bl-baths">Bathrooms</Label>
+                <Label htmlFor="bl-baths">
+                  <T>{"Bathrooms"}</T>
+                </Label>
                 <Input
                   id="bl-baths"
                   type="number"
@@ -317,7 +345,9 @@ function ListingForm({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="bl-size">Size (m²)</Label>
+                <Label htmlFor="bl-size">
+                  <T>{"Size (m²)"}</T>
+                </Label>
                 <Input
                   id="bl-size"
                   type="number"
@@ -328,17 +358,19 @@ function ListingForm({
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="bl-amen">Amenities</Label>
+              <Label htmlFor="bl-amen">
+                <T>{"Amenities"}</T>
+              </Label>
               <Input
                 id="bl-amen"
                 value={form.amenities}
-                placeholder="Parking, borehole, lift"
+                placeholder={t("Parking, borehole, lift")}
                 onChange={(e) => set("amenities", e.target.value)}
               />
             </div>
           </Section>
 
-          <Section title="Price">
+          <Section title={t("Price")}>
             <MoneyInput
               label={form.purpose === "rent" ? "Rent per month" : "Asking price"}
               value={form.price}
@@ -354,7 +386,9 @@ function ListingForm({
                   onChange={(v) => set("serviceCharge", v)}
                 />
                 <div className="space-y-1.5">
-                  <Label htmlFor="bl-dep">Deposit (months)</Label>
+                  <Label htmlFor="bl-dep">
+                    <T>{"Deposit (months)"}</T>
+                  </Label>
                   <Input
                     id="bl-dep"
                     type="number"
@@ -368,40 +402,46 @@ function ListingForm({
             ) : null}
           </Section>
 
-          <Section title="Location">
+          <Section title={t("Location")}>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="bl-county">County</Label>
+                <Label htmlFor="bl-county">
+                  <T>{"County"}</T>
+                </Label>
                 <Input
                   id="bl-county"
                   value={form.county}
                   maxLength={80}
-                  placeholder="Nairobi"
+                  placeholder={t("Nairobi")}
                   onChange={(e) => set("county", e.target.value)}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="bl-area">Area / estate</Label>
+                <Label htmlFor="bl-area">
+                  <T>{"Area / estate"}</T>
+                </Label>
                 <Input
                   id="bl-area"
                   value={form.area}
                   maxLength={120}
-                  placeholder="Kilimani"
+                  placeholder={t("Kilimani")}
                   onChange={(e) => set("area", e.target.value)}
                 />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="bl-addr">Exact address (private)</Label>
+              <Label htmlFor="bl-addr">
+                <T>{"Exact address (private)"}</T>
+              </Label>
               <Input
                 id="bl-addr"
                 value={form.address}
                 maxLength={300}
-                placeholder="Building, road, plot number"
+                placeholder={t("Building, road, plot number")}
                 onChange={(e) => set("address", e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                Only the platform team sees this. Visitors see the area only.
+                <T>{"Only the platform team sees this. Visitors see the area only."}</T>
               </p>
             </div>
           </Section>
@@ -413,7 +453,7 @@ function ListingForm({
               accept="image/*"
               multiple
               className="sr-only"
-              aria-label="Add photos"
+              aria-label={t("Add photos")}
               onChange={(e) => void uploadPhotos(e.target.files)}
             />
             <ul className="grid grid-cols-3 gap-2">
@@ -423,10 +463,10 @@ function ListingForm({
                   className="group relative aspect-square overflow-hidden rounded-xl border border-border"
                 >
                   {/* biome-ignore lint/performance/noImgElement: uploaded listing photos */}
-                  <img src={p.url} alt="Listing" className="h-full w-full object-cover" />
+                  <img src={p.url} alt={t("Listing")} className="h-full w-full object-cover" />
                   <button
                     type="button"
-                    aria-label="Remove photo"
+                    aria-label={t("Remove photo")}
                     className="absolute right-1 top-1 rounded-full bg-background/90 p-1 text-destructive"
                     onClick={() =>
                       set(
@@ -452,19 +492,21 @@ function ListingForm({
               ) : (
                 <Upload className="mr-2 h-4 w-4" />
               )}
-              Add photos
+              <T>{"Add photos"}</T>
             </Button>
           </Section>
 
-          <Section title="Proof for the platform team (private)">
+          <Section title={t("Proof for the platform team (private)")}>
             <div className="space-y-1.5">
-              <Label>Owner's mandate letter (PDF)</Label>
+              <Label>
+                <T>{"Owner's mandate letter (PDF)"}</T>
+              </Label>
               <input
                 ref={mandateInput}
                 type="file"
                 accept="application/pdf"
                 className="sr-only"
-                aria-label="Upload mandate letter"
+                aria-label={t("Upload mandate letter")}
                 onChange={(e) => void uploadMandate(e.target.files)}
               />
               {form.mandate.url ? (
@@ -483,7 +525,7 @@ function ListingForm({
                     variant="ghost"
                     onClick={() => set("mandate", { url: "", key: "", name: "" })}
                   >
-                    Replace
+                    <T>{"Replace"}</T>
                   </Button>
                 </div>
               ) : (
@@ -494,13 +536,15 @@ function ListingForm({
                   disabled={isUploading}
                   onClick={() => mandateInput.current?.click()}
                 >
-                  <Upload className="mr-2 h-4 w-4" /> Upload letter
+                  <Upload className="mr-2 h-4 w-4" /> <T>{"Upload letter"}</T>
                 </Button>
               )}
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="bl-owner">Owner's name</Label>
+                <Label htmlFor="bl-owner">
+                  <T>{"Owner's name"}</T>
+                </Label>
                 <Input
                   id="bl-owner"
                   value={form.ownerName}
@@ -509,7 +553,9 @@ function ListingForm({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="bl-owner-phone">Owner's phone</Label>
+                <Label htmlFor="bl-owner-phone">
+                  <T>{"Owner's phone"}</T>
+                </Label>
                 <Input
                   id="bl-owner-phone"
                   type="tel"
@@ -521,7 +567,7 @@ function ListingForm({
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              The platform team may call the owner to confirm before approving.
+              <T>{"The platform team may call the owner to confirm before approving."}</T>
             </p>
           </Section>
         </div>
@@ -532,14 +578,15 @@ function ListingForm({
             disabled={saving}
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            <T>{"Cancel"}</T>
           </Button>
           <Button
             className="rounded-full"
             disabled={saving || isUploading || basicsMissing}
             onClick={() => void save()}
           >
-            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Save
+            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            <T>{"Save"}</T>
           </Button>
         </SheetFooter>
       </SheetContent>
@@ -549,6 +596,7 @@ function ListingForm({
 
 /** The broker's own properties: drafts, review status, live period, renew and withdraw. */
 export function BrokerOwnListingsPanel() {
+  const t = useT();
   const [rows, setRows] = useState<BrokerListingView[]>([]);
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
@@ -595,16 +643,16 @@ export function BrokerOwnListingsPanel() {
             setFormOpen(true);
           }}
         >
-          <Plus className="mr-1.5 h-4 w-4" /> List a property
+          <Plus className="mr-1.5 h-4 w-4" /> <T>{"List a property"}</T>
         </Button>
       </div>
       {loading ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+          <Loader2 className="h-4 w-4 animate-spin" /> <T>{"Loading…"}</T>
         </p>
       ) : rows.length === 0 ? (
         <EmptyState
-          title="No properties of your own yet"
+          title={t("No properties of your own yet")}
           description="List properties you market that aren't managed on the platform."
         />
       ) : (
@@ -618,22 +666,26 @@ export function BrokerOwnListingsPanel() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-medium">{row.title}</p>
+                    <p className="font-medium">
+                      <T>{row.title ?? ""}</T>
+                    </p>
                     <p className="text-xs text-muted-foreground">
-                      For {row.purpose} · {row.area}, {row.county}
+                      <T>{"For"}</T> <T>{row.purpose}</T> · {row.area}, {row.county}
                     </p>
                   </div>
-                  <StatusBadge tone={s.tone}>{s.label}</StatusBadge>
+                  <StatusBadge tone={s.tone}>
+                    <T>{s.label ?? ""}</T>
+                  </StatusBadge>
                 </div>
                 <Money amount={row.price} className="font-semibold" />
                 {row.status === "approved" && row.expiresAt ? (
                   <p className="text-xs text-muted-foreground">
-                    Live until {formatDate(row.expiresAt)}
+                    <T>{"Live until"}</T> {formatDate(row.expiresAt)}
                   </p>
                 ) : null}
                 {row.status === "rejected" && row.reviewNote ? (
                   <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
-                    Not approved: {row.reviewNote}
+                    <T>{"Not approved:"}</T> {row.reviewNote}
                   </p>
                 ) : null}
                 {(row.status === "draft" || row.status === "rejected") &&
@@ -655,7 +707,7 @@ export function BrokerOwnListingsPanel() {
                         setFormOpen(true);
                       }}
                     >
-                      <Pencil className="mr-1.5 h-3.5 w-3.5" /> Edit
+                      <Pencil className="mr-1.5 h-3.5 w-3.5" /> <T>{"Edit"}</T>
                     </Button>
                   ) : null}
                   {row.status === "draft" || row.status === "rejected" ? (
@@ -671,7 +723,7 @@ export function BrokerOwnListingsPanel() {
                       ) : (
                         <Send className="mr-1.5 h-3.5 w-3.5" />
                       )}
-                      Submit for approval
+                      <T>{"Submit for approval"}</T>
                     </Button>
                   ) : null}
                   {row.status === "approved" || row.status === "expired" ? (
@@ -682,7 +734,7 @@ export function BrokerOwnListingsPanel() {
                       disabled={busy !== null}
                       onClick={() => void act(row, "renew")}
                     >
-                      <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Renew
+                      <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> <T>{"Renew"}</T>
                     </Button>
                   ) : null}
                   {row.status !== "withdrawn" ? (
@@ -692,7 +744,7 @@ export function BrokerOwnListingsPanel() {
                       className="rounded-full text-destructive"
                       onClick={() => setWithdrawing(row)}
                     >
-                      <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Withdraw
+                      <Trash2 className="mr-1.5 h-3.5 w-3.5" /> <T>{"Withdraw"}</T>
                     </Button>
                   ) : null}
                 </div>
@@ -705,13 +757,20 @@ export function BrokerOwnListingsPanel() {
       <AlertDialog open={Boolean(withdrawing)} onOpenChange={(o) => !o && setWithdrawing(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Withdraw “{withdrawing?.title}”?</AlertDialogTitle>
+            <AlertDialogTitle>
+              <T>{"Withdraw “"}</T>
+              {withdrawing?.title}”?
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              It comes off the marketplace. You can't relist it; create a new listing instead.
+              <T>
+                {"It comes off the marketplace. You can't relist it; create a new listing instead."}
+              </T>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
+            <AlertDialogCancel>
+              <T>{"Keep it"}</T>
+            </AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={async () => {
@@ -720,7 +779,7 @@ export function BrokerOwnListingsPanel() {
                   await apiRequest(`/api/v1/broker-listings/${withdrawing._id}`, {
                     method: "DELETE",
                   });
-                  toast.success("Withdrawn");
+                  toast.success(t("Withdrawn"));
                   refetch();
                 } catch (e) {
                   toast.error(e instanceof Error ? e.message : "Could not withdraw");
@@ -729,7 +788,7 @@ export function BrokerOwnListingsPanel() {
                 }
               }}
             >
-              Withdraw
+              <T>{"Withdraw"}</T>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

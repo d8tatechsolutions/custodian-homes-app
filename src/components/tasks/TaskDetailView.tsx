@@ -17,6 +17,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Timeline } from "@/components/common/Timeline";
+import { T } from "@/components/i18n/T";
 import {
   type AssigneeChoice,
   AssigneeSelect,
@@ -56,6 +57,7 @@ import {
   useTaskActivity,
 } from "@/hooks/use-maintenance";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import {
   MAX_TASK_ATTACHMENTS,
   MAX_TASK_PHOTOS_PER_SIDE,
@@ -93,6 +95,7 @@ export function TaskDetailView({
   basePath,
   invoicesHref,
 }: TaskDetailViewProps) {
+  const t = useT();
   const router = useRouter();
   const { task, setTask, loading, error } = useMaintenanceTask(taskId);
   const { activity, refetch: refetchActivity } = useTaskActivity(taskId);
@@ -151,7 +154,7 @@ export function TaskDetailView({
       >
         {error ?? "Task not found"}{" "}
         <Link href={basePath} className="underline">
-          Back to tasks
+          <T>{"Back to tasks"}</T>
         </Link>
       </div>
     );
@@ -199,7 +202,7 @@ export function TaskDetailView({
           href={basePath}
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="h-4 w-4" /> All tasks
+          <ArrowLeft className="h-4 w-4" /> <T>{"All tasks"}</T>
         </Link>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 space-y-2">
@@ -210,7 +213,11 @@ export function TaskDetailView({
               <TaskStatusBadge status={task.status} />
               <TaskPriorityBadge priority={task.priority} />
               {task.overdue ? <OverdueBadge /> : null}
-              {task.category ? <StatusBadge tone="neutral">{task.category}</StatusBadge> : null}
+              {task.category ? (
+                <StatusBadge tone="neutral">
+                  <T>{task.category ?? ""}</T>
+                </StatusBadge>
+              ) : null}
             </div>
             <p className="text-sm text-muted-foreground">
               {task.property}
@@ -226,7 +233,7 @@ export function TaskDetailView({
                 className="rounded-full"
                 onClick={() => setMoveTo(s)}
               >
-                {s === "open" && closed ? "Reopen" : TASK_STATUS_LABELS[s]}
+                <T>{(s === "open" && closed ? "Reopen" : TASK_STATUS_LABELS[s]) ?? ""}</T>
               </Button>
             ))}
             {!closed ? (
@@ -236,7 +243,7 @@ export function TaskDetailView({
                 className="rounded-full"
                 onClick={() => setEditing(true)}
               >
-                Edit
+                <T>{"Edit"}</T>
               </Button>
             ) : null}
             {role === "admin" || role === "system-admin" || role === "custodian" ? (
@@ -245,7 +252,7 @@ export function TaskDetailView({
                 variant="ghost"
                 className="rounded-full text-destructive"
                 onClick={() => setConfirmDelete(true)}
-                aria-label="Delete task"
+                aria-label={t("Delete task")}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -258,18 +265,26 @@ export function TaskDetailView({
         <div className="space-y-6 lg:col-span-2">
           <Card>
             <CardHeader>
-              <CardTitle>Details</CardTitle>
+              <CardTitle>
+                <T>{"Details"}</T>
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="whitespace-pre-wrap text-sm">
-                {task.notes || <span className="text-muted-foreground">No details added.</span>}
+                {task.notes || (
+                  <span className="text-muted-foreground">
+                    <T>{"No details added."}</T>
+                  </span>
+                )}
               </p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Photos</CardTitle>
+              <CardTitle>
+                <T>{"Photos"}</T>
+              </CardTitle>
             </CardHeader>
             <CardContent className="grid gap-6 sm:grid-cols-2">
               <PhotoUploader
@@ -335,7 +350,9 @@ export function TaskDetailView({
 
           <Card>
             <CardHeader className="flex-row items-center justify-between space-y-0">
-              <CardTitle>Tenant complaints</CardTitle>
+              <CardTitle>
+                <T>{"Tenant complaints"}</T>
+              </CardTitle>
               {linkable.length > 0 && !closed ? (
                 <Select
                   value=""
@@ -349,10 +366,10 @@ export function TaskDetailView({
                 >
                   <SelectTrigger
                     className="h-8 w-auto gap-1 rounded-full text-xs"
-                    aria-label="Link a complaint"
+                    aria-label={t("Link a complaint")}
                   >
                     <Link2 className="h-3.5 w-3.5" />
-                    <SelectValue placeholder="Link a complaint" />
+                    <SelectValue placeholder={t("Link a complaint")} />
                   </SelectTrigger>
                   <SelectContent>
                     {linkable.map((c) => (
@@ -367,7 +384,9 @@ export function TaskDetailView({
             </CardHeader>
             <CardContent>
               {linked.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Not linked to any complaint.</p>
+                <p className="text-sm text-muted-foreground">
+                  <T>{"Not linked to any complaint."}</T>
+                </p>
               ) : (
                 <ul className="divide-y divide-border/60">
                   {linked.map((c) => {
@@ -380,8 +399,8 @@ export function TaskDetailView({
                           <p className="text-xs capitalize text-muted-foreground">
                             {c.status.replace("-", " ")}
                             {c.unitName ? ` · ${c.unitName}` : ""}
-                            {confirmation === "fixed" ? " · tenant confirmed fixed" : ""}
-                            {confirmation === "not_fixed" ? " · tenant says not fixed" : ""}
+                            <T>{confirmation === "fixed" ? " · tenant confirmed fixed" : ""}</T>
+                            <T>{confirmation === "not_fixed" ? " · tenant says not fixed" : ""}</T>
                           </p>
                         </div>
                         {!closed ? (
@@ -419,7 +438,9 @@ export function TaskDetailView({
 
           <Card>
             <CardHeader>
-              <CardTitle>Files</CardTitle>
+              <CardTitle>
+                <T>{"Files"}</T>
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <PhotoUploader
@@ -459,7 +480,9 @@ export function TaskDetailView({
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Assignment</CardTitle>
+              <CardTitle>
+                <T>{"Assignment"}</T>
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <AssigneeSelect
@@ -474,7 +497,7 @@ export function TaskDetailView({
                   href={`tel:${vendor.phone}`}
                   className="inline-flex items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline"
                 >
-                  <Phone className="h-4 w-4" /> Call {vendor.name}
+                  <Phone className="h-4 w-4" /> <T>{"Call"}</T> {vendor.name}
                 </a>
               ) : null}
               {assigneeDirty && !closed ? (
@@ -489,8 +512,8 @@ export function TaskDetailView({
                     )
                   }
                 >
-                  {busy === "assign" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Save
-                  assignment
+                  {busy === "assign" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                  <T>{"Save assignment"}</T>
                 </Button>
               ) : null}
             </CardContent>
@@ -498,36 +521,44 @@ export function TaskDetailView({
 
           <Card>
             <CardHeader>
-              <CardTitle>Dates</CardTitle>
+              <CardTitle>
+                <T>{"Dates"}</T>
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-muted-foreground">Due</dt>
+                  <dt className="text-muted-foreground">
+                    <T>{"Due"}</T>
+                  </dt>
                   <dd>{task.dueDate ? formatDate(task.dueDate) : "—"}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="flex items-center gap-1 text-muted-foreground">
-                    <CalendarClock className="h-3.5 w-3.5" /> Scheduled
+                    <CalendarClock className="h-3.5 w-3.5" /> <T>{"Scheduled"}</T>
                   </dt>
                   <dd>{task.scheduledFor ? formatDate(task.scheduledFor) : "—"}</dd>
                 </div>
                 {task.completedAt ? (
                   <div className="flex justify-between gap-2">
-                    <dt className="text-muted-foreground">Completed</dt>
+                    <dt className="text-muted-foreground">
+                      <T>{"Completed"}</T>
+                    </dt>
                     <dd>{formatDate(task.completedAt)}</dd>
                   </div>
                 ) : null}
                 <div className="flex justify-between gap-2">
-                  <dt className="text-muted-foreground">Created by</dt>
+                  <dt className="text-muted-foreground">
+                    <T>{"Created by"}</T>
+                  </dt>
                   <dd className="text-right">
-                    {task.createdByName || roleLabel(task.createdByRole) || "—"}
+                    <T>{(task.createdByName || roleLabel(task.createdByRole) || "—") ?? ""}</T>
                   </dd>
                 </div>
               </dl>
               {task.scheduleId ? (
                 <p className="mt-3 flex items-center gap-1.5 rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                  <Repeat className="h-3.5 w-3.5" /> Created by a recurring schedule
+                  <Repeat className="h-3.5 w-3.5" /> <T>{"Created by a recurring schedule"}</T>
                 </p>
               ) : null}
             </CardContent>
@@ -536,7 +567,7 @@ export function TaskDetailView({
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <MessageSquare className="h-4 w-4" /> History
+                <MessageSquare className="h-4 w-4" /> <T>{"History"}</T>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -562,8 +593,8 @@ export function TaskDetailView({
                   rows={2}
                   maxLength={2000}
                   value={comment}
-                  placeholder="Add a comment"
-                  aria-label="Add a comment"
+                  placeholder={t("Add a comment")}
+                  aria-label={t("Add a comment")}
                   onChange={(e) => setComment(e.target.value)}
                 />
                 <Button
@@ -584,7 +615,7 @@ export function TaskDetailView({
                   }}
                 >
                   {busy === "comment" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  Comment
+                  <T>{"Comment"}</T>
                 </Button>
               </div>
             </CardContent>
@@ -602,27 +633,34 @@ export function TaskDetailView({
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this task?</AlertDialogTitle>
+            <AlertDialogTitle>
+              <T>{"Delete this task?"}</T>
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              This removes the task and its photos from the list. Linked complaints stay, without
-              this task.
+              <T>
+                {
+                  "This removes the task and its photos from the list. Linked complaints stay, without this task."
+                }
+              </T>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
+            <AlertDialogCancel>
+              <T>{"Keep it"}</T>
+            </AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={async () => {
                 try {
                   await taskActions.remove(task._id);
-                  toast.success("Task deleted");
+                  toast.success(t("Task deleted"));
                   router.push(basePath);
                 } catch (e) {
                   toast.error(e instanceof Error ? e.message : "Could not delete the task");
                 }
               }}
             >
-              Delete
+              <T>{"Delete"}</T>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

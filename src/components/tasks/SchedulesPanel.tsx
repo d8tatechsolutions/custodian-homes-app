@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { type DataColumn, DataTable } from "@/components/common/DataTable";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { T } from "@/components/i18n/T";
 import { type AssigneeChoice, AssigneeSelect } from "@/components/tasks/AssigneeSelect";
 import {
   isLocationComplete,
@@ -43,6 +44,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { apiRequest, useTaskCategories, useTaskSchedules } from "@/hooks/use-maintenance";
 import { useProperties } from "@/hooks/use-properties";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { nairobiToday } from "@/lib/maintenance/dates";
 import type { RecurrenceEndKind, RecurrenceFrequency } from "@/lib/maintenance/enums";
 import { describeRecurrence } from "@/lib/maintenance/recurrence";
@@ -68,6 +70,7 @@ function ScheduleFormDialog({
   onOpenChange: (open: boolean) => void;
   onCreated: () => void;
 }) {
+  const t = useT();
   const { properties } = useProperties();
   const { categories } = useTaskCategories();
   const [title, setTitle] = useState("");
@@ -150,7 +153,7 @@ function ScheduleFormDialog({
           endUntil: endKind === "until" ? endUntil : undefined,
         },
       });
-      toast.success("Recurring task saved");
+      toast.success(t("Recurring task saved"));
       onCreated();
       onOpenChange(false);
     } catch (e) {
@@ -164,25 +167,33 @@ function ScheduleFormDialog({
     <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>New recurring task</DialogTitle>
+          <DialogTitle>
+            <T>{"New recurring task"}</T>
+          </DialogTitle>
           <DialogDescription>
-            A new task is created on each date, even if the previous one is not finished yet.
+            <T>
+              {"A new task is created on each date, even if the previous one is not finished yet."}
+            </T>
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="sch-title">Title</Label>
+            <Label htmlFor="sch-title">
+              <T>{"Title"}</T>
+            </Label>
             <Input
               id="sch-title"
               value={title}
               maxLength={200}
-              placeholder="e.g. Clean the water tank"
+              placeholder={t("e.g. Clean the water tank")}
               onChange={(e) => setTitle(e.target.value)}
             />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>Property</Label>
+              <Label>
+                <T>{"Property"}</T>
+              </Label>
               <Select
                 value={propertyId}
                 onValueChange={(v) => {
@@ -191,8 +202,8 @@ function ScheduleFormDialog({
                   setAssignee(null);
                 }}
               >
-                <SelectTrigger aria-label="Property">
-                  <SelectValue placeholder="Choose a property" />
+                <SelectTrigger aria-label={t("Property")}>
+                  <SelectValue placeholder={t("Choose a property")} />
                 </SelectTrigger>
                 <SelectContent>
                   {properties.map((p) => (
@@ -204,16 +215,20 @@ function ScheduleFormDialog({
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Category</Label>
+              <Label>
+                <T>{"Category"}</T>
+              </Label>
               <Select
                 value={category || "__none__"}
                 onValueChange={(v) => setCategory(v === "__none__" ? "" : v)}
               >
-                <SelectTrigger aria-label="Category">
+                <SelectTrigger aria-label={t("Category")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">No category</SelectItem>
+                  <SelectItem value="__none__">
+                    <T>{"No category"}</T>
+                  </SelectItem>
                   {categories.map((c) => (
                     <SelectItem key={`${c.builtIn}-${c.name}`} value={c.name}>
                       {c.name}
@@ -232,15 +247,23 @@ function ScheduleFormDialog({
           <div className="grid gap-3 sm:grid-cols-2">
             <AssigneeSelect propertyId={propertyId} value={assignee} onChange={setAssignee} />
             <div className="space-y-1.5">
-              <Label>Priority</Label>
+              <Label>
+                <T>{"Priority"}</T>
+              </Label>
               <Select value={priority} onValueChange={(v) => setPriority(v as TaskPriority)}>
-                <SelectTrigger aria-label="Priority">
+                <SelectTrigger aria-label={t("Priority")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="low">Low</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
+                  <SelectItem value="low">
+                    <T>{"Low"}</T>
+                  </SelectItem>
+                  <SelectItem value="medium">
+                    <T>{"Medium"}</T>
+                  </SelectItem>
+                  <SelectItem value="high">
+                    <T>{"High"}</T>
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -248,28 +271,34 @@ function ScheduleFormDialog({
 
           <fieldset className="space-y-3 rounded-2xl border border-border p-4">
             <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Repeats
+              <T>{"Repeats"}</T>
             </legend>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>How often</Label>
+                <Label>
+                  <T>{"How often"}</T>
+                </Label>
                 <Select value={preset} onValueChange={setPreset}>
-                  <SelectTrigger aria-label="How often">
+                  <SelectTrigger aria-label={t("How often")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {PRESETS.map((p) => (
                       <SelectItem key={p.key} value={p.key}>
-                        {p.label}
+                        <T>{p.label ?? ""}</T>
                       </SelectItem>
                     ))}
-                    <SelectItem value="custom">Custom…</SelectItem>
+                    <SelectItem value="custom">
+                      <T>{"Custom…"}</T>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               {preset === "custom" ? (
                 <div className="space-y-1.5">
-                  <Label htmlFor="sch-interval">Every</Label>
+                  <Label htmlFor="sch-interval">
+                    <T>{"Every"}</T>
+                  </Label>
                   <div className="flex gap-2">
                     <Input
                       id="sch-interval"
@@ -284,14 +313,22 @@ function ScheduleFormDialog({
                       value={customFrequency}
                       onValueChange={(v) => setCustomFrequency(v as RecurrenceFrequency)}
                     >
-                      <SelectTrigger aria-label="Unit">
+                      <SelectTrigger aria-label={t("Unit")}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="daily">days</SelectItem>
-                        <SelectItem value="weekly">weeks</SelectItem>
-                        <SelectItem value="monthly">months</SelectItem>
-                        <SelectItem value="yearly">years</SelectItem>
+                        <SelectItem value="daily">
+                          <T>{"days"}</T>
+                        </SelectItem>
+                        <SelectItem value="weekly">
+                          <T>{"weeks"}</T>
+                        </SelectItem>
+                        <SelectItem value="monthly">
+                          <T>{"months"}</T>
+                        </SelectItem>
+                        <SelectItem value="yearly">
+                          <T>{"years"}</T>
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -300,7 +337,9 @@ function ScheduleFormDialog({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="sch-start">First date</Label>
+                <Label htmlFor="sch-start">
+                  <T>{"First date"}</T>
+                </Label>
                 <Input
                   id="sch-start"
                   type="date"
@@ -309,7 +348,9 @@ function ScheduleFormDialog({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="sch-due">Due within (days)</Label>
+                <Label htmlFor="sch-due">
+                  <T>{"Due within (days)"}</T>
+                </Label>
                 <Input
                   id="sch-due"
                   type="number"
@@ -322,21 +363,31 @@ function ScheduleFormDialog({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Ends</Label>
+                <Label>
+                  <T>{"Ends"}</T>
+                </Label>
                 <Select value={endKind} onValueChange={(v) => setEndKind(v as RecurrenceEndKind)}>
-                  <SelectTrigger aria-label="Ends">
+                  <SelectTrigger aria-label={t("Ends")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="never">Never</SelectItem>
-                    <SelectItem value="count">After a number of times</SelectItem>
-                    <SelectItem value="until">On a date</SelectItem>
+                    <SelectItem value="never">
+                      <T>{"Never"}</T>
+                    </SelectItem>
+                    <SelectItem value="count">
+                      <T>{"After a number of times"}</T>
+                    </SelectItem>
+                    <SelectItem value="until">
+                      <T>{"On a date"}</T>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               {endKind === "count" ? (
                 <div className="space-y-1.5">
-                  <Label htmlFor="sch-count">Times</Label>
+                  <Label htmlFor="sch-count">
+                    <T>{"Times"}</T>
+                  </Label>
                   <Input
                     id="sch-count"
                     type="number"
@@ -349,7 +400,9 @@ function ScheduleFormDialog({
               ) : null}
               {endKind === "until" ? (
                 <div className="space-y-1.5">
-                  <Label htmlFor="sch-until">Last date</Label>
+                  <Label htmlFor="sch-until">
+                    <T>{"Last date"}</T>
+                  </Label>
                   <Input
                     id="sch-until"
                     type="date"
@@ -361,12 +414,15 @@ function ScheduleFormDialog({
             </div>
             <p className="rounded-xl bg-muted/60 px-3 py-2 text-sm">
               <Repeat className="mr-1.5 inline h-4 w-4 text-primary" />
-              {summary}, starting {startDate ? formatDate(startDate) : "—"}
+              {summary}
+              <T>{", starting"}</T> {startDate ? formatDate(startDate) : "—"}
             </p>
           </fieldset>
 
           <div className="space-y-1.5">
-            <Label htmlFor="sch-notes">Details</Label>
+            <Label htmlFor="sch-notes">
+              <T>{"Details"}</T>
+            </Label>
             <Textarea
               id="sch-notes"
               rows={2}
@@ -377,7 +433,9 @@ function ScheduleFormDialog({
           </div>
         </div>
         <DialogFooter className="gap-2 sm:items-center sm:justify-between">
-          <p className="text-xs text-muted-foreground">{problem || ""}</p>
+          <p className="text-xs text-muted-foreground">
+            <T>{problem || ""}</T>
+          </p>
           <div className="flex gap-2">
             <Button
               variant="outline"
@@ -385,14 +443,15 @@ function ScheduleFormDialog({
               disabled={saving}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button
               className="rounded-full"
               disabled={saving || Boolean(problem)}
               onClick={() => void submit()}
             >
-              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Save
+              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              <T>{"Save"}</T>
             </Button>
           </div>
         </DialogFooter>
@@ -403,6 +462,7 @@ function ScheduleFormDialog({
 
 /** Recurring tasks: list, pause/resume, delete and create. */
 export function SchedulesPanel() {
+  const t = useT();
   const { schedules, loading, error, refetch } = useTaskSchedules();
   const [formOpen, setFormOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -431,7 +491,9 @@ export function SchedulesPanel() {
       sortValue: (s) => s.title.toLowerCase(),
       cell: (s) => (
         <div className="min-w-0">
-          <p className="font-medium">{s.title}</p>
+          <p className="font-medium">
+            <T>{s.title ?? ""}</T>
+          </p>
           <p className="truncate text-xs text-muted-foreground">
             {s.property}
             {s.location?.label ? ` › ${s.location.label}` : ""}
@@ -452,9 +514,13 @@ export function SchedulesPanel() {
       header: "State",
       cell: (s) =>
         s.isActive ? (
-          <StatusBadge tone="success">Active</StatusBadge>
+          <StatusBadge tone="success">
+            <T>{"Active"}</T>
+          </StatusBadge>
         ) : (
-          <StatusBadge tone="muted">{s.nextRunDate ? "Paused" : "Finished"}</StatusBadge>
+          <StatusBadge tone="muted">
+            <T>{s.nextRunDate ? "Paused" : "Finished"}</T>
+          </StatusBadge>
         ),
     },
   ];
@@ -463,7 +529,7 @@ export function SchedulesPanel() {
     <div className="space-y-4">
       <div className="flex justify-end">
         <Button className="rounded-full" onClick={() => setFormOpen(true)}>
-          <Plus className="mr-1.5 h-4 w-4" /> New recurring task
+          <Plus className="mr-1.5 h-4 w-4" /> <T>{"New recurring task"}</T>
         </Button>
       </div>
       <DataTable
@@ -490,7 +556,7 @@ export function SchedulesPanel() {
                 ) : (
                   <Play className="mr-1 h-3.5 w-3.5" />
                 )}
-                {s.isActive ? "Pause" : "Resume"}
+                <T>{s.isActive ? "Pause" : "Resume"}</T>
               </Button>
             ) : null}
             <Button
@@ -509,20 +575,25 @@ export function SchedulesPanel() {
       <AlertDialog open={Boolean(deleting)} onOpenChange={(open) => !open && setDeleting(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete “{deleting?.title}”?</AlertDialogTitle>
+            <AlertDialogTitle>
+              <T>{"Delete “"}</T>
+              {deleting?.title}”?
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              No more tasks will be created. Tasks it already created are kept.
+              <T>{"No more tasks will be created. Tasks it already created are kept."}</T>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
+            <AlertDialogCancel>
+              <T>{"Keep it"}</T>
+            </AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={async () => {
                 if (!deleting) return;
                 try {
                   await apiRequest(`/api/v1/task-schedules/${deleting._id}`, { method: "DELETE" });
-                  toast.success("Recurring task deleted");
+                  toast.success(t("Recurring task deleted"));
                   refetch();
                 } catch (e) {
                   toast.error(e instanceof Error ? e.message : "Could not delete");
@@ -531,7 +602,7 @@ export function SchedulesPanel() {
                 }
               }}
             >
-              Delete
+              <T>{"Delete"}</T>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -2,10 +2,11 @@
 
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
-
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AMENITY_OPTIONS, normalizeAmenities } from "@/lib/amenities";
+import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 export interface AmenityPickerProps {
@@ -25,6 +26,7 @@ const CATEGORY_ORDER = [
 ];
 
 export const AmenityPicker = ({ value, onChange, disabled = false }: AmenityPickerProps) => {
+  const t = useT();
   const [custom, setCustom] = useState("");
   const selectedKeys = new Set(value.map((v) => v.toLowerCase()));
 
@@ -75,7 +77,7 @@ export const AmenityPicker = ({ value, onChange, disabled = false }: AmenityPick
                       : "border-border bg-background text-muted-foreground hover:border-primary/50",
                   )}
                 >
-                  {label}
+                  <T>{label ?? ""}</T>
                 </button>
               );
             })}
@@ -87,7 +89,7 @@ export const AmenityPicker = ({ value, onChange, disabled = false }: AmenityPick
         <Input
           value={custom}
           disabled={disabled}
-          placeholder="Add a custom amenity…"
+          placeholder={t("Add a custom amenity…")}
           onChange={(e) => setCustom(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -103,7 +105,7 @@ export const AmenityPicker = ({ value, onChange, disabled = false }: AmenityPick
           disabled={disabled || !custom.trim()}
           onClick={addCustom}
         >
-          <Plus className="mr-1 h-3.5 w-3.5" /> Add
+          <Plus className="mr-1 h-3.5 w-3.5" /> <T>{"Add"}</T>
         </Button>
       </div>
 
@@ -114,7 +116,7 @@ export const AmenityPicker = ({ value, onChange, disabled = false }: AmenityPick
               key={label}
               className="inline-flex items-center gap-1 rounded-full border border-primary bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
             >
-              {label}
+              <T>{label ?? ""}</T>
               <button
                 type="button"
                 aria-label={`Remove ${label}`}

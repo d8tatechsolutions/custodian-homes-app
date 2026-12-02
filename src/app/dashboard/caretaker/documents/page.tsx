@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { LoadError } from "@/components/common/LoadError";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
@@ -23,10 +24,12 @@ import { useDocuments } from "@/hooks/use-documents";
 import { useProperties } from "@/hooks/use-properties";
 import { useTenants } from "@/hooks/use-tenants";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { NO_ACCESS_MESSAGE } from "@/lib/not-assigned";
 import { matchesQuery } from "@/lib/search";
 
 const CaretakerDocumentsPage = () => {
+  const t = useT();
   const nav = useCaretakerNav();
   const { user } = useAuth();
   const { properties } = useProperties();
@@ -73,7 +76,7 @@ const CaretakerDocumentsPage = () => {
       <DashboardShell
         roleName="Caretaker"
         nav={nav}
-        title="Tenant documents"
+        title={t("Tenant documents")}
         subtitle="Check that every tenant has their paperwork on file."
       >
         <LoadError message={NO_ACCESS_MESSAGE} />
@@ -85,7 +88,7 @@ const CaretakerDocumentsPage = () => {
     <DashboardShell
       roleName="Caretaker"
       nav={nav}
-      title="Tenant documents"
+      title={t("Tenant documents")}
       subtitle="Check that every tenant has their paperwork on file."
     >
       <div className="mb-6 grid gap-4 md:grid-cols-4">
@@ -104,11 +107,13 @@ const CaretakerDocumentsPage = () => {
         <SearchInput
           value={query}
           onChange={setQuery}
-          placeholder="Search tenants…"
+          placeholder={t("Search tenants…")}
           className="w-full sm:w-64"
         />
         <Button asChild variant="outline" className="rounded-full">
-          <Link href="/dashboard/caretaker/tenants">Manage tenants</Link>
+          <Link href="/dashboard/caretaker/tenants">
+            <T>{"Manage tenants"}</T>
+          </Link>
         </Button>
       </div>
 
@@ -116,26 +121,36 @@ const CaretakerDocumentsPage = () => {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Tenant</TableHead>
-              <TableHead>Unit</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Documents</TableHead>
+              <TableHead>
+                <T>{"Tenant"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Unit"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Status"}</T>
+              </TableHead>
+              <TableHead className="text-right">
+                <T>{"Documents"}</T>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow>
                 <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                  Loading tenants…
+                  <T>{"Loading tenants…"}</T>
                 </TableCell>
               </TableRow>
             ) : visibleTenants.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
                   <FileUser className="mx-auto mb-2 h-6 w-6 opacity-50" />
-                  {scopedTenants.length === 0
-                    ? "No tenants are assigned to your properties yet."
-                    : "No tenants match your search."}
+                  <T>
+                    {scopedTenants.length === 0
+                      ? "No tenants are assigned to your properties yet."
+                      : "No tenants match your search."}
+                  </T>
                 </TableCell>
               </TableRow>
             ) : (
@@ -159,17 +174,17 @@ const CaretakerDocumentsPage = () => {
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline" className="capitalize">
-                        {tenant.status}
+                        <T>{tenant.status ?? ""}</T>
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
                       {count > 0 ? (
                         <Badge className="bg-success/15 text-success hover:opacity-100">
-                          {count} on file
+                          {count} <T>{"on file"}</T>
                         </Badge>
                       ) : (
                         <Badge className="bg-destructive/15 text-destructive hover:opacity-100">
-                          Missing
+                          <T>{"Missing"}</T>
                         </Badge>
                       )}
                     </TableCell>
@@ -183,8 +198,8 @@ const CaretakerDocumentsPage = () => {
 
       {!loading && items.length > 0 && (
         <p className="mt-4 text-xs text-muted-foreground">
-          Last document added {formatDate(items[0].uploadedAt)} · {items.length} documents across{" "}
-          {withDocuments} tenants.
+          <T>{"Last document added"}</T> {formatDate(items[0].uploadedAt)} · {items.length}{" "}
+          <T>{"documents across"}</T> {withDocuments} <T>{"tenants."}</T>
         </p>
       )}
     </DashboardShell>

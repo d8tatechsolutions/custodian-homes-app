@@ -421,6 +421,7 @@ describe("POST /api/v1/caretakers", () => {
       "New Care",
       "caretaker",
       sentToken,
+      "en",
     );
     expect(createArgs.verificationToken).toBe(hashLinkToken(sentToken));
     expect(createArgs.verificationToken).not.toBe(sentToken);

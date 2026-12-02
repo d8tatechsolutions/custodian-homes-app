@@ -3,6 +3,7 @@
 import { Bath, BedDouble, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { T } from "@/components/i18n/T";
 import { UsdHint } from "@/components/money/Money";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/fx-math";
@@ -55,15 +56,20 @@ export function MarketplaceBrokerListings({ county, maxPrice, search }: Props) {
             id="broker-listings-heading"
             className="font-display text-2xl font-semibold tracking-tight"
           >
-            From brokers
+            <T>{"From brokers"}</T>
           </h2>
           <p className="text-sm text-muted-foreground">
-            Properties marketed by verified brokers and checked by our team. Enquiries go to the
-            broker.
+            <T>
+              {
+                "Properties marketed by verified brokers and checked by our team. Enquiries go to the broker."
+              }
+            </T>
           </p>
         </div>
         <fieldset className="inline-flex rounded-full border border-border p-0.5">
-          <legend className="sr-only">Show</legend>
+          <legend className="sr-only">
+            <T>{"Show"}</T>
+          </legend>
           {(["all", "rent", "sale"] as const).map((p) => (
             <button
               key={p}
@@ -72,13 +78,15 @@ export function MarketplaceBrokerListings({ county, maxPrice, search }: Props) {
               onClick={() => setPurpose(p)}
               className={`rounded-full px-3 py-1 text-xs font-semibold ${purpose === p ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
             >
-              {p === "all" ? "All" : p === "rent" ? "For rent" : "For sale"}
+              <T>{p === "all" ? "All" : p === "rent" ? "For rent" : "For sale"}</T>
             </button>
           ))}
         </fieldset>
       </div>
       {visible.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No broker listings match these filters.</p>
+        <p className="text-sm text-muted-foreground">
+          <T>{"No broker listings match these filters."}</T>
+        </p>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((item) => (
@@ -95,21 +103,23 @@ export function MarketplaceBrokerListings({ county, maxPrice, search }: Props) {
                     />
                   ) : null}
                   <Badge className="absolute left-3 top-3 bg-background/90 text-foreground backdrop-blur-md">
-                    For {item.purpose}
+                    <T>{"For"}</T> <T>{item.purpose}</T>
                   </Badge>
                   <Badge className="absolute right-3 top-3 bg-primary text-primary-foreground">
                     {formatCurrency(item.price, "KES")}
                     {item.purpose === "rent" ? (
-                      <span className="text-xs font-normal">/mo</span>
+                      <span className="text-xs font-normal">
+                        <T>{"/mo"}</T>
+                      </span>
                     ) : null}
                   </Badge>
                 </div>
                 <div className="p-5">
                   <p className="text-xs font-medium uppercase tracking-wider text-primary">
-                    Listed by {item.listedBy}
+                    <T>{"Listed by"}</T> {item.listedBy}
                   </p>
                   <h3 className="mt-1 line-clamp-1 text-lg font-semibold tracking-tight group-hover:text-primary">
-                    {item.title}
+                    <T>{item.title ?? ""}</T>
                   </h3>
                   <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
                     <MapPin className="h-3.5 w-3.5 shrink-0" />
@@ -120,10 +130,12 @@ export function MarketplaceBrokerListings({ county, maxPrice, search }: Props) {
                   <UsdHint amount={item.price} className="mt-1 block" />
                   <div className="mt-4 flex items-center gap-4 border-t border-border pt-4 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1">
-                      <BedDouble className="h-4 w-4 text-foreground/70" /> {item.bedrooms} Bed
+                      <BedDouble className="h-4 w-4 text-foreground/70" /> {item.bedrooms}{" "}
+                      <T>{"Bed"}</T>
                     </span>
                     <span className="flex items-center gap-1">
-                      <Bath className="h-4 w-4 text-foreground/70" /> {item.bathrooms} Bath
+                      <Bath className="h-4 w-4 text-foreground/70" /> {item.bathrooms}{" "}
+                      <T>{"Bath"}</T>
                     </span>
                     {item.propertyType ? (
                       <span className="ml-auto font-medium text-foreground/80">

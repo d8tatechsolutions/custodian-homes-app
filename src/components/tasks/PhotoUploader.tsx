@@ -3,6 +3,7 @@
 import { Camera, FileText, Loader2, Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import { useUploadThing } from "@/lib/uploadthing";
 import { cn } from "@/lib/utils";
@@ -87,7 +88,7 @@ export function PhotoUploader({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-medium">
-          {label}{" "}
+          <T>{label ?? ""}</T>{" "}
           <span className="font-normal text-muted-foreground">
             ({items.length}/{max})
           </span>
@@ -119,7 +120,7 @@ export function PhotoUploader({
           ) : (
             <Upload className="mr-1.5 h-3.5 w-3.5" />
           )}
-          {isUploading ? "Uploading…" : "Add"}
+          <T>{isUploading ? "Uploading…" : "Add"}</T>
         </Button>
       </div>
 

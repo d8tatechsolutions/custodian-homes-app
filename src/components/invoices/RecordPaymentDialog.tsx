@@ -2,6 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,6 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { formatKES, formatPeriod } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { INVOICE_METHODS, type InvoiceMethod } from "@/lib/invoicing";
 import { manualMethodRequiresReference } from "@/lib/payments/methods";
 import type { InvoiceMarkPaidInput } from "@/lib/schemas";
@@ -45,6 +47,7 @@ export const RecordPaymentDialog = ({
   pending,
   onSubmit,
 }: RecordPaymentDialogProps) => {
+  const t = useT();
   const [method, setMethod] = useState<InvoiceMethod>("M-Pesa");
   const [amount, setAmount] = useState("");
   const [paidDate, setPaidDate] = useState(() => toLocalDateInput(new Date()));
@@ -97,7 +100,9 @@ export const RecordPaymentDialog = ({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Record payment</DialogTitle>
+          <DialogTitle>
+            <T>{"Record payment"}</T>
+          </DialogTitle>
           <DialogDescription>
             {invoice
               ? `Record a payment against ${invoice.invoiceNumber} (${formatPeriod(invoice.period)}).`
@@ -106,7 +111,9 @@ export const RecordPaymentDialog = ({
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="payment-amount">Amount</Label>
+            <Label htmlFor="payment-amount">
+              <T>{"Amount"}</T>
+            </Label>
             <Input
               id="payment-amount"
               type="number"
@@ -116,17 +123,19 @@ export const RecordPaymentDialog = ({
               onChange={(e) => setAmount(e.target.value)}
             />
             <p className="text-xs text-muted-foreground">
-              Outstanding balance: {formatKES(outstanding)}. Enter a smaller amount to record a
-              partial payment.
+              <T>{"Outstanding balance:"}</T> {formatKES(outstanding)}
+              <T>{". Enter a smaller amount to record a partial payment."}</T>
             </p>
             {amountExceeds && (
               <p className="text-xs text-destructive">
-                Amount exceeds the outstanding balance of {formatKES(outstanding)}.
+                <T>{"Amount exceeds the outstanding balance of"}</T> {formatKES(outstanding)}.
               </p>
             )}
           </div>
           <div className="space-y-2">
-            <Label>Payment method</Label>
+            <Label>
+              <T>{"Payment method"}</T>
+            </Label>
             <Select value={method} onValueChange={(v) => setMethod(v as InvoiceMethod)}>
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -134,14 +143,16 @@ export const RecordPaymentDialog = ({
               <SelectContent>
                 {INVOICE_METHODS.map((m) => (
                   <SelectItem key={m} value={m}>
-                    {m}
+                    <T>{m}</T>
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="payment-date">Date</Label>
+            <Label htmlFor="payment-date">
+              <T>{"Date"}</T>
+            </Label>
             <Input
               id="payment-date"
               type="date"
@@ -150,7 +161,9 @@ export const RecordPaymentDialog = ({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="payment-description">Description (optional)</Label>
+            <Label htmlFor="payment-description">
+              <T>{"Description (optional)"}</T>
+            </Label>
             <Textarea
               id="payment-description"
               rows={2}
@@ -160,7 +173,7 @@ export const RecordPaymentDialog = ({
           </div>
           <div className="space-y-2">
             <Label htmlFor="payment-reference">
-              Reference {showReferenceHint ? "(required)" : "(optional)"}
+              <T>{"Reference"}</T> <T>{showReferenceHint ? "(required)" : "(optional)"}</T>
             </Label>
             <Input
               id="payment-reference"
@@ -169,16 +182,19 @@ export const RecordPaymentDialog = ({
             />
             {showReferenceHint && (
               <p className="text-xs text-muted-foreground">
-                Enter the {method} transaction reference, e.g. the M-Pesa confirmation code.
+                <T>{"Enter the"}</T> <T>{method}</T>{" "}
+                <T>{"transaction reference, e.g. the M-Pesa confirmation code."}</T>
               </p>
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="payment-notes">Notes</Label>
+            <Label htmlFor="payment-notes">
+              <T>{"Notes"}</T>
+            </Label>
             <Textarea
               id="payment-notes"
               rows={2}
-              placeholder="Optional notes about this payment…"
+              placeholder={t("Optional notes about this payment…")}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
@@ -191,7 +207,7 @@ export const RecordPaymentDialog = ({
             disabled={pending}
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            <T>{"Cancel"}</T>
           </Button>
           <Button
             className="rounded-full"
@@ -199,7 +215,7 @@ export const RecordPaymentDialog = ({
             onClick={handleSubmit}
           >
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Record payment
+            <T>{"Record payment"}</T>
           </Button>
         </DialogFooter>
       </DialogContent>

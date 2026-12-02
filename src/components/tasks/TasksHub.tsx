@@ -2,6 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
+import { T } from "@/components/i18n/T";
 import { FxAttribution } from "@/components/money/Money";
 import { ApprovalsPanel } from "@/components/tasks/ApprovalsPanel";
 import { ComplaintsPanel } from "@/components/tasks/ComplaintsPanel";
@@ -39,7 +40,7 @@ export function TasksHub({ viewerRole: role, basePath }: TasksHubProps) {
   if (loading || !user) {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+        <Loader2 className="h-4 w-4 animate-spin" /> <T>{"Loading…"}</T>
       </p>
     );
   }
@@ -49,11 +50,15 @@ export function TasksHub({ viewerRole: role, basePath }: TasksHubProps) {
       <Tabs value={tab} onValueChange={setTab}>
         <div className="-mx-1 overflow-x-auto px-1 pb-1">
           <TabsList className="w-max">
-            <TabsTrigger value="tasks">Tasks</TabsTrigger>
-            <TabsTrigger value="complaints">Complaints</TabsTrigger>
+            <TabsTrigger value="tasks">
+              <T>{"Tasks"}</T>
+            </TabsTrigger>
+            <TabsTrigger value="complaints">
+              <T>{"Complaints"}</T>
+            </TabsTrigger>
             {showApprovals ? (
               <TabsTrigger value="approvals">
-                Approvals
+                <T>{"Approvals"}</T>
                 {approvals.length > 0 ? (
                   <span className="ml-1.5 rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
                     {approvals.length}
@@ -61,9 +66,21 @@ export function TasksHub({ viewerRole: role, basePath }: TasksHubProps) {
                 ) : null}
               </TabsTrigger>
             ) : null}
-            {showSchedules ? <TabsTrigger value="recurring">Recurring</TabsTrigger> : null}
-            {showAdminTabs ? <TabsTrigger value="vendors">Service providers</TabsTrigger> : null}
-            {showAdminTabs ? <TabsTrigger value="settings">Settings</TabsTrigger> : null}
+            {showSchedules ? (
+              <TabsTrigger value="recurring">
+                <T>{"Recurring"}</T>
+              </TabsTrigger>
+            ) : null}
+            {showAdminTabs ? (
+              <TabsTrigger value="vendors">
+                <T>{"Service providers"}</T>
+              </TabsTrigger>
+            ) : null}
+            {showAdminTabs ? (
+              <TabsTrigger value="settings">
+                <T>{"Settings"}</T>
+              </TabsTrigger>
+            ) : null}
           </TabsList>
         </div>
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { TitleCell } from "@/components/common/TitleCell";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +33,7 @@ import { useMoveRequestMutations, useMoveRequests } from "@/hooks/use-move-reque
 import { useMyTenancy } from "@/hooks/use-my-tenancy";
 import type { Unit } from "@/hooks/use-units";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { matchesQuery } from "@/lib/search";
 
 type UnifiedStatus = "pending" | "approved" | "rejected" | "cancelled";
@@ -67,6 +69,7 @@ const statusClass: Record<UnifiedStatus, string> = {
 
 /** One list of everything the tenant has asked their manager for. */
 export function TenantRequestsPanel() {
+  const t = useT();
   const { user } = useAuth();
   const { applications, refresh } = useTenantApplications(user?.email);
   const { withdraw, pending: withdrawPending } = useApplicationMutations();
@@ -171,11 +174,11 @@ export function TenantRequestsPanel() {
     try {
       await withdraw(id);
       refresh();
-      toast.success("Application withdrawn", {
+      toast.success(t("Application withdrawn"), {
         description: `${title} removed from your requests.`,
       });
     } catch (err) {
-      toast.error("Could not withdraw application", {
+      toast.error(t("Could not withdraw application"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -188,7 +191,7 @@ export function TenantRequestsPanel() {
   ) => {
     try {
       await create(payload);
-      toast.success(successMsg, { description: "Your property manager will review it." });
+      toast.success(successMsg, { description: t("Your property manager will review it.") });
       refetch();
       return true;
     } catch (err) {
@@ -202,7 +205,7 @@ export function TenantRequestsPanel() {
   const requestMoveOut = async () => {
     const moveOutPropertyId = occupiedUnit?.propertyId || propertyId;
     if (!moveOutPropertyId) {
-      toast.error("You have no tenancy on record.");
+      toast.error(t("You have no tenancy on record."));
       return;
     }
     const ok = await submitMoveRequest(
@@ -220,17 +223,17 @@ export function TenantRequestsPanel() {
 
   const requestMoveIn = async () => {
     if (!propertyId) {
-      toast.error("You have no tenancy on record.");
+      toast.error(t("You have no tenancy on record."));
       return;
     }
     if (!moveInUnitId) {
-      toast.error("Choose a unit to move into.");
+      toast.error(t("Choose a unit to move into."));
       return;
     }
     const selectedUnit = units.find((u) => u._id === moveInUnitId);
     const moveInPropertyId = selectedUnit?.propertyId || propertyId;
     if (!moveInPropertyId) {
-      toast.error("You have no tenancy on record.");
+      toast.error(t("You have no tenancy on record."));
       return;
     }
     const ok = await submitMoveRequest(
@@ -261,9 +264,15 @@ export function TenantRequestsPanel() {
           showing two buttons that can't be used. */}
       {!propertyId ? (
         <div className="mt-8 rounded-2xl border border-dashed border-border bg-card/50 p-6 text-center">
-          <p className="font-display text-lg">Move requests open once you have a home</p>
+          <p className="font-display text-lg">
+            <T>{"Move requests open once you have a home"}</T>
+          </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Apply for a home; when you've moved in, you can ask to move units or move out here.
+            <T>
+              {
+                "Apply for a home; when you've moved in, you can ask to move units or move out here."
+              }
+            </T>
           </p>
         </div>
       ) : (
@@ -271,7 +280,9 @@ export function TenantRequestsPanel() {
           <div className="rounded-2xl border border-border bg-card p-4 shadow-soft">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <h3 className="font-display text-lg">Request a move-out</h3>
+                <h3 className="font-display text-lg">
+                  <T>{"Request a move-out"}</T>
+                </h3>
                 <p className="text-sm text-muted-foreground">
                   {occupiedUnit
                     ? `You are currently in unit ${occupiedUnit.name} (${occupiedUnit.blockName}).`
@@ -285,21 +296,21 @@ export function TenantRequestsPanel() {
                 disabled={createPending || !propertyId || hasPendingMoveOut}
                 onClick={requestMoveOut}
               >
-                <LogOut className="mr-2 h-4 w-4" /> Request move-out
+                <LogOut className="mr-2 h-4 w-4" /> <T>{"Request move-out"}</T>
               </Button>
             </div>
             {propertyId && !hasPendingMoveOut && (
               <Textarea
                 className="mt-3"
                 rows={2}
-                placeholder="Optional note (e.g. intended move-out date)…"
+                placeholder={t("Optional note (e.g. intended move-out date)…")}
                 value={moveOutNote}
                 onChange={(e) => setMoveOutNote(e.target.value)}
               />
             )}
             {hasPendingMoveOut && (
               <p className="mt-3 text-xs text-muted-foreground">
-                You already have a pending move-out request.
+                <T>{"You already have a pending move-out request."}</T>
               </p>
             )}
           </div>
@@ -307,7 +318,9 @@ export function TenantRequestsPanel() {
           <div className="rounded-2xl border border-border bg-card p-4 shadow-soft">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <h3 className="font-display text-lg">Request a move-in</h3>
+                <h3 className="font-display text-lg">
+                  <T>{"Request a move-in"}</T>
+                </h3>
                 <p className="text-sm text-muted-foreground">
                   {availableUnits.length > 0
                     ? `${availableUnits.length} unit(s) available at your property.`
@@ -323,14 +336,14 @@ export function TenantRequestsPanel() {
                 }
                 onClick={requestMoveIn}
               >
-                <LogIn className="mr-2 h-4 w-4" /> Request move-in
+                <LogIn className="mr-2 h-4 w-4" /> <T>{"Request move-in"}</T>
               </Button>
             </div>
             {propertyId && !hasPendingMoveIn && availableUnits.length > 0 && (
               <div className="mt-3 space-y-2">
                 <Select value={moveInUnitId} onValueChange={setMoveInUnitId}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Choose a unit" />
+                    <SelectValue placeholder={t("Choose a unit")} />
                   </SelectTrigger>
                   <SelectContent>
                     {availableUnits.map((u) => (
@@ -342,7 +355,7 @@ export function TenantRequestsPanel() {
                 </Select>
                 <Textarea
                   rows={2}
-                  placeholder="Optional note…"
+                  placeholder={t("Optional note…")}
                   value={moveInNote}
                   onChange={(e) => setMoveInNote(e.target.value)}
                 />
@@ -350,7 +363,7 @@ export function TenantRequestsPanel() {
             )}
             {hasPendingMoveIn && (
               <p className="mt-3 text-xs text-muted-foreground">
-                You already have a pending move-in request.
+                <T>{"You already have a pending move-in request."}</T>
               </p>
             )}
           </div>
@@ -360,24 +373,34 @@ export function TenantRequestsPanel() {
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
         <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
           <TabsList className="h-auto flex-wrap">
-            <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="pending">Pending</TabsTrigger>
-            <TabsTrigger value="approved">Approved</TabsTrigger>
-            <TabsTrigger value="rejected">Rejected</TabsTrigger>
-            <TabsTrigger value="cancelled">Cancelled</TabsTrigger>
+            <TabsTrigger value="all">
+              <T>{"All"}</T>
+            </TabsTrigger>
+            <TabsTrigger value="pending">
+              <T>{"Pending"}</T>
+            </TabsTrigger>
+            <TabsTrigger value="approved">
+              <T>{"Approved"}</T>
+            </TabsTrigger>
+            <TabsTrigger value="rejected">
+              <T>{"Rejected"}</T>
+            </TabsTrigger>
+            <TabsTrigger value="cancelled">
+              <T>{"Cancelled"}</T>
+            </TabsTrigger>
           </TabsList>
         </Tabs>
         <div className="flex flex-wrap items-center gap-3">
           <SearchInput
             value={query}
             onChange={setQuery}
-            placeholder="Search your requests…"
+            placeholder={t("Search your requests…")}
             className="w-full sm:w-56"
           />
           <Button asChild className="rounded-full">
             <Link href="/properties">
               <Plus className="h-4 w-4" />
-              Apply for a home
+              <T>{"Apply for a home"}</T>
             </Link>
           </Button>
         </div>
@@ -387,28 +410,42 @@ export function TenantRequestsPanel() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Request</TableHead>
-              <TableHead>Detail</TableHead>
-              <TableHead>Submitted</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Note</TableHead>
-              <TableHead className="text-right">Action</TableHead>
+              <TableHead>
+                <T>{"Request"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Detail"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Submitted"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Status"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Note"}</T>
+              </TableHead>
+              <TableHead className="text-right">
+                <T>{"Action"}</T>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow>
                 <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
-                  Loading your requests…
+                  <T>{"Loading your requests…"}</T>
                 </TableCell>
               </TableRow>
             ) : visible.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                   <FileText className="mx-auto mb-2 h-6 w-6 opacity-50" />
-                  {rows.length === 0
-                    ? "You have not asked your manager for anything yet."
-                    : "Nothing matches this view."}
+                  <T>
+                    {rows.length === 0
+                      ? "You have not asked your manager for anything yet."
+                      : "Nothing matches this view."}
+                  </T>
                 </TableCell>
               </TableRow>
             ) : (
@@ -416,7 +453,7 @@ export function TenantRequestsPanel() {
                 <TableRow key={row.id}>
                   <TableCell className="font-medium capitalize">
                     <TitleCell className="capitalize" href={row.href || undefined}>
-                      {row.kind === "application" ? "Application" : row.kind}
+                      <T>{row.kind === "application" ? "Application" : row.kind}</T>
                     </TitleCell>
                   </TableCell>
                   <TableCell className="text-muted-foreground">
@@ -436,7 +473,7 @@ export function TenantRequestsPanel() {
                       className={`${statusClass[row.status]} gap-1 capitalize hover:opacity-100`}
                     >
                       {statusIcon[row.status]}
-                      {row.status}
+                      <T>{row.status ?? ""}</T>
                     </Badge>
                   </TableCell>
                   <TableCell className="max-w-xs truncate text-muted-foreground">
@@ -453,11 +490,11 @@ export function TenantRequestsPanel() {
                           row.withdraw && handleWithdraw(row.withdraw.id, row.withdraw.title)
                         }
                       >
-                        Withdraw
+                        <T>{"Withdraw"}</T>
                       </Button>
                     ) : row.status !== "pending" && row.decidedAt ? (
                       <span className="block text-xs text-muted-foreground">
-                        Decided {formatDate(row.decidedAt)}
+                        <T>{"Decided"}</T> {formatDate(row.decidedAt)}
                         {row.decisionNote ? (
                           <span className="mt-0.5 block max-w-xs truncate">{row.decisionNote}</span>
                         ) : null}

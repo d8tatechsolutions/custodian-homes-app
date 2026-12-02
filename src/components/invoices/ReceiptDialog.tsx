@@ -1,6 +1,7 @@
 "use client";
 
 import { Printer } from "lucide-react";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -30,67 +31,95 @@ export const ReceiptDialog = ({ open, onOpenChange, invoice }: ReceiptDialogProp
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Receipt</DialogTitle>
+          <DialogTitle>
+            <T>{"Receipt"}</T>
+          </DialogTitle>
         </DialogHeader>
         {invoice && (
           <div className="space-y-3 text-sm">
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Invoice</span>
+              <span className="text-muted-foreground">
+                <T>{"Invoice"}</T>
+              </span>
               <span className="font-medium">{invoice.invoiceNumber}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Period</span>
+              <span className="text-muted-foreground">
+                <T>{"Period"}</T>
+              </span>
               <span className="font-medium">{formatPeriod(invoice.period)}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Tenant</span>
+              <span className="text-muted-foreground">
+                <T>{"Tenant"}</T>
+              </span>
               <span className="font-medium">{user?.name ?? invoice.tenantId}</span>
             </div>
             {serviceFeeAmount > 0 && (
               <>
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Rent</span>
+                  <span className="text-muted-foreground">
+                    <T>{"Rent"}</T>
+                  </span>
                   <span className="font-medium">{formatKES(rentAmount)}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Service fee</span>
+                  <span className="text-muted-foreground">
+                    <T>{"Service fee"}</T>
+                  </span>
                   <span className="font-medium">{formatKES(serviceFeeAmount)}</span>
                 </div>
               </>
             )}
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Invoice amount</span>
+              <span className="text-muted-foreground">
+                <T>{"Invoice amount"}</T>
+              </span>
               <span className="font-medium">{formatKES(invoice.amountDue)}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Amount received</span>
+              <span className="text-muted-foreground">
+                <T>{"Amount received"}</T>
+              </span>
               <span className="font-medium">
                 {formatKES(Math.min(invoice.amountDue, invoice.amountPaid ?? 0))}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Paid</span>
+              <span className="text-muted-foreground">
+                <T>{"Paid"}</T>
+              </span>
               <span>{invoice.paidAt ? formatDate(invoice.paidAt) : "—"}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Method</span>
-              <span>{invoice.method ?? "—"}</span>
+              <span className="text-muted-foreground">
+                <T>{"Method"}</T>
+              </span>
+              <span>
+                <T>{invoice.method ?? "—"}</T>
+              </span>
             </div>
             {invoice.paymentReference && (
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Reference</span>
+                <span className="text-muted-foreground">
+                  <T>{"Reference"}</T>
+                </span>
                 <span className="font-medium">{invoice.paymentReference}</span>
               </div>
             )}
             {invoice.paymentDescription && (
               <div className="flex items-start justify-between gap-6">
-                <span className="text-muted-foreground">Description</span>
+                <span className="text-muted-foreground">
+                  <T>{"Description"}</T>
+                </span>
                 <span className="text-right">{invoice.paymentDescription}</span>
               </div>
             )}
             {invoice.notes && (
               <div className="flex items-start justify-between gap-6">
-                <span className="text-muted-foreground">Notes</span>
+                <span className="text-muted-foreground">
+                  <T>{"Notes"}</T>
+                </span>
                 <span className="text-right">{invoice.notes}</span>
               </div>
             )}
@@ -98,11 +127,11 @@ export const ReceiptDialog = ({ open, onOpenChange, invoice }: ReceiptDialogProp
         )}
         <DialogFooter>
           <Button variant="outline" className="rounded-full" onClick={() => onOpenChange(false)}>
-            Close
+            <T>{"Close"}</T>
           </Button>
           <Button className="rounded-full" onClick={() => window.print()}>
             <Printer className="h-4 w-4" />
-            Print receipt
+            <T>{"Print receipt"}</T>
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -5,12 +5,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { T } from "@/components/i18n/T";
 import { MarketingShell } from "@/components/MarketingShell";
 import { PropertyMap } from "@/components/PropertyMap";
 import { ClaimPropertyCard } from "@/components/property/ClaimPropertyCard";
 import { PropertyFavoriteButton } from "@/components/property/PropertyFavoriteButton";
 import { PropertyLightbox } from "@/components/property/PropertyLightbox";
-import { SiteHeader } from "@/components/SiteHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -172,26 +172,24 @@ const PropertyDetails = () => {
 
   if (loading) {
     return (
-      <div className="min-h-dvh bg-background">
-        <SiteHeader />
+      <MarketingShell>
         <div className="container py-32 text-center">
           <p className="text-muted-foreground">{t("Loading property…")}</p>
         </div>
-      </div>
+      </MarketingShell>
     );
   }
 
   if (!property) {
     return (
-      <div className="min-h-dvh bg-background">
-        <SiteHeader />
+      <MarketingShell>
         <div className="container py-32 text-center">
           <h1 className="font-display text-3xl">{t("Property not found")}</h1>
           <Button asChild className="mt-6">
             <Link href="/properties">{t("Back to listings")}</Link>
           </Button>
         </div>
-      </div>
+      </MarketingShell>
     );
   }
 
@@ -470,9 +468,11 @@ const PropertyDetails = () => {
                       >
                         <span className="font-medium">
                           {floor.block ? `${blockLabel(floor.block)} · ` : ""}
-                          {floor.label === defaultFloorName(floor.level)
-                            ? defaultFloorName(floor.level, null, t)
-                            : t(floor.label)}
+                          <T>
+                            {(floor.label === defaultFloorName(floor.level)
+                              ? defaultFloorName(floor.level, null, t)
+                              : t(floor.label)) ?? ""}
+                          </T>
                         </span>
                         {floor.use && floor.use !== "residential" && (
                           <span className="ml-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
@@ -536,7 +536,7 @@ const PropertyDetails = () => {
                     </p>
                   )}
                   {unitsLoaded && unitDetails.length > 0 && (
-                    <ul aria-label="Units" className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <ul aria-label={t("Units")} className="mt-4 grid gap-3 sm:grid-cols-2">
                       {unitDetails.map((unit) => (
                         <li
                           key={unit._id}
@@ -725,7 +725,7 @@ const PropertyDetails = () => {
                           type="email"
                           required
                           maxLength={255}
-                          placeholder="you@example.com"
+                          placeholder={t("you@example.com")}
                           value={form.email}
                           onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
                         />

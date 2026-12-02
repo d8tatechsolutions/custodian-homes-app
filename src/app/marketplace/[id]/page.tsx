@@ -16,8 +16,9 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ListingSourceLabel } from "@/components/brokers/ListingSourceLabel";
+import { T } from "@/components/i18n/T";
+import { MarketingShell } from "@/components/MarketingShell";
 import { UsdHint } from "@/components/money/Money";
-import { SiteHeader } from "@/components/SiteHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,10 +34,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
+import { useT } from "@/lib/i18n/client";
 import { isOptimizableImage } from "@/lib/image-hosts";
 import type { PublicListingProjection } from "@/lib/listings";
 
 export default function ListingDetailPage() {
+  const t = useT();
   const { id } = useParams();
   const listingIdOrShareCode = typeof id === "string" ? id : "";
   const [listing, setListing] = useState<PublicListingProjection | null>(null);
@@ -168,30 +171,34 @@ export default function ListingDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-dvh bg-background">
-        <SiteHeader />
+      <MarketingShell>
         <div className="py-24 text-center">
           <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          <p className="text-muted-foreground">Loading unit listing...</p>
+          <p className="text-muted-foreground">
+            <T>{"Loading unit listing..."}</T>
+          </p>
         </div>
-      </div>
+      </MarketingShell>
     );
   }
 
   if (!listing) {
     return (
-      <div className="min-h-dvh bg-background">
-        <SiteHeader />
+      <MarketingShell>
         <div className="container py-24 text-center">
-          <h2 className="text-2xl font-bold">Listing Unavailable</h2>
+          <h2 className="text-2xl font-bold">
+            <T>{"Listing Unavailable"}</T>
+          </h2>
           <p className="mt-2 text-muted-foreground">
-            This unit listing may have been leased, paused, or withdrawn.
+            <T>{"This unit listing may have been leased, paused, or withdrawn."}</T>
           </p>
           <Button asChild className="mt-6">
-            <Link href="/properties?view=units">Browse Other Units</Link>
+            <Link href="/properties?view=units">
+              <T>{"Browse Other Units"}</T>
+            </Link>
           </Button>
         </div>
-      </div>
+      </MarketingShell>
     );
   }
 
@@ -202,15 +209,14 @@ export default function ListingDetailPage() {
       ];
 
   return (
-    <div className="min-h-dvh bg-background pb-16">
-      <SiteHeader />
+    <MarketingShell>
       <div className="container py-8">
         <Link
           href="/properties?view=units"
           className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Marketplace
+          <T>{"Back to Marketplace"}</T>
         </Link>
 
         {/* Header */}
@@ -218,7 +224,7 @@ export default function ListingDetailPage() {
           <div>
             <div className="flex items-center gap-2">
               <Badge variant="outline" className="text-primary border-primary/20">
-                Unit {listing.unit.name}
+                <T>{"Unit"}</T> {listing.unit.name}
               </Badge>
               <Badge variant="secondary" className="capitalize">
                 {listing.property.type}
@@ -242,7 +248,7 @@ export default function ListingDetailPage() {
               ) : (
                 <Share2 className="mr-1.5 h-4 w-4" />
               )}
-              {copied ? "Copied" : "Share"}
+              <T>{copied ? "Copied" : "Share"}</T>
             </Button>
           </div>
         </div>
@@ -273,7 +279,7 @@ export default function ListingDetailPage() {
             ))}
             {images.length <= 1 && (
               <div className="flex items-center justify-center rounded-2xl border border-dashed bg-muted text-xs text-muted-foreground">
-                More photos coming soon
+                <T>{"More photos coming soon"}</T>
               </div>
             )}
           </div>
@@ -289,8 +295,12 @@ export default function ListingDetailPage() {
                   <BedDouble className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Bedrooms</p>
-                  <p className="font-semibold text-foreground">{listing.unit.beds} Beds</p>
+                  <p className="text-xs text-muted-foreground">
+                    <T>{"Bedrooms"}</T>
+                  </p>
+                  <p className="font-semibold text-foreground">
+                    {listing.unit.beds} <T>{"Beds"}</T>
+                  </p>
                 </div>
               </div>
 
@@ -299,8 +309,12 @@ export default function ListingDetailPage() {
                   <Bath className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Bathrooms</p>
-                  <p className="font-semibold text-foreground">{listing.unit.baths} Baths</p>
+                  <p className="text-xs text-muted-foreground">
+                    <T>{"Bathrooms"}</T>
+                  </p>
+                  <p className="font-semibold text-foreground">
+                    {listing.unit.baths} <T>{"Baths"}</T>
+                  </p>
                 </div>
               </div>
 
@@ -309,7 +323,9 @@ export default function ListingDetailPage() {
                   <DoorOpen className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Floor</p>
+                  <p className="text-xs text-muted-foreground">
+                    <T>{"Floor"}</T>
+                  </p>
                   <p className="font-semibold text-foreground">
                     {listing.unit.floorLabel || `Level ${listing.unit.floorLevel}`}
                   </p>
@@ -321,7 +337,9 @@ export default function ListingDetailPage() {
                   <Maximize2 className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Area</p>
+                  <p className="text-xs text-muted-foreground">
+                    <T>{"Area"}</T>
+                  </p>
                   <p className="font-semibold text-foreground">
                     {listing.unit.area ? `${listing.unit.area} m²` : "Standard"}
                   </p>
@@ -331,7 +349,9 @@ export default function ListingDetailPage() {
 
             {/* Description */}
             <div className="space-y-3">
-              <h2 className="text-xl font-bold">About this Unit</h2>
+              <h2 className="text-xl font-bold">
+                <T>{"About this Unit"}</T>
+              </h2>
               <p className="whitespace-pre-line text-muted-foreground leading-relaxed">
                 {listing.description || "Spacious, comfortable unit available for lease."}
               </p>
@@ -340,7 +360,9 @@ export default function ListingDetailPage() {
             {/* Amenities */}
             {listing.amenities?.length > 0 && (
               <div className="space-y-3">
-                <h2 className="text-xl font-bold">Amenities & Features</h2>
+                <h2 className="text-xl font-bold">
+                  <T>{"Amenities & Features"}</T>
+                </h2>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {listing.amenities.map((amenity) => (
                     <div
@@ -360,35 +382,45 @@ export default function ListingDetailPage() {
           <div className="lg:col-span-4">
             <div className="sticky top-24 rounded-2xl border border-border bg-card p-6 shadow-soft">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Asking Rent
+                <T>{"Asking Rent"}</T>
               </p>
               <div className="mt-1 flex items-baseline gap-1">
                 <span className="text-3xl font-bold text-foreground">
-                  KES {listing.askingRent.toLocaleString()}
+                  <T>{"KES"}</T> {listing.askingRent.toLocaleString()}
                 </span>
-                <span className="text-sm text-muted-foreground">/ month</span>
+                <span className="text-sm text-muted-foreground">
+                  <T>{"/ month"}</T>
+                </span>
               </div>
               <UsdHint amount={listing.askingRent} />
               <ListingSourceLabel broker={sharedByBroker} className="mt-2 block" />
 
               <div className="mt-6 space-y-3 border-t border-border pt-4 text-sm">
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Service Charge</span>
+                  <span>
+                    <T>{"Service Charge"}</T>
+                  </span>
                   <span className="font-medium text-foreground">
-                    KES {listing.serviceCharge.toLocaleString()}
+                    <T>{"KES"}</T> {listing.serviceCharge.toLocaleString()}
                   </span>
                 </div>
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Security Deposit</span>
+                  <span>
+                    <T>{"Security Deposit"}</T>
+                  </span>
                   <span className="font-medium text-foreground">
-                    {listing.depositMonths} month{listing.depositMonths > 1 ? "s" : ""} (KES{" "}
+                    {listing.depositMonths} <T>{"month"}</T>
+                    {listing.depositMonths > 1 ? "s" : ""} <T>{"(KES"}</T>{" "}
                     {(listing.askingRent * listing.depositMonths).toLocaleString()})
                   </span>
                 </div>
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Minimum Stay</span>
+                  <span>
+                    <T>{"Minimum Stay"}</T>
+                  </span>
                   <span className="font-medium text-foreground">
-                    {listing.minimumStayMonths} month{listing.minimumStayMonths > 1 ? "s" : ""}
+                    {listing.minimumStayMonths} <T>{"month"}</T>
+                    {listing.minimumStayMonths > 1 ? "s" : ""}
                   </span>
                 </div>
               </div>
@@ -396,29 +428,33 @@ export default function ListingDetailPage() {
               {/* Only tenants (and signed-out visitors, sent to sign in) can apply. */}
               {user && user.role !== "tenant" ? (
                 <p className="mt-6 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-                  Only tenant accounts can apply for a home.
+                  <T>{"Only tenant accounts can apply for a home."}</T>
                 </p>
               ) : (
                 <Dialog open={applyOpen} onOpenChange={setApplyOpen}>
                   <DialogTrigger asChild>
                     <Button className="mt-6 w-full" size="lg">
-                      Apply for this Unit
+                      <T>{"Apply for this Unit"}</T>
                     </Button>
                   </DialogTrigger>
                   <DialogContent>
                     <DialogHeader>
-                      <DialogTitle>Apply for Unit {listing.unit.name}</DialogTitle>
+                      <DialogTitle>
+                        <T>{"Apply for Unit"}</T> {listing.unit.name}
+                      </DialogTitle>
                       <DialogDescription>
-                        Submit your application directly to the property administration.
+                        <T>{"Submit your application directly to the property administration."}</T>
                       </DialogDescription>
                     </DialogHeader>
 
                     <div className="space-y-4 py-2">
                       <div className="space-y-1">
-                        <Label>Introduction Note / Message</Label>
+                        <Label>
+                          <T>{"Introduction Note / Message"}</T>
+                        </Label>
                         <Textarea
                           rows={3}
-                          placeholder="Tell the landlord when you'd like to move in..."
+                          placeholder={t("Tell the landlord when you'd like to move in...")}
                           value={applyForm.message}
                           onChange={(e) =>
                             setApplyForm((prev) => ({ ...prev, message: e.target.value }))
@@ -433,10 +469,10 @@ export default function ListingDetailPage() {
                         onClick={() => setApplyOpen(false)}
                         disabled={submitting}
                       >
-                        Cancel
+                        <T>{"Cancel"}</T>
                       </Button>
                       <Button onClick={handleApply} disabled={submitting}>
-                        {submitting ? "Submitting..." : "Submit Application"}
+                        <T>{submitting ? "Submitting..." : "Submit Application"}</T>
                       </Button>
                     </DialogFooter>
                   </DialogContent>
@@ -444,12 +480,12 @@ export default function ListingDetailPage() {
               )}
 
               <p className="mt-4 text-center text-xs text-muted-foreground">
-                Verified Vacant Unit • Secure Application Flow
+                <T>{"Verified Vacant Unit • Secure Application Flow"}</T>
               </p>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </MarketingShell>
   );
 }

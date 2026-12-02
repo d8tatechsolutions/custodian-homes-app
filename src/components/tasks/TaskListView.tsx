@@ -15,6 +15,7 @@ import { useEffect, useMemo, useState } from "react";
 import { type DataColumn, DataTable } from "@/components/common/DataTable";
 import { EmptyState } from "@/components/common/EmptyState";
 import { TitleCell } from "@/components/common/TitleCell";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { DndTaskBoard, NoDrag } from "@/components/tasks/DndTaskBoard";
@@ -32,6 +33,7 @@ import {
 import { useMaintenanceTasks, useTaskCategories } from "@/hooks/use-maintenance";
 import { useProperties } from "@/hooks/use-properties";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import {
   ACTIVE_TASK_STATUSES,
   TASK_STATUS_LABELS,
@@ -75,6 +77,7 @@ export function TaskListView({
   prefill,
   onPrefillConsumed,
 }: TaskListViewProps) {
+  const tr = useT();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
   const [propertyId, setPropertyId] = useState("all");
   const [priority, setPriority] = useState("all");
@@ -165,11 +168,16 @@ export function TaskListView({
           <span>
             {t.assignedToName}
             {t.assignee?.kind === "vendor" ? (
-              <span className="text-xs text-muted-foreground"> · service provider</span>
+              <span className="text-xs text-muted-foreground">
+                {" "}
+                <T>{"· service provider"}</T>
+              </span>
             ) : null}
           </span>
         ) : (
-          <span className="text-muted-foreground">Unassigned</span>
+          <span className="text-muted-foreground">
+            <T>{"Unassigned"}</T>
+          </span>
         ),
     },
     {
@@ -215,12 +223,12 @@ export function TaskListView({
           className="h-8 w-[130px] rounded-full text-xs"
           aria-label={`Move ${t.title}`}
         >
-          <SelectValue placeholder="Move to…" />
+          <SelectValue placeholder={tr("Move to…")} />
         </SelectTrigger>
         <SelectContent>
           {options.map((s) => (
             <SelectItem key={s} value={s}>
-              {TASK_STATUS_LABELS[s]}
+              <T>{TASK_STATUS_LABELS[s] ?? ""}</T>
             </SelectItem>
           ))}
         </SelectContent>
@@ -244,12 +252,14 @@ export function TaskListView({
             <SearchInput
               value={query}
               onChange={setQuery}
-              placeholder="Search tasks, places, people"
+              placeholder={tr("Search tasks, places, people")}
             />
           </div>
           <div className="flex items-center gap-2">
             <fieldset className="inline-flex rounded-full border border-border p-0.5">
-              <legend className="sr-only">View</legend>
+              <legend className="sr-only">
+                <T>{"View"}</T>
+              </legend>
               {(["list", "board"] as const).map((v) => (
                 <button
                   key={v}
@@ -268,36 +278,42 @@ export function TaskListView({
                   ) : (
                     <KanbanSquare className="h-3.5 w-3.5" />
                   )}
-                  {v === "list" ? "List" : "Board"}
+                  <T>{v === "list" ? "List" : "Board"}</T>
                 </button>
               ))}
             </fieldset>
             <Button className="rounded-full" onClick={() => setFormOpen(true)}>
-              <Plus className="mr-1.5 h-4 w-4" /> New task
+              <Plus className="mr-1.5 h-4 w-4" /> <T>{"New task"}</T>
             </Button>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
           <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
-            <SelectTrigger aria-label="Status filter">
+            <SelectTrigger aria-label={tr("Status filter")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="active">All open work</SelectItem>
-              <SelectItem value="all">Everything</SelectItem>
+              <SelectItem value="active">
+                <T>{"All open work"}</T>
+              </SelectItem>
+              <SelectItem value="all">
+                <T>{"Everything"}</T>
+              </SelectItem>
               {(Object.keys(TASK_STATUS_LABELS) as TaskStatusV2[]).map((s) => (
                 <SelectItem key={s} value={s}>
-                  {TASK_STATUS_LABELS[s]}
+                  <T>{TASK_STATUS_LABELS[s] ?? ""}</T>
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Select value={propertyId} onValueChange={setPropertyId}>
-            <SelectTrigger aria-label="Property filter">
+            <SelectTrigger aria-label={tr("Property filter")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All properties</SelectItem>
+              <SelectItem value="all">
+                <T>{"All properties"}</T>
+              </SelectItem>
               {properties.map((p) => (
                 <SelectItem key={p._id} value={p._id}>
                   {p.title}
@@ -306,22 +322,32 @@ export function TaskListView({
             </SelectContent>
           </Select>
           <Select value={priority} onValueChange={setPriority}>
-            <SelectTrigger aria-label="Priority filter">
+            <SelectTrigger aria-label={tr("Priority filter")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Any priority</SelectItem>
-              <SelectItem value="high">High</SelectItem>
-              <SelectItem value="medium">Medium</SelectItem>
-              <SelectItem value="low">Low</SelectItem>
+              <SelectItem value="all">
+                <T>{"Any priority"}</T>
+              </SelectItem>
+              <SelectItem value="high">
+                <T>{"High"}</T>
+              </SelectItem>
+              <SelectItem value="medium">
+                <T>{"Medium"}</T>
+              </SelectItem>
+              <SelectItem value="low">
+                <T>{"Low"}</T>
+              </SelectItem>
             </SelectContent>
           </Select>
           <Select value={category} onValueChange={setCategory}>
-            <SelectTrigger aria-label="Category filter">
+            <SelectTrigger aria-label={tr("Category filter")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Any category</SelectItem>
+              <SelectItem value="all">
+                <T>{"Any category"}</T>
+              </SelectItem>
               {categories.map((c) => (
                 <SelectItem key={`${c.builtIn}-${c.name}`} value={c.name}>
                   {c.name}
@@ -349,7 +375,7 @@ export function TaskListView({
           rowActions={(t) => moveMenu(t)}
         />
       ) : loading ? null : visible.length === 0 ? (
-        <EmptyState title="No tasks match these filters" />
+        <EmptyState title={tr("No tasks match these filters")} />
       ) : (
         <DndTaskBoard
           columns={BOARD_COLUMNS.map((c) => ({ id: c.key, title: c.title }))}

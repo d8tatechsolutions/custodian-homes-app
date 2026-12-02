@@ -4,6 +4,7 @@ import { Building2, Plus, TrendingUp, Users } from "lucide-react";
 import Link from "next/link";
 import { TitleCell } from "@/components/common/TitleCell";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,10 +23,12 @@ import { useProperties } from "@/hooks/use-properties";
 import { useTenants } from "@/hooks/use-tenants";
 import { useUnitSummary } from "@/hooks/use-unit-summary";
 import { formatKES, formatPeriod } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { propertyTypeLabel } from "@/lib/property-types";
 import { statusLabel } from "@/lib/status-labels";
 
 const AdminDashboard = () => {
+  const t = useT();
   const { properties, loading } = useProperties();
   const { tenants } = useTenants();
   const { caretakers } = useCaretakers();
@@ -61,14 +64,14 @@ const AdminDashboard = () => {
     <DashboardShell
       roleName="Owner"
       nav={nav}
-      title="Portfolio overview"
+      title={t("Portfolio overview")}
       subtitle="Your buildings, people, and performance at a glance."
     >
       <div className="mb-6 flex justify-end">
         <Button asChild className="rounded-full">
           <Link href="/dashboard/admin/portfolio">
             <Plus className="mr-2 h-4 w-4" />
-            New property
+            <T>{"New property"}</T>
           </Link>
         </Button>
       </div>
@@ -108,12 +111,18 @@ const AdminDashboard = () => {
       <div className="mt-10 grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 rounded-2xl border border-border bg-card p-6 shadow-soft">
           <div className="flex items-center justify-between">
-            <h3 className="font-display text-xl font-semibold">Property distribution</h3>
-            <span className="text-xs text-muted-foreground">By type</span>
+            <h3 className="font-display text-xl font-semibold">
+              <T>{"Property distribution"}</T>
+            </h3>
+            <span className="text-xs text-muted-foreground">
+              <T>{"By type"}</T>
+            </span>
           </div>
           <div className="mt-6 space-y-4">
             {distribution.length === 0 && (
-              <p className="text-sm text-muted-foreground">No properties yet.</p>
+              <p className="text-sm text-muted-foreground">
+                <T>{"No properties yet."}</T>
+              </p>
             )}
             {distribution.map((d) => (
               <div key={d.type}>
@@ -133,7 +142,9 @@ const AdminDashboard = () => {
         </div>
 
         <div className="rounded-2xl border border-border bg-secondary p-6 text-secondary-foreground shadow-elevated">
-          <p className="text-xs uppercase tracking-widest text-primary-glow">Rent collected</p>
+          <p className="text-xs uppercase tracking-widest text-primary-glow">
+            <T>{"Rent collected"}</T>
+          </p>
           <p className="mt-2 font-display text-4xl font-semibold">
             {amountsLoading ? "…" : formatKES(amounts.rentCollected)}
           </p>
@@ -144,20 +155,26 @@ const AdminDashboard = () => {
           </p>
           <dl className="mt-5 space-y-2 text-sm">
             <div className="flex justify-between gap-3">
-              <dt className="text-secondary-foreground/70">Potential monthly rent (snapshot)</dt>
+              <dt className="text-secondary-foreground/70">
+                <T>{"Potential monthly rent (snapshot)"}</T>
+              </dt>
               <dd className="whitespace-nowrap font-medium">
                 {amountsLoading ? "…" : formatKES(amounts.potentialMonthlyRent)}
               </dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-secondary-foreground/70">Contracted rent</dt>
+              <dt className="text-secondary-foreground/70">
+                <T>{"Contracted rent"}</T>
+              </dt>
               <dd className="whitespace-nowrap font-medium">
                 {amountsLoading ? "…" : formatKES(amounts.contractedRent)}
               </dd>
             </div>
           </dl>
           <p className="mt-3 text-xs text-secondary-foreground/60">
-            Contracted and collected cover the period above; potential is a current snapshot.
+            <T>
+              {"Contracted and collected cover the period above; potential is a current snapshot."}
+            </T>
           </p>
           <div className="mt-6 flex h-24 gap-3">
             {amountBars.map((bar) => (
@@ -175,7 +192,7 @@ const AdminDashboard = () => {
                   />
                 </div>
                 <span className="text-[10px] uppercase tracking-wider text-secondary-foreground/70">
-                  {bar.label}
+                  <T>{bar.label ?? ""}</T>
                 </span>
               </div>
             ))}
@@ -184,30 +201,44 @@ const AdminDashboard = () => {
       </div>
 
       <div className="mt-10">
-        <h2 className="mb-4 font-display text-2xl font-semibold tracking-tight">All properties</h2>
+        <h2 className="mb-4 font-display text-2xl font-semibold tracking-tight">
+          <T>{"All properties"}</T>
+        </h2>
         <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Title</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Location</TableHead>
-                <TableHead className="whitespace-nowrap">Vacant units</TableHead>
-                <TableHead>Caretakers</TableHead>
-                <TableHead className="text-right">Status</TableHead>
+                <TableHead>
+                  <T>{"Title"}</T>
+                </TableHead>
+                <TableHead>
+                  <T>{"Type"}</T>
+                </TableHead>
+                <TableHead>
+                  <T>{"Location"}</T>
+                </TableHead>
+                <TableHead className="whitespace-nowrap">
+                  <T>{"Vacant units"}</T>
+                </TableHead>
+                <TableHead>
+                  <T>{"Caretakers"}</T>
+                </TableHead>
+                <TableHead className="text-right">
+                  <T>{"Status"}</T>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
                   <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
-                    Loading properties...
+                    <T>{"Loading properties..."}</T>
                   </TableCell>
                 </TableRow>
               ) : properties.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
-                    No properties found.
+                    <T>{"No properties found."}</T>
                   </TableCell>
                 </TableRow>
               ) : (
@@ -242,7 +273,9 @@ const AdminDashboard = () => {
                       </div>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Badge variant="outline">{statusLabel(p.status) || "—"}</Badge>
+                      <Badge variant="outline">
+                        <T>{(statusLabel(p.status) || "—") ?? ""}</T>
+                      </Badge>
                     </TableCell>
                   </TableRow>
                 ))

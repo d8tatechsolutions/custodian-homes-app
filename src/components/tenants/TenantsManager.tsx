@@ -7,6 +7,7 @@ import { CountryCodeSelect } from "@/components/account/CountryCodeSelect";
 import { LoadError } from "@/components/common/LoadError";
 import { TitleCell } from "@/components/common/TitleCell";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import {
@@ -59,6 +60,7 @@ import {
 } from "@/hooks/use-tenants";
 import { useUnits } from "@/hooks/use-units";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { isAccessNotice } from "@/lib/not-assigned";
 import { DEFAULT_COUNTRY, formatPhone, isValidE164, parsePhone, toE164 } from "@/lib/phone";
 import { matchesQuery } from "@/lib/search";
@@ -107,6 +109,7 @@ export const TenantsManager = ({
   allowedProperties,
   canAssignUnits = canSetStatus,
 }: TenantsManagerProps) => {
+  const t = useT();
   const { tenants, loading, error, refetch } = useTenants();
   const { properties } = useProperties();
   const { createTenant, updateTenant, deleteTenant, assignUnit, vacateUnit, pending } =
@@ -236,7 +239,7 @@ export const TenantsManager = ({
           phone: phone ?? "",
           ...(canSetStatus ? { status: form.status } : {}),
         });
-        toast.success("Tenant updated", { description: `${input.name} was saved.` });
+        toast.success(t("Tenant updated"), { description: `${input.name} was saved.` });
       } else {
         const result = await createTenant({
           ...input,
@@ -245,7 +248,7 @@ export const TenantsManager = ({
         if (result?.temporaryPassword) {
           setCredentials({ phone: phone ?? "", password: result.temporaryPassword });
         }
-        toast.success("Tenant added", { description: `${input.name} was added.` });
+        toast.success(t("Tenant added"), { description: `${input.name} was added.` });
       }
       setDialogOpen(false);
       refetch();
@@ -261,12 +264,12 @@ export const TenantsManager = ({
     if (!deleting) return;
     try {
       await deleteTenant(deleting._id);
-      toast.success("Tenant removed", { description: `${deleting.name} was removed.` });
+      toast.success(t("Tenant removed"), { description: `${deleting.name} was removed.` });
       setDeleting(null);
       refetch();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to delete tenant";
-      toast.error("Could not remove tenant", { description: message });
+      toast.error(t("Could not remove tenant"), { description: message });
     }
   };
 
@@ -280,7 +283,7 @@ export const TenantsManager = ({
     try {
       await assignUnit(assigning._id, assignUnitId);
       const unit = vacantUnits.find((u) => u._id === assignUnitId);
-      toast.success("Unit assigned", {
+      toast.success(t("Unit assigned"), {
         description: `${assigning.name} was moved into ${unit?.name ?? "the unit"}.`,
       });
       setAssigning(null);
@@ -288,7 +291,7 @@ export const TenantsManager = ({
       refetch();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to assign unit";
-      toast.error("Could not assign unit", { description: message });
+      toast.error(t("Could not assign unit"), { description: message });
     }
   };
 
@@ -296,14 +299,14 @@ export const TenantsManager = ({
     if (!vacating) return;
     try {
       await vacateUnit(vacating._id);
-      toast.success("Unit vacated", {
+      toast.success(t("Unit vacated"), {
         description: `${vacating.name} was unassigned from their unit.`,
       });
       setVacating(null);
       refetch();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to vacate unit";
-      toast.error("Could not vacate unit", { description: message });
+      toast.error(t("Could not vacate unit"), { description: message });
     }
   };
 
@@ -313,7 +316,7 @@ export const TenantsManager = ({
       <DashboardShell
         roleName={roleName}
         nav={nav}
-        title="Tenants"
+        title={t("Tenants")}
         subtitle="Manage the tenants across your properties."
       >
         <LoadError message={error} />
@@ -325,7 +328,7 @@ export const TenantsManager = ({
     <DashboardShell
       roleName={roleName}
       nav={nav}
-      title="Tenants"
+      title={t("Tenants")}
       subtitle="Manage the tenants across your properties."
     >
       <div className="mb-6 grid gap-4 md:grid-cols-4">
@@ -345,7 +348,7 @@ export const TenantsManager = ({
           <TabsList>
             {(["all", "pending", "active", "rejected"] as const).map((t) => (
               <TabsTrigger key={t} value={t} className="capitalize">
-                {t}
+                <T>{t}</T>
                 <span className="ml-1.5 text-xs text-muted-foreground">{counts[t]}</span>
               </TabsTrigger>
             ))}
@@ -356,15 +359,17 @@ export const TenantsManager = ({
           <SearchInput
             value={query}
             onChange={setQuery}
-            placeholder="Search tenants…"
+            placeholder={t("Search tenants…")}
             className="w-full sm:w-56"
           />
           <Select value={propertyFilter} onValueChange={setPropertyFilter}>
             <SelectTrigger className="w-full min-w-0 flex-1 sm:w-56 sm:flex-none">
-              <SelectValue placeholder="All properties" />
+              <SelectValue placeholder={t("All properties")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All properties</SelectItem>
+              <SelectItem value="all">
+                <T>{"All properties"}</T>
+              </SelectItem>
               {propertyOptions.map((p) => (
                 <SelectItem key={p._id} value={p._id}>
                   {p.title}
@@ -374,22 +379,26 @@ export const TenantsManager = ({
           </Select>
           <Button className="rounded-full" onClick={openCreate}>
             <Plus className="h-4 w-4" />
-            Add tenant
+            <T>{"Add tenant"}</T>
           </Button>
         </div>
       </div>
 
       <div className="mt-6">
         {loading ? (
-          <p className="text-muted-foreground">Loading tenants…</p>
+          <p className="text-muted-foreground">
+            <T>{"Loading tenants…"}</T>
+          </p>
         ) : error ? (
           <LoadError message={error} />
         ) : visible.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
             <Users className="mx-auto h-8 w-8 text-muted-foreground" />
-            <h3 className="mt-3 font-display text-xl">No tenants in this view</h3>
+            <h3 className="mt-3 font-display text-xl">
+              <T>{"No tenants in this view"}</T>
+            </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Adjust the filters or add a tenant to get started.
+              <T>{"Adjust the filters or add a tenant to get started."}</T>
             </p>
           </div>
         ) : (
@@ -397,14 +406,30 @@ export const TenantsManager = ({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Tenant</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Property</TableHead>
-                  <TableHead>Unit</TableHead>
-                  <TableHead>Requested</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Joined</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>
+                    <T>{"Tenant"}</T>
+                  </TableHead>
+                  <TableHead>
+                    <T>{"Email"}</T>
+                  </TableHead>
+                  <TableHead>
+                    <T>{"Property"}</T>
+                  </TableHead>
+                  <TableHead>
+                    <T>{"Unit"}</T>
+                  </TableHead>
+                  <TableHead>
+                    <T>{"Requested"}</T>
+                  </TableHead>
+                  <TableHead>
+                    <T>{"Status"}</T>
+                  </TableHead>
+                  <TableHead>
+                    <T>{"Joined"}</T>
+                  </TableHead>
+                  <TableHead className="text-right">
+                    <T>{"Actions"}</T>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -442,7 +467,7 @@ export const TenantsManager = ({
                             variant="outline"
                             className="text-[10px] font-normal capitalize px-1.5 py-0 text-muted-foreground"
                           >
-                            {t.type ?? "residential"}
+                            <T>{t.type ?? "residential"}</T>
                           </Badge>
                         </div>
                       </TableCell>
@@ -468,7 +493,7 @@ export const TenantsManager = ({
                       </TableCell>
                       <TableCell>
                         <Badge className={`${statusClass[t.status]} capitalize hover:opacity-100`}>
-                          {t.status}
+                          <T>{t.status ?? ""}</T>
                         </Badge>
                       </TableCell>
                       <TableCell className="text-muted-foreground">
@@ -478,16 +503,16 @@ export const TenantsManager = ({
                         <div className="flex justify-end gap-2">
                           {canAssignUnits && !t.unit && (
                             <Button size="sm" variant="outline" onClick={() => openAssign(t)}>
-                              Assign unit
+                              <T>{"Assign unit"}</T>
                             </Button>
                           )}
                           {canAssignUnits && t.unit && (
                             <Button size="sm" variant="outline" onClick={() => setVacating(t)}>
-                              Vacate
+                              <T>{"Vacate"}</T>
                             </Button>
                           )}
                           <Button size="sm" variant="outline" onClick={() => openEdit(t)}>
-                            Edit
+                            <T>{"Edit"}</T>
                           </Button>
                           <Button
                             size="sm"
@@ -495,7 +520,7 @@ export const TenantsManager = ({
                             className="text-destructive hover:text-destructive"
                             onClick={() => setDeleting(t)}
                           >
-                            Remove
+                            <T>{"Remove"}</T>
                           </Button>
                         </div>
                       </TableCell>
@@ -516,35 +541,47 @@ export const TenantsManager = ({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit tenant" : "Add tenant"}</DialogTitle>
+            <DialogTitle>
+              <T>{editing ? "Edit tenant" : "Add tenant"}</T>
+            </DialogTitle>
             <DialogDescription>
-              {editing
-                ? "Update the details of this tenant."
-                : "Register a new tenant on one of your properties."}
+              <T>
+                {editing
+                  ? "Update the details of this tenant."
+                  : "Register a new tenant on one of your properties."}
+              </T>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="tenant-name">Name</Label>
+              <Label htmlFor="tenant-name">
+                <T>{"Name"}</T>
+              </Label>
               <Input
                 id="tenant-name"
-                placeholder="e.g. Amina Otieno"
+                placeholder={t("e.g. Amina Otieno")}
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
               />
               {formErrors.name && <p className="text-xs text-destructive">{formErrors.name}</p>}
             </div>
             <div className="space-y-2">
-              <Label>Email or phone</Label>
+              <Label>
+                <T>{"Email or phone"}</T>
+              </Label>
               <p className="text-xs text-muted-foreground">
-                Provide at least one. A phone-only tenant gets a temporary password you can share.
+                <T>
+                  {
+                    "Provide at least one. A phone-only tenant gets a temporary password you can share."
+                  }
+                </T>
               </p>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Input
-                    aria-label="Email"
+                    aria-label={t("Email")}
                     type="email"
-                    placeholder="you@example.com"
+                    placeholder={t("you@example.com")}
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
                   />
@@ -556,7 +593,7 @@ export const TenantsManager = ({
                   <div className="flex gap-2">
                     <CountryCodeSelect value={dial} onChange={setDial} />
                     <Input
-                      aria-label="Phone"
+                      aria-label={t("Phone")}
                       id="tenant-phone"
                       inputMode="tel"
                       placeholder="712 345 678"
@@ -572,13 +609,15 @@ export const TenantsManager = ({
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Property</Label>
+                <Label>
+                  <T>{"Property"}</T>
+                </Label>
                 <Select
                   value={form.propertyId}
                   onValueChange={(v) => setForm({ ...form, propertyId: v })}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select property" />
+                    <SelectValue placeholder={t("Select property")} />
                   </SelectTrigger>
                   <SelectContent>
                     {propertyOptions.map((p) => (
@@ -593,25 +632,35 @@ export const TenantsManager = ({
                 )}
               </div>
               <div className="space-y-2">
-                <Label>Tenant Type</Label>
+                <Label>
+                  <T>{"Tenant Type"}</T>
+                </Label>
                 <Select
                   value={form.type}
                   onValueChange={(v) => setForm({ ...form, type: v as TenantType })}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select type" />
+                    <SelectValue placeholder={t("Select type")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="residential">Residential</SelectItem>
-                    <SelectItem value="commercial">Commercial</SelectItem>
-                    <SelectItem value="owning">Owning</SelectItem>
+                    <SelectItem value="residential">
+                      <T>{"Residential"}</T>
+                    </SelectItem>
+                    <SelectItem value="commercial">
+                      <T>{"Commercial"}</T>
+                    </SelectItem>
+                    <SelectItem value="owning">
+                      <T>{"Owning"}</T>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
             {canSetStatus && (
               <div className="space-y-2">
-                <Label>Status</Label>
+                <Label>
+                  <T>{"Status"}</T>
+                </Label>
                 <Select
                   value={form.status}
                   onValueChange={(v) => setForm({ ...form, status: v as TenantStatus })}
@@ -620,19 +669,27 @@ export const TenantsManager = ({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="rejected">Rejected</SelectItem>
+                    <SelectItem value="pending">
+                      <T>{"Pending"}</T>
+                    </SelectItem>
+                    <SelectItem value="active">
+                      <T>{"Active"}</T>
+                    </SelectItem>
+                    <SelectItem value="rejected">
+                      <T>{"Rejected"}</T>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor="tenant-notes">Notes</Label>
+              <Label htmlFor="tenant-notes">
+                <T>{"Notes"}</T>
+              </Label>
               <Textarea
                 id="tenant-notes"
                 rows={2}
-                placeholder="Optional notes about this tenant…"
+                placeholder={t("Optional notes about this tenant…")}
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
               />
@@ -645,11 +702,11 @@ export const TenantsManager = ({
               disabled={pending}
               onClick={() => setDialogOpen(false)}
             >
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button className="rounded-full" disabled={pending} onClick={handleSubmit}>
               {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-              {editing ? "Save changes" : "Add tenant"}
+              <T>{editing ? "Save changes" : "Add tenant"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -663,18 +720,28 @@ export const TenantsManager = ({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Temporary password</DialogTitle>
+            <DialogTitle>
+              <T>{"Temporary password"}</T>
+            </DialogTitle>
             <DialogDescription>
-              Share these sign-in details with the tenant once. The password cannot be shown again.
+              <T>
+                {
+                  "Share these sign-in details with the tenant once. The password cannot be shown again."
+                }
+              </T>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 rounded-xl border border-border bg-muted/40 p-4 text-sm">
             <div>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Phone</p>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                <T>{"Phone"}</T>
+              </p>
               <p className="font-medium">{formatPhone(credentials?.phone ?? "")}</p>
             </div>
             <div>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Password</p>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                <T>{"Password"}</T>
+              </p>
               <p className="break-all font-mono">{credentials?.password}</p>
             </div>
           </div>
@@ -685,14 +752,14 @@ export const TenantsManager = ({
               onClick={() => {
                 if (!credentials) return;
                 void navigator.clipboard?.writeText(credentials.password);
-                toast.success("Password copied");
+                toast.success(t("Password copied"));
               }}
             >
               <Copy className="h-4 w-4" />
-              Copy password
+              <T>{"Copy password"}</T>
             </Button>
             <Button className="rounded-full" onClick={() => setCredentials(null)}>
-              Done
+              <T>{"Done"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -706,16 +773,20 @@ export const TenantsManager = ({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove {deleting?.name ?? "this tenant"}?</AlertDialogTitle>
+            <AlertDialogTitle>
+              <T>{"Remove"}</T> {deleting?.name ?? "this tenant"}?
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes the tenant from your records.
+              <T>{"This permanently removes the tenant from your records."}</T>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>
+              <T>{"Cancel"}</T>
+            </AlertDialogCancel>
             <Button variant="destructive" disabled={pending} onClick={handleDelete}>
               {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Remove tenant
+              <T>{"Remove tenant"}</T>
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -732,7 +803,9 @@ export const TenantsManager = ({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Assign a unit</DialogTitle>
+            <DialogTitle>
+              <T>{"Assign a unit"}</T>
+            </DialogTitle>
             <DialogDescription>
               {assigning
                 ? `Move ${assigning.name} into a vacant unit at their property.`
@@ -740,19 +813,25 @@ export const TenantsManager = ({
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label>Vacant unit</Label>
+            <Label>
+              <T>{"Vacant unit"}</T>
+            </Label>
             {unitsLoading ? (
-              <p className="text-sm text-muted-foreground">Loading vacant units…</p>
+              <p className="text-sm text-muted-foreground">
+                <T>{"Loading vacant units…"}</T>
+              </p>
             ) : unitsError ? (
               <p className="text-sm text-destructive">{unitsError}</p>
             ) : vacantUnits.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                No vacant units at this property. Add units to the property structure first.
+                <T>
+                  {"No vacant units at this property. Add units to the property structure first."}
+                </T>
               </p>
             ) : (
               <Select value={assignUnitId} onValueChange={setAssignUnitId}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Choose a unit" />
+                  <SelectValue placeholder={t("Choose a unit")} />
                 </SelectTrigger>
                 <SelectContent>
                   {vacantUnits.map((u) => (
@@ -774,7 +853,7 @@ export const TenantsManager = ({
                 setAssignUnitId("");
               }}
             >
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button
               className="rounded-full"
@@ -782,7 +861,7 @@ export const TenantsManager = ({
               onClick={handleAssign}
             >
               {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Assign unit
+              <T>{"Assign unit"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -797,18 +876,24 @@ export const TenantsManager = ({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Vacate {vacating?.unit?.name ?? "this unit"} for {vacating?.name ?? "this tenant"}?
+              <T>{"Vacate"}</T> {vacating?.unit?.name ?? "this unit"} <T>{"for"}</T>{" "}
+              {vacating?.name ?? "this tenant"}?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              This frees the unit and ends the tenant&apos;s active lease. The tenant record is
-              kept.
+              <T>
+                {
+                  "This frees the unit and ends the tenant's active lease. The tenant record is kept."
+                }
+              </T>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>
+              <T>{"Cancel"}</T>
+            </AlertDialogCancel>
             <Button variant="destructive" disabled={pending} onClick={handleVacate}>
               {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Vacate unit
+              <T>{"Vacate unit"}</T>
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

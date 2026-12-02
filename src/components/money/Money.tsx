@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "@/components/i18n/T";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useFxRate, useReleaseFlags } from "@/hooks/use-fx";
 import { type Currency, formatCurrency, formatDual } from "@/lib/fx-math";
@@ -60,7 +61,8 @@ export function Money({
           </span>
         </TooltipTrigger>
         <TooltipContent>
-          1 USD = {effectiveRate.toFixed(2)} KES{effectiveDate ? ` · ${effectiveDate}` : ""}
+          <T>{"1 USD ="}</T> {effectiveRate.toFixed(2)} <T>{"KES"}</T>
+          {effectiveDate ? ` · ${effectiveDate}` : ""}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>
@@ -71,14 +73,14 @@ export function Money({
 export function FxAttribution({ className }: { className?: string }) {
   return (
     <p className={cn("text-[11px] text-muted-foreground", className)}>
-      USD amounts are approximate.{" "}
+      <T>{"USD amounts are approximate."}</T>{" "}
       <a
         href="https://www.exchangerate-api.com"
         target="_blank"
         rel="noopener noreferrer"
         className="underline-offset-2 hover:underline"
       >
-        Rates by Exchange Rate API
+        <T>{"Rates by Exchange Rate API"}</T>
       </a>
     </p>
   );

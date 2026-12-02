@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { getRoleRoute } from "@/lib/role-routes";
@@ -46,9 +47,11 @@ export const AuthGuard = ({
     return (
       <div className="flex min-h-dvh items-center justify-center p-6 text-center">
         <div className="max-w-sm">
-          <h1 className="font-display text-2xl">We couldn't reach the server</h1>
+          <h1 className="font-display text-2xl">
+            <T>{"We couldn't reach the server"}</T>
+          </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            You're still signed in. Check your connection and try again.
+            <T>{"You're still signed in. Check your connection and try again."}</T>
           </p>
           <Button
             className="mt-6 rounded-full"
@@ -59,7 +62,7 @@ export const AuthGuard = ({
               setRetrying(false);
             }}
           >
-            {retrying ? "Trying…" : "Try again"}
+            <T>{retrying ? "Trying…" : "Try again"}</T>
           </Button>
         </div>
       </div>

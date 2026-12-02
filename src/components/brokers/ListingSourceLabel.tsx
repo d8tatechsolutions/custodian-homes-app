@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "@/components/i18n/T";
 import { useReleaseFlags } from "@/hooks/use-fx";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +16,7 @@ export function ListingSourceLabel({
   if (!flags.brokerBids) return null;
   return (
     <span className={cn("text-[11px] text-muted-foreground", className)}>
-      {broker ? "Shared by a broker" : "Listed by owner"}
+      <T>{broker ? "Shared by a broker" : "Listed by owner"}</T>
     </span>
   );
 }

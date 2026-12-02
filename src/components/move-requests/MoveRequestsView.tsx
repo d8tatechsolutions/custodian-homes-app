@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { TitleCell } from "@/components/common/TitleCell";
 
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +36,7 @@ import {
 import { MOVE_REQUEST_STATUSES } from "@/lib/domain-enums";
 import { blockLabel } from "@/lib/floor-names";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { matchesQuery } from "@/lib/search";
 
 interface Props {
@@ -44,6 +46,7 @@ interface Props {
 }
 
 export function MoveRequestsView({ nav, roleName, canDecide = true }: Props) {
+  const t = useT();
   const [statusFilter, setStatusFilter] = useState<"all" | MoveRequestStatus>("pending");
   const [query, setQuery] = useState("");
   const { moveRequests, loading, refetch } = useMoveRequests(
@@ -73,7 +76,7 @@ export function MoveRequestsView({ nav, roleName, canDecide = true }: Props) {
       toast.success(`Move request ${status}`);
       refetch();
     } catch (err) {
-      toast.error("Could not update move request", {
+      toast.error(t("Could not update move request"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -83,7 +86,7 @@ export function MoveRequestsView({ nav, roleName, canDecide = true }: Props) {
     <DashboardShell
       roleName={roleName}
       nav={nav}
-      title="Move Requests"
+      title={t("Move Requests")}
       subtitle="Approve or reject tenant move-in and move-out requests."
     >
       <div className="mb-6 grid gap-4 md:grid-cols-4">
@@ -118,10 +121,12 @@ export function MoveRequestsView({ nav, roleName, canDecide = true }: Props) {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="all">
+              <T>{"All statuses"}</T>
+            </SelectItem>
             {MOVE_REQUEST_STATUSES.map((s) => (
               <SelectItem key={s} value={s}>
-                {s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " ")}
+                <T>{s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " ")}</T>
               </SelectItem>
             ))}
           </SelectContent>
@@ -129,7 +134,7 @@ export function MoveRequestsView({ nav, roleName, canDecide = true }: Props) {
         <SearchInput
           value={query}
           onChange={setQuery}
-          placeholder="Search requests…"
+          placeholder={t("Search requests…")}
           className="w-full sm:w-64"
         />
       </div>
@@ -138,28 +143,46 @@ export function MoveRequestsView({ nav, roleName, canDecide = true }: Props) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Type</TableHead>
-              <TableHead>Unit</TableHead>
-              <TableHead>Property</TableHead>
-              <TableHead>Requested by</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead>Note</TableHead>
-              <TableHead>Status</TableHead>
-              {canDecide && <TableHead className="text-right">Actions</TableHead>}
+              <TableHead>
+                <T>{"Type"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Unit"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Property"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Requested by"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Date"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Note"}</T>
+              </TableHead>
+              <TableHead>
+                <T>{"Status"}</T>
+              </TableHead>
+              {canDecide && (
+                <TableHead className="text-right">
+                  <T>{"Actions"}</T>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow>
                 <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
-                  Loading move requests…
+                  <T>{"Loading move requests…"}</T>
                 </TableCell>
               </TableRow>
             ) : visible.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
                   <ArrowLeftRight className="mx-auto mb-2 h-6 w-6 opacity-50" />
-                  No move requests.
+                  <T>{"No move requests."}</T>
                 </TableCell>
               </TableRow>
             ) : (
@@ -192,7 +215,7 @@ export function MoveRequestsView({ nav, roleName, canDecide = true }: Props) {
                         ],
                       }}
                     >
-                      {mr.type}
+                      <T>{mr.type}</T>
                     </TitleCell>
                   </TableCell>
                   <TableCell className="text-muted-foreground">
@@ -212,7 +235,7 @@ export function MoveRequestsView({ nav, roleName, canDecide = true }: Props) {
                   </TableCell>
                   <TableCell>
                     <Badge variant="outline" className="capitalize">
-                      {mr.status}
+                      <T>{mr.status ?? ""}</T>
                     </Badge>
                   </TableCell>
                   {canDecide && (
@@ -224,7 +247,7 @@ export function MoveRequestsView({ nav, roleName, canDecide = true }: Props) {
                             disabled={pending}
                             onClick={() => act(mr._id, "approved")}
                           >
-                            Approve
+                            <T>{"Approve"}</T>
                           </Button>
                           <Button
                             size="sm"
@@ -232,11 +255,13 @@ export function MoveRequestsView({ nav, roleName, canDecide = true }: Props) {
                             disabled={pending}
                             onClick={() => act(mr._id, "rejected")}
                           >
-                            Reject
+                            <T>{"Reject"}</T>
                           </Button>
                         </div>
                       ) : (
-                        <span className="text-xs text-muted-foreground">Decided</span>
+                        <span className="text-xs text-muted-foreground">
+                          <T>{"Decided"}</T>
+                        </span>
                       )}
                     </TableCell>
                   )}

@@ -179,6 +179,12 @@ export async function PATCH(
       ? `You can now manage ${title}.${claim.decisionNote ? ` Note: ${claim.decisionNote}` : ""}`
       : `Your claim on ${title} was not approved.${claim.decisionNote ? ` Reason: ${claim.decisionNote}` : ""}`,
     link: approved ? "/dashboard/admin/portfolio" : `/properties/${claim.propertyId}`,
+    localize: (t) => ({
+      title: t(approved ? "Property claim approved" : "Property claim not approved"),
+      body: approved
+        ? `${t("You can now manage {title}.", { title })}${claim.decisionNote ? ` ${t("Note:")} ${claim.decisionNote}` : ""}`
+        : `${t("Your claim on {title} was not approved.", { title })}${claim.decisionNote ? ` ${t("Reason:")} ${claim.decisionNote}` : ""}`,
+    }),
     data: { eventId: `claim:${claimId}:${parsed.data.decision}` },
   });
 

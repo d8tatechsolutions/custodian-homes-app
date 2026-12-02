@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Loader2 } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { EmptyState } from "@/components/common/EmptyState";
 import { LoadError } from "@/components/common/LoadError";
+import { T } from "@/components/i18n/T";
 import {
   Table,
   TableBody,
@@ -87,7 +88,7 @@ export function DataTable<T>({
   if (loading) {
     return (
       <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground" role="status">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+        <Loader2 className="h-4 w-4 animate-spin" /> <T>{"Loading…"}</T>
       </div>
     );
   }
@@ -142,7 +143,11 @@ export function DataTable<T>({
                   )}
                 </TableHead>
               ))}
-              {rowActions ? <TableHead className="text-right">Actions</TableHead> : null}
+              {rowActions ? (
+                <TableHead className="text-right">
+                  <T>{"Actions"}</T>
+                </TableHead>
+              ) : null}
             </TableRow>
           </TableHeader>
           <TableBody>
