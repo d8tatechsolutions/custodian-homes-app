@@ -127,6 +127,8 @@ export interface PublicListingProjection {
     baths: number;
     area: number;
   };
+  /** The approved broker the home is listed by (one per unit), if any. */
+  broker: { name: string } | null;
   publisher: {
     shareCode: string;
     role: ListingPublisherRole;
@@ -151,6 +153,7 @@ export function toPublicListingProjection(
   property: PublicListingProperty,
   unit: PublicListingUnit,
   publisher?: PublicListingPublisher | null,
+  broker?: { name: string } | null,
 ): PublicListingProjection {
   return {
     id: String(listing._id || listing.id || ""),
@@ -180,6 +183,7 @@ export function toPublicListingProjection(
       baths: unit.baths ?? 0,
       area: unit.area ?? 0,
     },
+    broker: broker?.name ? { name: broker.name } : null,
     publisher: publisher?.shareCode
       ? {
           shareCode: publisher.shareCode,

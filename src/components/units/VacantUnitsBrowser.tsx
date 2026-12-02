@@ -40,6 +40,8 @@ export interface VacantUnit {
   storeys: number | null;
   spanFloors: number;
   property: { id: string; title: string; location: string; type: string; image: string | null };
+  /** The approved broker this unit is listed by, if any. */
+  broker?: { name: string } | null;
 }
 
 function UnitCard({ unit }: { unit: VacantUnit }) {
@@ -86,6 +88,11 @@ function UnitCard({ unit }: { unit: VacantUnit }) {
             <MapPin className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">{unit.property.location}</span>
           </p>
+          {unit.broker?.name && (
+            <p className="text-[11px] text-muted-foreground">
+              {t("Listed by {name}", { name: unit.broker.name })}
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
             {unit.purpose !== "residential" && <span>{t(purposeLabel(unit.purpose))}</span>}
             {unit.beds > 0 && (

@@ -9,6 +9,7 @@ import { publicErrorMessage } from "@/lib/public-error";
 import { rateLimit } from "@/lib/rate-limit";
 import {
   canManageVisit,
+  notifyBrokerOfVisit,
   notifyVisitCancelled,
   reserveUnitForVisit,
   VisitError,
@@ -105,6 +106,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     );
     if (!res.modifiedCount)
       return NextResponse.json({ error: "This visit is already closed" }, { status: 409 });
+    await notifyBrokerOfVisit(visit, { kind: "completed", outcome, reservedUntil });
     return NextResponse.json({ data: { id, status: "completed", outcome, reservedUntil } });
   } catch (error) {
     if (error instanceof VisitError)

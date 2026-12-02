@@ -11,6 +11,7 @@ import type { Lean } from "@/lib/lean";
 import { connectToDatabase } from "@/lib/mongoose";
 import type { Role } from "@/lib/permissions";
 import { loadPropertyResource } from "@/lib/policy-resources";
+import { conflictingBrokerAuthorization } from "@/lib/unit-broker";
 import {
   BrokerAuthorization,
   type BrokerAuthorizationDocument,
@@ -22,6 +23,7 @@ import {
 } from "@/models/CommissionAgreement";
 import { Listing, type ListingDocument } from "@/models/Listing";
 import { ListingPublisher, type ListingPublisherDocument } from "@/models/ListingPublisher";
+import { Unit } from "@/models/Unit";
 
 export interface UpsertBrokerProfileInput {
   agencyName?: string;
@@ -200,6 +202,32 @@ async function brokerScopeResource(propertyId: string, scopeType: string, scopeI
   };
 }
 
+/** One broker per unit (decision 2026-12-02). */
+export const ANOTHER_BROKER_MESSAGE = "Another broker is already approved for this home";
+
+/** True when another broker's approval covers any unit this scope would cover. */
+export async function anotherBrokerCovers(input: {
+  brokerId: string;
+  propertyId: string;
+  scopeType: "property" | "block" | "unit";
+  scopeId: string;
+}): Promise<boolean> {
+  let unitBlockId: string | undefined;
+  let blockUnitIds: string[] | undefined;
+  if (input.scopeType === "unit") {
+    const unit = (await Unit.findById(input.scopeId).select("blockId").lean()) as {
+      blockId?: unknown;
+    } | null;
+    unitBlockId = unit?.blockId ? String(unit.blockId) : undefined;
+  } else if (input.scopeType === "block") {
+    const units = (await Unit.find({ blockId: input.scopeId, deletedAt: null })
+      .select("_id")
+      .lean()) as Array<{ _id: unknown }>;
+    blockUnitIds = units.map((u) => String(u._id));
+  }
+  return conflictingBrokerAuthorization({ ...input, unitBlockId, blockUnitIds });
+}
+
 export async function authorizeBroker(
   adminActor: { userId: string; role: Role },
   input: AuthorizeBrokerInput,
@@ -236,6 +264,18 @@ export async function authorizeBroker(
 
   if (existing) {
     return existing;
+  }
+
+  // One broker per unit: no approval may overlap another broker's.
+  if (
+    await anotherBrokerCovers({
+      brokerId: input.brokerId,
+      propertyId: input.propertyId,
+      scopeType: input.scopeType as "property" | "block" | "unit",
+      scopeId: input.scopeId,
+    })
+  ) {
+    throw new Error(ANOTHER_BROKER_MESSAGE);
   }
 
   const created = await BrokerAuthorization.create({

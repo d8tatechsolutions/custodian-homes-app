@@ -34,6 +34,7 @@ export const NOTIFICATION_TYPES = [
   "visit:cancelled",
   "visit:reminder",
   "visit:reserved",
+  "visit:outcome",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

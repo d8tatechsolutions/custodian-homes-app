@@ -58,6 +58,14 @@ const policy = vi.hoisted(() => ({
   authorize: vi.fn(),
   loadPropertyResource: vi.fn(),
 }));
+const oneBroker = vi.hoisted(() => ({ conflict: vi.fn() }));
+vi.mock("@/lib/unit-broker", () => ({ conflictingBrokerAuthorization: oneBroker.conflict }));
+vi.mock("@/models/Unit", () => ({
+  Unit: {
+    findById: () => ({ select: () => ({ lean: async () => ({ blockId: "block-1" }) }) }),
+    find: () => ({ select: () => ({ lean: async () => [] }) }),
+  },
+}));
 vi.mock("@/lib/authorization", () => ({ authorize: policy.authorize }));
 vi.mock("@/lib/policy-resources", () => ({ loadPropertyResource: policy.loadPropertyResource }));
 vi.mock("@/lib/mongoose", () => ({
@@ -183,6 +191,27 @@ describe("Broker domain services", () => {
   });
 
   describe("BrokerAuthorization", () => {
+    beforeEach(() => {
+      oneBroker.conflict.mockReset();
+      oneBroker.conflict.mockResolvedValue(false);
+    });
+
+    it("one broker per unit: refuses a scope another broker already covers (decision 2026-12-02)", async () => {
+      brokerProfileStub.findOne.mockReturnValue(buildQuery({ status: "verified" }));
+      brokerAuthorizationStub.findOne.mockReturnValue(buildQuery(null));
+      oneBroker.conflict.mockResolvedValue(true);
+      await expect(
+        authorizeBroker(
+          { userId: "sys-1", role: "system-admin" },
+          { brokerId: "b-1", scopeType: "unit", scopeId: "unit-1", propertyId: "prop-1" },
+        ),
+      ).rejects.toThrow("Another broker is already approved for this home");
+      expect(oneBroker.conflict).toHaveBeenCalledWith(
+        expect.objectContaining({ brokerId: "b-1", scopeType: "unit", unitBlockId: "block-1" }),
+      );
+      expect(brokerAuthorizationStub.create).not.toHaveBeenCalled();
+    });
+
     it("fails authorization if broker is not verified", async () => {
       brokerProfileStub.findOne.mockReturnValue(buildQuery({ status: "pending" }));
 

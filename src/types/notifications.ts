@@ -27,7 +27,8 @@ export type NotificationType =
   | "visit:booked"
   | "visit:cancelled"
   | "visit:reminder"
-  | "visit:reserved";
+  | "visit:reserved"
+  | "visit:outcome";
 
 export type NotificationChannel = "in-app" | "email";
 

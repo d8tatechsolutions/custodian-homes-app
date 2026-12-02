@@ -2,9 +2,11 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { isUnitLayout } from "@/lib/building";
 import { PUBLIC_EDGE_CACHE } from "@/lib/edge-cache";
+import { isBrokerBidsEnabled } from "@/lib/feature-flags";
 import { connectToDatabase } from "@/lib/mongoose";
 import { parsePagination } from "@/lib/pagination";
 import { effectivePurpose, effectiveRent } from "@/lib/schemas/structure";
+import { brokersForUnits } from "@/lib/unit-broker";
 import { notReservedFilter } from "@/lib/visits";
 import { Property } from "@/models/Property";
 import { Unit } from "@/models/Unit";
@@ -132,9 +134,26 @@ export async function GET(request: NextRequest) {
   const total = rows.length;
   if (total === 0) return empty;
   const start = (page - 1) * limit;
+  const pageRows = rows.slice(start, start + limit);
+  // Listed by the approved broker, when there is one (decisions 2026-12-02).
+  if (isBrokerBidsEnabled()) {
+    const unitById = new Map(units.map((u) => [String(u._id), u]));
+    const brokers = await brokersForUnits(
+      pageRows.map((row) => ({
+        _id: row.id,
+        propertyId: row.property.id,
+        blockId: unitById.get(row.id)?.blockId,
+      })),
+    );
+    for (const row of pageRows) {
+      const broker = brokers.get(row.id);
+      if (broker)
+        (row as typeof row & { broker?: { name: string } }).broker = { name: broker.name };
+    }
+  }
   return NextResponse.json(
     {
-      units: rows.slice(start, start + limit),
+      units: pageRows,
       total,
       page,
       limit,

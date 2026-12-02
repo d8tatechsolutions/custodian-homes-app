@@ -1,10 +1,12 @@
 import { getAppUrl } from "@/lib/brand";
 import { escapeHtml } from "@/lib/email";
+import { isBrokerBidsEnabled } from "@/lib/feature-flags";
 import { languageOfTranslator } from "@/lib/i18n";
 import { formatDateIn } from "@/lib/i18n/dates";
 import { plainText, type Translate } from "@/lib/i18n/plain";
 import { notifyUser } from "@/lib/notifications";
 import { roleRoute } from "@/lib/role-routes";
+import { brokersForUnits } from "@/lib/unit-broker";
 import {
   isBookableStart,
   isReserved,
@@ -333,6 +335,101 @@ async function visitsPathFor(userId: string): Promise<string> {
   return `${base}/visits`;
 }
 
+export type VisitOutcome = "successful" | "not-interested" | "no-show";
+
+const OUTCOME_TEXT: Record<VisitOutcome, string> = {
+  successful: "The visit went well.",
+  "not-interested": "The visitor was not interested.",
+  "no-show": "The visitor did not come.",
+};
+
+/**
+ * The broker a unit is listed by is told about its visits (decision
+ * 2026-12-02: the owner's team still hosts). Brokers see the place and time,
+ * never the visitor's name or contact. Best-effort: never throws.
+ */
+export async function notifyBrokerOfVisit(
+  visit: VisitLike,
+  event:
+    | { kind: "booked" }
+    | { kind: "cancelled"; reason: string }
+    | { kind: "completed"; outcome: VisitOutcome; reservedUntil?: Date | null },
+) {
+  try {
+    if (!isBrokerBidsEnabled()) return;
+    const brokers = await brokersForUnits([
+      // No unit (a whole-building visit) still matches a property-wide approval.
+      { _id: visit.unitId ?? "", propertyId: visit.propertyId },
+    ]);
+    const broker = brokers.get(visit.unitId ?? "");
+    if (!broker) return;
+    const place = await placeOf(visit);
+    const link = "/dashboard/broker";
+    const where = (t: Translate) =>
+      place.unit
+        ? t("Unit {unit} at {property}", { unit: place.unit, property: place.title })
+        : place.title;
+    const words = (t: Translate) => {
+      const lw = when(new Date(visit.startsAt), t);
+      const vars = { place: where(t), date: lw.date, time: lw.time };
+      if (event.kind === "booked") {
+        return {
+          title: t("Visit booked on your listing"),
+          body: t("A visit to {place} is booked for {date} at {time}.", vars),
+        };
+      }
+      if (event.kind === "cancelled") {
+        const said = event.reason ? ` ${t(event.reason)}` : "";
+        return {
+          title: t("Visit cancelled on your listing"),
+          body: `${t("The visit to {place} on {date} at {time} was cancelled.", vars)}${said}`,
+        };
+      }
+      const held = event.reservedUntil
+        ? ` ${t("The unit is held for the visitor until {date}.", { date: dayOf(event.reservedUntil, t) })}`
+        : "";
+      return {
+        title: t("Visit outcome on your listing"),
+        body: `${t("Visit to {place} on {date} at {time}:", vars)} ${t(OUTCOME_TEXT[event.outcome])}${held}`,
+      };
+    };
+    const english = words(plainText);
+    await notifyUser(broker.brokerUserId, {
+      type:
+        event.kind === "booked"
+          ? "visit:booked"
+          : event.kind === "cancelled"
+            ? "visit:cancelled"
+            : "visit:outcome",
+      title: english.title,
+      body: english.body,
+      link,
+      channels: ["in-app", "email"],
+      data: { eventId: `${String(visit._id)}:broker:${event.kind}` },
+      email: {
+        subjectPrefix: english.title,
+        content: "",
+        text: "",
+        linkUrl: `${getAppUrl()}${link}`,
+      },
+      localize: (t) => {
+        const { title, body } = words(t);
+        return {
+          title,
+          body,
+          email: {
+            subjectPrefix: title,
+            content: `<p style="margin: 0 0 16px; font-size: 16px; line-height: 1.6;">${t("Hi there,")}</p><p style="margin: 0 0 24px; font-size: 15px; line-height: 1.6;">${escapeHtml(body)}</p>`,
+            text: `${t("Hi there,")}\n\n${body}`,
+          },
+        };
+      },
+    });
+  } catch (error) {
+    console.warn("[visits] broker notice failed", error instanceof Error ? error.message : "");
+  }
+}
+
 /** Both sides hear about a new visit (in-app and email, in their own language). */
 export async function notifyVisitBooked(visit: VisitLike) {
   const place = await placeOf(visit);
@@ -408,10 +505,11 @@ export async function notifyVisitBooked(visit: VisitLike) {
         };
       },
     }),
+    notifyBrokerOfVisit(visit, { kind: "booked" }),
   ]);
 }
 
-/** The other side hears a visit was cancelled. */
+/** The other side hears a visit was cancelled (and the unit's broker, if any). */
 export async function notifyVisitCancelled(visit: VisitLike, byUserId: string, reason: string) {
   const place = await placeOf(visit);
   const w = when(new Date(visit.startsAt));
@@ -452,6 +550,7 @@ export async function notifyVisitCancelled(visit: VisitLike, byUserId: string, r
       }),
     ),
   );
+  await notifyBrokerOfVisit(visit, { kind: "cancelled", reason });
 }
 
 /** The tenant hears the unit is held for them. */

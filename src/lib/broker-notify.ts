@@ -389,3 +389,34 @@ export async function notifyBrokerEnquiry(input: {
     console.warn("[broker-notify] enquiry failed", error instanceof Error ? error.message : "");
   }
 }
+
+/**
+ * Someone applied through the broker's listing → the broker (decision
+ * 2026-12-02: the approved broker is the point of contact). The applicant's
+ * details stay in Prospects, redacted as there.
+ */
+export async function notifyBrokerApplication(input: {
+  applicationId: string;
+  brokerUserId: string;
+  place: string;
+}): Promise<void> {
+  try {
+    await send(input.brokerUserId, {
+      type: "broker:listing",
+      eventId: `broker-application:${input.applicationId}`,
+      title: "New application on your listing",
+      body: `Someone applied for ${input.place}. Open Prospects to follow it.`,
+      localize: (t) => ({
+        title: t("New application on your listing"),
+        body: t("Someone applied for {place}. Open Prospects to follow it.", {
+          place: input.place,
+        }),
+      }),
+      link: "/dashboard/broker/prospects",
+      cta: "Open prospects",
+      email: true,
+    });
+  } catch (error) {
+    console.warn("[broker-notify] application failed", error instanceof Error ? error.message : "");
+  }
+}

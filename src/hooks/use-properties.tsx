@@ -263,6 +263,8 @@ export interface PropertyUnit {
   houseStyle?: HouseStyle | null;
   storeys?: number | null;
   spanFloors?: number;
+  /** The approved broker this unit is listed by (one per unit), if any. */
+  broker?: { name: string; shareCode?: string } | null;
 }
 
 export interface PropertyDetail extends Property {

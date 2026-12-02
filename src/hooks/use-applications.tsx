@@ -82,6 +82,8 @@ export interface CreateApplicationInput {
   name: string;
   email: string;
   message?: string;
+  /** The approved broker's share code, so the application credits them. */
+  shareCode?: string;
 }
 
 export function useApplicationMutations() {
