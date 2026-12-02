@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
+import { linkTenantRecords } from "@/lib/tenant-account";
 import { TENANT_SAFE_FIELDS, Tenant } from "@/models/Tenant";
 import { User } from "@/models/User";
 
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
       .select(TENANT_SAFE_FIELDS)
       .lean();
     if (legacy.length > 0) {
-      await Tenant.updateMany({ _id: { $in: legacy.map((t) => t._id) } }, { $set: { userId } });
+      await linkTenantRecords({ _id: { $in: legacy.map((t) => t._id) } }, userId);
       tenancies = legacy;
     }
   }

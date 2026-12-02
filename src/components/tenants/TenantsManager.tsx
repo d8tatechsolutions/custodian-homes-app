@@ -10,6 +10,7 @@ import { DashboardShell } from "@/components/DashboardShell";
 import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
+import { InviteTenantDialog } from "@/components/tenants/InviteTenantDialog";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -38,6 +39,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -75,6 +77,8 @@ interface TenantFormState {
   type: TenantType;
   status: TenantStatus;
   notes: string;
+  /** Doesn't use the platform: no account is made and nothing is sent. */
+  noAccount: boolean;
 }
 
 const emptyForm: TenantFormState = {
@@ -85,6 +89,7 @@ const emptyForm: TenantFormState = {
   type: "residential",
   status: "pending",
   notes: "",
+  noAccount: false,
 };
 
 const statusClass: Record<TenantStatus, string> = {
@@ -133,6 +138,7 @@ export const TenantsManager = ({
   const [assigning, setAssigning] = useState<Tenant | null>(null);
   const [assignUnitId, setAssignUnitId] = useState("");
   const [vacating, setVacating] = useState<Tenant | null>(null);
+  const [inviting, setInviting] = useState<Tenant | null>(null);
 
   const assignPropertyId = assigning?.propertyId;
   const {
@@ -195,6 +201,7 @@ export const TenantsManager = ({
       type: tenant.type ?? "residential",
       status: tenant.status,
       notes: tenant.notes ?? "",
+      noAccount: tenant.noAccount === true,
     });
     setFormErrors({});
     setDialogOpen(true);
@@ -206,7 +213,7 @@ export const TenantsManager = ({
     const nationalPhone = form.phone.trim();
     const phone = nationalPhone ? toE164(dial, nationalPhone) : "";
     if (!form.name.trim()) next.name = "Name is required";
-    if (!email && !phone) {
+    if (!email && !phone && !form.noAccount) {
       next.email = "Provide an email or phone";
     } else if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       next.email = "Enter a valid email";
@@ -231,6 +238,7 @@ export const TenantsManager = ({
       type: form.type,
       notes: form.notes.trim() || undefined,
     };
+    const name = input.name;
     try {
       if (editing) {
         await updateTenant(editing._id, {
@@ -239,23 +247,24 @@ export const TenantsManager = ({
           phone: phone ?? "",
           ...(canSetStatus ? { status: form.status } : {}),
         });
-        toast.success(t("Tenant updated"), { description: `${input.name} was saved.` });
+        toast.success(t("Tenant updated"), { description: t("{name} was saved.", { name }) });
       } else {
         const result = await createTenant({
           ...input,
+          ...(form.noAccount ? { noAccount: true } : {}),
           ...(canSetStatus ? { status: form.status } : {}),
         });
         if (result?.temporaryPassword) {
           setCredentials({ phone: phone ?? "", password: result.temporaryPassword });
         }
-        toast.success(t("Tenant added"), { description: `${input.name} was added.` });
+        toast.success(t("Tenant added"), { description: t("{name} was added.", { name }) });
       }
       setDialogOpen(false);
       refetch();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Something went wrong";
-      toast.error(editing ? "Could not update tenant" : "Could not add tenant", {
-        description: message,
+      toast.error(t(editing ? "Could not update tenant" : "Could not add tenant"), {
+        description: t(message),
       });
     }
   };
@@ -264,12 +273,14 @@ export const TenantsManager = ({
     if (!deleting) return;
     try {
       await deleteTenant(deleting._id);
-      toast.success(t("Tenant removed"), { description: `${deleting.name} was removed.` });
+      toast.success(t("Tenant removed"), {
+        description: t("{name} was removed.", { name: deleting.name }),
+      });
       setDeleting(null);
       refetch();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to delete tenant";
-      toast.error(t("Could not remove tenant"), { description: message });
+      toast.error(t("Could not remove tenant"), { description: t(message) });
     }
   };
 
@@ -284,14 +295,17 @@ export const TenantsManager = ({
       await assignUnit(assigning._id, assignUnitId);
       const unit = vacantUnits.find((u) => u._id === assignUnitId);
       toast.success(t("Unit assigned"), {
-        description: `${assigning.name} was moved into ${unit?.name ?? "the unit"}.`,
+        description: t("{name} was moved into {unit}.", {
+          name: assigning.name,
+          unit: unit?.name ?? "",
+        }),
       });
       setAssigning(null);
       setAssignUnitId("");
       refetch();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to assign unit";
-      toast.error(t("Could not assign unit"), { description: message });
+      toast.error(t("Could not assign unit"), { description: t(message) });
     }
   };
 
@@ -300,13 +314,13 @@ export const TenantsManager = ({
     try {
       await vacateUnit(vacating._id);
       toast.success(t("Unit vacated"), {
-        description: `${vacating.name} was unassigned from their unit.`,
+        description: t("{name} was unassigned from their unit.", { name: vacating.name }),
       });
       setVacating(null);
       refetch();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to vacate unit";
-      toast.error(t("Could not vacate unit"), { description: message });
+      toast.error(t("Could not vacate unit"), { description: t(message) });
     }
   };
 
@@ -469,6 +483,14 @@ export const TenantsManager = ({
                           >
                             <T>{t.type ?? "residential"}</T>
                           </Badge>
+                          {t.noAccount && (
+                            <Badge
+                              variant="outline"
+                              className="ml-1 px-1.5 py-0 text-[10px] font-normal text-muted-foreground"
+                            >
+                              <T>{t.invitedAt ? "Invited" : "No account"}</T>
+                            </Badge>
+                          )}
                         </div>
                       </TableCell>
                       <TableCell className="text-muted-foreground">
@@ -509,6 +531,11 @@ export const TenantsManager = ({
                           {canAssignUnits && t.unit && (
                             <Button size="sm" variant="outline" onClick={() => setVacating(t)}>
                               <T>{"Vacate"}</T>
+                            </Button>
+                          )}
+                          {t.noAccount && (
+                            <Button size="sm" variant="outline" onClick={() => setInviting(t)}>
+                              <T>{t.invitedAt ? "Invite again" : "Invite"}</T>
                             </Button>
                           )}
                           <Button size="sm" variant="outline" onClick={() => openEdit(t)}>
@@ -563,21 +590,48 @@ export const TenantsManager = ({
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
               />
-              {formErrors.name && <p className="text-xs text-destructive">{formErrors.name}</p>}
+              {formErrors.name && (
+                <p className="text-xs text-destructive">
+                  <T>{formErrors.name}</T>
+                </p>
+              )}
             </div>
+            {!editing && (
+              <div className="flex items-start justify-between gap-4 rounded-xl border border-border p-3">
+                <div className="min-w-0">
+                  <Label htmlFor="tenant-no-account">
+                    <T>{"Doesn't use the platform"}</T>
+                  </Label>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    <T>
+                      {
+                        "No account is made and nothing is sent. Your team records their unit, lease and payments. You can invite them later."
+                      }
+                    </T>
+                  </p>
+                </div>
+                <Switch
+                  id="tenant-no-account"
+                  checked={form.noAccount}
+                  onCheckedChange={(checked) => setForm({ ...form, noAccount: checked })}
+                />
+              </div>
+            )}
             <div className="space-y-2">
               <Label>
-                <T>{"Email or phone"}</T>
+                <T>{form.noAccount ? "Email or phone (optional)" : "Email or phone"}</T>
               </Label>
               <p className="text-xs text-muted-foreground">
                 <T>
-                  {
-                    "Provide at least one. A phone-only tenant gets a temporary password you can share."
-                  }
+                  {form.noAccount
+                    ? editing
+                      ? "This tenant has no account. Use Invite to give them one."
+                      : "Only for your records. Nothing is sent to them."
+                    : "Provide at least one. A phone-only tenant gets a temporary password you can share."}
                 </T>
               </p>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+              <div className="grid grid-cols-1 gap-4">
+                <div className="min-w-0 space-y-2">
                   <Input
                     aria-label={t("Email")}
                     type="email"
@@ -586,11 +640,13 @@ export const TenantsManager = ({
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
                   />
                   {formErrors.email && (
-                    <p className="text-xs text-destructive">{formErrors.email}</p>
+                    <p className="text-xs text-destructive">
+                      <T>{formErrors.email}</T>
+                    </p>
                   )}
                 </div>
-                <div className="space-y-2">
-                  <div className="flex gap-2">
+                <div className="min-w-0 space-y-2">
+                  <div className="flex min-w-0 gap-2">
                     <CountryCodeSelect value={dial} onChange={setDial} />
                     <Input
                       aria-label={t("Phone")}
@@ -602,7 +658,9 @@ export const TenantsManager = ({
                     />
                   </div>
                   {formErrors.phone && (
-                    <p className="text-xs text-destructive">{formErrors.phone}</p>
+                    <p className="text-xs text-destructive">
+                      <T>{formErrors.phone}</T>
+                    </p>
                   )}
                 </div>
               </div>
@@ -628,7 +686,9 @@ export const TenantsManager = ({
                   </SelectContent>
                 </Select>
                 {formErrors.propertyId && (
-                  <p className="text-xs text-destructive">{formErrors.propertyId}</p>
+                  <p className="text-xs text-destructive">
+                    <T>{formErrors.propertyId}</T>
+                  </p>
                 )}
               </div>
               <div className="space-y-2">
@@ -898,6 +958,16 @@ export const TenantsManager = ({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <InviteTenantDialog
+        tenant={inviting}
+        onClose={() => setInviting(null)}
+        onInvited={({ phone, temporaryPassword }) => {
+          setInviting(null);
+          if (temporaryPassword)
+            setCredentials({ phone: phone ?? "", password: temporaryPassword });
+          refetch();
+        }}
+      />
     </DashboardShell>
   );
 };

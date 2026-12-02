@@ -14,7 +14,12 @@ import { buildPaginationResult, parsePagination } from "@/lib/pagination";
 import { getTenantScope, requirePermission } from "@/lib/permissions";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
 import { withUserCodeRetry } from "@/lib/user-code";
-import { createPhoneOnlyAccount, resolveUserByContact } from "@/lib/user-identity";
+import {
+  createPhoneOnlyAccount,
+  normalizeContactEmail,
+  normalizeContactPhone,
+  resolveUserByContact,
+} from "@/lib/user-identity";
 import { MoveRequest } from "@/models/MoveRequest";
 import { Property } from "@/models/Property";
 import { TENANT_SAFE_FIELDS, Tenant } from "@/models/Tenant";
@@ -39,7 +44,9 @@ const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
  * to join, then stripped from the response.
  */
 async function attachUnitHints<T extends { userId?: string; _id?: unknown }>(rows: T[]) {
-  const userIds = [...new Set(rows.map((r) => r.userId).filter((v): v is string => !!v))];
+  // A tenant without an account occupies units under their record id.
+  const occupantOf = (row: T) => (row.userId ? row.userId : String(row._id ?? ""));
+  const userIds = [...new Set(rows.map(occupantOf).filter((v): v is string => !!v))];
   const tenantObjectIds = [
     ...new Set(rows.map((r) => String(r._id ?? "")).filter((id) => id && OBJECT_ID.test(id))),
   ];
@@ -91,8 +98,9 @@ async function attachUnitHints<T extends { userId?: string; _id?: unknown }>(row
   }
 
   return rows.map((row) => {
-    const { userId, ...rest } = row;
-    const unit = userId ? (occupiedByUser.get(userId) ?? null) : null;
+    const { userId: _userId, ...rest } = row;
+    const occupant = occupantOf(row);
+    const unit = occupant ? (occupiedByUser.get(occupant) ?? null) : null;
     const tenantId = String(row._id ?? "");
     const requestedUnitId = tenantId ? requestedByTenant.get(tenantId) : undefined;
     const requested = requestedUnitId ? nameByUnitId.get(requestedUnitId) : undefined;
@@ -116,8 +124,80 @@ const tenantInput = z
     type: z.enum(["residential", "commercial", "owning"]).default("residential"),
     status: z.enum(["active", "pending", "rejected"]).optional(),
     notes: z.string().optional(),
+    /** Doesn't use the platform: no account is made and nothing is sent. */
+    noAccount: z.boolean().optional(),
   })
-  .refine((data) => data.email || data.phone, "Email or phone is required");
+  .refine((data) => data.noAccount || data.email || data.phone, "Email or phone is required");
+
+/**
+ * A tenant who doesn't use the platform (decision 2026-12-02): a tenant record
+ * only, with contact details optional. Staff place them in a unit, record
+ * leases and invoices as usual, and can invite them to the platform later.
+ */
+async function createTenantWithoutAccount(
+  request: NextRequest,
+  scope: { userId: string; role: string },
+  ownerId: string,
+  input: z.infer<typeof tenantInput> & { status: "active" | "pending" | "rejected" },
+) {
+  const email = normalizeContactEmail(input.email);
+  const phone = normalizeContactPhone(input.phone);
+  if (input.phone?.trim() && !phone) {
+    return NextResponse.json(
+      { error: "Enter a valid mobile number with its country code" },
+      { status: 400 },
+    );
+  }
+  if (email || phone) {
+    const contact: Array<Record<string, string>> = [];
+    if (email) contact.push({ email });
+    if (phone) contact.push({ phone });
+    const duplicate = await Tenant.findOne({ propertyId: input.propertyId, $or: contact })
+      .select("_id")
+      .lean();
+    if (duplicate) {
+      return NextResponse.json(
+        { error: "A tenant with this email or phone already exists on this property" },
+        { status: 409 },
+      );
+    }
+  }
+
+  const tenant = await Tenant.create({
+    name: input.name,
+    email: email || undefined,
+    phone: phone || undefined,
+    propertyId: input.propertyId,
+    ownerId,
+    type: input.type,
+    status: input.status,
+    joinedAt: input.status === "active" ? new Date() : undefined,
+    notes: input.notes,
+    userId: "",
+    noAccount: true,
+  });
+
+  await writeAuditEvent({
+    actor: { userId: scope.userId, role: scope.role },
+    action: "tenant.created",
+    entityType: "tenant",
+    entityId: String(tenant._id),
+    scope: { propertyId: input.propertyId },
+    after: {
+      status: input.status,
+      propertyId: input.propertyId,
+      type: input.type,
+      noAccount: true,
+    },
+    request: {
+      ip: request.headers.get("x-forwarded-for"),
+      userAgent: request.headers.get("user-agent"),
+    },
+  });
+
+  const created = await Tenant.findById(tenant._id).select(TENANT_SAFE_FIELDS).lean();
+  return NextResponse.json({ data: created }, { status: 201 });
+}
 
 export async function GET(request: NextRequest) {
   const { page, limit } = parsePagination({
@@ -212,6 +292,13 @@ export async function POST(request: NextRequest) {
   }
 
   const status = scope.role === "caretaker" ? "pending" : (parsed.data.status ?? "pending");
+
+  if (parsed.data.noAccount) {
+    return createTenantWithoutAccount(request, scope, property.ownerId, {
+      ...parsed.data,
+      status: scope.role === "caretaker" ? "pending" : (parsed.data.status ?? "active"),
+    });
+  }
 
   const identity = await resolveUserByContact({
     email: parsed.data.email,

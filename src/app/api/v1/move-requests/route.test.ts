@@ -315,6 +315,8 @@ describe("POST /api/v1/move-requests", () => {
       .mockReturnValueOnce(buildQuery(null))
       .mockReturnValueOnce(buildQuery({ _id: TENANT_DOC_ID }));
     moverrequest.create.mockResolvedValue({ _id: makeObjectId("mr") });
+    tenant.find.mockReturnValue(buildQuery([{ _id: TENANT_DOC_ID, userId: "" }]));
+    tenant.updateMany.mockResolvedValue({ modifiedCount: 1 });
 
     const res = await POST(
       buildRequest("/api/v1/move-requests", {
@@ -328,9 +330,9 @@ describe("POST /api/v1/move-requests", () => {
       email: "amina@home.co",
       propertyId: PROP_ID,
     });
-    expect(tenant.updateOne).toHaveBeenCalledWith(
-      { _id: TENANT_DOC_ID },
-      { $set: { userId: TENANT_ID } },
+    expect(tenant.updateMany).toHaveBeenCalledWith(
+      { _id: { $in: [TENANT_DOC_ID] } },
+      { $set: { userId: TENANT_ID, noAccount: false } },
     );
     expect(moverrequest.create).toHaveBeenCalledWith(
       expect.objectContaining({ tenantId: TENANT_DOC_ID, ownerId: OWNER_ID }),

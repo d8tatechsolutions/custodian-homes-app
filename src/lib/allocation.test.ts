@@ -115,6 +115,40 @@ describe("allocateUnit", () => {
     ).rejects.toMatchObject({ status: 409 });
   });
 
+  it("places a tenant without an account under their record id (decision 2026-12-02)", async () => {
+    const offline = { ...tenant, userId: "", email: undefined, noAccount: true };
+    tenantStub.findById.mockReturnValue(buildQuery(offline));
+    unitStub.findById.mockReturnValue(buildQuery(makeUnit({ propertyId: PROPERTY_ID })));
+    unitStub.findOneAndUpdate.mockReturnValue(
+      buildQuery(
+        makeUnit({
+          _id: UNIT_ID,
+          propertyId: PROPERTY_ID,
+          status: "occupied",
+          tenantId: [String(TENANT_ID)],
+        }),
+      ),
+    );
+    tenantStub.updateOne.mockResolvedValue({ modifiedCount: 1 });
+    lease.findOne.mockReturnValue(buildQuery(null));
+    lease.create.mockResolvedValue({ _id: makeObjectId("lease") });
+    property.findById.mockReturnValue(buildQuery({ price: 45000 }));
+
+    await allocateUnit({ tenantId: String(TENANT_ID), unitId: String(UNIT_ID) });
+
+    expect(unitStub.findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: String(UNIT_ID), status: "available", deletedAt: null },
+      { $addToSet: { tenantId: String(TENANT_ID) }, $set: { status: "occupied" } },
+      { returnDocument: "after" },
+    );
+    // No account id is written onto the record; the lease is created as usual.
+    const tenantSet = tenantStub.updateOne.mock.calls[0]?.[1] as { $set: Record<string, unknown> };
+    expect(tenantSet.$set).not.toHaveProperty("userId");
+    expect(lease.create).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: TENANT_ID, unitId: String(UNIT_ID), status: "active" }),
+    );
+  });
+
   it("upserts lease when existing active lease exists", async () => {
     tenantStub.findById.mockReturnValue(buildQuery(tenant));
     unitStub.findById.mockReturnValue(buildQuery(makeUnit({ propertyId: PROPERTY_ID })));

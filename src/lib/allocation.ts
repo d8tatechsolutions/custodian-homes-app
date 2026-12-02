@@ -1,6 +1,7 @@
 import { confirmAttributionForLease } from "@/lib/attributions";
 import { markListingLetForUnit } from "@/lib/listings";
 import { notifyUnitAvailable } from "@/lib/notifications";
+import { linkTenantRecords } from "@/lib/tenant-account";
 import { Lease } from "@/models/Lease";
 import { Property } from "@/models/Property";
 import { Tenant } from "@/models/Tenant";
@@ -35,6 +36,8 @@ export interface TenantRef {
   _id: unknown;
   email?: string;
   userId?: string;
+  /** Managed without a platform account (lib/tenant-account). */
+  noAccount?: boolean;
   propertyId: string;
   ownerId: string;
   status: string;
@@ -69,7 +72,8 @@ export async function resolveOccupantUserId(tenant: {
   if (!user || user.isActive === false) return "";
 
   const userId = String(user._id);
-  await Tenant.updateOne({ _id: tenant._id }, { $set: { userId } });
+  // Also moves any unit held under the record id over to the account.
+  await linkTenantRecords({ _id: tenant._id }, userId);
   return userId;
 }
 
@@ -108,7 +112,9 @@ export async function allocateUnit(
     throw new AllocationError(422, "That unit is not at this tenant's property");
   }
 
-  const occupantUserId = await resolveOccupantUserId(tenant);
+  // A tenant without an account occupies the unit under their record id.
+  const occupantUserId =
+    (await resolveOccupantUserId(tenant)) || (tenant.noAccount ? String(tenant._id) : "");
   if (!occupantUserId) {
     throw new AllocationError(
       409,
@@ -128,7 +134,8 @@ export async function allocateUnit(
   }
 
   try {
-    const tenantSet: Record<string, unknown> = { userId: occupantUserId, status: "active" };
+    const tenantSet: Record<string, unknown> = { status: "active" };
+    if (occupantUserId !== String(tenant._id)) tenantSet.userId = occupantUserId;
     if (tenant.status !== "active") tenantSet.joinedAt = new Date();
     await Tenant.updateOne({ _id: tenant._id }, { $set: tenantSet });
 

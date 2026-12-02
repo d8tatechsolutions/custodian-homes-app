@@ -18,9 +18,9 @@ import { isProfileComplete } from "@/lib/profile-completion";
 import { rateLimitAccount, rateLimitAuth } from "@/lib/rate-limit-auth";
 import { type Role, roleRoute } from "@/lib/role-routes";
 import { isAppRequest, issueSession } from "@/lib/session";
+import { linkTenantRecords } from "@/lib/tenant-account";
 import { withUserCodeRetry } from "@/lib/user-code";
 import { normalizeContactEmail, normalizeContactPhone } from "@/lib/user-identity";
-import { Tenant } from "@/models/Tenant";
 import { User } from "@/models/User";
 
 /** A bcrypt hash of a throwaway value (cost 12, like stored passwords). */
@@ -195,12 +195,9 @@ export async function POST(request: Request) {
       if (user.role === "tenant") {
         const userId = user._id?.toString() ?? user.id ?? "";
         if (user.email) {
-          await Tenant.updateMany(
-            { email: user.email.trim().toLowerCase(), userId: "" },
-            { $set: { userId } },
-          );
+          await linkTenantRecords({ email: user.email.trim().toLowerCase(), userId: "" }, userId);
         } else if (user.phone) {
-          await Tenant.updateMany({ phone: user.phone, userId: "" }, { $set: { userId } });
+          await linkTenantRecords({ phone: user.phone, userId: "" }, userId);
         }
       }
 
@@ -418,10 +415,7 @@ export async function POST(request: Request) {
       // verified email (lowercased to match signup normalization).
       if (user.role === "tenant") {
         const userId = user._id?.toString() ?? user.id ?? "";
-        await Tenant.updateMany(
-          { email: user.email.trim().toLowerCase(), userId: "" },
-          { $set: { userId } },
-        );
+        await linkTenantRecords({ email: user.email.trim().toLowerCase(), userId: "" }, userId);
       }
 
       const role = user.role as Role;

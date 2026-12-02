@@ -83,7 +83,8 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     parsed.data.phone !== undefined
       ? normalizeContactPhone(parsed.data.phone)
       : normalizeContactPhone(tenant.phone);
-  if (!nextEmail && !nextPhone) {
+  // A tenant without an account may have no contact details at all.
+  if (!nextEmail && !nextPhone && !(tenant as { noAccount?: boolean }).noAccount) {
     return NextResponse.json({ error: "Email or phone is required" }, { status: 400 });
   }
   if (parsed.data.phone?.trim() && !nextPhone) {
@@ -130,9 +131,10 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
 
   const nextPropertyId = parsed.data.propertyId ?? tenant.propertyId;
   if (
-    nextEmail !== normalizeContactEmail(tenant.email) ||
-    nextPhone !== normalizeContactPhone(tenant.phone) ||
-    nextPropertyId !== tenant.propertyId
+    (nextEmail || nextPhone) &&
+    (nextEmail !== normalizeContactEmail(tenant.email) ||
+      nextPhone !== normalizeContactPhone(tenant.phone) ||
+      nextPropertyId !== tenant.propertyId)
   ) {
     const duplicateQuery: Record<string, unknown> = { propertyId: nextPropertyId };
     if (nextEmail && nextPhone) {

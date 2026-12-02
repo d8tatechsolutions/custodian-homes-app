@@ -12,6 +12,10 @@ export interface ITenant {
   type: TenantType;
   status: "active" | "pending" | "rejected";
   userId?: string;
+  /** Managed by staff without a platform account (decision 2026-12-02). */
+  noAccount?: boolean;
+  /** When a tenant without an account was last invited to the platform. */
+  invitedAt?: Date | null;
   joinedAt?: Date;
   notes?: string;
   deletedAt?: Date | null;
@@ -36,6 +40,10 @@ const tenantSchema = new Schema<ITenant>(
       default: "pending",
     },
     userId: { type: String, default: "" },
+    // A tenant without an account occupies units under this record's id until
+    // they sign up and the record is linked (lib/tenant-account).
+    noAccount: { type: Boolean, default: false },
+    invitedAt: { type: Date, default: null },
     joinedAt: { type: Date },
     notes: { type: String },
     deletedAt: { type: Date, default: null },
@@ -65,6 +73,6 @@ softDeletePlugin(tenantSchema);
 export type TenantDocument = InferSchemaType<ITenant>;
 
 export const TENANT_SAFE_FIELDS =
-  "name email phone type propertyId ownerId status joinedAt notes createdAt updatedAt";
+  "name email phone type propertyId ownerId status noAccount invitedAt joinedAt notes createdAt updatedAt";
 
 export const Tenant = mongoose.models.Tenant || model<ITenant>("Tenant", tenantSchema);
