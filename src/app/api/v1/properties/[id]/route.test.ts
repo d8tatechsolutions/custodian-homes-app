@@ -324,6 +324,8 @@ describe("GET /api/v1/properties/[id]", () => {
       propertyId: PROPERTY_ID,
       status: "available",
       deletedAt: null,
+      // Units reserved after a visit stay off the market.
+      $or: expect.arrayContaining([{ reservedUntil: null }]),
     });
     const unitChain = unit.find.mock.results[0].value as { select: ReturnType<typeof vi.fn> };
     const projection = unitChain.select.mock.calls[0][0] as string;
@@ -350,6 +352,8 @@ describe("GET /api/v1/properties/[id]", () => {
       propertyId: PROPERTY_ID,
       status: "available",
       deletedAt: null,
+      // Units reserved after a visit stay off the market.
+      $or: expect.arrayContaining([{ reservedUntil: null }]),
     });
   });
 
@@ -370,6 +374,8 @@ describe("GET /api/v1/properties/[id]", () => {
       propertyId: PROPERTY_ID,
       status: "available",
       deletedAt: null,
+      // Units reserved after a visit stay off the market.
+      $or: expect.arrayContaining([{ reservedUntil: null }]),
     });
   });
 
@@ -393,6 +399,8 @@ describe("GET /api/v1/properties/[id]", () => {
       propertyId: PROPERTY_ID,
       status: "available",
       deletedAt: null,
+      // Units reserved after a visit stay off the market.
+      $or: expect.arrayContaining([{ reservedUntil: null }]),
     });
   });
 

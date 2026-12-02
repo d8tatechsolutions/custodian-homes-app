@@ -47,6 +47,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { UnitReservation } from "@/components/units/UnitReservation";
 import type { DashNavItem } from "@/config/dashboardNav";
 import { useProperties } from "@/hooks/use-properties";
 import { usePropertyTenants, useTenantMutations } from "@/hooks/use-tenants";
@@ -483,9 +484,14 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                           </Badge>
                           {unitKindLabel(unit) && (
                             <span className="mt-1 block text-[11px] text-muted-foreground">
-                              {unitKindLabel(unit)}
+                              {unitKindLabel(unit, t)}
                             </span>
                           )}
+                          <UnitReservation
+                            unitId={unit._id}
+                            reservedUntil={unit.reservedUntil}
+                            onChange={refetch}
+                          />
                         </TableCell>
                         <TableCell className="min-w-[10rem] text-muted-foreground">
                           {propertyById[unit.propertyId]?.title ?? "—"}

@@ -18,6 +18,7 @@ describe("tenant navigation", () => {
     expect(tenantNav.map((item) => item.label)).toEqual([
       "Overview",
       "My Home",
+      "Visits",
       "Payments",
       "Requests",
       "Messages",
@@ -35,6 +36,7 @@ describe("tenant navigation", () => {
     expect(tenantNav.map((item) => item.to)).toEqual([
       "/dashboard/tenant",
       "/dashboard/tenant/home",
+      "/dashboard/tenant/visits",
       "/dashboard/tenant/payments",
       "/dashboard/tenant/requests",
       "/dashboard/tenant/messages",
@@ -53,6 +55,7 @@ describe("tenant navigation", () => {
   it("derives sub-routes from the internal entries only", () => {
     expect(tenantSubRoutes).toEqual([
       "/dashboard/tenant/home",
+      "/dashboard/tenant/visits",
       "/dashboard/tenant/payments",
       "/dashboard/tenant/requests",
       "/dashboard/tenant/messages",
@@ -162,7 +165,7 @@ describe("nav grouping", () => {
       ["overview", "Overview", 1],
       ["properties", "Properties", 2],
       ["people", "People", 6],
-      ["operations", "Operations", 5],
+      ["operations", "Operations", 6],
       ["finance", "Finance", 1],
       ["administration", "Administration", 2],
       ["browse", "Browse", 2],
@@ -204,7 +207,7 @@ describe("nav grouping", () => {
   it("tenant menu: Overview, My home, Browse, Account", () => {
     expect(groupNavItems(tenantNav).map((g) => [g.id, g.items.length])).toEqual([
       ["overview", 1],
-      ["home", 5],
+      ["home", 6],
       ["browse", 3],
       ["account", 3],
     ]);

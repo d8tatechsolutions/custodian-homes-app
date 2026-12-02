@@ -44,6 +44,10 @@ const TYPE_LABELS: Record<AppNotification["type"], string> = {
   "team:membership-ended": "Team change",
   "property:claim-decided": "Property claim",
   "property:claim-submitted": "Claim to review",
+  "visit:booked": "Visit booked",
+  "visit:cancelled": "Visit cancelled",
+  "visit:reminder": "Visit reminder",
+  "visit:reserved": "Unit reserved",
 };
 
 type BadgePropsVariant = "default" | "destructive" | "secondary" | "outline";

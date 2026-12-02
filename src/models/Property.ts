@@ -90,6 +90,12 @@ const propertySchema = new Schema(
     baths: { type: Number, required: true, min: 0 },
     area: { type: Number, default: 0 },
     published: { type: Boolean, default: false },
+    // Weekly visiting hours, East Africa Time (null = Mon–Sat 09:00–17:00).
+    visitHours: {
+      type: { days: [Number], from: String, to: String },
+      default: null,
+      _id: false,
+    },
     // Date the property construction / project was completed.
     dateCompleted: { type: Date, default: null },
     // Baseline purpose of the property; can be overridden at block, floor, unit levels.

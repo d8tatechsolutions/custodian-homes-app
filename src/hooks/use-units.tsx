@@ -34,6 +34,9 @@ export interface Unit {
   storeys?: number | null;
   /** 1 single floor, 2 duplex, 3 triplex. */
   spanFloors?: number;
+  /** Held for a tenant after a successful visit, until this time. */
+  reservedUntil?: string | null;
+  reservedForUserId?: string;
 }
 
 export interface UnitFilters {

@@ -5,6 +5,7 @@ import { PUBLIC_EDGE_CACHE } from "@/lib/edge-cache";
 import { connectToDatabase } from "@/lib/mongoose";
 import { parsePagination } from "@/lib/pagination";
 import { effectivePurpose, effectiveRent } from "@/lib/schemas/structure";
+import { notReservedFilter } from "@/lib/visits";
 import { Property } from "@/models/Property";
 import { Unit } from "@/models/Unit";
 
@@ -61,6 +62,8 @@ export async function GET(request: NextRequest) {
     propertyId: { $in: [...byId.keys()] },
     status: "available",
     deletedAt: null,
+    // Units reserved after a visit are off the market until released.
+    $and: [notReservedFilter()],
   };
   if (minBeds) unitFilter.beds = { $gte: minBeds };
   if (search) {
