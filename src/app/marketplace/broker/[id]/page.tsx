@@ -281,7 +281,7 @@ export default function BrokerListingPage() {
                   </div>
                   {error ? (
                     <p className="text-sm text-destructive" role="alert">
-                      {error}
+                      <T>{error}</T>
                     </p>
                   ) : null}
                   <Button

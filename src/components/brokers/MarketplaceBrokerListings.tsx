@@ -7,6 +7,7 @@ import { T } from "@/components/i18n/T";
 import { UsdHint } from "@/components/money/Money";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/fx-math";
+import { useT } from "@/lib/i18n/client";
 import type { PublicBrokerListing } from "@/types/brokers";
 
 interface Props {
@@ -21,6 +22,7 @@ interface Props {
  * nothing when there are none (or the broker release is off).
  */
 export function MarketplaceBrokerListings({ county, maxPrice, search }: Props) {
+  const t = useT();
   const [rows, setRows] = useState<PublicBrokerListing[]>([]);
   const [purpose, setPurpose] = useState<"all" | "rent" | "sale">("all");
 
@@ -103,7 +105,7 @@ export function MarketplaceBrokerListings({ county, maxPrice, search }: Props) {
                     />
                   ) : null}
                   <Badge className="absolute left-3 top-3 bg-background/90 text-foreground backdrop-blur-md">
-                    <T>{"For"}</T> <T>{item.purpose}</T>
+                    {t(item.purpose === "sale" ? "For sale" : "For rent")}
                   </Badge>
                   <Badge className="absolute right-3 top-3 bg-primary text-primary-foreground">
                     {formatCurrency(item.price, "KES")}
@@ -116,7 +118,7 @@ export function MarketplaceBrokerListings({ county, maxPrice, search }: Props) {
                 </div>
                 <div className="p-5">
                   <p className="text-xs font-medium uppercase tracking-wider text-primary">
-                    <T>{"Listed by"}</T> {item.listedBy}
+                    {t("Listed by {name}", { name: item.listedBy })}
                   </p>
                   <h3 className="mt-1 line-clamp-1 text-lg font-semibold tracking-tight group-hover:text-primary">
                     <T>{item.title ?? ""}</T>
@@ -130,12 +132,12 @@ export function MarketplaceBrokerListings({ county, maxPrice, search }: Props) {
                   <UsdHint amount={item.price} className="mt-1 block" />
                   <div className="mt-4 flex items-center gap-4 border-t border-border pt-4 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1">
-                      <BedDouble className="h-4 w-4 text-foreground/70" /> {item.bedrooms}{" "}
-                      <T>{"Bed"}</T>
+                      <BedDouble className="h-4 w-4 text-foreground/70" />{" "}
+                      {t("{n} bed", { n: item.bedrooms })}
                     </span>
                     <span className="flex items-center gap-1">
-                      <Bath className="h-4 w-4 text-foreground/70" /> {item.bathrooms}{" "}
-                      <T>{"Bath"}</T>
+                      <Bath className="h-4 w-4 text-foreground/70" />{" "}
+                      {t("{n} bath", { n: item.bathrooms })}
                     </span>
                     {item.propertyType ? (
                       <span className="ml-auto font-medium text-foreground/80">

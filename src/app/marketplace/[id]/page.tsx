@@ -107,8 +107,8 @@ export default function ListingDetailPage() {
       navigator.clipboard.writeText(window.location.href);
       setCopied(true);
       toast({
-        title: "Link copied!",
-        description: "Listing share URL copied to clipboard.",
+        title: t("Link copied!"),
+        description: t("Listing share URL copied to clipboard."),
       });
       setTimeout(() => setCopied(false), 2000);
     }
@@ -153,15 +153,17 @@ export default function ListingDetailPage() {
       }
 
       toast({
-        title: "Application submitted!",
-        description: "The property manager has received your tenancy application.",
+        title: t("Application submitted!"),
+        // The property's own team decides; a broker only brings clients.
+        description: t("The property manager has received your tenancy application."),
       });
       setApplyOpen(false);
     } catch (err) {
       toast({
-        title: "Submission failed",
-        description:
+        title: t("Submission failed"),
+        description: t(
           err instanceof Error && err.message ? err.message : "Could not submit application.",
+        ),
         variant: "destructive",
       });
     } finally {
@@ -393,7 +395,11 @@ export default function ListingDetailPage() {
                 </span>
               </div>
               <UsdHint amount={listing.askingRent} />
-              <ListingSourceLabel broker={sharedByBroker} className="mt-2 block" />
+              <ListingSourceLabel
+                broker={sharedByBroker}
+                brokerName={listing.broker?.name}
+                className="mt-2 block"
+              />
 
               <div className="mt-6 space-y-3 border-t border-border pt-4 text-sm">
                 <div className="flex justify-between text-muted-foreground">
@@ -409,9 +415,15 @@ export default function ListingDetailPage() {
                     <T>{"Security Deposit"}</T>
                   </span>
                   <span className="font-medium text-foreground">
-                    {listing.depositMonths} <T>{"month"}</T>
-                    {listing.depositMonths > 1 ? "s" : ""} <T>{"(KES"}</T>{" "}
-                    {(listing.askingRent * listing.depositMonths).toLocaleString()})
+                    {t(
+                      listing.depositMonths === 1
+                        ? "1 month (KES {amount})"
+                        : "{n} months (KES {amount})",
+                      {
+                        n: listing.depositMonths,
+                        amount: (listing.askingRent * listing.depositMonths).toLocaleString(),
+                      },
+                    )}
                   </span>
                 </div>
                 <div className="flex justify-between text-muted-foreground">
