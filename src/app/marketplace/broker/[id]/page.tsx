@@ -4,8 +4,9 @@ import { ArrowLeft, Bath, BedDouble, CheckCircle2, Loader2, MapPin, Ruler } from
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { T } from "@/components/i18n/T";
+import { MarketingShell } from "@/components/MarketingShell";
 import { UsdHint } from "@/components/money/Money";
-import { SiteHeader } from "@/components/SiteHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,39 +58,38 @@ export default function BrokerListingPage() {
 
   if (state === "loading") {
     return (
-      <div className="min-h-dvh bg-background">
-        <SiteHeader />
-        <main className="container flex items-center gap-2 py-20 text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-        </main>
-      </div>
+      <MarketingShell>
+        <div className="container flex items-center gap-2 py-20 text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> <T>{"Loading…"}</T>
+        </div>
+      </MarketingShell>
     );
   }
   if (state === "missing" || !listing) {
     return (
-      <div className="min-h-dvh bg-background">
-        <SiteHeader />
-        <main className="container py-20 text-center">
+      <MarketingShell>
+        <div className="container py-20 text-center">
           <h1 className="font-display text-2xl font-semibold">
-            This listing is no longer available
+            <T>{"This listing is no longer available"}</T>
           </h1>
           <Button asChild className="mt-6 rounded-full">
-            <Link href="/properties?view=units">Browse homes</Link>
+            <Link href="/properties?view=units">
+              <T>{"Browse homes"}</T>
+            </Link>
           </Button>
-        </main>
-      </div>
+        </div>
+      </MarketingShell>
     );
   }
 
   return (
-    <div className="min-h-dvh bg-background">
-      <SiteHeader />
-      <main className="container py-8">
+    <MarketingShell>
+      <div className="container py-8">
         <Link
           href="/properties?view=units"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="h-4 w-4" /> Marketplace
+          <ArrowLeft className="h-4 w-4" /> <T>{"Marketplace"}</T>
         </Link>
         <div className="mt-6 grid gap-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-8">
@@ -124,7 +124,7 @@ export default function BrokerListingPage() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="outline" className="capitalize">
-                  For {listing.purpose}
+                  <T>{"For"}</T> {listing.purpose}
                 </Badge>
                 {listing.propertyType ? (
                   <Badge variant="outline">{listing.propertyType}</Badge>
@@ -137,15 +137,15 @@ export default function BrokerListingPage() {
                 <MapPin className="h-4 w-4" /> {listing.area}, {listing.county}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Listed by {listing.listedBy} · checked by Custodian Homes
+                <T>{"Listed by"}</T> {listing.listedBy} <T>{"· checked by Custodian Homes"}</T>
               </p>
             </div>
             <div className="flex flex-wrap gap-6 rounded-2xl border border-border p-4 text-sm">
               <span className="flex items-center gap-1.5">
-                <BedDouble className="h-4 w-4" /> {listing.bedrooms} bedrooms
+                <BedDouble className="h-4 w-4" /> {listing.bedrooms} <T>{"bedrooms"}</T>
               </span>
               <span className="flex items-center gap-1.5">
-                <Bath className="h-4 w-4" /> {listing.bathrooms} bathrooms
+                <Bath className="h-4 w-4" /> {listing.bathrooms} <T>{"bathrooms"}</T>
               </span>
               {listing.sizeSqm ? (
                 <span className="flex items-center gap-1.5">
@@ -158,7 +158,9 @@ export default function BrokerListingPage() {
             ) : null}
             {listing.amenities.length > 0 ? (
               <div>
-                <h2 className="font-semibold">Amenities</h2>
+                <h2 className="font-semibold">
+                  <T>{"Amenities"}</T>
+                </h2>
                 <ul className="mt-3 flex flex-wrap gap-2">
                   {listing.amenities.map((a) => (
                     <li key={a} className="rounded-full border border-border px-3 py-1 text-sm">
@@ -179,18 +181,22 @@ export default function BrokerListingPage() {
                 <p className="mt-1 text-3xl font-bold">
                   {formatCurrency(listing.price, "KES")}
                   {listing.purpose === "rent" ? (
-                    <span className="text-sm font-normal text-muted-foreground"> / month</span>
+                    <span className="text-sm font-normal text-muted-foreground">
+                      {" "}
+                      <T>{"/ month"}</T>
+                    </span>
                   ) : null}
                 </p>
                 <UsdHint amount={listing.price} />
                 {listing.purpose === "rent" && listing.serviceCharge ? (
                   <p className="mt-2 text-sm text-muted-foreground">
-                    + {formatCurrency(listing.serviceCharge, "KES")} service charge
+                    + {formatCurrency(listing.serviceCharge, "KES")} <T>{"service charge"}</T>
                   </p>
                 ) : null}
                 {listing.purpose === "rent" && listing.depositMonths ? (
                   <p className="text-sm text-muted-foreground">
-                    Deposit: {listing.depositMonths} month{listing.depositMonths > 1 ? "s" : ""}
+                    <T>{"Deposit:"}</T> {listing.depositMonths} <T>{"month"}</T>
+                    {listing.depositMonths > 1 ? "s" : ""}
                   </p>
                 ) : null}
               </div>
@@ -201,13 +207,17 @@ export default function BrokerListingPage() {
                   role="status"
                 >
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                  Thanks — the broker will contact you shortly.
+                  <T>{"Thanks — the broker will contact you shortly."}</T>
                 </div>
               ) : (
                 <form onSubmit={send} className="space-y-3" noValidate>
-                  <p className="font-medium">Ask about this property</p>
+                  <p className="font-medium">
+                    <T>{"Ask about this property"}</T>
+                  </p>
                   <div className="space-y-1.5">
-                    <Label htmlFor="enq-name">Your name</Label>
+                    <Label htmlFor="enq-name">
+                      <T>{"Your name"}</T>
+                    </Label>
                     <Input
                       id="enq-name"
                       required
@@ -217,7 +227,9 @@ export default function BrokerListingPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="enq-phone">Phone</Label>
+                    <Label htmlFor="enq-phone">
+                      <T>{"Phone"}</T>
+                    </Label>
                     <Input
                       id="enq-phone"
                       type="tel"
@@ -229,7 +241,9 @@ export default function BrokerListingPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="enq-email">Email (optional)</Label>
+                    <Label htmlFor="enq-email">
+                      <T>{"Email (optional)"}</T>
+                    </Label>
                     <Input
                       id="enq-email"
                       type="email"
@@ -239,7 +253,9 @@ export default function BrokerListingPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="enq-msg">Message</Label>
+                    <Label htmlFor="enq-msg">
+                      <T>{"Message"}</T>
+                    </Label>
                     <Textarea
                       id="enq-msg"
                       rows={3}
@@ -254,7 +270,7 @@ export default function BrokerListingPage() {
                     className="absolute -left-[9999px] h-0 w-0 overflow-hidden"
                   >
                     <label>
-                      Website
+                      <T>{"Website"}</T>
                       <input
                         tabIndex={-1}
                         autoComplete="off"
@@ -273,17 +289,18 @@ export default function BrokerListingPage() {
                     className="w-full rounded-full"
                     disabled={sending || !form.name.trim() || form.phone.trim().length < 6}
                   >
-                    {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Send enquiry
+                    {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                    <T>{"Send enquiry"}</T>
                   </Button>
                   <p className="text-center text-xs text-muted-foreground">
-                    Your details go only to this broker.
+                    <T>{"Your details go only to this broker."}</T>
                   </p>
                 </form>
               )}
             </div>
           </aside>
         </div>
-      </main>
-    </div>
+      </div>
+    </MarketingShell>
   );
 }

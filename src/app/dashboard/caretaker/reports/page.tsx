@@ -4,6 +4,7 @@ import { Banknote, CheckCircle2, Clock, Download, TrendingUp } from "lucide-reac
 import { useMemo } from "react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { useProperties } from "@/hooks/use-properties";
 import { useTaskSummary } from "@/hooks/use-task-summary";
 import { useUnitSummary } from "@/hooks/use-unit-summary";
 import { formatKES, formatPeriod, toISODate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { statusLabel } from "@/lib/status-labels";
 
 const STAT_COLUMNS: Record<number, string> = {
@@ -24,6 +26,7 @@ const STAT_COLUMNS: Record<number, string> = {
 };
 
 const CaretakerReportsPage = () => {
+  const t = useT();
   const nav = useCaretakerNav();
   const { user } = useAuth();
   const privileged = user?.privileges?.includes("manage_invoices") ?? false;
@@ -98,21 +101,23 @@ const CaretakerReportsPage = () => {
     link.download = `custodian-homes-caretaker-report-${toISODate(new Date())}.json`;
     link.click();
     URL.revokeObjectURL(url);
-    toast.success("Report exported");
+    toast.success(t("Report exported"));
   };
 
   return (
     <DashboardShell
       roleName="Caretaker"
       nav={nav}
-      title="Reports"
+      title={t("Reports")}
       subtitle="A monthly snapshot of the properties you run."
     >
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">Data up to {toISODate(new Date())}</p>
+        <p className="text-sm text-muted-foreground">
+          <T>{"Data up to"}</T> {toISODate(new Date())}
+        </p>
         <Button variant="outline" className="rounded-full" onClick={exportJson}>
           <Download className="h-4 w-4" />
-          Export JSON
+          <T>{"Export JSON"}</T>
         </Button>
       </div>
 
@@ -150,80 +155,108 @@ const CaretakerReportsPage = () => {
         />
       </div>
 
-      <div className="mt-8 grid gap-6 md:grid-cols-2">
-        {canTasks && (
-          <section className="rounded-2xl border border-border bg-card p-6 shadow-soft">
-            <h3 className="font-display text-lg font-semibold">Task completion</h3>
-            <div className="mt-4 space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Completed</span>
-                <span className="font-medium">{doneTasks}</span>
+      {/* Only when there is something to show: an empty grid would leave a gap. */}
+      {(canTasks || privileged) && (
+        <div className="mt-8 grid gap-6 md:grid-cols-2">
+          {canTasks && (
+            <section className="rounded-2xl border border-border bg-card p-6 shadow-soft">
+              <h3 className="font-display text-lg font-semibold">
+                <T>{"Task completion"}</T>
+              </h3>
+              <div className="mt-4 space-y-3 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">
+                    <T>{"Completed"}</T>
+                  </span>
+                  <span className="font-medium">{doneTasks}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">
+                    <T>{"In progress"}</T>
+                  </span>
+                  <span className="font-medium">{taskSummary.inProgress}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">
+                    <T>{"Open"}</T>
+                  </span>
+                  <span className="font-medium">{taskSummary.open}</span>
+                </div>
+                <div className="relative h-2 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full rounded-full bg-success"
+                    style={{
+                      width:
+                        taskSummary.total > 0
+                          ? `${Math.round((doneTasks / taskSummary.total) * 100)}%`
+                          : "0%",
+                    }}
+                  />
+                </div>
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">In progress</span>
-                <span className="font-medium">{taskSummary.inProgress}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Open</span>
-                <span className="font-medium">{taskSummary.open}</span>
-              </div>
-              <div className="relative h-2 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-success"
-                  style={{
-                    width:
-                      taskSummary.total > 0
-                        ? `${Math.round((doneTasks / taskSummary.total) * 100)}%`
-                        : "0%",
-                  }}
-                />
-              </div>
-            </div>
-          </section>
-        )}
+            </section>
+          )}
 
-        {privileged && (
-          <section className="rounded-2xl border border-border bg-card p-6 shadow-soft">
-            <h3 className="font-display text-lg font-semibold">Rent position</h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Collection figures for {amounts.period ? formatPeriod(amounts.period) : "—"}.
-            </p>
-            {invoicesError && <p className="mt-2 text-xs text-destructive">{invoicesError}</p>}
-            <div className="mt-4 space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Billed</span>
-                <span className="font-medium">{formatKES(billed)}</span>
+          {privileged && (
+            <section className="rounded-2xl border border-border bg-card p-6 shadow-soft">
+              <h3 className="font-display text-lg font-semibold">
+                <T>{"Rent position"}</T>
+              </h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                <T>{"Collection figures for"}</T>{" "}
+                {amounts.period ? formatPeriod(amounts.period) : "—"}.
+              </p>
+              {invoicesError && <p className="mt-2 text-xs text-destructive">{invoicesError}</p>}
+              <div className="mt-4 space-y-3 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">
+                    <T>{"Billed"}</T>
+                  </span>
+                  <span className="font-medium">{formatKES(billed)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">
+                    <T>{"Collected"}</T>
+                  </span>
+                  <span className="font-medium">{formatKES(collected)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">
+                    <T>{"Outstanding"}</T>
+                  </span>
+                  <span className="font-medium">{formatKES(outstanding)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">
+                    <T>{"Collection rate"}</T>
+                  </span>
+                  <span className="font-medium">{billed > 0 ? `${collectionRate}%` : "—"}</span>
+                </div>
+                <div className="relative h-2 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full rounded-full bg-primary"
+                    style={{ width: billed > 0 ? `${collectionRate}%` : "0%" }}
+                  />
+                </div>
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Collected</span>
-                <span className="font-medium">{formatKES(collected)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Outstanding</span>
-                <span className="font-medium">{formatKES(outstanding)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Collection rate</span>
-                <span className="font-medium">{billed > 0 ? `${collectionRate}%` : "—"}</span>
-              </div>
-              <div className="relative h-2 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary"
-                  style={{ width: billed > 0 ? `${collectionRate}%` : "0%" }}
-                />
-              </div>
-            </div>
-          </section>
-        )}
-      </div>
+            </section>
+          )}
+        </div>
+      )}
 
       <section className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-soft">
-        <h3 className="font-display text-lg font-semibold">Portfolio occupancy</h3>
+        <h3 className="font-display text-lg font-semibold">
+          <T>{"Portfolio occupancy"}</T>
+        </h3>
         <div className="mt-4 space-y-3">
           {loading ? (
-            <p className="text-sm text-muted-foreground">Loading properties…</p>
+            <p className="text-sm text-muted-foreground">
+              <T>{"Loading properties…"}</T>
+            </p>
           ) : mine.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No properties assigned.</p>
+            <p className="text-sm text-muted-foreground">
+              <T>{"No properties assigned."}</T>
+            </p>
           ) : (
             mine.map((p) => (
               <div key={p._id} className="flex items-center justify-between gap-3 text-sm">
@@ -231,13 +264,13 @@ const CaretakerReportsPage = () => {
                   {p.title}
                   {(units.byProperty[p._id]?.total ?? 0) > 0 && (
                     <span className="block text-xs font-normal text-muted-foreground">
-                      {units.byProperty[p._id].available} of {units.byProperty[p._id].total} units
-                      vacant
+                      {units.byProperty[p._id].available} <T>{"of"}</T>{" "}
+                      {units.byProperty[p._id].total} <T>{"units vacant"}</T>
                     </span>
                   )}
                 </span>
                 <Badge variant="outline" className="shrink-0">
-                  {statusLabel(p.status) || "—"}
+                  <T>{(statusLabel(p.status) || "—") ?? ""}</T>
                 </Badge>
               </div>
             ))
