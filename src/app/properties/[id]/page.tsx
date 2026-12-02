@@ -1,10 +1,19 @@
 "use client";
 
-import { ArrowLeft, Bath, BedDouble, Check, MapPin, Maximize2, Send } from "lucide-react";
+import {
+  ArrowLeft,
+  Bath,
+  BedDouble,
+  CalendarClock,
+  Check,
+  MapPin,
+  Maximize2,
+  Send,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { T } from "@/components/i18n/T";
 import { MarketingShell } from "@/components/MarketingShell";
 import { PropertyMap } from "@/components/PropertyMap";
@@ -27,6 +36,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { UnitFavoriteButton } from "@/components/units/UnitFavoriteButton";
+import { ScheduleVisitDialog } from "@/components/visits/ScheduleVisitDialog";
 import { useApplicationMutations, useApplications } from "@/hooks/use-applications";
 import { useAuth } from "@/hooks/use-auth";
 import { HOME_RELATION_LABELS, useHomeRelation } from "@/hooks/use-my-homes";
@@ -57,6 +67,11 @@ const PropertyDetails = () => {
   const { create } = useApplicationMutations();
   const { applications } = useApplications(undefined, { enabled: user?.role === "tenant" });
   const [open, setOpen] = useState(false);
+  // Visit booking: undefined = closed, null = the whole building (no units).
+  const [visitUnit, setVisitUnit] = useState<{ id: string; name: string } | null | undefined>(
+    undefined,
+  );
+  const unitsRef = useRef<HTMLDetailsElement>(null);
   const [selectedUnit, setSelectedUnit] = useState<PropertyUnit | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", message: "" });
@@ -204,6 +219,19 @@ const PropertyDetails = () => {
   // The tenant who already lives here goes to their home instead of applying.
   const livesHere = relation === "livedIn";
   const canApply = (!user || user.role === "tenant") && !livesHere;
+  // Only signed-in tenants book visits; visitors are sent to sign in first.
+  const canVisit =
+    (!user || user.role === "tenant") &&
+    property.status === "available" &&
+    Boolean(property.published);
+  const startVisit = (unit: { id: string; name: string } | null) => {
+    if (!user) {
+      router.push(`/auth?from=/properties/${property._id}`);
+      return;
+    }
+    setVisitUnit(unit);
+  };
+  const hasUnits = (unitSummary?.totalUnits ?? 0) > 0;
   // Owners, the staff who manage it, and the platform admin manage it from here.
   const managePath =
     user &&
@@ -512,6 +540,7 @@ const PropertyDetails = () => {
                 </p>
               ) : (
                 <details
+                  ref={unitsRef}
                   className="mt-4"
                   onToggle={(event) => {
                     if (event.currentTarget.open) void loadUnitDetails();
@@ -604,6 +633,18 @@ const PropertyDetails = () => {
                                 : t("Not available")}
                             </Button>
                           )}
+                          {canVisit && unit.status === "available" && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="rounded-full"
+                              aria-label={t("Schedule a visit to {name}", { name: unit.name })}
+                              onClick={() => startVisit({ id: unit._id, name: unit.name })}
+                            >
+                              <CalendarClock className="mr-2 h-3.5 w-3.5" />
+                              {t("Schedule a visit")}
+                            </Button>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -689,6 +730,25 @@ const PropertyDetails = () => {
                           : t("Apply for this home")}
                     </Button>
                   </DialogTrigger>
+                  {canVisit && (
+                    <Button
+                      variant="outline"
+                      className="mt-3 w-full rounded-full"
+                      size="lg"
+                      onClick={() => {
+                        if (hasUnits && unitsRef.current) {
+                          // Visits are to a unit: open the list to choose one.
+                          unitsRef.current.open = true;
+                          unitsRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+                          return;
+                        }
+                        startVisit(null);
+                      }}
+                    >
+                      <CalendarClock className="mr-2 h-4 w-4" />
+                      {t("Schedule a visit")}
+                    </Button>
+                  )}
                   <DialogContent>
                     <DialogHeader>
                       <DialogTitle className="font-display text-2xl">
@@ -771,6 +831,16 @@ const PropertyDetails = () => {
             </div>
           </aside>
         </div>
+
+        <ScheduleVisitDialog
+          open={visitUnit !== undefined}
+          onOpenChange={(o) => {
+            if (!o) setVisitUnit(undefined);
+          }}
+          propertyId={property._id}
+          propertyTitle={property.title}
+          unit={visitUnit ?? null}
+        />
 
         <PropertyLightbox
           open={lightboxOpen}

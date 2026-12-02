@@ -110,7 +110,18 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
       ? []
       : await Unit.find({
           propertyId: id,
-          ...(includeAllUnits ? {} : { status: "available" }),
+          // Visitors and tenants see units on the market; a unit reserved after a
+          // visit stays visible only to the tenant it is held for.
+          ...(includeAllUnits
+            ? {}
+            : {
+                status: "available",
+                $or: [
+                  { reservedUntil: null },
+                  { reservedUntil: { $lte: new Date() } },
+                  ...(actor ? [{ reservedForUserId: actor._id }] : []),
+                ],
+              }),
           deletedAt: null,
         })
           .select(

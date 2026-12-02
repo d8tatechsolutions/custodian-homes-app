@@ -1,3 +1,4 @@
+import { formatDateIn, getScreenLanguage } from "@/lib/i18n/dates";
 import { plainText, type Translate } from "@/lib/i18n/plain";
 import { PERIOD_REGEX } from "@/lib/invoicing";
 
@@ -8,8 +9,10 @@ export const formatDate = (
   if (!input) return "—";
   const date = new Date(input);
   if (Number.isNaN(date.getTime())) return String(input);
-  return date.toLocaleDateString(
-    undefined,
+  // In the language the screen is showing (see setScreenLanguage).
+  return formatDateIn(
+    getScreenLanguage(),
+    date,
     options ?? { year: "numeric", month: "short", day: "numeric" },
   );
 };
@@ -18,7 +21,7 @@ export const formatDateTime = (input?: string | number | Date | null): string =>
   if (!input) return "—";
   const date = new Date(input);
   if (Number.isNaN(date.getTime())) return String(input);
-  return date.toLocaleString(undefined, {
+  return formatDateIn(getScreenLanguage(), date, {
     year: "numeric",
     month: "short",
     day: "numeric",

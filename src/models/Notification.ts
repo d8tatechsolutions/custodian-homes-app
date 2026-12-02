@@ -29,6 +29,11 @@ export const NOTIFICATION_TYPES = [
   "team:membership-ended",
   "property:claim-decided",
   "property:claim-submitted",
+  // Visits
+  "visit:booked",
+  "visit:cancelled",
+  "visit:reminder",
+  "visit:reserved",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

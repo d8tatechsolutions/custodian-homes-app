@@ -6,6 +6,7 @@ import { runTaskReminders } from "@/lib/maintenance/notify";
 import { runDueSchedules } from "@/lib/maintenance/schedules";
 import { runWeeklyDigest } from "@/lib/marketing-digest";
 import { notifyOverdueInvoices } from "@/lib/notifications";
+import { runVisitReminders } from "@/lib/visit-service";
 import { BrokerListing } from "@/models/BrokerListing";
 
 /** Ordered list of daily steps. Later phases append their steps here. */
@@ -28,6 +29,11 @@ export function dailySteps(): CronStep[] {
       // Mondays: the new-listings email for people who opted in.
       name: "marketing-digest",
       run: async (now) => runWeeklyDigest(now),
+    },
+    {
+      // Visits tomorrow: a reminder to the tenant and the host.
+      name: "visit-reminders",
+      run: async (now) => runVisitReminders(now),
     },
     {
       name: "fx-refresh",

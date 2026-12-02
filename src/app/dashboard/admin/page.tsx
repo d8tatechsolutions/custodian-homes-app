@@ -150,7 +150,10 @@ const AdminDashboard = () => {
           </p>
           <p className="mt-1 text-sm text-secondary-foreground/70">
             {amounts.period
-              ? `${formatPeriod(amounts.period)} · ${amounts.invoiceCount} invoices`
+              ? t("{period} · {count} invoices", {
+                  period: t(formatPeriod(amounts.period)),
+                  count: amounts.invoiceCount,
+                })
               : "No amount data yet"}
           </p>
           <dl className="mt-5 space-y-2 text-sm">

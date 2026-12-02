@@ -56,7 +56,7 @@ const NOTIFICATIONS: SettingsSection = {
 const LANGUAGE: SettingsSection = {
   key: "language",
   title: "Language",
-  description: "English or Kiswahili.",
+  description: "English, Kiswahili or Somali.",
   icon: Languages,
 };
 const PAYMENTS: SettingsSection = {

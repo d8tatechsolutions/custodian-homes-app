@@ -137,7 +137,11 @@ const CaretakerReportsPage = () => {
             <StatCard
               label="Collected"
               value={formatKES(collected)}
-              hint={amounts.period ? `for ${formatPeriod(amounts.period)}` : undefined}
+              hint={
+                amounts.period
+                  ? t("for {period}", { period: t(formatPeriod(amounts.period)) })
+                  : undefined
+              }
               icon={Banknote}
             />
             <StatCard label="Outstanding" value={formatKES(outstanding)} icon={Clock} />
@@ -204,7 +208,7 @@ const CaretakerReportsPage = () => {
               </h3>
               <p className="mt-1 text-xs text-muted-foreground">
                 <T>{"Collection figures for"}</T>{" "}
-                {amounts.period ? formatPeriod(amounts.period) : "—"}.
+                {amounts.period ? t(formatPeriod(amounts.period)) : "—"}.
               </p>
               {invoicesError && <p className="mt-2 text-xs text-destructive">{invoicesError}</p>}
               <div className="mt-4 space-y-3 text-sm">

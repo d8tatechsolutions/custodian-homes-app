@@ -1,4 +1,5 @@
 import { Building2, Lock } from "lucide-react";
+import { T } from "@/components/i18n/T";
 import { isNoAccessMessage, isNotAssignedMessage, NO_ACCESS_MESSAGE } from "@/lib/not-assigned";
 import { cn } from "@/lib/utils";
 
@@ -22,8 +23,12 @@ function Notice({
       )}
     >
       <Icon className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
-      <p className="mt-3 font-display text-lg">{title}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{body}</p>
+      <p className="mt-3 font-display text-lg">
+        <T>{title}</T>
+      </p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        <T>{body}</T>
+      </p>
     </div>
   );
 }
@@ -57,7 +62,7 @@ export const LoadError = ({
         className,
       )}
     >
-      {message}
+      <T>{message}</T>
     </div>
   );
 };

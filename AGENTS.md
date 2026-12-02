@@ -147,14 +147,26 @@ re-implement them.
   (`lib/sms`, Africa's Talking, off until `AT_USERNAME`/`AT_API_KEY` are set) only for the
   urgent types; marketing email (`lib/marketing-digest`) only with the switch on and always
   with the signed unsubscribe link. All of it goes through `notifyUser`.
-- Kiswahili rules: dashboards, dialogs and toasts are translated too. Shared helpers that build
+- Languages: English, Kiswahili and Somali (`LANGUAGES`). Dashboards, dialogs and toasts are
+  translated too. Shared helpers that build
   words take an optional `t` (`floorName`, `unitKindLabel`, `relativeTime`); emails take one
   through `emailT(language)`, and `notifyUser` calls give a `localize(t)` with the same title,
   body and email so the recipient gets their language. Put values in `{placeholders}`, never
   split a sentence around a value.
-- Kiswahili: English text is the key (`lib/i18n`, dictionary `lib/i18n/sw.ts`). Client code
+- Dictionaries: English text is the key (`lib/i18n`; `lib/i18n/sw.ts` and `lib/i18n/so.ts`,
+  which must hold the same keys — a test checks). Add every new string to both. Client code
   uses `useT()`, server components `<T>…</T>`; missing keys show English. The language lives
-  in the `ch-lang` cookie and the account's settings. Legal pages stay English until reviewed.
+  in the `ch-lang` cookie and the account's settings. Dates: `formatDate` follows the screen's
+  language; elsewhere use `formatDateIn(language, …)` (`lib/i18n/dates`; browsers have no Somali
+  date names). Never build a sentence or plural around a value; use `{placeholders}`.
+  Terms and Privacy are data in `lib/legal` (all three languages; English prevails); keep the
+  Privacy Policy in step with what the code collects and who it shares data with.
+- Visits (`lib/visits`, `lib/visit-service`): only signed-in tenants book; 30-minute slots in
+  the property's visiting hours (EAT, on the hour or half hour, default Mon–Sat 09:00–17:00);
+  confirmed at once; host = caretaker/agent, else custodian, else owner; 1 upcoming per unit,
+  3 in total, 2 hours to 30 days ahead. Double booking is refused by unique indexes on
+  `Visit` (host, unit, tenant × start time), not only by code — keep them. A successful visit
+  can reserve the unit for 7 days (`reservedUntil`): public lists use `notReservedFilter()`.
 
 ## UI conventions
 

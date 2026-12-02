@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import { NextResponse } from "next/server";
 import { decryptFieldOrEmpty } from "@/lib/crypto";
+import { isLanguage } from "@/lib/i18n";
 import { getJwtSecret, JWT_VERIFY_OPTIONS } from "@/lib/jwt";
 import { getManagedOwnerId } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -81,7 +82,7 @@ export async function GET(request: Request) {
         whatsapp: user.whatsapp ?? "",
         nationalId: decryptFieldOrEmpty(user.nationalId ?? ""),
         userCode: user.userCode ?? "",
-        language: user.settings?.language === "sw" ? "sw" : "en",
+        language: isLanguage(user.settings?.language) ? user.settings.language : "en",
         // An invited account that just opened its email link may choose a password
         // without a current one (see users/me); everyone else changes it with one.
         canSetPassword:

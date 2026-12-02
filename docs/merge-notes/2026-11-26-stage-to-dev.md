@@ -775,6 +775,51 @@ split into sub-pages for every role.
   caretaker Reports page no longer leaves an empty gap when a caretaker lacks the task and
   rent privileges.
 
+## Visits, Somali, new Terms and Privacy (2026-12-02, client-approved)
+
+- **Visit tours** (decisions in pop-ups, 2026-12-02):
+  - Only signed-in tenants book, from a unit card ("Schedule a visit") or the property sidebar
+    (buildings with no units are visited as a whole). Signed-out visitors are sent to sign in.
+  - Host: the property's caretaker/agent, else its custodian, else the owner (same rule as
+    tasks). Confirmed at once; both sides get an in-app notice and email in their language,
+    and a reminder the day before (cron step `visit-reminders`).
+  - Times: each property's weekly visiting hours (default Mon–Sat 09:00–17:00, East Africa
+    Time), edited by staff on the Visits page; 30-minute slots, on the hour or half hour.
+  - Limits: 1 upcoming visit per unit, 3 in total, 2 hours to 30 days ahead.
+  - **No double booking:** three unique indexes on booked visits (host + start, unit + start,
+    tenant + start) make the database refuse a second booking even when two people press
+    Book at the same moment; the loser gets "That time was just taken" and fresh times.
+    Because every schedule sits on the same half-hour grid, two 30-minute visits can only
+    overlap if they start together, which those indexes forbid.
+  - Tenant cancels freely; staff cancel with a reason. After the visit, staff record the
+    outcome. On a successful one they can **reserve the unit for that tenant for 7 days**:
+    it leaves Find a Home and the property page (except for that tenant), other upcoming
+    visits to it are cancelled with a notice, and staff can release or extend it from the
+    unit tables. It returns to the market by itself when the time runs out.
+  - New pages: `/dashboard/<role>/visits` for tenants, owners, custodians, caretakers and
+    the platform admin. New API: `/api/v1/visits`, `/visits/slots`, `/visits/:id`,
+    `/units/:id/reservation`, `/properties/:id/visit-hours`.
+  - No migration: new collection `visits`; optional fields on units (`reservedUntil`,
+    `reservedForUserId`, `reservedVisitId`) and properties (`visitHours`).
+- **Somali** (decision: full third language): EN | SW | SO switch on every page and in
+  Settings → Language; every dashboard, email, notification and SMS. `lib/i18n/so.ts` has
+  the same 2,181 keys as Kiswahili (a test enforces it). Written by the development team: a
+  fluent Somali speaker should review before wide launch.
+- **Terms of Service and Privacy Policy rewritten** (approved; to be revisited when the
+  platform is complete) in English, Kiswahili and Somali, describing what the platform
+  actually does: roles, listings and claims, payments to the landlord, visits and
+  reservations, brokers and commission, notifications, data collected, who sees it, service
+  providers, storage in Tokyo, retention, security, rights under Kenya's Data Protection Act
+  and cookies. English prevails. A lawyer should read both before wide launch.
+- Server error messages in the visit screens and the shared list error box now show in the
+  reader's language.
+- **Second translation sweep:** a stricter audit (every interface string in the source,
+  rendered on every page for every role at phone, tablet and desktop width) found ~160 labels
+  that never had a dictionary entry (stat-card labels, subtitles, privilege names, access
+  statuses, weekday/month names). All now in Kiswahili and Somali. Dates across the app follow
+  the screen's language (`formatDate`, `lib/i18n/dates`), with Somali names built in because
+  browsers lack them; billing periods ("Sep 2026") translate too.
+
 ## Still open
 
 - **Home page stats** ("40+ Listings · 95% Happy tenants · 24/7 Care support") are hardcoded:
@@ -784,6 +829,7 @@ split into sub-pages for every role.
 - The general rate limiter and the new per-IP ceiling are in memory per server instance.
   Large distributed floods are handled by Vercel's built-in network protection. Vercel's
   Firewall rules and Attack Challenge Mode are dashboard settings, left to the client.
+- **Somali and the legal pages** need review by a fluent Somali speaker and a lawyer.
 - **Atlas backups are inactive** on the cluster (Tokyo, 3-node replica set). Turn on
   continuous or snapshot backups in Atlas; nothing in the app can replace them.
 

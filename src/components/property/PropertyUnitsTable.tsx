@@ -4,7 +4,6 @@ import { measureElement, useVirtualizer } from "@tanstack/react-virtual";
 import { DoorOpen, Loader2, Pencil, Trash2, UserMinus, UserPlus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-
 import { TitleCell } from "@/components/common/TitleCell";
 import { T } from "@/components/i18n/T";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +33,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { UnitReservation } from "@/components/units/UnitReservation";
 import type { PropertyBlock } from "@/hooks/use-properties";
 import { usePropertyTenants, useTenantMutations } from "@/hooks/use-tenants";
 import { type Unit, type UnitStatus, useUnitMutations, useUnits } from "@/hooks/use-units";
@@ -369,9 +369,14 @@ export function PropertyUnitsTable({
                             </Badge>
                             {unitKindLabel(unit) && (
                               <span className="ml-1 text-[11px] text-muted-foreground">
-                                {unitKindLabel(unit)}
+                                {unitKindLabel(unit, t)}
                               </span>
                             )}
+                            <UnitReservation
+                              unitId={unit._id}
+                              reservedUntil={unit.reservedUntil}
+                              onChange={refetch}
+                            />
                           </div>
                         </TableCell>
                         <TableCell className="whitespace-nowrap text-muted-foreground">
