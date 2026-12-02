@@ -8,6 +8,7 @@ import { notifyMoveRequestCreated } from "@/lib/notifications";
 import { buildPaginationResult, parsePagination } from "@/lib/pagination";
 import { getAdminAssignmentScope } from "@/lib/permissions";
 import { moveRequestCreateInput } from "@/lib/schemas/move-request";
+import { linkTenantRecords } from "@/lib/tenant-account";
 import { MoveRequest } from "@/models/MoveRequest";
 import { Property } from "@/models/Property";
 import { Tenant } from "@/models/Tenant";
@@ -152,7 +153,7 @@ export async function POST(request: NextRequest) {
         .select("_id")
         .lean();
       if (tenant) {
-        await Tenant.updateOne({ _id: tenant._id }, { $set: { userId: actorId } });
+        await linkTenantRecords({ _id: tenant._id }, actorId);
       }
     }
     if (!tenant) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

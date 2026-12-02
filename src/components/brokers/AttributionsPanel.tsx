@@ -195,15 +195,17 @@ export function AttributionsPanel({ canDispute = false }: { canDispute?: boolean
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="break-words font-medium">
-                    {r.propertyTitle || "A property"}
+                    {r.propertyTitle || t("A property")}
                     {r.unitName ? ` · ${r.unitName}` : ""}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {r.source === "broker" ? r.brokerName || "A broker" : SOURCE_LABEL[r.source]}
+                    {r.source === "broker"
+                      ? r.brokerName || t("A broker")
+                      : t(SOURCE_LABEL[r.source])}
                   </p>
                 </div>
                 <Badge variant="outline" className="whitespace-nowrap">
-                  {STATUS_LABEL[r.status]}
+                  {t(STATUS_LABEL[r.status])}
                 </Badge>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
@@ -268,7 +270,7 @@ export function AttributionsPanel({ canDispute = false }: { canDispute?: boolean
                 <SelectContent>
                   {(Object.keys(SOURCE_LABEL) as Source[]).map((s) => (
                     <SelectItem key={s} value={s}>
-                      {SOURCE_LABEL[s]}
+                      {t(SOURCE_LABEL[s])}
                     </SelectItem>
                   ))}
                 </SelectContent>

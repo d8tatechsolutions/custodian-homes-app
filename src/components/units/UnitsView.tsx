@@ -47,10 +47,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { AssignTenantDialog } from "@/components/units/AssignTenantDialog";
 import { UnitReservation } from "@/components/units/UnitReservation";
+import { UnitStatusField } from "@/components/units/UnitStatusField";
 import type { DashNavItem } from "@/config/dashboardNav";
 import { useProperties } from "@/hooks/use-properties";
-import { usePropertyTenants, useTenantMutations } from "@/hooks/use-tenants";
+import { useTenantMutations } from "@/hooks/use-tenants";
 import { type Unit, type UnitStatus, useUnitMutations, useUnits } from "@/hooks/use-units";
 import {
   UNIT_LAYOUT_DEFAULTS,
@@ -99,16 +101,11 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
   const [editing, setEditing] = useState<Unit | null>(null);
   const [assigningUnit, setAssigningUnit] = useState<Unit | null>(null);
   const [vacatingUnit, setVacatingUnit] = useState<Unit | null>(null);
-  const [selectedTenantId, setSelectedTenantId] = useState("");
 
   const { units, loading, refetch } = useUnits(undefined, { fetchAll: true });
   const { properties } = useProperties();
   const { updateUnit, deleteUnit, pending } = useUnitMutations();
-  const { unassignedTenants, loading: tenantsLoading } = usePropertyTenants(
-    assigningUnit?.propertyId,
-    { enabled: assigningUnit !== null },
-  );
-  const { assignUnit, vacateUnit, pending: assignPending } = useTenantMutations();
+  const { vacateUnit, pending: assignPending } = useTenantMutations();
 
   const [listingUnit, setListingUnit] = useState<Unit | null>(null);
   const [unitListing, setUnitListing] = useState<UnitListingView | null>(null);
@@ -216,30 +213,13 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
     }
   };
 
-  const assign = async () => {
-    if (!assigningUnit || !selectedTenantId) return;
-    try {
-      await assignUnit(selectedTenantId, assigningUnit._id);
-      toast.success(t("Tenant assigned"), {
-        description: `${assigningUnit.name} is now assigned.`,
-      });
-      setAssigningUnit(null);
-      setSelectedTenantId("");
-      refetch();
-    } catch (err) {
-      toast.error(t("Could not assign tenant"), {
-        description: err instanceof Error ? err.message : undefined,
-      });
-    }
-  };
-
   const vacate = async () => {
     const occupantId = vacatingUnit?.tenantId[0];
     if (!occupantId) return;
     try {
       await vacateUnit(occupantId);
       toast.success(t("Tenant unassigned"), {
-        description: `${vacatingUnit.name} is now vacant.`,
+        description: t("{unit} is now vacant.", { unit: vacatingUnit.name }),
       });
       setVacatingUnit(null);
       refetch();
@@ -519,7 +499,6 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                                   size="icon"
                                   aria-label={`Assign tenant to ${unit.name}`}
                                   onClick={() => {
-                                    setSelectedTenantId("");
                                     setAssigningUnit(unit);
                                   }}
                                 >
@@ -721,26 +700,21 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                 />
               </div>
             </div>
-            <div className="space-y-2">
-              <Label>
-                <T>{"Status"}</T>
-              </Label>
-              <Select
+            {editing && (
+              <UnitStatusField
+                unit={editing}
                 value={form.status}
-                onValueChange={(v) => setForm((f) => ({ ...f, status: v as UnitStatus }))}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {UNIT_STATUSES.map((s) => (
-                    <SelectItem key={s} value={s} className="">
-                      <T>{statusLabel(s) ?? ""}</T>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+                onChange={(status) => setForm((f) => ({ ...f, status }))}
+                onAssign={() => {
+                  setAssigningUnit(editing);
+                  setEditing(null);
+                }}
+                onVacate={() => {
+                  setVacatingUnit(editing);
+                  setEditing(null);
+                }}
+              />
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditing(null)} disabled={pending}>
@@ -754,70 +728,14 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
         </DialogContent>
       </Dialog>
 
-      <Dialog
-        open={assigningUnit !== null}
-        onOpenChange={(o) => {
-          if (!o && !assignPending) {
-            setAssigningUnit(null);
-            setSelectedTenantId("");
-          }
+      <AssignTenantDialog
+        unit={assigningUnit}
+        onClose={() => setAssigningUnit(null)}
+        onAssigned={() => {
+          setAssigningUnit(null);
+          refetch();
         }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              <T>{"Assign tenant"}</T>
-              {assigningUnit ? ` to ${assigningUnit.name}` : ""}
-            </DialogTitle>
-            <DialogDescription>
-              <T>{"Move an unassigned active tenant at this property into this vacant unit."}</T>
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
-            <Label>
-              <T>{"Tenant"}</T>
-            </Label>
-            {tenantsLoading ? (
-              <p className="text-sm text-muted-foreground">
-                <T>{"Loading tenants…"}</T>
-              </p>
-            ) : unassignedTenants.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                <T>{"No unassigned active tenants at this property. Add a tenant first."}</T>
-              </p>
-            ) : (
-              <Select value={selectedTenantId} onValueChange={setSelectedTenantId}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t("Select a tenant")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {unassignedTenants.map((t) => (
-                    <SelectItem key={t._id} value={t._id}>
-                      {t.name} · {t.email}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setAssigningUnit(null);
-                setSelectedTenantId("");
-              }}
-              disabled={assignPending}
-            >
-              <T>{"Cancel"}</T>
-            </Button>
-            <Button onClick={assign} disabled={!selectedTenantId || assignPending}>
-              {assignPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              <T>{"Assign tenant"}</T>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      />
 
       <Dialog
         open={vacatingUnit !== null}
@@ -833,9 +751,7 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
             </DialogTitle>
             <DialogDescription>
               <T>
-                {
-                  "This frees the unit. The tenant keeps their account but no longer occupies this unit."
-                }
+                {"This frees the unit and ends the tenant's lease. Their tenant record is kept."}
               </T>
             </DialogDescription>
           </DialogHeader>

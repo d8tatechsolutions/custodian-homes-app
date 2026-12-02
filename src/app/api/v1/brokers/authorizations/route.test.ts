@@ -13,6 +13,14 @@ vi.mock("@/lib/auth-scope", async (importOriginal) => {
   return { ...actual, authenticateSession: async (request: Request) => authenticate(request) };
 });
 
+const oneBroker = vi.hoisted(() => ({ conflict: vi.fn().mockResolvedValue(false) }));
+vi.mock("@/lib/unit-broker", () => ({ conflictingBrokerAuthorization: oneBroker.conflict }));
+vi.mock("@/models/Unit", () => ({
+  Unit: {
+    findById: () => ({ select: () => ({ lean: async () => ({ blockId: "block-1" }) }) }),
+    find: () => ({ select: () => ({ lean: async () => [] }) }),
+  },
+}));
 vi.mock("@/lib/mongoose", () => ({
   connectToDatabase: vi.fn().mockResolvedValue(undefined),
 }));

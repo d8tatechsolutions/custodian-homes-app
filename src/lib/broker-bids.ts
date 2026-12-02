@@ -1,4 +1,6 @@
 import {
+  ANOTHER_BROKER_MESSAGE,
+  anotherBrokerCovers,
   authorizeBroker,
   createBrokerListingPublisher,
   createCommissionAgreement,
@@ -145,6 +147,17 @@ export async function placeBid(
     state: "active",
   });
   if (alreadyListing) throw new BidError("You are already approved to list this property", 409);
+  // One broker per unit (decision 2026-12-02).
+  if (
+    await anotherBrokerCovers({
+      brokerId: brokerUserId,
+      propertyId: listing.propertyId,
+      scopeType: "unit",
+      scopeId: listing.unitId,
+    })
+  ) {
+    throw new BidError(ANOTHER_BROKER_MESSAGE, 409);
+  }
 
   const open = await BrokerBid.exists({
     brokerUserId,
@@ -190,6 +203,17 @@ export function canDecideFor(
  * the broker's share link. `granter` is the owner-side person who agreed.
  */
 async function finalise(bid: BidDoc, granter: { userId: string; role: Role }, terms: BidTerms) {
+  // Another broker may have been approved while this request waited.
+  if (
+    await anotherBrokerCovers({
+      brokerId: bid.brokerUserId,
+      propertyId: bid.propertyId,
+      scopeType: "unit",
+      scopeId: bid.unitId,
+    })
+  ) {
+    throw new BidError(ANOTHER_BROKER_MESSAGE, 409);
+  }
   const authorization = await authorizeBroker(granter, {
     brokerId: bid.brokerUserId,
     scopeType: "unit",
@@ -374,6 +398,7 @@ export async function respondToBid(
           { _id: bid._id },
           { $set: { status: "countered", decidedAt: null } },
         );
+        if (error instanceof BidError) throw error;
         throw new BidError(publicErrorMessage(error, "Could not complete the approval"), 409);
       }
     }

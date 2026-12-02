@@ -168,8 +168,8 @@ describe("nav grouping", () => {
       ["operations", "Operations", 6],
       ["finance", "Finance", 1],
       ["administration", "Administration", 2],
-      ["browse", "Browse", 2],
       ["account", "Account", 3],
+      ["browse", "Browse", 2],
     ]);
     // Links added after the base list (privileges, release flags) join their group.
     for (const nav of allNavs) {
@@ -204,12 +204,12 @@ describe("nav grouping", () => {
     expect(paths(caretakerNav).some((p) => p.endsWith("/leads"))).toBe(false);
   });
 
-  it("tenant menu: Overview, My home, Browse, Account", () => {
+  it("tenant menu: Overview, My home, Account, Browse", () => {
     expect(groupNavItems(tenantNav).map((g) => [g.id, g.items.length])).toEqual([
       ["overview", 1],
       ["home", 6],
-      ["browse", 3],
       ["account", 3],
+      ["browse", 3],
     ]);
   });
 
@@ -220,8 +220,8 @@ describe("nav grouping", () => {
       ["people", 2],
       ["operations", 1],
       ["finance", 1],
-      ["browse", 2],
       ["account", 3],
+      ["browse", 2],
     ]);
   });
 

@@ -1076,3 +1076,100 @@ describe("POST /api/v1/tenants", () => {
     expect(tenantStub.create).toHaveBeenCalledWith(expect.objectContaining({ userId: "" }));
   });
 });
+
+describe("POST /api/v1/tenants — tenant without an account (decision 2026-12-02)", () => {
+  function ownerWithScope() {
+    managementAssignment.find.mockReturnValue(
+      buildQuery([
+        {
+          principalUserId: OWNER_ID,
+          accessRole: "admin",
+          scopeType: "property",
+          propertyId: PROPERTY_ID,
+          permissions: ["tenant:manage", "property:read"],
+          status: "active",
+          startsAt: new Date("2026-01-01T00:00:00.000Z"),
+          endsAt: null,
+        },
+      ]),
+    );
+    user.findById.mockReturnValue(buildQuery(ownerDoc()));
+    property.findById.mockReturnValue(buildQuery(ownedProperty()));
+  }
+
+  beforeEach(() => {
+    resetModelStubs();
+    vi.mocked(sendInviteEmail).mockReset();
+    user.findOne.mockReturnValue(buildQuery(null));
+  });
+
+  it("accepts a name only: no account is made and nothing is sent", async () => {
+    ownerWithScope();
+    const created = makeTenant({ _id: TENANT_ID, propertyId: PROPERTY_ID, ownerId: OWNER_ID });
+    tenantStub.create.mockResolvedValue(created);
+    tenantStub.findById.mockReturnValue(buildQuery({ ...created, noAccount: true }));
+
+    const res = await POST(
+      buildRequest("/api/v1/tenants", {
+        method: "POST",
+        token: signToken(OWNER_ID),
+        body: { name: "Baraka Mwangi", propertyId: PROPERTY_ID, noAccount: true },
+      }),
+    );
+    expect(res.status).toBe(201);
+    expect(tenantStub.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "Baraka Mwangi",
+        noAccount: true,
+        userId: "",
+        status: "active",
+        ownerId: OWNER_ID,
+      }),
+    );
+    expect(user.create).not.toHaveBeenCalled();
+    expect(sendInviteEmail).not.toHaveBeenCalled();
+  });
+
+  it("still refuses a contact another tenant on the property uses", async () => {
+    ownerWithScope();
+    tenantStub.findOne.mockReturnValue(buildQuery({ _id: makeObjectId("other") }));
+    const res = await POST(
+      buildRequest("/api/v1/tenants", {
+        method: "POST",
+        token: signToken(OWNER_ID),
+        body: {
+          name: "Baraka Mwangi",
+          phone: "+254712345678",
+          propertyId: PROPERTY_ID,
+          noAccount: true,
+        },
+      }),
+    );
+    expect(res.status).toBe(409);
+    expect(tenantStub.create).not.toHaveBeenCalled();
+  });
+
+  it("400 for an invalid phone", async () => {
+    ownerWithScope();
+    const res = await POST(
+      buildRequest("/api/v1/tenants", {
+        method: "POST",
+        token: signToken(OWNER_ID),
+        body: { name: "Baraka", phone: "12", propertyId: PROPERTY_ID, noAccount: true },
+      }),
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it("without the switch, a contact is still required", async () => {
+    ownerWithScope();
+    const res = await POST(
+      buildRequest("/api/v1/tenants", {
+        method: "POST",
+        token: signToken(OWNER_ID),
+        body: { name: "Baraka", propertyId: PROPERTY_ID },
+      }),
+    );
+    expect(res.status).toBe(400);
+  });
+});

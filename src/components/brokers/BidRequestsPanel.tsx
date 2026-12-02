@@ -125,8 +125,10 @@ export function BidRequestsPanel({ bids, onChanged }: { bids: BidView[]; onChang
       {groups.length === 0 ? (
         <EmptyState
           icon={Users}
-          title={filter === "open" ? "No broker requests waiting" : "No broker requests yet"}
-          description="When brokers ask to market one of your listings, you'll compare their offers here."
+          title={t(filter === "open" ? "No broker requests waiting" : "No broker requests yet")}
+          description={t(
+            "When brokers ask to market one of your listings, you'll compare their offers here.",
+          )}
         />
       ) : (
         groups.map(([listingId, g]) => (

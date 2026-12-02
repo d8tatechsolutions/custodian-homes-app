@@ -46,13 +46,16 @@ describe("resolveOccupantUserId", () => {
 
   it("heals the link by email for a legacy tenant", async () => {
     user.findOne.mockReturnValue(buildQuery({ _id: OCCUPANT, isActive: true }));
-    tenantStub.updateOne.mockResolvedValue({ modifiedCount: 1 });
+    tenantStub.find.mockReturnValue(buildQuery([{ _id: TENANT_ID, userId: "" }]));
+    tenantStub.updateMany.mockResolvedValue({ modifiedCount: 1 });
 
     const id = await resolveOccupantUserId({ _id: TENANT_ID, email: "A@Home.co", userId: "" });
     expect(id).toBe(OCCUPANT);
-    expect(tenantStub.updateOne).toHaveBeenCalledWith(
-      { _id: TENANT_ID },
-      { $set: { userId: OCCUPANT } },
+    // Linked through lib/tenant-account, which also moves units held under the record id.
+    expect(tenantStub.find).toHaveBeenCalledWith({ _id: TENANT_ID });
+    expect(tenantStub.updateMany).toHaveBeenCalledWith(
+      { _id: { $in: [TENANT_ID] } },
+      { $set: { userId: OCCUPANT, noAccount: false } },
     );
   });
 

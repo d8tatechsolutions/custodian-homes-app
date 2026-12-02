@@ -1,9 +1,11 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { PUBLIC_EDGE_CACHE } from "@/lib/edge-cache";
+import { isBrokerBidsEnabled } from "@/lib/feature-flags";
 import { toPublicListingProjection } from "@/lib/listings";
 import { connectToDatabase } from "@/lib/mongoose";
 import { parsePagination } from "@/lib/pagination";
+import { brokersForUnits } from "@/lib/unit-broker";
 import { Listing } from "@/models/Listing";
 import { ListingPublisher } from "@/models/ListingPublisher";
 import { Property } from "@/models/Property";
@@ -124,18 +126,32 @@ export async function GET(request: NextRequest) {
 
   const propertyMap = new Map(properties.map((p) => [String(p._id), p]));
   const unitMap = new Map(units.map((u) => [String(u._id), u]));
-  const publisherMap = new Map(publishers.map((pub) => [String(pub.listingId), pub]));
+  // The owner's own link unless a broker is approved for the unit (decision 2026-12-02).
+  const ownerPublisherMap = new Map(
+    publishers
+      .filter((pub) => pub.publisherRole !== "broker")
+      .map((pub) => [String(pub.listingId), pub]),
+  );
+  const brokers = isBrokerBidsEnabled()
+    ? await brokersForUnits(
+        units.map((u) => ({ _id: u._id, propertyId: u.propertyId, blockId: u.blockId })),
+      )
+    : new Map();
 
   const projected = rawListings.map((listing) => {
     const property = propertyMap.get(String(listing.propertyId)) || {};
     const unit = unitMap.get(String(listing.unitId)) || {};
-    const publisher = publisherMap.get(String(listing._id)) || null;
+    const broker = brokers.get(String(listing.unitId)) ?? null;
+    const publisher = broker?.shareCode
+      ? { shareCode: broker.shareCode, publisherRole: "broker" as const }
+      : (ownerPublisherMap.get(String(listing._id)) ?? null);
 
     return toPublicListingProjection(
       listing as Parameters<typeof toPublicListingProjection>[0],
       property,
       unit,
       publisher,
+      broker,
     );
   });
 

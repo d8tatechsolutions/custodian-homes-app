@@ -5,6 +5,7 @@ import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { normalizeAmenities } from "@/lib/amenities";
 import { UNIT_PURPOSES } from "@/lib/domain-enums";
+import { isBrokerBidsEnabled } from "@/lib/feature-flags";
 import { getPropertyStaffIds } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
 import { asSoftDeleteModel } from "@/lib/mongoose-soft-delete";
@@ -22,6 +23,7 @@ import {
 } from "@/lib/property-staff";
 import { isActivePropertyTypeKey } from "@/lib/property-type-store";
 import { PUBLIC_PROPERTY_FIELDS } from "@/lib/public-property";
+import { brokersForUnits } from "@/lib/unit-broker";
 import { isPropertyImageUrl, MAX_PROPERTY_IMAGES, PROPERTY_IMAGE_ERROR } from "@/lib/upload-rules";
 import { Property } from "@/models/Property";
 import { Tenant } from "@/models/Tenant";
@@ -125,13 +127,28 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
           deletedAt: null,
         })
           .select(
-            "name letter floorLevel floorLabel blockName rent beds baths area status layout hasDsq houseStyle storeys spanFloors",
+            "name letter floorLevel floorLabel blockId blockName rent beds baths area status layout hasDsq houseStyle storeys spanFloors",
           )
           .sort({ floorLevel: 1, name: 1 })
           .lean();
 
+  // A unit with an approved broker is listed in their name, and applying for
+  // it credits them (decisions 2026-12-02).
+  const brokers =
+    isBrokerBidsEnabled() && units.length > 0
+      ? await brokersForUnits(
+          units.map((u) => ({ _id: u._id, propertyId: id, blockId: u.blockId })),
+        )
+      : null;
+  const unitsOut = brokers
+    ? units.map((u) => {
+        const broker = brokers.get(String(u._id));
+        return broker ? { ...u, broker: { name: broker.name, shareCode: broker.shareCode } } : u;
+      })
+    : units;
+
   const staff = await getPropertyStaffIds(id);
-  return NextResponse.json({ data: { ...property, ...staff, units } });
+  return NextResponse.json({ data: { ...property, ...staff, units: unitsOut } });
 }
 
 export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {

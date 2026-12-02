@@ -410,7 +410,7 @@ function ReviewPanel() {
     return (
       <EmptyState
         title={t("Nothing to review")}
-        description="Brokers' own listings waiting for approval appear here."
+        description={t("Brokers' own listings waiting for approval appear here.")}
       />
     );
   }

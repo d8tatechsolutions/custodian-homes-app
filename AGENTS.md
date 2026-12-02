@@ -129,7 +129,19 @@ re-implement them.
 - An unassigned task on a property with no active caretaker, agent or custodian goes to the
   owner (`ownerFallbackAssignee`). Every task needs a property.
 - Tasks & Maintenance v2, broker bids and FX display are behind release flags
-  (`lib/feature-flags`). Production currently runs the v1 task screens.
+  (`lib/feature-flags`). Production currently runs the v1 task screens; broker bids (and the
+  Marketplace in menus) are on.
+- Brokers only bring clients: they never replace caretakers, agents or custodians. The
+  owner's team hosts visits and decides on applications; the broker gets the credit
+  (attribution), copies of the visit and application notices, and "Listed by <name>" on the
+  unit. One broker per unit: no approval may overlap another broker's (`anotherBrokerCovers`
+  in `lib/brokers`, used by grants and bid approvals). Look up a unit's broker only with
+  `brokersForUnits` (`lib/unit-broker`).
+- Tenants without accounts (`noAccount`): staff add a tenant with just a name; leases,
+  invoices and payments work as for anyone (they point at the tenant record). Such a tenant
+  occupies `Unit.tenantId` under the record id until they get an account. Link records to an
+  account only with `linkTenantRecords` (`lib/tenant-account`), which also moves the unit
+  over; "Invite" (`/api/v1/tenants/[id]/invite`) uses the normal email/phone account steps.
 - Broker permission checks must carry the property's owner (`brokerScopeResource` in
   `lib/brokers`), or the policy's owner rule never matches. Commission is rate × rent: a
   first-month or percentage agreement needs a rate above 0.
@@ -176,7 +188,7 @@ re-implement them.
   screen edge (`components/ui/select`).
 - Menus: groups always show in the order set in `dashboardNav` (`NAV_GROUPS`); give each link
   a group, never rely on list position. Every menu keeps Browse (Find a Home, Marketplace
-  behind its flag). The footer bar (`FooterBar`: © + language switch) is on every page.
+  behind its flag), always the last group. The footer bar (`FooterBar`: © + language switch) is on every page.
 - Dashboard pages are added to `src/config/dashboardNav.ts` and guarded by
   `lib/role-routes.ts`. The server still enforces access on every API call.
 - Toasts: use `sonner` (`toast.success` / `toast.error`); it is the only toaster mounted.

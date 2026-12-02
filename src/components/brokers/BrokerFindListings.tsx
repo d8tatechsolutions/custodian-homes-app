@@ -95,7 +95,7 @@ export function BrokerFindListings({ bids, defaultTerms, onRequested }: Props) {
       setTarget(null);
       onRequested();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not send the request");
+      toast.error(t(e instanceof Error ? e.message : "Could not send the request"));
     } finally {
       setSending(false);
     }
@@ -148,7 +148,10 @@ export function BrokerFindListings({ bids, defaultTerms, onRequested }: Props) {
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((l) => {
             const bid = latestByListing.get(l.id);
-            const blocked = bid && ["pending", "countered", "accepted"].includes(bid.status);
+            // One broker per unit: a home another broker lists can't be requested.
+            const takenByOther = Boolean(l.broker) && bid?.status !== "accepted";
+            const blocked =
+              takenByOther || (bid && ["pending", "countered", "accepted"].includes(bid.status));
             const photo = l.media?.find((m) => m.isPrimary)?.url ?? l.media?.[0]?.url;
             return (
               <li
@@ -180,7 +183,13 @@ export function BrokerFindListings({ bids, defaultTerms, onRequested }: Props) {
                   </p>
                   <Money amount={l.askingRent} className="font-semibold" />
                   <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-                    {statusFor(l.id) ?? <span />}
+                    {takenByOther ? (
+                      <StatusBadge tone="neutral">
+                        {t("Listed by {name}", { name: l.broker?.name ?? "" })}
+                      </StatusBadge>
+                    ) : (
+                      (statusFor(l.id) ?? <span />)
+                    )}
                     {!blocked ? (
                       <Button size="sm" className="rounded-full" onClick={() => open(l)}>
                         <Send className="mr-1.5 h-3.5 w-3.5" /> <T>{"Request to list"}</T>

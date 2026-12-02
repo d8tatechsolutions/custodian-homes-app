@@ -23,6 +23,8 @@ const s = vi.hoisted(() => {
     authorization: model(),
     user: model(),
     brokers: {
+      ANOTHER_BROKER_MESSAGE: "Another broker is already approved for this home",
+      anotherBrokerCovers: vi.fn(),
       authorizeBroker: vi.fn(),
       createCommissionAgreement: vi.fn(),
       createBrokerListingPublisher: vi.fn(),
@@ -95,7 +97,8 @@ beforeEach(() => {
   ]) {
     for (const fn of Object.values(group)) fn.mockReset();
   }
-  for (const fn of Object.values(s.brokers)) fn.mockReset();
+  for (const fn of Object.values(s.brokers)) if (typeof fn === "function") fn.mockReset();
+  s.brokers.anotherBrokerCovers.mockResolvedValue(false);
   s.approver.mockReset();
   s.bid.updateOne.mockResolvedValue({ modifiedCount: 1 });
   s.bid.updateMany.mockResolvedValue({ modifiedCount: 0 });
@@ -148,6 +151,27 @@ describe("placeBid", () => {
     s.publisher.exists.mockResolvedValueOnce(null);
     s.bid.exists.mockResolvedValueOnce({ _id: "open" });
     await expect(placeBid("broker-1", "l-1", terms, NOW)).rejects.toThrow(/open request/);
+  });
+
+  it("one broker per unit: refuses a unit another broker is approved for (decision 2026-12-02)", async () => {
+    s.profile.findOne.mockReturnValue(buildQuery({ status: "verified" }));
+    s.listing.findById.mockReturnValue(
+      buildQuery({ _id: "l-1", state: "active", propertyId: "p-1", unitId: "u-1" }),
+    );
+    s.property.findById.mockReturnValue(buildQuery({ ownerId: "owner-1" }));
+    s.publisher.exists.mockResolvedValue(null);
+    s.brokers.anotherBrokerCovers.mockResolvedValue(true);
+    await expect(placeBid("broker-1", "l-1", terms, NOW)).rejects.toMatchObject({
+      message: "Another broker is already approved for this home",
+      status: 409,
+    });
+    expect(s.brokers.anotherBrokerCovers).toHaveBeenCalledWith({
+      brokerId: "broker-1",
+      propertyId: "p-1",
+      scopeType: "unit",
+      scopeId: "u-1",
+    });
+    expect(s.bid.create).not.toHaveBeenCalled();
   });
 
   it("creates a pending bid for the property's approver with a 14-day expiry", async () => {
@@ -228,6 +252,21 @@ describe("decideBid", () => {
       { _id: "bid-1", status: "pending" },
       { $set: expect.objectContaining({ status: "accepted", decidedByUserId: "cust-1" }) },
       { returnDocument: "after" },
+    );
+  });
+
+  it("approval fails cleanly when another broker was approved meanwhile", async () => {
+    s.bid.findById.mockReturnValue(buildQuery(bid()));
+    s.bid.findOneAndUpdate.mockReturnValue(buildQuery({ ...bid(), status: "accepted" }));
+    s.brokers.anotherBrokerCovers.mockResolvedValue(true);
+    await expect(decideBid(owner, "bid-1", { action: "approve" }, NOW)).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(s.brokers.authorizeBroker).not.toHaveBeenCalled();
+    // Re-opened, nothing half-done left marked accepted.
+    expect(s.bid.updateOne).toHaveBeenCalledWith(
+      { _id: "bid-1" },
+      { $set: { status: "pending", decidedByUserId: "", decidedAt: null } },
     );
   });
 

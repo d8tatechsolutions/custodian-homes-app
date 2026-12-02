@@ -48,6 +48,7 @@ const TYPE_LABELS: Record<AppNotification["type"], string> = {
   "visit:cancelled": "Visit cancelled",
   "visit:reminder": "Visit reminder",
   "visit:reserved": "Unit reserved",
+  "visit:outcome": "Visit outcome",
 };
 
 type BadgePropsVariant = "default" | "destructive" | "secondary" | "outline";

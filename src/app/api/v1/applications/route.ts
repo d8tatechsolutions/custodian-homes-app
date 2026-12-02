@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { bindApplicationAttribution } from "@/lib/attributions";
 import { authenticateSession } from "@/lib/auth-scope";
+import { notifyBrokerApplication } from "@/lib/broker-notify";
 import { getAssignedPropertyIds, getManagedOwnerId } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
 import { buildPaginationResult, parsePagination } from "@/lib/pagination";
@@ -178,7 +179,7 @@ export async function POST(request: NextRequest) {
   if (unitId) {
     const { shareCode, touchToken, listingId } = parsed.data;
     try {
-      await bindApplicationAttribution({
+      const attribution = (await bindApplicationAttribution({
         applicationId: String(created._id),
         shareCode: shareCode || undefined,
         touchToken: touchToken || undefined,
@@ -186,7 +187,21 @@ export async function POST(request: NextRequest) {
         propertyId: parsed.data.propertyId,
         listingId: listingId || undefined,
         actorUserId: auth.userId,
-      });
+      })) as { brokerUserId?: string } | null;
+      // Through a broker's listing: the broker is the point of contact (decision 2026-12-02).
+      if (attribution?.brokerUserId) {
+        const [titled, named] = await Promise.all([
+          Property.findById(parsed.data.propertyId).select("title").lean() as Promise<{
+            title?: string;
+          } | null>,
+          Unit.findById(unitId).select("name").lean() as Promise<{ name?: string } | null>,
+        ]);
+        await notifyBrokerApplication({
+          applicationId: String(created._id),
+          brokerUserId: attribution.brokerUserId,
+          place: [named?.name, titled?.title].filter(Boolean).join(" · "),
+        });
+      }
     } catch {
       // Non-fatal attribution bookkeeping
     }

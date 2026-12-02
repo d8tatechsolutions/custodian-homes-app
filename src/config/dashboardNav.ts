@@ -55,8 +55,9 @@ const NAV_GROUPS: Record<string, { label: string; icon: LucideIcon }> = {
   operations: { label: "Operations", icon: Wrench },
   finance: { label: "Finance", icon: Calculator },
   administration: { label: "Administration", icon: KeyRound },
-  browse: { label: "Browse", icon: Search },
   account: { label: "Account", icon: Settings },
+  // Browse sits at the very bottom of every menu (decision 2026-12-02).
+  browse: { label: "Browse", icon: Search },
 };
 const GROUP_ORDER = Object.keys(NAV_GROUPS);
 

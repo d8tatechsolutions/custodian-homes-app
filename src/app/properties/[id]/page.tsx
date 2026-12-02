@@ -289,6 +289,8 @@ const PropertyDetails = () => {
       await create({
         propertyId: property._id,
         unitId: selectedUnit?._id,
+        // A unit listed by an approved broker credits them (decisions 2026-12-02).
+        ...(selectedUnit?.broker?.shareCode ? { shareCode: selectedUnit.broker.shareCode } : {}),
         name: result.data.name,
         email: result.data.email,
         message: result.data.message,
@@ -586,6 +588,11 @@ const PropertyDetails = () => {
                               {unitKindLabel(unit, t) && (
                                 <div className="mt-0.5 text-xs font-medium text-foreground/80">
                                   {unitKindLabel(unit, t)}
+                                </div>
+                              )}
+                              {unit.broker?.name && (
+                                <div className="mt-0.5 text-[11px] text-muted-foreground">
+                                  {t("Listed by {name}", { name: unit.broker.name })}
                                 </div>
                               )}
                             </div>

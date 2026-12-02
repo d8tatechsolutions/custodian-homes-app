@@ -13,6 +13,9 @@ vi.mock("@/lib/auth-scope", async (importOriginal) => {
   return { ...actual, authenticateSession: async (request: Request) => authenticate(request) };
 });
 
+vi.mock("@/lib/tenant-account", () => ({
+  linkTenantRecords: vi.fn().mockResolvedValue(1),
+}));
 vi.mock("@/lib/mongoose", () => ({
   connectToDatabase: vi.fn().mockResolvedValue(undefined),
 }));
@@ -24,6 +27,7 @@ vi.mock("@/models/Tenant", () => ({
 }));
 
 import { GET } from "@/app/api/v1/tenant/me/route";
+import { linkTenantRecords } from "@/lib/tenant-account";
 
 const { user, tenant } = getModelStubs();
 
@@ -52,6 +56,7 @@ function tenantUser() {
 describe("GET /api/v1/tenant/me", () => {
   beforeEach(() => {
     resetModelStubs();
+    vi.mocked(linkTenantRecords).mockClear();
   });
 
   it("401 when unauthenticated", async () => {
@@ -87,9 +92,9 @@ describe("GET /api/v1/tenant/me", () => {
       email: "amina@home.co",
       deletedAt: null,
     });
-    expect(tenant.updateMany).toHaveBeenCalledWith(
+    expect(vi.mocked(linkTenantRecords)).toHaveBeenCalledWith(
       { _id: { $in: [TENANT_DOC_ID] } },
-      { $set: { userId: TENANT_ID } },
+      TENANT_ID,
     );
   });
 

@@ -21,6 +21,10 @@ export interface Tenant {
   ownerId: string;
   type?: TenantType;
   status: TenantStatus;
+  /** Managed by staff without a platform account. */
+  noAccount?: boolean;
+  /** When a tenant without an account was last invited to the platform. */
+  invitedAt?: string | null;
   joinedAt?: string;
   notes?: string;
   createdAt?: string;
@@ -41,6 +45,18 @@ export interface TenantInput {
   type?: TenantType;
   status?: TenantStatus;
   notes?: string;
+  /** Doesn't use the platform: no account is made and nothing is sent. */
+  noAccount?: boolean;
+}
+
+export interface InviteTenantResult {
+  tenant: Tenant;
+  /** Linked to an account now (phone, or an existing account). */
+  linked: boolean;
+  /** One-time password for a new phone account. */
+  temporaryPassword?: string;
+  /** False when the invitation email could not be sent. */
+  emailSent?: boolean;
 }
 
 export interface CreateTenantResult {
@@ -207,5 +223,40 @@ export function useTenantMutations() {
     }
   };
 
-  return { createTenant, updateTenant, deleteTenant, assignUnit, vacateUnit, pending };
+  /** Invite a tenant without an account to the platform by email or phone. */
+  const inviteTenant = async (
+    id: string,
+    contact: { email?: string; phone?: string },
+  ): Promise<InviteTenantResult> => {
+    setPending(true);
+    try {
+      const res = await fetch(`/api/v1/tenants/${id}/invite`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(contact),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Could not send the invitation");
+      }
+      return {
+        tenant: json.data as Tenant,
+        linked: Boolean(json.linked),
+        ...(json.password ? { temporaryPassword: String(json.password) } : {}),
+        ...(json.emailSent === undefined ? {} : { emailSent: Boolean(json.emailSent) }),
+      };
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return {
+    createTenant,
+    updateTenant,
+    deleteTenant,
+    assignUnit,
+    vacateUnit,
+    inviteTenant,
+    pending,
+  };
 }

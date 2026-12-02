@@ -2,8 +2,10 @@ import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { PUBLIC_EDGE_CACHE } from "@/lib/edge-cache";
+import { isBrokerBidsEnabled } from "@/lib/feature-flags";
 import { toPublicListingProjection } from "@/lib/listings";
 import { connectToDatabase } from "@/lib/mongoose";
+import { brokersForUnits } from "@/lib/unit-broker";
 import { Listing } from "@/models/Listing";
 import { ListingPublisher } from "@/models/ListingPublisher";
 import { Property } from "@/models/Property";
@@ -45,10 +47,12 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
     );
   }
 
+  // Without a share code: the owner's own link (an approved broker's replaces it below).
   if (!matchedPublisher) {
     matchedPublisher = await ListingPublisher.findOne({
       listingId: resolvedListingId,
       state: "active",
+      publisherRole: { $ne: "broker" },
     }).lean();
   }
 
@@ -67,11 +71,27 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
     return NextResponse.json({ error: "Listing details unavailable" }, { status: 404 });
   }
 
+  // One broker per unit: once approved, the home is listed in their name and
+  // applying credits them, unless someone came through a share link.
+  const broker = isBrokerBidsEnabled()
+    ? ((
+        await brokersForUnits([
+          { _id: unit._id, propertyId: unit.propertyId, blockId: unit.blockId },
+        ])
+      ).get(String(unit._id)) ?? null)
+    : null;
+  const viaShareLink = matchedPublisher?.shareCode === id;
+  const publisher =
+    broker?.shareCode && !viaShareLink
+      ? { shareCode: broker.shareCode, publisherRole: "broker" as const }
+      : matchedPublisher;
+
   const projection = toPublicListingProjection(
     listing as Parameters<typeof toPublicListingProjection>[0],
     property,
     unit,
-    matchedPublisher,
+    publisher,
+    broker,
   );
 
   return NextResponse.json(

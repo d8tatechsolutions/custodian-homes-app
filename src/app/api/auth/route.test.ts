@@ -16,6 +16,9 @@ vi.mock("@/lib/email", () => ({
 }));
 vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
 vi.mock("@/models/Tenant", () => ({ Tenant: getModelStubs().tenant }));
+vi.mock("@/lib/tenant-account", () => ({
+  linkTenantRecords: vi.fn().mockResolvedValue(1),
+}));
 
 import { POST } from "@/app/api/auth/route";
 import { decryptField, isEncrypted } from "@/lib/crypto";
@@ -27,8 +30,10 @@ import {
 } from "@/lib/email";
 import { hashLinkToken } from "@/lib/link-tokens";
 import { resetAuthRateLimits } from "@/lib/rate-limit-auth";
+import { linkTenantRecords } from "@/lib/tenant-account";
 
-const { user, tenant: tenantStub } = getModelStubs();
+const { user } = getModelStubs();
+const linkMock = vi.mocked(linkTenantRecords);
 
 const USER_ID = makeObjectId("user");
 
@@ -50,6 +55,7 @@ async function json(res: Response) {
 describe("POST /api/auth — signup merge", () => {
   beforeEach(() => {
     resetModelStubs();
+    linkMock.mockClear();
     resetAuthRateLimits();
   });
 
@@ -201,6 +207,7 @@ describe("POST /api/auth — signup merge", () => {
 describe("POST /api/auth — verify-email", () => {
   beforeEach(() => {
     resetModelStubs();
+    linkMock.mockClear();
     resetAuthRateLimits();
   });
 
@@ -222,7 +229,7 @@ describe("POST /api/auth — verify-email", () => {
     expect(res.status).toBe(400);
     const body = await json(res);
     expect(body.error).toBe("Invalid or expired verification token");
-    expect(tenantStub.updateMany).not.toHaveBeenCalled();
+    expect(linkMock).not.toHaveBeenCalled();
   });
 
   it("binds unbound tenant rows to the verified tenant user by normalized email", async () => {
@@ -244,10 +251,7 @@ describe("POST /api/auth — verify-email", () => {
     expect(res.cookies.get("ch-session")?.value).toBeTruthy();
 
     expect(doc.save).toHaveBeenCalledTimes(1);
-    expect(tenantStub.updateMany).toHaveBeenCalledWith(
-      { email: "tenant@home.co", userId: "" },
-      { $set: { userId: USER_ID } },
-    );
+    expect(linkMock).toHaveBeenCalledWith({ email: "tenant@home.co", userId: "" }, USER_ID);
   });
 
   it("activates pending invite and redirects an incomplete profile to settings with ?next", async () => {
@@ -284,7 +288,7 @@ describe("POST /api/auth — verify-email", () => {
     );
     expect(res.status).toBe(200);
     expect(doc.save).toHaveBeenCalledTimes(1);
-    expect(tenantStub.updateMany).not.toHaveBeenCalled();
+    expect(linkMock).not.toHaveBeenCalled();
   });
 
   it("does not bind tenant rows for a verified caretaker", async () => {
@@ -295,7 +299,7 @@ describe("POST /api/auth — verify-email", () => {
       buildRequest("/api/auth", { method: "POST", body: { action: "verify-email", token: "tok" } }),
     );
     expect(res.status).toBe(200);
-    expect(tenantStub.updateMany).not.toHaveBeenCalled();
+    expect(linkMock).not.toHaveBeenCalled();
   });
 
   it("queries with an unexpired verification token window", async () => {
@@ -314,6 +318,7 @@ describe("POST /api/auth — verify-email", () => {
 describe("POST /api/auth — signin tenant binding", () => {
   beforeEach(() => {
     resetModelStubs();
+    linkMock.mockClear();
     resetAuthRateLimits();
   });
 
@@ -339,10 +344,7 @@ describe("POST /api/auth — signin tenant binding", () => {
       }),
     );
     expect(res.status).toBe(200);
-    expect(tenantStub.updateMany).toHaveBeenCalledWith(
-      { email: "tenant@home.co", userId: "" },
-      { $set: { userId: USER_ID } },
-    );
+    expect(linkMock).toHaveBeenCalledWith({ email: "tenant@home.co", userId: "" }, USER_ID);
   });
 
   it("does not touch tenant rows when an owner signs in", async () => {
@@ -357,13 +359,14 @@ describe("POST /api/auth — signin tenant binding", () => {
       }),
     );
     expect(res.status).toBe(200);
-    expect(tenantStub.updateMany).not.toHaveBeenCalled();
+    expect(linkMock).not.toHaveBeenCalled();
   });
 });
 
 describe("POST /api/auth — signin by phone", () => {
   beforeEach(() => {
     resetModelStubs();
+    linkMock.mockClear();
     resetAuthRateLimits();
   });
 
@@ -454,6 +457,7 @@ describe("POST /api/auth — signin by phone", () => {
 describe("POST /api/auth — rate limiting", () => {
   beforeEach(() => {
     resetModelStubs();
+    linkMock.mockClear();
     resetAuthRateLimits();
   });
 
@@ -508,6 +512,7 @@ describe("POST /api/auth — rate limiting", () => {
 describe("POST /api/auth — new users who have not confirmed their email", () => {
   beforeEach(() => {
     resetModelStubs();
+    linkMock.mockClear();
     resetAuthRateLimits();
   });
 
@@ -622,6 +627,7 @@ describe("POST /api/auth — new users who have not confirmed their email", () =
 describe("POST /api/auth — link tokens must be text", () => {
   beforeEach(() => {
     resetModelStubs();
+    linkMock.mockClear();
     resetAuthRateLimits();
   });
 
@@ -669,6 +675,7 @@ describe("POST /api/auth — link tokens must be text", () => {
 describe("POST /api/auth — reset-password", () => {
   beforeEach(() => {
     resetModelStubs();
+    linkMock.mockClear();
     resetAuthRateLimits();
   });
 
@@ -694,6 +701,7 @@ describe("POST /api/auth — reset-password", () => {
 describe("POST /api/auth — resend and reset reveal nothing and keep links apart", () => {
   beforeEach(() => {
     resetModelStubs();
+    linkMock.mockClear();
     resetAuthRateLimits();
   });
 

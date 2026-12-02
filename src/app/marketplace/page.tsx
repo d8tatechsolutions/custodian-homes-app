@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { floorName } from "@/lib/floor-names";
 import { useT } from "@/lib/i18n/client";
 import { isOptimizableImage } from "@/lib/image-hosts";
 import type { PublicListingProjection } from "@/lib/listings";
@@ -27,6 +28,8 @@ export default function MarketplacePage() {
   const t = useT();
   const [listings, setListings] = useState<PublicListingProjection[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState("");
   const [propertyType, setPropertyType] = useState("all");
   const [county, setCounty] = useState("");
@@ -35,6 +38,9 @@ export default function MarketplacePage() {
   useEffect(() => {
     let ignore = false;
     setLoading(true);
+    setFailed(false);
+    // Read by the retry button; changing it fetches again.
+    void attempt;
 
     const params = new URLSearchParams();
     if (search.trim()) params.set("search", search.trim());
@@ -45,7 +51,10 @@ export default function MarketplacePage() {
     }
 
     fetch(`/api/v1/marketplace/listings?${params.toString()}`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("Could not load listings");
+        return res.json();
+      })
       .then((data) => {
         if (!ignore) {
           setListings(data.listings || []);
@@ -53,13 +62,21 @@ export default function MarketplacePage() {
         }
       })
       .catch(() => {
-        if (!ignore) setLoading(false);
+        if (!ignore) {
+          setListings([]);
+          setFailed(true);
+          setLoading(false);
+        }
       });
 
     return () => {
       ignore = true;
     };
-  }, [search, propertyType, county, maxRent]);
+  }, [search, propertyType, county, maxRent, attempt]);
+
+  const filtered = Boolean(
+    search.trim() || county.trim() || propertyType !== "all" || maxRent !== "",
+  );
 
   return (
     <MarketingShell>
@@ -73,7 +90,11 @@ export default function MarketplacePage() {
             <T>{"Find your next home by unit."}</T>
           </h1>
           <p className="mt-2 text-muted-foreground md:text-lg">
-            <T>{"Individual units listed by their owners and managers, with the current rent."}</T>
+            <T>
+              {
+                "Individual units listed by their owners, managers and brokers, with the current rent."
+              }
+            </T>
           </p>
         </div>
 
@@ -135,8 +156,39 @@ export default function MarketplacePage() {
             <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
             <T>{"Loading listings..."}</T>
           </div>
+        ) : failed ? (
+          <div className="rounded-2xl border border-dashed border-border px-4 py-16 text-center">
+            <h3 className="text-lg font-semibold">
+              <T>{"We couldn't load the marketplace"}</T>
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              <T>{"Check your connection and try again."}</T>
+            </p>
+            <Button variant="outline" className="mt-4" onClick={() => setAttempt((n) => n + 1)}>
+              <T>{"Try again"}</T>
+            </Button>
+          </div>
+        ) : listings.length === 0 && !filtered ? (
+          <div className="rounded-2xl border border-dashed border-border px-4 py-16 text-center">
+            <Sparkles className="mx-auto mb-3 h-10 w-10 text-muted-foreground/60" />
+            <h3 className="text-lg font-semibold">
+              <T>{"Nothing listed here yet"}</T>
+            </h3>
+            <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+              <T>
+                {
+                  "New homes are added often, so check back soon. Meanwhile, browse every available home on Find a Home."
+                }
+              </T>
+            </p>
+            <Button asChild variant="outline" className="mt-4">
+              <Link href="/properties">
+                <T>{"Find a Home"}</T>
+              </Link>
+            </Button>
+          </div>
         ) : listings.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border py-20 text-center">
+          <div className="rounded-2xl border border-dashed border-border px-4 py-20 text-center">
             <SlidersHorizontal className="mx-auto mb-3 h-10 w-10 text-muted-foreground/60" />
             <h3 className="text-lg font-semibold">
               <T>{"No listings found"}</T>
@@ -163,7 +215,7 @@ export default function MarketplacePage() {
               const primaryImage =
                 item.media?.find((m) => m.isPrimary)?.url ||
                 item.media?.[0]?.url ||
-                "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80";
+                "/images/property-1.jpg";
 
               const href = `/marketplace/${item.publisher?.shareCode || item.id}`;
 
@@ -179,7 +231,7 @@ export default function MarketplacePage() {
                         className="object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                       <Badge className="absolute left-3 top-3 bg-background/90 text-foreground backdrop-blur-md">
-                        <T>{"Unit"}</T> {item.unit.name}
+                        {t("Unit {name}", { name: item.unit.name })}
                       </Badge>
                       <Badge className="absolute right-3 top-3 bg-primary text-primary-foreground">
                         <T>{"KES"}</T> {item.askingRent.toLocaleString()}
@@ -203,27 +255,21 @@ export default function MarketplacePage() {
                       </div>
                       <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
                         <UsdHint amount={item.askingRent} />
-                        <ListingSourceLabel />
+                        <ListingSourceLabel brokerName={item.broker?.name} />
                       </div>
 
                       <div className="mt-4 flex items-center gap-4 border-t border-border pt-4 text-xs text-muted-foreground">
                         <div className="flex items-center gap-1">
                           <BedDouble className="h-4 w-4 text-foreground/70" />
-                          <span>
-                            {item.unit.beds} <T>{"Bed"}</T>
-                          </span>
+                          <span>{t("{n} bed", { n: item.unit.beds })}</span>
                         </div>
                         <div className="flex items-center gap-1">
                           <Bath className="h-4 w-4 text-foreground/70" />
-                          <span>
-                            {item.unit.baths} <T>{"Bath"}</T>
-                          </span>
+                          <span>{t("{n} bath", { n: item.unit.baths })}</span>
                         </div>
-                        {item.unit.floorLabel && (
-                          <div className="ml-auto text-xs font-medium text-foreground/80">
-                            {item.unit.floorLabel}
-                          </div>
-                        )}
+                        <div className="ml-auto text-xs font-medium text-foreground/80">
+                          {floorName(item.unit.floorLevel, item.unit.floorLabel, null, t)}
+                        </div>
                       </div>
                     </div>
                   </div>
