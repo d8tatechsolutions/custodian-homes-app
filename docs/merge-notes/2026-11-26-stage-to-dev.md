@@ -820,6 +820,30 @@ split into sub-pages for every role.
   the screen's language (`formatDate`, `lib/i18n/dates`), with Somali names built in because
   browsers lack them; billing periods ("Sep 2026") translate too.
 
+## Tenants without accounts, brokers, Marketplace on (2026-12-02, client-approved)
+
+- **Tenants without accounts:** Tenants → Add tenant has "Doesn't use the platform": a name is
+  enough, no account is made and nothing is sent. Units → Assign tenant has a "New tenant" tab
+  to add and place such a tenant in one step; Unassign works from the unit as before. Leases,
+  invoices and payments are unchanged (they already point at the tenant record). "Invite"
+  later uses the same email/phone steps as adding a tenant; once they have an account the unit
+  moves over to it. The unit editor now only offers status changes the server accepts, with a
+  shortcut to Assign/Unassign (occupancy still follows the tenant in the unit).
+- **Brokers bring clients, nothing more** (client): the owner's team still hosts visits and
+  decides applications. **One broker per unit**: a unit, its block or its property can't be
+  approved for a second broker (grants and bid approvals refuse with "Another broker is
+  already approved for this home"; other brokers no longer see "Request to list"). The unit
+  shows "Listed by <agency or broker name>" on the Marketplace, the property page and Find a
+  Home; applying there credits the broker, who is told about the application and about
+  visits (booked, cancelled, outcome) without the visitor's name.
+- **Marketplace switched on** in production (`BROKER_BIDS_ENABLED=true`, client request), with
+  clear states: couldn't load (retry), nothing listed yet (check back soon), no matches.
+- **Menus:** Browse (Find a Home, Marketplace) is the last group in every menu.
+- **Screens checked** at 390 / 820 / 1440 in English, Kiswahili and Somali (no sideways scroll,
+  dialogs fit the screen, no console errors). Add tenant now puts email above phone (the phone
+  box was cut off). History labels, credit sources and the broker empty states are translated;
+  the Marketplace deposit line is one sentence with placeholders.
+
 ## Still open
 
 - **Home page stats** ("40+ Listings · 95% Happy tenants · 24/7 Care support") are hardcoded:
