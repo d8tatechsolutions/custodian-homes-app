@@ -3,6 +3,7 @@
 import { Archive, Loader2, RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import { StatCard } from "@/components/StatCard";
 import {
   AlertDialog,
@@ -23,6 +24,7 @@ import {
   useRecycleBinRecords,
 } from "@/hooks/use-recycle-bin";
 import { formatDateTime } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import {
   RECYCLE_BIN_TYPE_LABELS,
   RECYCLE_BIN_TYPES,
@@ -55,6 +57,7 @@ function describeRecord(type: RecycleBinType, record: RecycleBinRecord): string 
 }
 
 export const RecycleBinManager = () => {
+  const t = useT();
   const [activeType, setActiveType] = useState<RecycleBinType>("property");
   const [page, setPage] = useState(1);
   const [purgeTarget, setPurgeTarget] = useState<RecycleBinRecord | null>(null);
@@ -71,11 +74,11 @@ export const RecycleBinManager = () => {
   const handleRestore = async (record: RecycleBinRecord) => {
     try {
       await restore(activeType, record._id);
-      toast.success("Record restored");
+      toast.success(t("Record restored"));
       refetch();
       refetchCounts();
     } catch (err) {
-      toast.error("Could not restore record", {
+      toast.error(t("Could not restore record"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -86,7 +89,7 @@ export const RecycleBinManager = () => {
     const target = purgeTarget;
     try {
       await purge(activeType, target._id);
-      toast.success("Record permanently deleted");
+      toast.success(t("Record permanently deleted"));
       setPurgeTarget(null);
       // Stepping back a page refetches; otherwise refresh in place.
       if (records.length === 1 && page > 1) {
@@ -96,7 +99,7 @@ export const RecycleBinManager = () => {
       }
       refetchCounts();
     } catch (err) {
-      toast.error("Could not delete record", {
+      toast.error(t("Could not delete record"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -129,7 +132,7 @@ export const RecycleBinManager = () => {
             const count = counts[type] ?? 0;
             return (
               <TabsTrigger key={type} value={type} className="gap-2">
-                {RECYCLE_BIN_TYPE_LABELS[type]}
+                <T>{RECYCLE_BIN_TYPE_LABELS[type] ?? ""}</T>
                 <Badge variant={count > 0 ? "default" : "outline"} className="text-xs">
                   {count}
                 </Badge>
@@ -142,22 +145,24 @@ export const RecycleBinManager = () => {
       <div className="rounded-2xl border border-border bg-card shadow-soft">
         <div className="border-b border-border p-6">
           <h3 className="font-display text-lg font-semibold">
-            Deleted {RECYCLE_BIN_TYPE_LABELS[activeType].toLowerCase()}
+            <T>{"Deleted"}</T> {RECYCLE_BIN_TYPE_LABELS[activeType].toLowerCase()}
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Restore a record to bring it back, or delete it permanently.
+            <T>{"Restore a record to bring it back, or delete it permanently."}</T>
           </p>
         </div>
 
         <div className="divide-y divide-border">
           {loading ? (
             <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading records…
+              <Loader2 className="h-4 w-4 animate-spin" /> <T>{"Loading records…"}</T>
             </div>
           ) : error ? (
             <p className="p-6 text-sm text-destructive">{error}</p>
           ) : records.length === 0 ? (
-            <p className="p-6 text-sm text-muted-foreground">Nothing has been deleted here.</p>
+            <p className="p-6 text-sm text-muted-foreground">
+              <T>{"Nothing has been deleted here."}</T>
+            </p>
           ) : (
             records.map((record) => {
               const busy = pendingId === record._id;
@@ -169,7 +174,7 @@ export const RecycleBinManager = () => {
                   <div className="min-w-[180px] flex-1">
                     <p className="font-medium">{describeRecord(activeType, record)}</p>
                     <p className="text-xs text-muted-foreground">
-                      Deleted {formatDateTime(record.deletedAt)}
+                      <T>{"Deleted"}</T> {formatDateTime(record.deletedAt)}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -180,7 +185,7 @@ export const RecycleBinManager = () => {
                       disabled={busy}
                       onClick={() => handleRestore(record)}
                     >
-                      <RotateCcw className="mr-2 h-4 w-4" /> Restore
+                      <RotateCcw className="mr-2 h-4 w-4" /> <T>{"Restore"}</T>
                     </Button>
                     <Button
                       variant="ghost"
@@ -189,7 +194,7 @@ export const RecycleBinManager = () => {
                       disabled={busy}
                       onClick={() => setPurgeTarget(record)}
                     >
-                      <Trash2 className="mr-2 h-4 w-4" /> Delete
+                      <Trash2 className="mr-2 h-4 w-4" /> <T>{"Delete"}</T>
                     </Button>
                   </div>
                 </div>
@@ -201,7 +206,7 @@ export const RecycleBinManager = () => {
         {pagination && pagination.totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-border p-4 sm:px-6">
             <span className="text-sm text-muted-foreground">
-              Page {pagination.page} of {pagination.totalPages}
+              <T>{"Page"}</T> {pagination.page} <T>{"of"}</T> {pagination.totalPages}
             </span>
             <div className="flex gap-2">
               <Button
@@ -211,7 +216,7 @@ export const RecycleBinManager = () => {
                 disabled={!pagination.hasPrevPage}
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
               >
-                Previous
+                <T>{"Previous"}</T>
               </Button>
               <Button
                 variant="outline"
@@ -220,7 +225,7 @@ export const RecycleBinManager = () => {
                 disabled={!pagination.hasNextPage}
                 onClick={() => setPage((current) => current + 1)}
               >
-                Next
+                <T>{"Next"}</T>
               </Button>
             </div>
           </div>
@@ -235,17 +240,21 @@ export const RecycleBinManager = () => {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this record permanently?</AlertDialogTitle>
+            <AlertDialogTitle>
+              <T>{"Delete this record permanently?"}</T>
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              {purgeTarget ? describeRecord(activeType, purgeTarget) : "This record"} will be
-              removed for good. This cannot be undone.
+              {purgeTarget ? describeRecord(activeType, purgeTarget) : "This record"}{" "}
+              <T>{"will be removed for good. This cannot be undone."}</T>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={!!pendingId}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={!!pendingId}>
+              <T>{"Cancel"}</T>
+            </AlertDialogCancel>
             <Button variant="destructive" disabled={!!pendingId} onClick={handlePurge}>
               {pendingId && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Delete permanently
+              <T>{"Delete permanently"}</T>
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

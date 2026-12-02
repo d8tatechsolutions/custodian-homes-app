@@ -3,6 +3,7 @@
 import { Banknote, CheckCircle2, Clock, Download, TrendingUp, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { OwnerReportSectionGate } from "@/components/reports/OwnerReportSection";
 import { StatCard } from "@/components/StatCard";
 import { Button } from "@/components/ui/button";
@@ -12,9 +13,11 @@ import { useProperties } from "@/hooks/use-properties";
 import { useTaskSummary } from "@/hooks/use-task-summary";
 import { useUnitSummary } from "@/hooks/use-unit-summary";
 import { formatKES, formatPeriod, toISODate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { propertyTypeLabel } from "@/lib/property-types";
 
 const AdminReportsPage = () => {
+  const t = useT();
   const { properties } = useProperties();
   const { amounts } = useAmounts();
   // Exact totals from the server (the task list stops at one page of 100).
@@ -73,20 +76,20 @@ const AdminReportsPage = () => {
     a.download = `custodian-homes-report-${toISODate(new Date())}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success("Report downloaded");
+    toast.success(t("Report downloaded"));
   };
 
   return (
     <DashboardShell
       roleName="Owner"
       nav={nav}
-      title="Reports & Analytics"
+      title={t("Reports & Analytics")}
       subtitle="Financial performance, occupancy metrics, and operational summaries."
     >
       <div className="mb-6 flex justify-end">
         <Button className="rounded-full" onClick={exportJson}>
           <Download className="mr-2 h-4 w-4" />
-          Export report
+          <T>{"Export report"}</T>
         </Button>
       </div>
 
@@ -127,15 +130,23 @@ const AdminReportsPage = () => {
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-border bg-card p-6 shadow-soft">
-          <h3 className="font-display text-lg font-semibold">Portfolio breakdown</h3>
-          <p className="text-xs text-muted-foreground">Properties grouped by type</p>
+          <h3 className="font-display text-lg font-semibold">
+            <T>{"Portfolio breakdown"}</T>
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            <T>{"Properties grouped by type"}</T>
+          </p>
           <div className="mt-6 space-y-3">
             {Object.keys(byType).length === 0 ? (
-              <p className="text-sm text-muted-foreground">No properties yet.</p>
+              <p className="text-sm text-muted-foreground">
+                <T>{"No properties yet."}</T>
+              </p>
             ) : (
               Object.entries(byType).map(([type, count]) => (
                 <div key={type} className="flex items-center justify-between text-sm">
-                  <span className="capitalize">{propertyTypeLabel(type)}</span>
+                  <span className="capitalize">
+                    <T>{propertyTypeLabel(type) ?? ""}</T>
+                  </span>
                   <span className="font-medium">{count}</span>
                 </div>
               ))
@@ -144,20 +155,24 @@ const AdminReportsPage = () => {
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-6 shadow-soft">
-          <h3 className="font-display text-lg font-semibold">Maintenance health</h3>
-          <p className="text-xs text-muted-foreground">Recent task resolution status</p>
+          <h3 className="font-display text-lg font-semibold">
+            <T>{"Maintenance health"}</T>
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            <T>{"Recent task resolution status"}</T>
+          </p>
           <div className="mt-6 space-y-4">
             <div className="flex items-center justify-between text-sm">
               <span className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-success" />
-                Completed
+                <T>{"Completed"}</T>
               </span>
               <span className="font-medium">{doneTasks}</span>
             </div>
             <div className="flex items-center justify-between text-sm">
               <span className="flex items-center gap-2">
                 <Wrench className="h-4 w-4 text-warning" />
-                In progress / open
+                <T>{"In progress / open"}</T>
               </span>
               <span className="font-medium">{pendingTasks}</span>
             </div>

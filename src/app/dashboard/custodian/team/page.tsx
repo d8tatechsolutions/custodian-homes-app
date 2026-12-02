@@ -6,8 +6,10 @@ import { PendingTeamRequests } from "@/components/team/PendingTeamRequests";
 import { TeamInviteCard } from "@/components/team/TeamInviteCard";
 import { custodianNav } from "@/config/dashboardNav";
 import { useAuth } from "@/hooks/use-auth";
+import { useT } from "@/lib/i18n/client";
 
 const CustodianTeamPage = () => {
+  const t = useT();
   const { user } = useAuth();
   const canAssign =
     user?.role === "custodian" && (user.privileges ?? []).includes("assign_privileges");
@@ -16,7 +18,7 @@ const CustodianTeamPage = () => {
     <DashboardShell
       roleName="Custodian"
       nav={custodianNav}
-      title="Team"
+      title={t("Team")}
       subtitle="Invite caretakers and, if you are a privileged custodian, control what they can do across your owner's portfolio."
     >
       <div className="space-y-10">

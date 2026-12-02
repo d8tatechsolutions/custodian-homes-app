@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/table";
 import { useAuth } from "@/hooks/use-auth";
 import { formatKES } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 interface Accrual {
   _id: string;
@@ -41,6 +43,7 @@ function money(minor: number) {
 }
 
 export function CommissionManager({ canManagePayouts = true }: { canManagePayouts?: boolean }) {
+  const t = useT();
   const { user } = useAuth();
   const [accruals, setAccruals] = useState<Accrual[]>([]);
   const [payouts, setPayouts] = useState<Payout[]>([]);
@@ -65,11 +68,11 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
         setPayouts([]);
       }
     } catch {
-      toast.error("Failed to load commissions");
+      toast.error(t("Failed to load commissions"));
     } finally {
       setLoading(false);
     }
-  }, [canManagePayouts]);
+  }, [canManagePayouts, t]);
 
   useEffect(() => {
     load();
@@ -140,30 +143,54 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
     <div className="space-y-6">
       <div className="rounded-xl border border-border bg-card">
         <div className="border-b border-border p-4">
-          <h3 className="font-semibold">Commission Accruals</h3>
+          <h3 className="font-semibold">
+            <T>{"Commission Accruals"}</T>
+          </h3>
           <p className="text-xs text-muted-foreground">
-            Shadow accruals from collected rent. Approve eligible rows before batching payouts.
+            <T>
+              {
+                "Shadow accruals from collected rent. Approve eligible rows before batching payouts."
+              }
+            </T>
           </p>
         </div>
         {loading ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">Loading...</div>
+          <div className="p-8 text-center text-sm text-muted-foreground">
+            <T>{"Loading..."}</T>
+          </div>
         ) : accruals.length === 0 ? (
           <div className="p-8 text-center text-sm text-muted-foreground">
-            No commission accruals yet.
+            <T>{"No commission accruals yet."}</T>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Broker</TableHead>
-                  <TableHead>Invoice</TableHead>
-                  <TableHead>Kind</TableHead>
-                  <TableHead>Gross</TableHead>
-                  <TableHead>Tax</TableHead>
-                  <TableHead>Net</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
+                  <TableHead>
+                    <T>{"Broker"}</T>
+                  </TableHead>
+                  <TableHead>
+                    <T>{"Invoice"}</T>
+                  </TableHead>
+                  <TableHead>
+                    <T>{"Kind"}</T>
+                  </TableHead>
+                  <TableHead>
+                    <T>{"Gross"}</T>
+                  </TableHead>
+                  <TableHead>
+                    <T>{"Tax"}</T>
+                  </TableHead>
+                  <TableHead>
+                    <T>{"Net"}</T>
+                  </TableHead>
+                  <TableHead>
+                    <T>{"Status"}</T>
+                  </TableHead>
+                  <TableHead className="text-right">
+                    <T>{"Action"}</T>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -188,7 +215,7 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
                         }
                         className="capitalize"
                       >
-                        {accrual.status}
+                        <T>{accrual.status ?? ""}</T>
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
@@ -198,7 +225,7 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
                           disabled={busyId === accrual._id}
                           onClick={() => approve(accrual._id)}
                         >
-                          Approve
+                          <T>{"Approve"}</T>
                         </Button>
                       )}
                       {accrual.status !== "reversed" &&
@@ -211,7 +238,7 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
                             disabled={busyId === accrual._id}
                             onClick={() => clawback(accrual._id)}
                           >
-                            Clawback
+                            <T>{"Clawback"}</T>
                           </Button>
                         )}
                     </TableCell>
@@ -225,22 +252,27 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
 
       {!canManagePayouts && (
         <div className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-          Payouts are managed by system-admin.
+          <T>{"Payouts are managed by system-admin."}</T>
         </div>
       )}
 
       {canManagePayouts && (
         <div className="rounded-xl border border-border bg-card">
           <div className="border-b border-border p-4">
-            <h3 className="font-semibold">Ready to Batch</h3>
+            <h3 className="font-semibold">
+              <T>{"Ready to Batch"}</T>
+            </h3>
             <p className="text-xs text-muted-foreground">
-              Approved accruals grouped by broker. Payout execution stays blocked until
-              COMMISSION_PAYOUTS_ENABLED=true.
+              <T>
+                {
+                  "Approved accruals grouped by broker. Payout execution stays blocked until COMMISSION_PAYOUTS_ENABLED=true."
+                }
+              </T>
             </p>
           </div>
           {approvedByBroker.length === 0 ? (
             <div className="p-8 text-center text-sm text-muted-foreground">
-              No approved accruals waiting for payout.
+              <T>{"No approved accruals waiting for payout."}</T>
             </div>
           ) : (
             <div className="divide-y divide-border">
@@ -254,7 +286,8 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
                     <div>
                       <p className="font-mono text-xs">{brokerUserId}</p>
                       <p className="text-sm text-muted-foreground">
-                        {rows.length} accrual{rows.length === 1 ? "" : "s"} • {money(total)}
+                        {rows.length} <T>{"accrual"}</T>
+                        {rows.length === 1 ? "" : "s"} • {money(total)}
                       </p>
                     </div>
                     <Button
@@ -267,7 +300,7 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
                         )
                       }
                     >
-                      Create Payout Batch
+                      <T>{"Create Payout Batch"}</T>
                     </Button>
                   </div>
                 );
@@ -280,23 +313,37 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
       {canManagePayouts && (
         <div className="rounded-xl border border-border bg-card">
           <div className="border-b border-border p-4">
-            <h3 className="font-semibold">Payout Batches</h3>
+            <h3 className="font-semibold">
+              <T>{"Payout Batches"}</T>
+            </h3>
             <p className="text-xs text-muted-foreground">
-              Execute only after finance sign-off. Failures restore accruals for retry.
+              <T>{"Execute only after finance sign-off. Failures restore accruals for retry."}</T>
             </p>
           </div>
           {payouts.length === 0 ? (
-            <div className="p-8 text-center text-sm text-muted-foreground">No payouts yet.</div>
+            <div className="p-8 text-center text-sm text-muted-foreground">
+              <T>{"No payouts yet."}</T>
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Batch</TableHead>
-                    <TableHead>Broker</TableHead>
-                    <TableHead>Net</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Action</TableHead>
+                    <TableHead>
+                      <T>{"Batch"}</T>
+                    </TableHead>
+                    <TableHead>
+                      <T>{"Broker"}</T>
+                    </TableHead>
+                    <TableHead>
+                      <T>{"Net"}</T>
+                    </TableHead>
+                    <TableHead>
+                      <T>{"Status"}</T>
+                    </TableHead>
+                    <TableHead className="text-right">
+                      <T>{"Action"}</T>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -316,7 +363,7 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
                           }
                           className="capitalize"
                         >
-                          {payout.status}
+                          <T>{payout.status ?? ""}</T>
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
@@ -327,7 +374,7 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
                               disabled={busyId === payout._id}
                               onClick={() => pay(payout._id)}
                             >
-                              Pay
+                              <T>{"Pay"}</T>
                             </Button>
                             <Button
                               size="sm"
@@ -336,7 +383,7 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
                               disabled={busyId === payout._id}
                               onClick={() => fail(payout._id)}
                             >
-                              Fail
+                              <T>{"Fail"}</T>
                             </Button>
                           </>
                         )}

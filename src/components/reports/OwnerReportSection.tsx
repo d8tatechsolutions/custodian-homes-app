@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { type DataColumn, DataTable } from "@/components/common/DataTable";
+import { T } from "@/components/i18n/T";
 import { FxAttribution } from "@/components/money/Money";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useReleaseFlags } from "@/hooks/use-fx";
@@ -61,7 +62,7 @@ export function OwnerReportSection() {
   if (!data) {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading report…
+        <Loader2 className="h-4 w-4 animate-spin" /> <T>{"Loading report…"}</T>
       </p>
     );
   }
@@ -109,15 +110,19 @@ export function OwnerReportSection() {
       <Card>
         <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
           <div>
-            <CardTitle>Collections by month</CardTitle>
+            <CardTitle>
+              <T>{"Collections by month"}</T>
+            </CardTitle>
             <CardDescription>
-              Last 12 months.
+              <T>{"Last 12 months."}</T>
               {showUsd ? " Each payment is converted at the rate on the day it was paid." : ""}
             </CardDescription>
           </div>
           {data.usdEnabled ? (
             <fieldset className="inline-flex rounded-full border border-border p-0.5">
-              <legend className="sr-only">Currency</legend>
+              <legend className="sr-only">
+                <T>{"Currency"}</T>
+              </legend>
               {(["KES", "USD"] as const).map((c) => (
                 <button
                   key={c}
@@ -145,7 +150,8 @@ export function OwnerReportSection() {
             ))}
           </ul>
           <p className="mt-4 text-sm">
-            Total: <span className="font-semibold tabular-nums">{money(totalKes, totalUsd)}</span>
+            <T>{"Total:"}</T>{" "}
+            <span className="font-semibold tabular-nums">{money(totalKes, totalUsd)}</span>
           </p>
           {showUsd ? <FxAttribution className="mt-2" /> : null}
         </CardContent>
@@ -154,9 +160,11 @@ export function OwnerReportSection() {
       {flags.tasksV2 ? (
         <Card>
           <CardHeader>
-            <CardTitle>Maintenance spend</CardTitle>
+            <CardTitle>
+              <T>{"Maintenance spend"}</T>
+            </CardTitle>
             <CardDescription>
-              Labour and materials recorded on tasks in the last 12 months, by who pays.
+              <T>{"Labour and materials recorded on tasks in the last 12 months, by who pays."}</T>
             </CardDescription>
           </CardHeader>
           <CardContent>

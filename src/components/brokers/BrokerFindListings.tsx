@@ -14,6 +14,7 @@ import {
 } from "@/components/brokers/CommissionTermsFields";
 import { EmptyState } from "@/components/common/EmptyState";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { T } from "@/components/i18n/T";
 import { Money } from "@/components/money/Money";
 import { SearchInput } from "@/components/SearchInput";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { apiRequest } from "@/hooks/use-maintenance";
+import { useT } from "@/lib/i18n/client";
 import type { PublicListingProjection } from "@/lib/listings";
 import { matchesQuery } from "@/lib/search";
 import type { BidView } from "@/types/brokers";
@@ -44,6 +46,7 @@ interface Props {
  * pre-filled from the broker's default commission.
  */
 export function BrokerFindListings({ bids, defaultTerms, onRequested }: Props) {
+  const t = useT();
   const [listings, setListings] = useState<PublicListingProjection[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -88,7 +91,7 @@ export function BrokerFindListings({ bids, defaultTerms, onRequested }: Props) {
         method: "POST",
         json: { listingId: target.id, terms: { ...termsPayload(terms), message: message.trim() } },
       });
-      toast.success("Request sent to the owner");
+      toast.success(t("Request sent to the owner"));
       setTarget(null);
       onRequested();
     } catch (e) {
@@ -102,11 +105,23 @@ export function BrokerFindListings({ bids, defaultTerms, onRequested }: Props) {
     const bid = latestByListing.get(listingId);
     if (!bid) return null;
     if (bid.status === "accepted")
-      return <StatusBadge tone="success">Approved — you can share it</StatusBadge>;
+      return (
+        <StatusBadge tone="success">
+          <T>{"Approved — you can share it"}</T>
+        </StatusBadge>
+      );
     if (bid.status === "pending")
-      return <StatusBadge tone="warning">Waiting for the owner</StatusBadge>;
+      return (
+        <StatusBadge tone="warning">
+          <T>{"Waiting for the owner"}</T>
+        </StatusBadge>
+      );
     if (bid.status === "countered")
-      return <StatusBadge tone="info">Counter-offer to answer</StatusBadge>;
+      return (
+        <StatusBadge tone="info">
+          <T>{"Counter-offer to answer"}</T>
+        </StatusBadge>
+      );
     return null;
   };
 
@@ -116,17 +131,17 @@ export function BrokerFindListings({ bids, defaultTerms, onRequested }: Props) {
         <SearchInput
           value={query}
           onChange={setQuery}
-          placeholder="Search by area, property or unit"
+          placeholder={t("Search by area, property or unit")}
         />
       </div>
       {loading ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading listings…
+          <Loader2 className="h-4 w-4 animate-spin" /> <T>{"Loading listings…"}</T>
         </p>
       ) : visible.length === 0 ? (
         <EmptyState
           icon={Search}
-          title="No listings to show"
+          title={t("No listings to show")}
           description="Live listings on the marketplace appear here."
         />
       ) : (
@@ -159,7 +174,7 @@ export function BrokerFindListings({ bids, defaultTerms, onRequested }: Props) {
                   </p>
                   <p className="flex items-center gap-3 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
-                      <BedDouble className="h-3.5 w-3.5" /> {l.unit?.beds ?? 0} bed
+                      <BedDouble className="h-3.5 w-3.5" /> {l.unit?.beds ?? 0} <T>{"bed"}</T>
                     </span>
                     <span>{l.unit?.name}</span>
                   </p>
@@ -168,7 +183,7 @@ export function BrokerFindListings({ bids, defaultTerms, onRequested }: Props) {
                     {statusFor(l.id) ?? <span />}
                     {!blocked ? (
                       <Button size="sm" className="rounded-full" onClick={() => open(l)}>
-                        <Send className="mr-1.5 h-3.5 w-3.5" /> Request to list
+                        <Send className="mr-1.5 h-3.5 w-3.5" /> <T>{"Request to list"}</T>
                       </Button>
                     ) : null}
                   </div>
@@ -182,10 +197,16 @@ export function BrokerFindListings({ bids, defaultTerms, onRequested }: Props) {
       <Dialog open={Boolean(target)} onOpenChange={(o) => !o && !sending && setTarget(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Request to list</DialogTitle>
+            <DialogTitle>
+              <T>{"Request to list"}</T>
+            </DialogTitle>
             <DialogDescription>
-              {target?.headline}. The owner can approve, reject or send you a counter-offer.
-              Requests expire after 14 days without an answer.
+              {target?.headline}
+              <T>
+                {
+                  ". The owner can approve, reject or send you a counter-offer. Requests expire after 14 days without an answer."
+                }
+              </T>
             </DialogDescription>
           </DialogHeader>
           <CommissionTermsFields
@@ -194,13 +215,15 @@ export function BrokerFindListings({ bids, defaultTerms, onRequested }: Props) {
             monthlyRent={target?.askingRent}
           />
           <div className="space-y-1.5">
-            <Label htmlFor="bid-message">Message to the owner (optional)</Label>
+            <Label htmlFor="bid-message">
+              <T>{"Message to the owner (optional)"}</T>
+            </Label>
             <Textarea
               id="bid-message"
               rows={3}
               maxLength={1000}
               value={message}
-              placeholder="Your experience in this area, how you'll market it…"
+              placeholder={t("Your experience in this area, how you'll market it…")}
               onChange={(e) => setMessage(e.target.value)}
             />
           </div>
@@ -211,14 +234,15 @@ export function BrokerFindListings({ bids, defaultTerms, onRequested }: Props) {
               disabled={sending}
               onClick={() => setTarget(null)}
             >
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button
               className="rounded-full"
               disabled={sending || !termsComplete(terms)}
               onClick={() => void send()}
             >
-              {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Send request
+              {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              <T>{"Send request"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { type DataColumn, DataTable } from "@/components/common/DataTable";
 import { StatusBadge, type StatusTone } from "@/components/common/StatusBadge";
 import { TitleCell } from "@/components/common/TitleCell";
+import { T } from "@/components/i18n/T";
 import type { TaskFormPrefill } from "@/components/tasks/TaskFormSheet";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -98,10 +99,14 @@ export function ComplaintsPanel({ basePath, onCreateTask }: ComplaintsPanelProps
             {STATUS_LABEL[c.status] ?? c.status}
           </StatusBadge>
           {c.tenantConfirmation?.status === "not_fixed" ? (
-            <StatusBadge tone="danger">Tenant: not fixed</StatusBadge>
+            <StatusBadge tone="danger">
+              <T>{"Tenant: not fixed"}</T>
+            </StatusBadge>
           ) : null}
           {c.tenantConfirmation?.status === "fixed" ? (
-            <StatusBadge tone="success">Tenant: fixed</StatusBadge>
+            <StatusBadge tone="success">
+              <T>{"Tenant: fixed"}</T>
+            </StatusBadge>
           ) : null}
         </span>
       ),
@@ -111,7 +116,9 @@ export function ComplaintsPanel({ basePath, onCreateTask }: ComplaintsPanelProps
       header: "Tasks",
       cell: (c) =>
         (c.taskIds ?? []).length === 0 ? (
-          <span className="text-muted-foreground">None</span>
+          <span className="text-muted-foreground">
+            <T>{"None"}</T>
+          </span>
         ) : (
           <span className="flex flex-wrap gap-1.5">
             {(c.taskIds ?? []).map((id, i) => (
@@ -120,7 +127,7 @@ export function ComplaintsPanel({ basePath, onCreateTask }: ComplaintsPanelProps
                 href={`${basePath}/${id}`}
                 className="text-primary underline-offset-4 hover:underline"
               >
-                Task {i + 1}
+                <T>{"Task"}</T> {i + 1}
               </Link>
             ))}
           </span>
@@ -132,8 +139,12 @@ export function ComplaintsPanel({ basePath, onCreateTask }: ComplaintsPanelProps
     <div className="space-y-4">
       <Tabs value={filter} onValueChange={(v) => setFilter(v as "open" | "all")}>
         <TabsList>
-          <TabsTrigger value="open">Needs attention</TabsTrigger>
-          <TabsTrigger value="all">All complaints</TabsTrigger>
+          <TabsTrigger value="open">
+            <T>{"Needs attention"}</T>
+          </TabsTrigger>
+          <TabsTrigger value="all">
+            <T>{"All complaints"}</T>
+          </TabsTrigger>
         </TabsList>
       </Tabs>
       <DataTable
@@ -170,8 +181,11 @@ export function ComplaintsPanel({ basePath, onCreateTask }: ComplaintsPanelProps
       />
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <MessageSquareWarning className="h-3.5 w-3.5" />
-        New complaints get a task automatically, assigned to the caretaker of that unit, block or
-        property.
+        <T>
+          {
+            "New complaints get a task automatically, assigned to the caretaker of that unit, block or property."
+          }
+        </T>
       </p>
     </div>
   );

@@ -3,6 +3,7 @@
 import { Megaphone, Pin, Plus, Send, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +30,7 @@ import { useAnnouncementMutations, useAnnouncements } from "@/hooks/use-announce
 import { useAuth } from "@/hooks/use-auth";
 import { useProperties } from "@/hooks/use-properties";
 import { formatDate, relativeTime } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { matchesQuery } from "@/lib/search";
 import type { Announcement } from "@/types/communications";
 
@@ -38,6 +40,7 @@ import type { Announcement } from "@/types/communications";
  * DELETE route's rules).
  */
 export function StaffAnnouncementsPanel() {
+  const t = useT();
   const { user } = useAuth();
   const { items, refetch } = useAnnouncements();
   const { createAnnouncement, deleteAnnouncement, pending } = useAnnouncementMutations();
@@ -67,7 +70,7 @@ export function StaffAnnouncementsPanel() {
 
   const submit = async () => {
     if (!title.trim() || !body.trim()) {
-      toast.error("Title and message are required");
+      toast.error(t("Title and message are required"));
       return;
     }
     try {
@@ -78,7 +81,7 @@ export function StaffAnnouncementsPanel() {
         pinned,
         propertyId: scope === "all" ? undefined : scope,
       });
-      toast.success("Announcement published", {
+      toast.success(t("Announcement published"), {
         description: `Visible to ${audience === "tenants" ? "tenants" : audience}.`,
       });
       refetch();
@@ -96,7 +99,7 @@ export function StaffAnnouncementsPanel() {
   const remove = async (announcement: Announcement) => {
     try {
       await deleteAnnouncement(announcement._id);
-      toast.info("Announcement removed");
+      toast.info(t("Announcement removed"));
       refetch();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to delete announcement");
@@ -118,21 +121,23 @@ export function StaffAnnouncementsPanel() {
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-semibold">Announcements</h2>
+          <h2 className="font-display text-xl font-semibold">
+            <T>{"Announcements"}</T>
+          </h2>
           <p className="text-sm text-muted-foreground">
-            {items.length} published · tenants see these on their dashboard
+            {items.length} <T>{"published · tenants see these on their dashboard"}</T>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <SearchInput
             value={query}
             onChange={setQuery}
-            placeholder="Search announcements…"
+            placeholder={t("Search announcements…")}
             className="w-full sm:w-56"
           />
           <Button className="rounded-full" onClick={() => setOpen(true)}>
             <Plus className="h-4 w-4" />
-            New announcement
+            <T>{"New announcement"}</T>
           </Button>
         </div>
       </div>
@@ -141,9 +146,11 @@ export function StaffAnnouncementsPanel() {
         {sorted.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
             <Megaphone className="mx-auto h-8 w-8 text-muted-foreground" />
-            <h3 className="mt-3 font-display text-xl">No announcements yet</h3>
+            <h3 className="mt-3 font-display text-xl">
+              <T>{"No announcements yet"}</T>
+            </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Publish the first one — tenants will see it instantly.
+              <T>{"Publish the first one — tenants will see it instantly."}</T>
             </p>
           </div>
         ) : (
@@ -156,7 +163,7 @@ export function StaffAnnouncementsPanel() {
                 {a.pinned && (
                   <Badge className="gap-1 bg-primary/10 text-primary hover:opacity-100">
                     <Pin className="h-3 w-3" />
-                    Pinned
+                    <T>{"Pinned"}</T>
                   </Badge>
                 )}
                 <Badge variant="outline" className="capitalize">
@@ -180,7 +187,7 @@ export function StaffAnnouncementsPanel() {
               <h3 className="mt-3 font-display text-xl font-semibold tracking-tight">{a.title}</h3>
               <p className="mt-2 text-sm text-muted-foreground">{a.body}</p>
               <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
-                {a.author} · posted {formatDate(a.createdAt)}
+                {a.author} <T>{"· posted"}</T> {formatDate(a.createdAt)}
               </p>
             </article>
           ))
@@ -190,35 +197,47 @@ export function StaffAnnouncementsPanel() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>New announcement</DialogTitle>
-            <DialogDescription>Tenants will see this in their dashboard.</DialogDescription>
+            <DialogTitle>
+              <T>{"New announcement"}</T>
+            </DialogTitle>
+            <DialogDescription>
+              <T>{"Tenants will see this in their dashboard."}</T>
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <div className="text-sm font-medium text-muted-foreground">Title</div>
+              <div className="text-sm font-medium text-muted-foreground">
+                <T>{"Title"}</T>
+              </div>
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Security guard shift change"
+                placeholder={t("e.g. Security guard shift change")}
               />
             </div>
             <div className="space-y-1.5">
-              <div className="text-sm font-medium text-muted-foreground">Message</div>
+              <div className="text-sm font-medium text-muted-foreground">
+                <T>{"Message"}</T>
+              </div>
               <Textarea
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 rows={4}
-                placeholder="Write the announcement…"
+                placeholder={t("Write the announcement…")}
               />
             </div>
             <div className="space-y-1.5">
-              <div className="text-sm font-medium text-muted-foreground">Send to</div>
+              <div className="text-sm font-medium text-muted-foreground">
+                <T>{"Send to"}</T>
+              </div>
               <Select value={scope} onValueChange={setScope}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All properties</SelectItem>
+                  <SelectItem value="all">
+                    <T>{"All properties"}</T>
+                  </SelectItem>
                   {properties.map((property) => (
                     <SelectItem key={property._id} value={property._id}>
                       {property.title}
@@ -229,7 +248,9 @@ export function StaffAnnouncementsPanel() {
             </div>
             <div className="flex items-center justify-between gap-4">
               <div className="flex-1 space-y-1.5">
-                <div className="text-sm font-medium text-muted-foreground">Audience</div>
+                <div className="text-sm font-medium text-muted-foreground">
+                  <T>{"Audience"}</T>
+                </div>
                 <Select
                   value={audience}
                   onValueChange={(v) => setAudience(v as Announcement["audience"])}
@@ -238,25 +259,33 @@ export function StaffAnnouncementsPanel() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="tenants">Tenants only</SelectItem>
-                    <SelectItem value="all">Everyone</SelectItem>
-                    <SelectItem value="staff">Staff only</SelectItem>
+                    <SelectItem value="tenants">
+                      <T>{"Tenants only"}</T>
+                    </SelectItem>
+                    <SelectItem value="all">
+                      <T>{"Everyone"}</T>
+                    </SelectItem>
+                    <SelectItem value="staff">
+                      <T>{"Staff only"}</T>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="flex items-center gap-2 pt-6">
                 <Switch checked={pinned} onCheckedChange={setPinned} />
-                <span className="text-sm text-muted-foreground">Pin</span>
+                <span className="text-sm text-muted-foreground">
+                  <T>{"Pin"}</T>
+                </span>
               </div>
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" className="rounded-full" onClick={() => setOpen(false)}>
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button className="rounded-full" disabled={pending} onClick={() => void submit()}>
               <Send className="h-4 w-4" />
-              Publish
+              <T>{"Publish"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>

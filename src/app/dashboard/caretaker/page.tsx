@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LoadError } from "@/components/common/LoadError";
 import { TitleCell } from "@/components/common/TitleCell";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { StatCard } from "@/components/StatCard";
 import { TeamRequestsInbox } from "@/components/team/TeamRequestsInbox";
 import { Badge } from "@/components/ui/badge";
@@ -120,11 +121,11 @@ const CaretakerDashboard = () => {
             <div className="mt-10">
               <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                 <h2 className="font-display text-2xl font-semibold tracking-tight">
-                  Pending requests
+                  <T>{"Pending requests"}</T>
                 </h2>
                 <Button asChild variant="outline" size="sm" className="rounded-full">
                   <Link href="/dashboard/caretaker/applications">
-                    Review applications
+                    <T>{"Review applications"}</T>
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
@@ -133,22 +134,28 @@ const CaretakerDashboard = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Applicant</TableHead>
-                      <TableHead>Property</TableHead>
-                      <TableHead>Submitted</TableHead>
+                      <TableHead>
+                        <T>{"Applicant"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"Property"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"Submitted"}</T>
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {requestsLoading ? (
                       <TableRow>
                         <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                          Loading requests…
+                          <T>{"Loading requests…"}</T>
                         </TableCell>
                       </TableRow>
                     ) : applications.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                          All caught up — no pending requests.
+                          <T>{"All caught up — no pending requests."}</T>
                         </TableCell>
                       </TableRow>
                     ) : (
@@ -186,7 +193,7 @@ const CaretakerDashboard = () => {
 
           <div className="mt-10">
             <h2 className="mb-4 font-display text-2xl font-semibold tracking-tight">
-              Property status
+              <T>{"Property status"}</T>
             </h2>
             {error ? (
               <LoadError message={error} />
@@ -195,23 +202,31 @@ const CaretakerDashboard = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Property</TableHead>
-                      <TableHead>Location</TableHead>
-                      <TableHead className="whitespace-nowrap">Vacant units</TableHead>
-                      <TableHead>Status</TableHead>
+                      <TableHead>
+                        <T>{"Property"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"Location"}</T>
+                      </TableHead>
+                      <TableHead className="whitespace-nowrap">
+                        <T>{"Vacant units"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"Status"}</T>
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {loading ? (
                       <TableRow>
                         <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                          Loading properties…
+                          <T>{"Loading properties…"}</T>
                         </TableCell>
                       </TableRow>
                     ) : properties.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                          No properties assigned.
+                          <T>{"No properties assigned."}</T>
                         </TableCell>
                       </TableRow>
                     ) : (
@@ -230,7 +245,9 @@ const CaretakerDashboard = () => {
                             {vacantOf(p._id)}
                           </TableCell>
                           <TableCell>
-                            <Badge variant="outline">{statusLabel(p.status) || "—"}</Badge>
+                            <Badge variant="outline">
+                              <T>{(statusLabel(p.status) || "—") ?? ""}</T>
+                            </Badge>
                           </TableCell>
                         </TableRow>
                       ))

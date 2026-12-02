@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "@/components/i18n/T";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -12,6 +13,7 @@ import { usePropertyOperations } from "@/hooks/use-maintenance";
 import type { PropertyBlock } from "@/hooks/use-properties";
 import { useUnits } from "@/hooks/use-units";
 import { floorName as namedFloor } from "@/lib/floor-names";
+import { useT } from "@/lib/i18n/client";
 import type { TaskLocationKind } from "@/lib/maintenance/enums";
 
 export interface LocationValue {
@@ -50,6 +52,7 @@ export function LocationPicker({
   onChange,
   disabled,
 }: LocationPickerProps) {
+  const t = useT();
   const { units } = useUnits(value.kind === "unit" && propertyId ? { propertyId } : undefined, {
     enabled: value.kind === "unit" && Boolean(propertyId),
     fetchAll: true,
@@ -69,19 +72,21 @@ export function LocationPicker({
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="space-y-1.5">
-        <Label>Where</Label>
+        <Label>
+          <T>{"Where"}</T>
+        </Label>
         <Select
           value={value.kind}
           disabled={disabled || !propertyId}
           onValueChange={(kind) => onChange({ kind: kind as TaskLocationKind })}
         >
-          <SelectTrigger aria-label="Where">
+          <SelectTrigger aria-label={t("Where")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {(Object.keys(KIND_LABELS) as TaskLocationKind[]).map((kind) => (
               <SelectItem key={kind} value={kind}>
-                {KIND_LABELS[kind]}
+                <T>{KIND_LABELS[kind] ?? ""}</T>
               </SelectItem>
             ))}
           </SelectContent>
@@ -90,13 +95,15 @@ export function LocationPicker({
 
       {value.kind === "block" || value.kind === "floor" ? (
         <div className="space-y-1.5">
-          <Label>Block</Label>
+          <Label>
+            <T>{"Block"}</T>
+          </Label>
           <Select
             value={value.blockId ?? ""}
             disabled={disabled}
             onValueChange={(blockId) => onChange({ kind: value.kind, blockId })}
           >
-            <SelectTrigger aria-label="Block">
+            <SelectTrigger aria-label={t("Block")}>
               <SelectValue placeholder={blocks.length ? "Choose a block" : "No blocks set up"} />
             </SelectTrigger>
             <SelectContent>
@@ -112,13 +119,15 @@ export function LocationPicker({
 
       {value.kind === "floor" ? (
         <div className="space-y-1.5 sm:col-start-2">
-          <Label>Floor</Label>
+          <Label>
+            <T>{"Floor"}</T>
+          </Label>
           <Select
             value={value.floorId ?? ""}
             disabled={disabled || !block}
             onValueChange={(floorId) => onChange({ ...value, floorId })}
           >
-            <SelectTrigger aria-label="Floor">
+            <SelectTrigger aria-label={t("Floor")}>
               <SelectValue placeholder={block ? "Choose a floor" : "Choose a block first"} />
             </SelectTrigger>
             <SelectContent>
@@ -126,7 +135,7 @@ export function LocationPicker({
                 .sort((a, b) => a.level - b.level)
                 .map((f) => (
                   <SelectItem key={f._id} value={f._id}>
-                    {floorName(f)}
+                    <T>{floorName(f) ?? ""}</T>
                   </SelectItem>
                 ))}
             </SelectContent>
@@ -136,20 +145,22 @@ export function LocationPicker({
 
       {value.kind === "unit" ? (
         <div className="space-y-1.5">
-          <Label>Unit</Label>
+          <Label>
+            <T>{"Unit"}</T>
+          </Label>
           <Select
             value={value.unitId ?? ""}
             disabled={disabled}
             onValueChange={(unitId) => onChange({ kind: "unit", unitId })}
           >
-            <SelectTrigger aria-label="Unit">
+            <SelectTrigger aria-label={t("Unit")}>
               <SelectValue placeholder={sortedUnits.length ? "Choose a unit" : "No units found"} />
             </SelectTrigger>
             <SelectContent>
               {sortedUnits.map((u) => (
                 <SelectItem key={u._id} value={u._id}>
-                  {u.blockName} · {floorName({ level: u.floorLevel, label: u.floorLabel })} ·{" "}
-                  {u.name}
+                  {u.blockName} ·{" "}
+                  <T>{floorName({ level: u.floorLevel, label: u.floorLabel }) ?? ""}</T> · {u.name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -159,13 +170,15 @@ export function LocationPicker({
 
       {value.kind === "common_area" ? (
         <div className="space-y-1.5">
-          <Label>Common area</Label>
+          <Label>
+            <T>{"Common area"}</T>
+          </Label>
           <Select
             value={value.commonAreaId ?? ""}
             disabled={disabled}
             onValueChange={(commonAreaId) => onChange({ kind: "common_area", commonAreaId })}
           >
-            <SelectTrigger aria-label="Common area">
+            <SelectTrigger aria-label={t("Common area")}>
               <SelectValue
                 placeholder={
                   commonAreas.length

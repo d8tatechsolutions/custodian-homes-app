@@ -3,6 +3,7 @@
 import { Loader2, Plus, Tag, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import { MoneyInput, type MoneyValue } from "@/components/money/MoneyInput";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,9 +19,11 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { apiRequest, usePropertyOperations, useTaskCategories } from "@/hooks/use-maintenance";
 import { useProperties } from "@/hooks/use-properties";
+import { useT } from "@/lib/i18n/client";
 import type { CommonArea, PropertyOperationsSettings } from "@/types/maintenance";
 
 function PropertySettings({ propertyId }: { propertyId: string }) {
+  const t = useT();
   const { operations, loading, refetch } = usePropertyOperations(propertyId);
   const [limitOn, setLimitOn] = useState(false);
   const [limit, setLimit] = useState<MoneyValue>({ amount: "", currency: "KES" });
@@ -39,7 +42,7 @@ function PropertySettings({ propertyId }: { propertyId: string }) {
     const name = newArea.trim().replace(/\s+/g, " ");
     if (!name) return;
     if (areas.some((a) => a.name.toLowerCase() === name.toLowerCase())) {
-      toast.error("That area is already listed");
+      toast.error(t("That area is already listed"));
       return;
     }
     setAreas((prev) => [...prev, { _id: "", name, isActive: true }]);
@@ -48,7 +51,7 @@ function PropertySettings({ propertyId }: { propertyId: string }) {
 
   const save = async () => {
     if (limitOn && !(typeof limit.amount === "number" && limit.amount >= 0)) {
-      toast.error("Enter the approval limit");
+      toast.error(t("Enter the approval limit"));
       return;
     }
     setSaving(true);
@@ -64,7 +67,7 @@ function PropertySettings({ propertyId }: { propertyId: string }) {
           })),
         },
       });
-      toast.success("Settings saved");
+      toast.success(t("Settings saved"));
       refetch();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not save settings");
@@ -76,7 +79,7 @@ function PropertySettings({ propertyId }: { propertyId: string }) {
   if (loading && !operations) {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+        <Loader2 className="h-4 w-4 animate-spin" /> <T>{"Loading…"}</T>
       </p>
     );
   }
@@ -86,7 +89,9 @@ function PropertySettings({ propertyId }: { propertyId: string }) {
       <section className="space-y-3">
         <Label className="flex items-center justify-between gap-3 font-normal">
           <span>
-            <span className="block font-medium">Approval limit</span>
+            <span className="block font-medium">
+              <T>{"Approval limit"}</T>
+            </span>
             <span className="block text-xs text-muted-foreground">
               {limitOn
                 ? "Quotes above this amount wait for the owner's approval."
@@ -96,7 +101,7 @@ function PropertySettings({ propertyId }: { propertyId: string }) {
           <Switch
             checked={limitOn}
             onCheckedChange={setLimitOn}
-            aria-label="Use an approval limit"
+            aria-label={t("Use an approval limit")}
           />
         </Label>
         {limitOn ? (
@@ -112,9 +117,11 @@ function PropertySettings({ propertyId }: { propertyId: string }) {
 
       <section className="space-y-3">
         <div>
-          <p className="font-medium">Common areas</p>
+          <p className="font-medium">
+            <T>{"Common areas"}</T>
+          </p>
           <p className="text-xs text-muted-foreground">
-            Places tasks can point to, such as the gate, lift or borehole.
+            <T>{"Places tasks can point to, such as the gate, lift or borehole."}</T>
           </p>
         </div>
         <ul className="flex flex-wrap gap-2">
@@ -134,14 +141,18 @@ function PropertySettings({ propertyId }: { propertyId: string }) {
               </button>
             </li>
           ))}
-          {areas.length === 0 ? <li className="text-sm text-muted-foreground">None yet.</li> : null}
+          {areas.length === 0 ? (
+            <li className="text-sm text-muted-foreground">
+              <T>{"None yet."}</T>
+            </li>
+          ) : null}
         </ul>
         <div className="flex gap-2 sm:max-w-sm">
           <Input
             value={newArea}
             maxLength={80}
-            placeholder="e.g. Main gate"
-            aria-label="New common area"
+            placeholder={t("e.g. Main gate")}
+            aria-label={t("New common area")}
             onChange={(e) => setNewArea(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
@@ -154,17 +165,21 @@ function PropertySettings({ propertyId }: { propertyId: string }) {
             <Plus className="h-4 w-4" />
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">Removed areas stay on past tasks.</p>
+        <p className="text-xs text-muted-foreground">
+          <T>{"Removed areas stay on past tasks."}</T>
+        </p>
       </section>
 
       <Button className="rounded-full" disabled={saving} onClick={() => void save()}>
-        {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Save settings
+        {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+        <T>{"Save settings"}</T>
       </Button>
     </div>
   );
 }
 
 function CategoriesCard() {
+  const t = useT();
   const { categories, refetch } = useTaskCategories();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -176,7 +191,7 @@ function CategoriesCard() {
       await apiRequest("/api/v1/task-categories", { method: "POST", json: { name: name.trim() } });
       setName("");
       refetch();
-      toast.success("Category added");
+      toast.success(t("Category added"));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not add the category");
     } finally {
@@ -197,10 +212,10 @@ function CategoriesCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Tag className="h-4 w-4" /> Task categories
+          <Tag className="h-4 w-4" /> <T>{"Task categories"}</T>
         </CardTitle>
         <CardDescription>
-          The built-in list plus your own. Removing one keeps it on past tasks.
+          <T>{"The built-in list plus your own. Removing one keeps it on past tasks."}</T>
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -228,8 +243,8 @@ function CategoriesCard() {
           <Input
             value={name}
             maxLength={60}
-            placeholder="New category"
-            aria-label="New category"
+            placeholder={t("New category")}
+            aria-label={t("New category")}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
@@ -254,6 +269,7 @@ function CategoriesCard() {
 
 /** Admin-only maintenance settings: approval limit and common areas per property, and categories. */
 export function MaintenanceSettingsPanel({ currentUserId }: { currentUserId: string }) {
+  const t = useT();
   const { properties } = useProperties();
   // Only the property's own admin can change its settings (the API enforces it too).
   const own = properties.filter(
@@ -268,19 +284,23 @@ export function MaintenanceSettingsPanel({ currentUserId }: { currentUserId: str
     <div className="grid gap-6 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle>Property settings</CardTitle>
+          <CardTitle>
+            <T>{"Property settings"}</T>
+          </CardTitle>
           <CardDescription>
-            Approval limit and common areas for each of your properties.
+            <T>{"Approval limit and common areas for each of your properties."}</T>
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           {own.length === 0 ? (
-            <p className="text-sm text-muted-foreground">You don't own any properties yet.</p>
+            <p className="text-sm text-muted-foreground">
+              <T>{"You don't own any properties yet."}</T>
+            </p>
           ) : (
             <>
               <Select value={propertyId} onValueChange={setPropertyId}>
-                <SelectTrigger aria-label="Property">
-                  <SelectValue placeholder="Choose a property" />
+                <SelectTrigger aria-label={t("Property")}>
+                  <SelectValue placeholder={t("Choose a property")} />
                 </SelectTrigger>
                 <SelectContent>
                   {own.map((p) => (

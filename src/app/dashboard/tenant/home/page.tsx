@@ -4,6 +4,7 @@ import { Building2, DoorOpen, Layers, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { TenantComplaintsPanel } from "@/components/tenant/TenantComplaintsPanel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,8 +20,10 @@ import { useMyTenancy } from "@/hooks/use-my-tenancy";
 import { useUnits } from "@/hooks/use-units";
 import { blockLabel } from "@/lib/floor-names";
 import { formatKES } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 const TenantHomePage = () => {
+  const t = useT();
   const {
     tenancies: tenanciesRaw,
     tenancy: primaryTenancy,
@@ -54,15 +57,17 @@ const TenantHomePage = () => {
     <DashboardShell
       roleName="Tenant"
       nav={tenantNav}
-      title="My Home"
+      title={t("My Home")}
       subtitle="Your unit at a glance and the requests you've raised."
     >
       {tenancies.length > 1 && (
         <div className="mb-6 flex items-center gap-3">
-          <span className="text-sm text-muted-foreground">Active tenancy</span>
+          <span className="text-sm text-muted-foreground">
+            <T>{"Active tenancy"}</T>
+          </span>
           <Select value={activeTenancy?._id ?? ""} onValueChange={setSelectedId}>
             <SelectTrigger className="w-64">
-              <SelectValue placeholder="Select tenancy" />
+              <SelectValue placeholder={t("Select tenancy")} />
             </SelectTrigger>
             <SelectContent>
               {tenancies.map((t) => (
@@ -77,7 +82,7 @@ const TenantHomePage = () => {
 
       {tenancyLoading ? (
         <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center text-muted-foreground">
-          Loading your home…
+          <T>{"Loading your home…"}</T>
         </div>
       ) : unit ? (
         <div className="rounded-2xl border border-border bg-card p-6 shadow-soft">
@@ -88,7 +93,7 @@ const TenantHomePage = () => {
               </div>
               <div>
                 <h2 className="font-display text-2xl font-semibold tracking-tight">
-                  Unit {unit.name}
+                  <T>{"Unit"}</T> {unit.name}
                 </h2>
                 <p className="text-sm text-muted-foreground">
                   {unit.blockName ? blockLabel(unit.blockName) : activeTenancy?.name}
@@ -96,14 +101,14 @@ const TenantHomePage = () => {
               </div>
             </div>
             <Badge className="bg-success/15 text-success capitalize hover:opacity-100">
-              Occupied
+              <T>{"Occupied"}</T>
             </Badge>
           </div>
 
           <dl className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-border p-4">
               <dt className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Layers className="h-4 w-4" /> Floor
+                <Layers className="h-4 w-4" /> <T>{"Floor"}</T>
               </dt>
               <dd className="mt-1 font-display text-lg font-semibold">
                 {unit.floorLabel || unit.floorLevel || "—"}
@@ -111,7 +116,7 @@ const TenantHomePage = () => {
             </div>
             <div className="rounded-xl border border-border p-4">
               <dt className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Wallet className="h-4 w-4" /> Monthly rent
+                <Wallet className="h-4 w-4" /> <T>{"Monthly rent"}</T>
               </dt>
               <dd className="mt-1 font-display text-lg font-semibold">
                 {unit.rent != null ? formatKES(unit.rent) : "—"}
@@ -119,7 +124,7 @@ const TenantHomePage = () => {
             </div>
             <div className="rounded-xl border border-border p-4">
               <dt className="flex items-center gap-2 text-xs text-muted-foreground">
-                <DoorOpen className="h-4 w-4" /> Beds / baths
+                <DoorOpen className="h-4 w-4" /> <T>{"Beds / baths"}</T>
               </dt>
               <dd className="mt-1 font-display text-lg font-semibold">
                 {unit.beds} / {unit.baths}
@@ -127,7 +132,7 @@ const TenantHomePage = () => {
             </div>
             <div className="rounded-xl border border-border p-4">
               <dt className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Building2 className="h-4 w-4" /> Area
+                <Building2 className="h-4 w-4" /> <T>{"Area"}</T>
               </dt>
               <dd className="mt-1 font-display text-lg font-semibold">
                 {unit.area ? `${unit.area} m²` : "—"}
@@ -137,19 +142,23 @@ const TenantHomePage = () => {
 
           {activeTenancy?.joinedAt && (
             <p className="mt-4 text-xs text-muted-foreground">
-              Moved in {new Date(activeTenancy.joinedAt).toLocaleDateString()}
+              <T>{"Moved in"}</T> {new Date(activeTenancy.joinedAt).toLocaleDateString()}
             </p>
           )}
         </div>
       ) : (
         <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
           <DoorOpen className="mx-auto h-8 w-8 text-muted-foreground" />
-          <h3 className="mt-3 font-display text-xl">No unit yet</h3>
+          <h3 className="mt-3 font-display text-xl">
+            <T>{"No unit yet"}</T>
+          </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Once you're approved and moved into a unit, it will appear here.
+            <T>{"Once you're approved and moved into a unit, it will appear here."}</T>
           </p>
           <Button asChild className="mt-5 rounded-full">
-            <Link href="/properties">Browse homes</Link>
+            <Link href="/properties">
+              <T>{"Browse homes"}</T>
+            </Link>
           </Button>
         </div>
       )}
@@ -158,7 +167,7 @@ const TenantHomePage = () => {
       {!tenancyLoading && (unit || primaryTenancy) && (
         <div className="mt-10">
           <h2 className="mb-4 font-display text-2xl font-semibold tracking-tight">
-            Complaints & requests
+            <T>{"Complaints & requests"}</T>
           </h2>
           <TenantComplaintsPanel />
         </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "@/components/i18n/T";
 import { MoneyInput, type MoneyValue } from "@/components/money/MoneyInput";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { type Currency, formatCurrency } from "@/lib/fx-math";
+import { useT } from "@/lib/i18n/client";
 
 export type CommissionBasis = "first_month_rent" | "percentage_of_rent" | "fixed";
 
@@ -85,6 +87,7 @@ interface Props {
 
 /** Commission basis + rate or fixed amount, with KES/USD for fixed amounts. */
 export function CommissionTermsFields({ value, onChange, disabled, monthlyRent }: Props) {
+  const t = useT();
   const preview =
     value.basis !== "fixed" &&
     monthlyRent &&
@@ -95,19 +98,21 @@ export function CommissionTermsFields({ value, onChange, disabled, monthlyRent }
   return (
     <div className="space-y-3">
       <div className="space-y-1.5">
-        <Label>Commission type</Label>
+        <Label>
+          <T>{"Commission type"}</T>
+        </Label>
         <Select
           value={value.basis}
           disabled={disabled}
           onValueChange={(basis) => onChange({ ...value, basis: basis as CommissionBasis })}
         >
-          <SelectTrigger aria-label="Commission type">
+          <SelectTrigger aria-label={t("Commission type")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {(Object.keys(BASIS_LABELS) as CommissionBasis[]).map((b) => (
               <SelectItem key={b} value={b}>
-                {BASIS_LABELS[b]}
+                <T>{BASIS_LABELS[b] ?? ""}</T>
               </SelectItem>
             ))}
           </SelectContent>
@@ -123,7 +128,9 @@ export function CommissionTermsFields({ value, onChange, disabled, monthlyRent }
         />
       ) : (
         <div className="space-y-1.5">
-          <Label htmlFor="terms-rate">Rate (%)</Label>
+          <Label htmlFor="terms-rate">
+            <T>{"Rate (%)"}</T>
+          </Label>
           <Input
             id="terms-rate"
             type="number"
@@ -142,7 +149,7 @@ export function CommissionTermsFields({ value, onChange, disabled, monthlyRent }
           />
           {preview !== null ? (
             <p className="text-xs text-muted-foreground">
-              About {formatCurrency(preview, "KES")} on a rent of{" "}
+              <T>{"About"}</T> {formatCurrency(preview, "KES")} <T>{"on a rent of"}</T>{" "}
               {formatCurrency(monthlyRent ?? 0, "KES")}
               {value.basis === "percentage_of_rent" ? " per month collected" : ""}.
             </p>

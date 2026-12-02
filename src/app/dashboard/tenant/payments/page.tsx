@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { TitleCell } from "@/components/common/TitleCell";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { ReceiptDialog } from "@/components/invoices/ReceiptDialog";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
@@ -39,6 +40,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { tenantNav } from "@/config/dashboardNav";
 import { useMyInvoiceMutations, useMyInvoices } from "@/hooks/use-my-invoices";
 import { formatKES, formatPeriod } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import {
   type DerivedInvoiceStatus,
   INVOICE_METHODS,
@@ -63,6 +65,7 @@ const statusClass: Record<DerivedInvoiceStatus, string> = {
 type Tab = "upcoming" | "history";
 
 const TenantPaymentsPage = () => {
+  const t = useT();
   const { invoices, refetch } = useMyInvoices();
   const { markOwnPaid, initiatePay, initiateMpesa, checkPaymentReference, pending } =
     useMyInvoiceMutations();
@@ -93,23 +96,23 @@ const TenantPaymentsPage = () => {
       try {
         const result = await checkPaymentReference(reference);
         if (result.invoice?.status === "paid") {
-          toast.success("Payment confirmed", {
+          toast.success(t("Payment confirmed"), {
             description: `Payment of ${formatKES(result.payment.amountMinor / 100)} received.`,
           });
           refetch();
         } else {
-          toast.error("Payment not confirmed yet", {
-            description: "We could not confirm your payment — it may still be processing.",
+          toast.error(t("Payment not confirmed yet"), {
+            description: t("We could not confirm your payment — it may still be processing."),
           });
         }
       } catch (err) {
         const message = err instanceof Error ? err.message : "Something went wrong";
-        toast.error("Could not verify payment", { description: message });
+        toast.error(t("Could not verify payment"), { description: message });
       } finally {
         window.history.replaceState({}, "", window.location.pathname);
       }
     })();
-  }, [checkPaymentReference, refetch]);
+  }, [checkPaymentReference, refetch, t]);
 
   const upcoming = useMemo(
     () => invoices.filter((i) => isOpenInvoiceStatus(i.status) || i.status === "overdue"),
@@ -137,14 +140,14 @@ const TenantPaymentsPage = () => {
         method,
         reference: reference.trim() || undefined,
       });
-      toast.success("Payment recorded", {
+      toast.success(t("Payment recorded"), {
         description: `Payment recorded for ${paying.invoiceNumber} via ${method}.`,
       });
       setPaying(null);
       refetch();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Something went wrong";
-      toast.error("Could not mark invoice as paid", { description: message });
+      toast.error(t("Could not mark invoice as paid"), { description: message });
     }
   };
 
@@ -154,7 +157,7 @@ const TenantPaymentsPage = () => {
       // initiatePay redirects the browser to the Paystack checkout on success.
     } catch (err) {
       const message = err instanceof Error ? err.message : "Something went wrong";
-      toast.error("Could not start online payment", { description: message });
+      toast.error(t("Could not start online payment"), { description: message });
     }
   };
 
@@ -178,7 +181,7 @@ const TenantPaymentsPage = () => {
         const result = await checkPaymentReference(reference);
         if (mpesaAbort.current) return;
         if (result.invoice?.status === "paid") {
-          toast.success("Payment confirmed", {
+          toast.success(t("Payment confirmed"), {
             description: `Payment of ${formatKES(result.payment.amountMinor / 100)} received.`,
           });
           refetch();
@@ -186,8 +189,8 @@ const TenantPaymentsPage = () => {
           return;
         }
         if (result.payment.status === "failed") {
-          toast.error("M-Pesa payment failed", {
-            description: "The request was declined or cancelled. You can try again.",
+          toast.error(t("M-Pesa payment failed"), {
+            description: t("The request was declined or cancelled. You can try again."),
           });
           closeMpesa();
           return;
@@ -197,8 +200,8 @@ const TenantPaymentsPage = () => {
       }
     }
     if (!mpesaAbort.current) {
-      toast.info("Still waiting on M-Pesa", {
-        description: "We have not received the confirmation yet. Check this bill again shortly.",
+      toast.info(t("Still waiting on M-Pesa"), {
+        description: t("We have not received the confirmation yet. Check this bill again shortly."),
       });
       closeMpesa();
     }
@@ -208,8 +211,8 @@ const TenantPaymentsPage = () => {
     if (!mpesaInvoice) return;
     const phone = toE164(mpesaDial, mpesaNational);
     if (!isValidE164(phone)) {
-      toast.error("Enter a valid phone number", {
-        description: "Use the number registered to your M-Pesa account.",
+      toast.error(t("Enter a valid phone number"), {
+        description: t("Use the number registered to your M-Pesa account."),
       });
       return;
     }
@@ -219,7 +222,7 @@ const TenantPaymentsPage = () => {
       void pollMpesa(result.reference);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Something went wrong";
-      toast.error("Could not start M-Pesa payment", { description: message });
+      toast.error(t("Could not start M-Pesa payment"), { description: message });
     }
   };
 
@@ -233,7 +236,7 @@ const TenantPaymentsPage = () => {
     <DashboardShell
       roleName="Tenant"
       nav={tenantNav}
-      title="Payments"
+      title={t("Payments")}
       subtitle="Track your rent and bills, and settle them offline."
     >
       <div className="grid gap-4 md:grid-cols-2">
@@ -253,14 +256,18 @@ const TenantPaymentsPage = () => {
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
         <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
           <TabsList>
-            <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
-            <TabsTrigger value="history">History</TabsTrigger>
+            <TabsTrigger value="upcoming">
+              <T>{"Upcoming"}</T>
+            </TabsTrigger>
+            <TabsTrigger value="history">
+              <T>{"History"}</T>
+            </TabsTrigger>
           </TabsList>
         </Tabs>
         <SearchInput
           value={query}
           onChange={setQuery}
-          placeholder="Search bills…"
+          placeholder={t("Search bills…")}
           className="w-full sm:w-56"
         />
       </div>
@@ -269,7 +276,9 @@ const TenantPaymentsPage = () => {
         {rows.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
             <Wallet className="mx-auto h-8 w-8 text-muted-foreground" />
-            <h3 className="mt-3 font-display text-xl">Nothing here</h3>
+            <h3 className="mt-3 font-display text-xl">
+              <T>{"Nothing here"}</T>
+            </h3>
             <p className="mt-1 text-sm text-muted-foreground">
               {tabRows.length > 0
                 ? "No bills match your search."
@@ -283,11 +292,19 @@ const TenantPaymentsPage = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Bill</TableHead>
+                  <TableHead>
+                    <T>{"Bill"}</T>
+                  </TableHead>
                   <TableHead>{tab === "history" ? "Paid" : "Balance due"}</TableHead>
-                  <TableHead>Due</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>
+                    <T>{"Due"}</T>
+                  </TableHead>
+                  <TableHead>
+                    <T>{"Status"}</T>
+                  </TableHead>
+                  <TableHead className="text-right">
+                    <T>{"Actions"}</T>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -333,13 +350,15 @@ const TenantPaymentsPage = () => {
                       {(invoice.serviceChargeAmount ?? 0) > 0 && (
                         <div className="mt-1 space-y-0.5 text-[11px] font-normal text-muted-foreground">
                           <div>
-                            Rent{" "}
+                            <T>{"Rent"}</T>{" "}
                             {formatKES(
                               invoice.rentAmount ??
                                 Math.max(0, invoice.amountDue - (invoice.serviceChargeAmount ?? 0)),
                             )}
                           </div>
-                          <div>Service fee {formatKES(invoice.serviceChargeAmount ?? 0)}</div>
+                          <div>
+                            <T>{"Service fee"}</T> {formatKES(invoice.serviceChargeAmount ?? 0)}
+                          </div>
                         </div>
                       )}
                     </TableCell>
@@ -364,7 +383,7 @@ const TenantPaymentsPage = () => {
                           onClick={() => setReceipt(invoice)}
                         >
                           <Download className="h-4 w-4" />
-                          Receipt
+                          <T>{"Receipt"}</T>
                         </Button>
                       ) : invoice.amountPaid === 0 &&
                         (isOpenInvoiceStatus(invoice.status) || invoice.status === "overdue") ? (
@@ -379,7 +398,7 @@ const TenantPaymentsPage = () => {
                               }}
                             >
                               <CreditCard className="h-4 w-4" />
-                              Pay online
+                              <T>{"Pay online"}</T>
                             </Button>
                           )}
                           {invoice.online?.mpesa && (
@@ -396,7 +415,7 @@ const TenantPaymentsPage = () => {
                               }}
                             >
                               <Smartphone className="h-4 w-4" />
-                              Pay with M-Pesa
+                              <T>{"Pay with M-Pesa"}</T>
                             </Button>
                           )}
                           <Button
@@ -411,7 +430,7 @@ const TenantPaymentsPage = () => {
                             }}
                           >
                             <Wallet className="h-4 w-4" />
-                            Mark paid
+                            <T>{"Mark paid"}</T>
                           </Button>
                         </div>
                       ) : (
@@ -427,7 +446,7 @@ const TenantPaymentsPage = () => {
                           }}
                         >
                           <Wallet className="h-4 w-4" />
-                          Mark paid
+                          <T>{"Mark paid"}</T>
                         </Button>
                       )}
                     </TableCell>
@@ -442,14 +461,18 @@ const TenantPaymentsPage = () => {
       <Dialog open={paying !== null} onOpenChange={(open) => !open && setPaying(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Settle bill</DialogTitle>
+            <DialogTitle>
+              <T>{"Settle bill"}</T>
+            </DialogTitle>
             <DialogDescription>
-              Mark {paying?.invoiceNumber ?? "this bill"} as paid. Your landlord can verify this
-              offline.
+              <T>{"Mark"}</T> {paying?.invoiceNumber ?? "this bill"}{" "}
+              <T>{"as paid. Your landlord can verify this offline."}</T>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <div className="text-sm font-medium text-muted-foreground">Payment method</div>
+            <div className="text-sm font-medium text-muted-foreground">
+              <T>{"Payment method"}</T>
+            </div>
             <Select value={method} onValueChange={(v) => setMethod(v as InvoiceMethod)}>
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -465,7 +488,9 @@ const TenantPaymentsPage = () => {
           </div>
           {manualMethodRequiresReference(method) && (
             <div className="space-y-2">
-              <Label htmlFor="tenant-payment-reference">Transaction reference</Label>
+              <Label htmlFor="tenant-payment-reference">
+                <T>{"Transaction reference"}</T>
+              </Label>
               <Input
                 id="tenant-payment-reference"
                 value={reference}
@@ -475,7 +500,8 @@ const TenantPaymentsPage = () => {
                 }
               />
               <p className="text-xs text-muted-foreground">
-                Required for {method} so your landlord can reconcile the payment.
+                <T>{"Required for"}</T> {method}{" "}
+                <T>{"so your landlord can reconcile the payment."}</T>
               </p>
             </div>
           )}
@@ -486,7 +512,7 @@ const TenantPaymentsPage = () => {
               disabled={pending}
               onClick={() => setPaying(null)}
             >
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button
               className="rounded-full"
@@ -496,7 +522,7 @@ const TenantPaymentsPage = () => {
               onClick={confirmPayment}
             >
               <CreditCard className="h-4 w-4" />
-              Confirm payment
+              <T>{"Confirm payment"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -510,7 +536,9 @@ const TenantPaymentsPage = () => {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Pay with M-Pesa</DialogTitle>
+            <DialogTitle>
+              <T>{"Pay with M-Pesa"}</T>
+            </DialogTitle>
             <DialogDescription>
               {mpesaPhase === "waiting"
                 ? "Approve the request on your phone to complete the payment."
@@ -521,18 +549,22 @@ const TenantPaymentsPage = () => {
           {mpesaPhase === "waiting" ? (
             <div className="flex flex-col items-center gap-3 py-6 text-center">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <p className="font-medium">Check your phone</p>
+              <p className="font-medium">
+                <T>{"Check your phone"}</T>
+              </p>
               <p className="text-sm text-muted-foreground">
-                Enter your M-Pesa PIN on the prompt to pay{" "}
+                <T>{"Enter your M-Pesa PIN on the prompt to pay"}</T>{" "}
                 {formatKES(
                   Math.max(0, (mpesaInvoice?.amountDue ?? 0) - (mpesaInvoice?.amountPaid ?? 0)),
                 )}
-                . This page updates automatically once it is confirmed.
+                <T>{". This page updates automatically once it is confirmed."}</T>
               </p>
             </div>
           ) : (
             <div className="space-y-2">
-              <Label htmlFor="mpesa-phone">M-Pesa phone number</Label>
+              <Label htmlFor="mpesa-phone">
+                <T>{"M-Pesa phone number"}</T>
+              </Label>
               <div className="flex gap-2">
                 <Select value={mpesaDial} onValueChange={setMpesaDial}>
                   <SelectTrigger className="w-36">
@@ -555,7 +587,7 @@ const TenantPaymentsPage = () => {
                 />
               </div>
               <p className="text-xs text-muted-foreground">
-                Use the number registered to your M-Pesa account.
+                <T>{"Use the number registered to your M-Pesa account."}</T>
               </p>
             </div>
           )}
@@ -563,12 +595,12 @@ const TenantPaymentsPage = () => {
           <DialogFooter>
             {mpesaPhase === "waiting" ? (
               <Button variant="outline" className="rounded-full" onClick={closeMpesa}>
-                Close
+                <T>{"Close"}</T>
               </Button>
             ) : (
               <>
                 <Button variant="outline" className="rounded-full" onClick={closeMpesa}>
-                  Cancel
+                  <T>{"Cancel"}</T>
                 </Button>
                 <Button
                   className="rounded-full"
@@ -578,7 +610,7 @@ const TenantPaymentsPage = () => {
                   }}
                 >
                   <Smartphone className="h-4 w-4" />
-                  Send request
+                  <T>{"Send request"}</T>
                 </Button>
               </>
             )}

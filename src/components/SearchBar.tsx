@@ -3,8 +3,9 @@
 import { Building2, DoorOpen, FileText, Loader2, Search, UserCog, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-
+import { T } from "@/components/i18n/T";
 import { Input } from "@/components/ui/input";
+import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 type ResultType = "property" | "unit" | "tenant" | "lease" | "invoice" | "staff";
@@ -27,6 +28,7 @@ const ICONS: Record<ResultType, typeof Search> = {
 };
 
 export function SearchBar({ className }: { className?: string }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [open, setOpen] = useState(false);
@@ -107,19 +109,21 @@ export function SearchBar({ className }: { className?: string }) {
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
-        placeholder="Search…"
-        aria-label="Search"
+        placeholder={t("Search…")}
+        aria-label={t("Search")}
         className="pl-8"
       />
       {showPanel && (
         <div className="absolute z-50 mt-1 max-h-80 w-full overflow-y-auto rounded-xl border border-border bg-popover p-1 shadow-lg">
           {loading && (
             <div className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Searching…
+              <Loader2 className="h-4 w-4 animate-spin" /> <T>{"Searching…"}</T>
             </div>
           )}
           {!loading && !hasResults && (
-            <p className="px-3 py-2 text-sm text-muted-foreground">No matches found.</p>
+            <p className="px-3 py-2 text-sm text-muted-foreground">
+              <T>{"No matches found."}</T>
+            </p>
           )}
           {!loading && content}
         </div>

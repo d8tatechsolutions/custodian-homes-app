@@ -29,3 +29,13 @@ describe("translate", () => {
     }
   });
 });
+
+describe("numbered floor names", () => {
+  it("translate whatever built them", () => {
+    expect(translate("sw", "Floor 3")).toBe("Ghorofa ya 3");
+    expect(translate("sw", "Basement 2")).toBe("Ghorofa ya chini ya ardhi 2");
+    expect(translate("en", "Floor 3")).toBe("Floor 3");
+    // Owner-written labels that merely look similar stay as written.
+    expect(translate("sw", "Floor 3B wing")).toBe("Floor 3B wing");
+  });
+});

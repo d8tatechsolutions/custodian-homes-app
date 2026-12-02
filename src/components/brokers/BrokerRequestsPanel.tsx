@@ -6,9 +6,11 @@ import { toast } from "sonner";
 import { BidStatusBadge } from "@/components/brokers/BidStatusBadge";
 import { describeTerms } from "@/components/brokers/CommissionTermsFields";
 import { EmptyState } from "@/components/common/EmptyState";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/hooks/use-maintenance";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import type { BidView } from "@/types/brokers";
 
 /** The broker's requests: status, the offer history, and answers to counter-offers. */
@@ -19,6 +21,7 @@ export function BrokerRequestsPanel({
   bids: BidView[];
   onChanged: () => void;
 }) {
+  const t = useT();
   const [busy, setBusy] = useState<string | null>(null);
 
   const respond = async (bid: BidView, action: "accept" | "decline" | "withdraw") => {
@@ -47,7 +50,7 @@ export function BrokerRequestsPanel({
     const url = `${window.location.origin}/marketplace/${bid.listingId}?ref=${bid.shareCode}`;
     try {
       await navigator.clipboard.writeText(url);
-      toast.success("Share link copied");
+      toast.success(t("Share link copied"));
     } catch {
       toast.error(`Could not copy — the link is ${url}`);
     }
@@ -55,7 +58,10 @@ export function BrokerRequestsPanel({
 
   if (bids.length === 0) {
     return (
-      <EmptyState title="No requests yet" description="Find a listing and request to market it." />
+      <EmptyState
+        title={t("No requests yet")}
+        description="Find a listing and request to market it."
+      />
     );
   }
 
@@ -69,7 +75,7 @@ export function BrokerRequestsPanel({
               <div className="min-w-0">
                 <p className="font-medium">{bid.listingHeadline}</p>
                 <p className="text-xs text-muted-foreground">
-                  {bid.property} · sent {bid.createdAt ? formatDate(bid.createdAt) : ""}
+                  {bid.property} <T>{"· sent"}</T> {bid.createdAt ? formatDate(bid.createdAt) : ""}
                   {bid.status === "pending" || bid.status === "countered"
                     ? ` · expires ${formatDate(bid.expiresAt)}`
                     : ""}
@@ -93,7 +99,7 @@ export function BrokerRequestsPanel({
             </ol>
             {bid.decisionNote && (bid.status === "rejected" || bid.status === "accepted") ? (
               <p className="mt-3 rounded-xl bg-muted/60 p-3 text-sm">
-                Owner's note: {bid.decisionNote}
+                <T>{"Owner's note:"}</T> {bid.decisionNote}
               </p>
             ) : null}
 
@@ -111,7 +117,7 @@ export function BrokerRequestsPanel({
                     ) : (
                       <Check className="mr-1.5 h-4 w-4" />
                     )}
-                    Accept {describeTerms(latest)}
+                    <T>{"Accept"}</T> {describeTerms(latest)}
                   </Button>
                   <Button
                     size="sm"
@@ -120,7 +126,7 @@ export function BrokerRequestsPanel({
                     disabled={busy !== null}
                     onClick={() => void respond(bid, "decline")}
                   >
-                    <X className="mr-1.5 h-4 w-4" /> Decline
+                    <X className="mr-1.5 h-4 w-4" /> <T>{"Decline"}</T>
                   </Button>
                 </>
               ) : null}
@@ -132,7 +138,7 @@ export function BrokerRequestsPanel({
                   disabled={busy !== null}
                   onClick={() => void respond(bid, "withdraw")}
                 >
-                  Withdraw request
+                  <T>{"Withdraw request"}</T>
                 </Button>
               ) : null}
               {bid.status === "accepted" && bid.shareCode ? (
@@ -142,7 +148,7 @@ export function BrokerRequestsPanel({
                   className="rounded-full"
                   onClick={() => void copyLink(bid)}
                 >
-                  <Copy className="mr-1.5 h-4 w-4" /> Copy share link
+                  <Copy className="mr-1.5 h-4 w-4" /> <T>{"Copy share link"}</T>
                 </Button>
               ) : null}
             </div>

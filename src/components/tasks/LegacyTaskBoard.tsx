@@ -1,6 +1,7 @@
 "use client";
 
 import { KanbanSquare, List } from "lucide-react";
+import { T } from "@/components/i18n/T";
 import { DndTaskBoard, NoDrag } from "@/components/tasks/DndTaskBoard";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import type { TaskPriority, TaskStatus } from "@/data/dashboard";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 export interface LegacyBoardTask {
@@ -72,6 +74,7 @@ export function LegacyTaskBoard({
   onMove,
   disabled,
 }: LegacyTaskBoardProps) {
+  const tr = useT();
   const move = (task: LegacyBoardTask, to: TaskStatus) => {
     if (disabled || !legacyMoves(task.status).includes(to)) return;
     void onMove(task, to);
@@ -98,7 +101,7 @@ export function LegacyTaskBoard({
                 variant="outline"
                 className={cn("capitalize", priorityClass[t.priority as TaskPriority])}
               >
-                {t.priority}
+                <T>{t.priority ?? ""}</T>
               </Badge>
             </div>
             <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -116,7 +119,7 @@ export function LegacyTaskBoard({
                     className="h-8 w-[130px] rounded-full text-xs"
                     aria-label={`Move ${t.title}`}
                   >
-                    <SelectValue placeholder="Move to…" />
+                    <SelectValue placeholder={tr("Move to…")} />
                   </SelectTrigger>
                   <SelectContent>
                     {moves.map((s) => (
@@ -147,7 +150,9 @@ export function TaskViewToggle({
 }) {
   return (
     <fieldset className="inline-flex shrink-0 rounded-full border border-border p-0.5">
-      <legend className="sr-only">View</legend>
+      <legend className="sr-only">
+        <T>{"View"}</T>
+      </legend>
       {(["list", "board"] as const).map((v) => (
         <button
           key={v}

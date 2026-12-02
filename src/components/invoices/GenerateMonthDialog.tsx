@@ -2,6 +2,7 @@
 
 import { CalendarPlus, Loader2 } from "lucide-react";
 import { useState } from "react";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatPeriod } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { currentPeriod, PERIOD_REGEX } from "@/lib/invoicing";
 
 interface GenerateMonthDialogProps {
@@ -29,6 +31,7 @@ export const GenerateMonthDialog = ({
   pending,
   onSubmit,
 }: GenerateMonthDialogProps) => {
+  const t = useT();
   const [period, setPeriod] = useState(currentPeriod());
   const [error, setError] = useState<string | null>(null);
 
@@ -54,25 +57,33 @@ export const GenerateMonthDialog = ({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Generate month</DialogTitle>
+          <DialogTitle>
+            <T>{"Generate month"}</T>
+          </DialogTitle>
           <DialogDescription>
-            Creates one invoice per active lease for the chosen month. Re-running a month is safe —
-            already-billed leases are skipped.
+            <T>
+              {
+                "Creates one invoice per active lease for the chosen month. Re-running a month is safe — already-billed leases are skipped."
+              }
+            </T>
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
-          <Label htmlFor="generate-period">Billing period</Label>
+          <Label htmlFor="generate-period">
+            <T>{"Billing period"}</T>
+          </Label>
           <Input
             id="generate-period"
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            placeholder="YYYY-MM"
+            placeholder={t("YYYY-MM")}
           />
           {error ? (
             <p className="text-xs text-destructive">{error}</p>
           ) : (
             <p className="text-xs text-muted-foreground">
-              Defaults to {formatPeriod(currentPeriod())}. Future months are rejected by the server.
+              <T>{"Defaults to"}</T> {formatPeriod(currentPeriod())}
+              <T>{". Future months are rejected by the server."}</T>
             </p>
           )}
         </div>
@@ -83,7 +94,7 @@ export const GenerateMonthDialog = ({
             disabled={pending}
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            <T>{"Cancel"}</T>
           </Button>
           <Button className="rounded-full" disabled={pending} onClick={handleSubmit}>
             {pending ? (
@@ -91,7 +102,7 @@ export const GenerateMonthDialog = ({
             ) : (
               <CalendarPlus className="h-4 w-4" />
             )}
-            Generate
+            <T>{"Generate"}</T>
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -2,6 +2,7 @@
 
 import { AddBrokerDialog } from "@/components/brokers/AddBrokerDialog";
 import { BidRequestsPanel } from "@/components/brokers/BidRequestsPanel";
+import { T } from "@/components/i18n/T";
 import { FxAttribution } from "@/components/money/Money";
 import { useBrokerBids } from "@/hooks/use-broker-bids";
 import { useReleaseFlags } from "@/hooks/use-fx";
@@ -33,7 +34,7 @@ export function OwnerBrokerRequestsSection({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 id="broker-requests" className="text-lg font-semibold">
-            Broker requests
+            <T>{"Broker requests"}</T>
             {waiting > 0 ? (
               <span className="ml-2 rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
                 {waiting}
@@ -41,7 +42,7 @@ export function OwnerBrokerRequestsSection({
             ) : null}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Brokers asking to market your listings, with the commission they propose.
+            <T>{"Brokers asking to market your listings, with the commission they propose."}</T>
           </p>
         </div>
         {canAddBrokers ? (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { T } from "@/components/i18n/T";
 
 interface MonthCount {
   month: string;
@@ -49,7 +50,11 @@ export function SignupsChart() {
   }, []);
 
   if (failed) {
-    return <p className="mt-6 text-xs text-secondary-foreground/70">Sign-ups could not load.</p>;
+    return (
+      <p className="mt-6 text-xs text-secondary-foreground/70">
+        <T>{"Sign-ups could not load."}</T>
+      </p>
+    );
   }
   if (!months) {
     return <div className="mt-6 h-20 animate-pulse rounded-md bg-secondary-foreground/10" />;
@@ -80,7 +85,8 @@ export function SignupsChart() {
         <span>{monthName(months.at(-1)?.month ?? "")}</span>
       </div>
       <p className="mt-2 text-xs text-secondary-foreground/70">
-        {total} new account{total === 1 ? "" : "s"} in the last 12 months
+        {total} <T>{"new account"}</T>
+        {total === 1 ? "" : "s"} <T>{"in the last 12 months"}</T>
       </p>
     </div>
   );

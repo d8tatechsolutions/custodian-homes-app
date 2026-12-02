@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ChatInbox } from "@/components/chat/ChatInbox";
+import { T } from "@/components/i18n/T";
 
 /** Tenant chat body — rendered inside the Messages tabs. */
 export function TenantChatPanel() {
@@ -11,9 +12,9 @@ export function TenantChatPanel() {
       emptyHint="Messages with your caretaker and landlord appear here."
       footerNote={
         <>
-          Need urgent help? Call your caretaker directly or report an issue from{" "}
+          <T>{"Need urgent help? Call your caretaker directly or report an issue from"}</T>{" "}
           <Link href="/dashboard/tenant/home" className="text-primary hover:underline">
-            My Home
+            <T>{"My Home"}</T>
           </Link>
           .
         </>

@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { LoadError } from "@/components/common/LoadError";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { LegacyTaskBoard, type TaskView, TaskViewToggle } from "@/components/tasks/LegacyTaskBoard";
@@ -35,6 +36,7 @@ import { useCaretakers } from "@/hooks/use-caretakers";
 import { useProperties } from "@/hooks/use-properties";
 import { useTaskMutations, useTasks } from "@/hooks/use-tasks";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { matchesQuery } from "@/lib/search";
 
 const statusClass: Record<TaskStatus, string> = {
@@ -52,6 +54,7 @@ const priorityClass: Record<TaskPriority, string> = {
 type Filter = "open" | "in-progress" | "done";
 
 const AdminTasksPage = () => {
+  const t = useT();
   const { properties } = useProperties();
   const { caretakers } = useCaretakers();
   const { items, loading, error, refetch } = useTasks();
@@ -84,7 +87,7 @@ const AdminTasksPage = () => {
 
   const submit = async () => {
     if (!title.trim()) {
-      toast.error("Task title is required");
+      toast.error(t("Task title is required"));
       return;
     }
     const assigned = caretakers.find((c) => c.id === assignee);
@@ -99,7 +102,7 @@ const AdminTasksPage = () => {
         dueDate: dueDate ? `${dueDate}T23:59:59` : new Date().toISOString(),
         notes: notes.trim() || undefined,
       });
-      toast.success("Task created", {
+      toast.success(t("Task created"), {
         description: assigned ? `Assigned to ${assigned.name}.` : "Task added.",
       });
       setTitle("");
@@ -131,13 +134,13 @@ const AdminTasksPage = () => {
     <DashboardShell
       roleName="Owner"
       nav={nav}
-      title="Tasks & Maintenance"
+      title={t("Tasks & Maintenance")}
       subtitle="Assign repairs, follow up with caretakers, and resolve issues fast."
     >
       <div className="mb-6 flex justify-end">
         <Button className="rounded-full" onClick={() => setOpen(true)}>
           <Plus className="mr-2 h-4 w-4" />
-          Assign task
+          <T>{"Assign task"}</T>
         </Button>
       </div>
 
@@ -153,16 +156,25 @@ const AdminTasksPage = () => {
           {view === "list" && (
             <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
               <TabsList>
-                <TabsTrigger value="open">Open ({openCount})</TabsTrigger>
-                <TabsTrigger value="in-progress">In progress ({inProgressCount})</TabsTrigger>
-                <TabsTrigger value="done">Resolved ({doneCount})</TabsTrigger>
+                <TabsTrigger value="open">
+                  <T>{"Open ("}</T>
+                  {openCount})
+                </TabsTrigger>
+                <TabsTrigger value="in-progress">
+                  <T>{"In progress ("}</T>
+                  {inProgressCount})
+                </TabsTrigger>
+                <TabsTrigger value="done">
+                  <T>{"Resolved ("}</T>
+                  {doneCount})
+                </TabsTrigger>
               </TabsList>
             </Tabs>
           )}
         </div>
         <div className="w-full sm:w-72">
           <SearchInput
-            placeholder="Search by title, property, assignee…"
+            placeholder={t("Search by title, property, assignee…")}
             value={query}
             onChange={setQuery}
           />
@@ -171,7 +183,7 @@ const AdminTasksPage = () => {
 
       {loading && (
         <div className="mt-6 flex items-center gap-2 text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading tasks…
+          <Loader2 className="h-4 w-4 animate-spin" /> <T>{"Loading tasks…"}</T>
         </div>
       )}
       <LoadError message={error} className="mt-6" />
@@ -191,7 +203,7 @@ const AdminTasksPage = () => {
         <div className="mt-6 space-y-3">
           {!loading && visible.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border p-12 text-center text-muted-foreground">
-              No {filter} tasks match your query.
+              <T>{"No"}</T> {filter} <T>{"tasks match your query."}</T>
             </div>
           ) : (
             visible.map((t) => (
@@ -203,15 +215,15 @@ const AdminTasksPage = () => {
                   <div className="flex items-center gap-2">
                     <h4 className="font-medium text-foreground">{t.title}</h4>
                     <Badge variant="outline" className={priorityClass[t.priority as TaskPriority]}>
-                      {t.priority}
+                      <T>{t.priority ?? ""}</T>
                     </Badge>
                     <Badge variant="outline" className={statusClass[t.status as TaskStatus]}>
                       {t.status === "in-progress" ? "In progress" : t.status}
                     </Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {t.property || "—"} · Assigned to {resolveAssignee(t) || "—"} · Due{" "}
-                    {formatDate(t.dueDate)}
+                    {t.property || "—"} <T>{"· Assigned to"}</T> {resolveAssignee(t) || "—"}{" "}
+                    <T>{"· Due"}</T> {formatDate(t.dueDate)}
                   </p>
                   {t.notes && <p className="text-xs text-muted-foreground/80 italic">{t.notes}</p>}
                 </div>
@@ -241,26 +253,32 @@ const AdminTasksPage = () => {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-[480px]">
           <DialogHeader>
-            <DialogTitle>Assign a maintenance task</DialogTitle>
+            <DialogTitle>
+              <T>{"Assign a maintenance task"}</T>
+            </DialogTitle>
             <DialogDescription>
-              Assign repairs, inspections, or turns to your on-site caretakers.
+              <T>{"Assign repairs, inspections, or turns to your on-site caretakers."}</T>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <div className="text-sm font-medium text-muted-foreground">Title</div>
+              <div className="text-sm font-medium text-muted-foreground">
+                <T>{"Title"}</T>
+              </div>
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Fix leaking pipe in Unit 4B"
+                placeholder={t("e.g. Fix leaking pipe in Unit 4B")}
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <div className="text-sm font-medium text-muted-foreground">Property</div>
+                <div className="text-sm font-medium text-muted-foreground">
+                  <T>{"Property"}</T>
+                </div>
                 <Select value={property} onValueChange={setProperty}>
                   <SelectTrigger>
-                    <SelectValue placeholder="All properties" />
+                    <SelectValue placeholder={t("All properties")} />
                   </SelectTrigger>
                   <SelectContent>
                     {properties.map((p) => (
@@ -272,10 +290,12 @@ const AdminTasksPage = () => {
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <div className="text-sm font-medium text-muted-foreground">Assign to</div>
+                <div className="text-sm font-medium text-muted-foreground">
+                  <T>{"Assign to"}</T>
+                </div>
                 <Select value={assignee} onValueChange={setAssignee}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Caretaker" />
+                    <SelectValue placeholder={t("Caretaker")} />
                   </SelectTrigger>
                   <SelectContent>
                     {caretakers.map((c) => (
@@ -289,36 +309,48 @@ const AdminTasksPage = () => {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <div className="text-sm font-medium text-muted-foreground">Priority</div>
+                <div className="text-sm font-medium text-muted-foreground">
+                  <T>{"Priority"}</T>
+                </div>
                 <Select value={priority} onValueChange={(v) => setPriority(v as TaskPriority)}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="low">Low</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="low">
+                      <T>{"Low"}</T>
+                    </SelectItem>
+                    <SelectItem value="medium">
+                      <T>{"Medium"}</T>
+                    </SelectItem>
+                    <SelectItem value="high">
+                      <T>{"High"}</T>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <div className="text-sm font-medium text-muted-foreground">Due date</div>
+                <div className="text-sm font-medium text-muted-foreground">
+                  <T>{"Due date"}</T>
+                </div>
                 <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
               </div>
             </div>
             <div className="space-y-1.5">
-              <div className="text-sm font-medium text-muted-foreground">Notes</div>
+              <div className="text-sm font-medium text-muted-foreground">
+                <T>{"Notes"}</T>
+              </div>
               <Textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={3}
-                placeholder="Service provider details or instructions…"
+                placeholder={t("Service provider details or instructions…")}
               />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" className="rounded-full" onClick={() => setOpen(false)}>
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button className="rounded-full" disabled={pending} onClick={submit}>
               {pending ? (
@@ -326,7 +358,7 @@ const AdminTasksPage = () => {
               ) : (
                 <Plus className="mr-2 h-4 w-4" />
               )}
-              Assign task
+              <T>{"Assign task"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>

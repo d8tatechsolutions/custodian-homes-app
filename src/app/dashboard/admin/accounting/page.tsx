@@ -5,8 +5,10 @@ import { DashboardShell } from "@/components/DashboardShell";
 import { InvoicesManager } from "@/components/invoices/InvoicesManager";
 import { adminNav as nav } from "@/config/dashboardNav";
 import { useTenants } from "@/hooks/use-tenants";
+import { useT } from "@/lib/i18n/client";
 
 const AdminAccountingPage = () => {
+  const t = useT();
   const { tenants } = useTenants();
   const tenantNames = useMemo(
     () => Object.fromEntries(tenants.map((t) => [t._id, t.name])),
@@ -17,7 +19,7 @@ const AdminAccountingPage = () => {
     <DashboardShell
       roleName="Owner"
       nav={nav}
-      title="Accounting"
+      title={t("Accounting")}
       subtitle="Revenue across your entire portfolio."
     >
       <InvoicesManager

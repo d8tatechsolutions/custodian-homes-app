@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ListingSourceLabel } from "@/components/brokers/ListingSourceLabel";
 import { MarketplaceBrokerListings } from "@/components/brokers/MarketplaceBrokerListings";
+import { T } from "@/components/i18n/T";
 import { MarketingShell } from "@/components/MarketingShell";
 import { UsdHint } from "@/components/money/Money";
 import { Badge } from "@/components/ui/badge";
@@ -18,10 +19,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useT } from "@/lib/i18n/client";
 import { isOptimizableImage } from "@/lib/image-hosts";
 import type { PublicListingProjection } from "@/lib/listings";
 
 export default function MarketplacePage() {
+  const t = useT();
   const [listings, setListings] = useState<PublicListingProjection[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -64,13 +67,13 @@ export default function MarketplacePage() {
         <div className="mb-8 max-w-3xl">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
             <Sparkles className="h-3.5 w-3.5" />
-            Unit Marketplace
+            <T>{"Unit Marketplace"}</T>
           </div>
           <h1 className="mt-2 font-display text-3xl font-bold tracking-tight md:text-5xl">
-            Find your next home by unit.
+            <T>{"Find your next home by unit."}</T>
           </h1>
           <p className="mt-2 text-muted-foreground md:text-lg">
-            Individual units listed by their owners and managers, with the current rent.
+            <T>{"Individual units listed by their owners and managers, with the current rent."}</T>
           </p>
         </div>
 
@@ -79,7 +82,7 @@ export default function MarketplacePage() {
           <div className="relative">
             <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search headline or area..."
+              placeholder={t("Search headline or area...")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-9"
@@ -88,27 +91,39 @@ export default function MarketplacePage() {
 
           <Select value={propertyType} onValueChange={setPropertyType}>
             <SelectTrigger>
-              <SelectValue placeholder="All Property Types" />
+              <SelectValue placeholder={t("All Property Types")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Types</SelectItem>
-              <SelectItem value="apartment">Apartment</SelectItem>
-              <SelectItem value="mansion">Mansion</SelectItem>
-              <SelectItem value="villa">Villa</SelectItem>
-              <SelectItem value="townhouse">Townhouse</SelectItem>
-              <SelectItem value="commercial">Commercial</SelectItem>
+              <SelectItem value="all">
+                <T>{"All Types"}</T>
+              </SelectItem>
+              <SelectItem value="apartment">
+                <T>{"Apartment"}</T>
+              </SelectItem>
+              <SelectItem value="mansion">
+                <T>{"Mansion"}</T>
+              </SelectItem>
+              <SelectItem value="villa">
+                <T>{"Villa"}</T>
+              </SelectItem>
+              <SelectItem value="townhouse">
+                <T>{"Townhouse"}</T>
+              </SelectItem>
+              <SelectItem value="commercial">
+                <T>{"Commercial"}</T>
+              </SelectItem>
             </SelectContent>
           </Select>
 
           <Input
-            placeholder="County or neighborhood..."
+            placeholder={t("County or neighborhood...")}
             value={county}
             onChange={(e) => setCounty(e.target.value)}
           />
 
           <Input
             type="number"
-            placeholder="Max Rent (KES)"
+            placeholder={t("Max Rent (KES)")}
             value={maxRent}
             onChange={(e) => setMaxRent(e.target.value ? Number(e.target.value) : "")}
           />
@@ -118,14 +133,16 @@ export default function MarketplacePage() {
         {loading ? (
           <div className="py-20 text-center text-muted-foreground">
             <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-            Loading listings...
+            <T>{"Loading listings..."}</T>
           </div>
         ) : listings.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border py-20 text-center">
             <SlidersHorizontal className="mx-auto mb-3 h-10 w-10 text-muted-foreground/60" />
-            <h3 className="text-lg font-semibold">No listings found</h3>
+            <h3 className="text-lg font-semibold">
+              <T>{"No listings found"}</T>
+            </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Try adjusting your search criteria or clearing filters.
+              <T>{"Try adjusting your search criteria or clearing filters."}</T>
             </p>
             <Button
               variant="outline"
@@ -137,7 +154,7 @@ export default function MarketplacePage() {
                 setMaxRent("");
               }}
             >
-              Reset Filters
+              <T>{"Reset Filters"}</T>
             </Button>
           </div>
         ) : (
@@ -162,17 +179,19 @@ export default function MarketplacePage() {
                         className="object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                       <Badge className="absolute left-3 top-3 bg-background/90 text-foreground backdrop-blur-md">
-                        Unit {item.unit.name}
+                        <T>{"Unit"}</T> {item.unit.name}
                       </Badge>
                       <Badge className="absolute right-3 top-3 bg-primary text-primary-foreground">
-                        KES {item.askingRent.toLocaleString()}
-                        <span className="text-xs font-normal">/mo</span>
+                        <T>{"KES"}</T> {item.askingRent.toLocaleString()}
+                        <span className="text-xs font-normal">
+                          <T>{"/mo"}</T>
+                        </span>
                       </Badge>
                     </div>
 
                     <div className="p-5">
                       <p className="text-xs font-medium uppercase tracking-wider text-primary">
-                        {item.property.title}
+                        <T>{item.property.title ?? ""}</T>
                       </p>
                       <h3 className="mt-1 text-lg font-semibold tracking-tight text-foreground line-clamp-1 group-hover:text-primary">
                         {item.headline}
@@ -190,11 +209,15 @@ export default function MarketplacePage() {
                       <div className="mt-4 flex items-center gap-4 border-t border-border pt-4 text-xs text-muted-foreground">
                         <div className="flex items-center gap-1">
                           <BedDouble className="h-4 w-4 text-foreground/70" />
-                          <span>{item.unit.beds} Bed</span>
+                          <span>
+                            {item.unit.beds} <T>{"Bed"}</T>
+                          </span>
                         </div>
                         <div className="flex items-center gap-1">
                           <Bath className="h-4 w-4 text-foreground/70" />
-                          <span>{item.unit.baths} Bath</span>
+                          <span>
+                            {item.unit.baths} <T>{"Bath"}</T>
+                          </span>
                         </div>
                         {item.unit.floorLabel && (
                           <div className="ml-auto text-xs font-medium text-foreground/80">

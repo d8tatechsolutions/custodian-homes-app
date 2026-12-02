@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -55,6 +56,7 @@ import {
   UPPER_FLOOR_MODES,
   type UpperFloorMode,
 } from "@/lib/duplex-layout";
+import { useT } from "@/lib/i18n/client";
 import { MAX_UNITS_PER_PROPERTY, structureProblems } from "@/lib/schemas/structure";
 import { countPreviewUnits } from "@/lib/structure-preview";
 
@@ -121,6 +123,7 @@ function GroupFields({
   uses?: readonly PropertyPurpose[];
   unitsLabel?: string;
 }) {
+  const t = useT();
   const parking = !holdsUnits(group.use);
   const isHomes = group.use === "residential";
   const beds = isHomes ? (group.bedsPerRoom ?? 1) : 1;
@@ -128,7 +131,9 @@ function GroupFields({
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       <div className="min-w-0 space-y-1">
-        <Label htmlFor={`${id}-use`}>Use</Label>
+        <Label htmlFor={`${id}-use`}>
+          <T>{"Use"}</T>
+        </Label>
         <Select
           value={group.use}
           disabled={disabled}
@@ -140,7 +145,7 @@ function GroupFields({
           <SelectContent>
             {uses.map((p) => (
               <SelectItem key={p} value={p}>
-                {PURPOSE_LABELS[p]}
+                <T>{PURPOSE_LABELS[p] ?? ""}</T>
               </SelectItem>
             ))}
           </SelectContent>
@@ -148,7 +153,7 @@ function GroupFields({
       </div>
       {parking ? (
         <p className="col-span-2 self-end pb-2 text-xs text-muted-foreground sm:col-span-3">
-          Parking levels hold no units.
+          <T>{"Parking levels hold no units."}</T>
         </p>
       ) : (
         <>
@@ -166,7 +171,9 @@ function GroupFields({
           </div>
           {isHomes && (
             <div className="min-w-0 space-y-1">
-              <Label htmlFor={`${id}-beds`}>Hostel rooms</Label>
+              <Label htmlFor={`${id}-beds`}>
+                <T>{"Hostel rooms"}</T>
+              </Label>
               <Select
                 value={String(beds)}
                 disabled={disabled}
@@ -193,7 +200,9 @@ function GroupFields({
           )}
           {isHomes && !hostel && (
             <div className="min-w-0 space-y-1">
-              <Label htmlFor={`${id}-dsq`}>Servant quarter</Label>
+              <Label htmlFor={`${id}-dsq`}>
+                <T>{"Servant quarter"}</T>
+              </Label>
               <Select
                 value={group.dsq ?? "none"}
                 disabled={disabled}
@@ -205,7 +214,7 @@ function GroupFields({
                 <SelectContent>
                   {DSQ_MODES.map((mode) => (
                     <SelectItem key={mode} value={mode}>
-                      {DSQ_MODE_LABELS[mode]}
+                      <T>{DSQ_MODE_LABELS[mode] ?? ""}</T>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -214,7 +223,9 @@ function GroupFields({
           )}
           {isHomes && !hostel && (
             <div className="min-w-0 space-y-1">
-              <Label htmlFor={`${id}-type`}>Unit type</Label>
+              <Label htmlFor={`${id}-type`}>
+                <T>{"Unit type"}</T>
+              </Label>
               <Select
                 value={group.layout ?? "none"}
                 disabled={disabled}
@@ -226,10 +237,12 @@ function GroupFields({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Set per unit</SelectItem>
+                  <SelectItem value="none">
+                    <T>{"Set per unit"}</T>
+                  </SelectItem>
                   {HOME_LAYOUTS.map((l) => (
                     <SelectItem key={l} value={l}>
-                      {UNIT_LAYOUT_LABELS[l]}
+                      <T>{UNIT_LAYOUT_LABELS[l] ?? ""}</T>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -243,7 +256,7 @@ function GroupFields({
               type="number"
               min={0}
               disabled={disabled}
-              placeholder="Optional"
+              placeholder={t("Optional")}
               value={group.area ?? ""}
               onChange={(e) => onChange({ ...group, area: optNum(e.target.value) })}
             />
@@ -257,7 +270,7 @@ function GroupFields({
               type="number"
               min={0}
               disabled={disabled}
-              placeholder="Property rent"
+              placeholder={t("Property rent")}
               value={group.rent ?? ""}
               onChange={(e) => onChange({ ...group, rent: optNum(e.target.value) })}
             />
@@ -296,7 +309,11 @@ function Section({
         )}
         {title}
       </legend>
-      {hint && <p className="-mt-1 text-xs text-muted-foreground">{hint}</p>}
+      {hint && (
+        <p className="-mt-1 text-xs text-muted-foreground">
+          <T>{hint ?? ""}</T>
+        </p>
+      )}
       {(onToggle ? enabled : true) && children}
     </fieldset>
   );
@@ -314,6 +331,7 @@ export function BulkGenerateDialog({
   onChange,
   disabled = false,
 }: BulkGenerateDialogProps) {
+  const t = useT();
   const [spec, setSpec] = useState<BuildingSpec>(() => initialSpec(nextBlockName(blocks)));
   const [errors, setErrors] = useState<string[]>([]);
   const set = (patch: Partial<BuildingSpec>) => setSpec((s) => ({ ...s, ...patch }));
@@ -375,17 +393,24 @@ export function BulkGenerateDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Generate a block</DialogTitle>
+          <DialogTitle>
+            <T>{"Generate a block"}</T>
+          </DialogTitle>
           <DialogDescription>
-            Describe the building level by level. It is added as a new block; existing blocks are
-            never changed, and every floor and unit can be edited afterwards.
+            <T>
+              {
+                "Describe the building level by level. It is added as a new block; existing blocks are never changed, and every floor and unit can be edited afterwards."
+              }
+            </T>
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_6rem]">
             <div className="col-span-2 space-y-1 sm:col-span-1">
-              <Label htmlFor="bulk-block-name">Block name</Label>
+              <Label htmlFor="bulk-block-name">
+                <T>{"Block name"}</T>
+              </Label>
               <Input
                 id="bulk-block-name"
                 value={spec.name}
@@ -394,7 +419,9 @@ export function BulkGenerateDialog({
               />
             </div>
             <div className="min-w-0 space-y-1">
-              <Label htmlFor="bulk-kind">Block type</Label>
+              <Label htmlFor="bulk-kind">
+                <T>{"Block type"}</T>
+              </Label>
               <Select
                 value={houses ? "houses" : "building"}
                 disabled={disabled}
@@ -406,14 +433,20 @@ export function BulkGenerateDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="building">Building (floors)</SelectItem>
-                  <SelectItem value="houses">Houses (estate or compound)</SelectItem>
+                  <SelectItem value="building">
+                    <T>{"Building (floors)"}</T>
+                  </SelectItem>
+                  <SelectItem value="houses">
+                    <T>{"Houses (estate or compound)"}</T>
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
             {!houses && (
               <div className="min-w-0 space-y-1">
-                <Label htmlFor="bulk-numbering">Unit numbering</Label>
+                <Label htmlFor="bulk-numbering">
+                  <T>{"Unit numbering"}</T>
+                </Label>
                 <Select
                   value={spec.numbering}
                   disabled={disabled}
@@ -425,7 +458,7 @@ export function BulkGenerateDialog({
                   <SelectContent>
                     {NUMBERING_STYLES.map((style) => (
                       <SelectItem key={style} value={style}>
-                        {NUMBERING_LABELS[style]}
+                        <T>{NUMBERING_LABELS[style] ?? ""}</T>
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -433,7 +466,9 @@ export function BulkGenerateDialog({
               </div>
             )}
             <div className="space-y-1">
-              <Label htmlFor="bulk-prefix">Prefix</Label>
+              <Label htmlFor="bulk-prefix">
+                <T>{"Prefix"}</T>
+              </Label>
               <Input
                 id="bulk-prefix"
                 maxLength={6}
@@ -448,10 +483,12 @@ export function BulkGenerateDialog({
           </div>
 
           {houses && (
-            <Section title="Houses" hint="Each house is one unit: House 1, House 2…">
+            <Section title={t("Houses")} hint="Each house is one unit: House 1, House 2…">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="space-y-1">
-                  <Label htmlFor="bulk-houses-count">How many</Label>
+                  <Label htmlFor="bulk-houses-count">
+                    <T>{"How many"}</T>
+                  </Label>
                   <Input
                     id="bulk-houses-count"
                     type="number"
@@ -463,7 +500,9 @@ export function BulkGenerateDialog({
                   />
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <Label htmlFor="bulk-houses-style">Style</Label>
+                  <Label htmlFor="bulk-houses-style">
+                    <T>{"Style"}</T>
+                  </Label>
                   <Select
                     value={h.style}
                     disabled={disabled}
@@ -480,14 +519,16 @@ export function BulkGenerateDialog({
                     <SelectContent>
                       {HOUSE_STYLES.map((style) => (
                         <SelectItem key={style} value={style}>
-                          {HOUSE_STYLE_LABELS[style]}
+                          <T>{HOUSE_STYLE_LABELS[style] ?? ""}</T>
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <Label htmlFor="bulk-houses-storeys">Storeys</Label>
+                  <Label htmlFor="bulk-houses-storeys">
+                    <T>{"Storeys"}</T>
+                  </Label>
                   <Select
                     value={String(h.storeys)}
                     disabled={disabled}
@@ -506,7 +547,9 @@ export function BulkGenerateDialog({
                   </Select>
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <Label htmlFor="bulk-houses-type">Bedrooms</Label>
+                  <Label htmlFor="bulk-houses-type">
+                    <T>{"Bedrooms"}</T>
+                  </Label>
                   <Select
                     value={h.layout ?? "none"}
                     disabled={disabled}
@@ -518,17 +561,21 @@ export function BulkGenerateDialog({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">Set per house</SelectItem>
+                      <SelectItem value="none">
+                        <T>{"Set per house"}</T>
+                      </SelectItem>
                       {HOME_LAYOUTS.map((l) => (
                         <SelectItem key={l} value={l}>
-                          {UNIT_LAYOUT_LABELS[l]}
+                          <T>{UNIT_LAYOUT_LABELS[l] ?? ""}</T>
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="col-span-2 min-w-0 space-y-1">
-                  <Label htmlFor="bulk-houses-dsq">Servant quarter</Label>
+                  <Label htmlFor="bulk-houses-dsq">
+                    <T>{"Servant quarter"}</T>
+                  </Label>
                   <Select
                     value={h.dsq ?? "none"}
                     disabled={disabled}
@@ -540,32 +587,36 @@ export function BulkGenerateDialog({
                     <SelectContent>
                       {DSQ_MODES.map((mode) => (
                         <SelectItem key={mode} value={mode}>
-                          {DSQ_MODE_LABELS[mode]}
+                          <T>{DSQ_MODE_LABELS[mode] ?? ""}</T>
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="bulk-houses-area">Size (m²)</Label>
+                  <Label htmlFor="bulk-houses-area">
+                    <T>{"Size (m²)"}</T>
+                  </Label>
                   <Input
                     id="bulk-houses-area"
                     type="number"
                     min={0}
                     disabled={disabled}
-                    placeholder="Optional"
+                    placeholder={t("Optional")}
                     value={h.area ?? ""}
                     onChange={(e) => setHouses({ area: optNum(e.target.value) })}
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="bulk-houses-rent">Rent each (KES)</Label>
+                  <Label htmlFor="bulk-houses-rent">
+                    <T>{"Rent each (KES)"}</T>
+                  </Label>
                   <Input
                     id="bulk-houses-rent"
                     type="number"
                     min={0}
                     disabled={disabled}
-                    placeholder="Property rent"
+                    placeholder={t("Property rent")}
                     value={h.rent ?? ""}
                     onChange={(e) => setHouses({ rent: optNum(e.target.value) })}
                   />
@@ -577,7 +628,7 @@ export function BulkGenerateDialog({
           {!houses && (
             <>
               <Section
-                title="Top level: penthouse or rooftop"
+                title={t("Top level: penthouse or rooftop")}
                 hint="An extra level above the upper floors."
                 enabled={spec.top !== null}
                 disabled={disabled}
@@ -588,7 +639,9 @@ export function BulkGenerateDialog({
                 {spec.top && (
                   <div className="space-y-3">
                     <div className="max-w-xs space-y-1">
-                      <Label htmlFor="bulk-top-kind">It is a</Label>
+                      <Label htmlFor="bulk-top-kind">
+                        <T>{"It is a"}</T>
+                      </Label>
                       <Select
                         value={spec.top.kind}
                         disabled={disabled}
@@ -608,9 +661,11 @@ export function BulkGenerateDialog({
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="penthouse">Penthouse (homes)</SelectItem>
+                          <SelectItem value="penthouse">
+                            <T>{"Penthouse (homes)"}</T>
+                          </SelectItem>
                           <SelectItem value="rooftop">
-                            Rooftop (terrace, bar, nothing rentable…)
+                            <T>{"Rooftop (terrace, bar, nothing rentable…)"}</T>
                           </SelectItem>
                         </SelectContent>
                       </Select>
@@ -626,9 +681,11 @@ export function BulkGenerateDialog({
                 )}
               </Section>
 
-              <Section title="Upper floors" hint="Floor 1 and above.">
+              <Section title={t("Upper floors")} hint="Floor 1 and above.">
                 <div className="max-w-[10rem] space-y-1">
-                  <Label htmlFor="bulk-upper-count">How many</Label>
+                  <Label htmlFor="bulk-upper-count">
+                    <T>{"How many"}</T>
+                  </Label>
                   <Input
                     id="bulk-upper-count"
                     type="number"
@@ -664,13 +721,15 @@ export function BulkGenerateDialog({
                         }
                       />
                       <Label htmlFor="bulk-lower-on">
-                        Shops, stalls or offices on the lower upper floors
+                        <T>{"Shops, stalls or offices on the lower upper floors"}</T>
                       </Label>
                     </div>
                     {spec.lowerUpper && (
                       <>
                         <div className="max-w-xs space-y-1">
-                          <Label htmlFor="bulk-lower-top">From Floor 1 up to</Label>
+                          <Label htmlFor="bulk-lower-top">
+                            <T>{"From Floor 1 up to"}</T>
+                          </Label>
                           <Select
                             value={String(spec.lowerUpper.upTo)}
                             disabled={disabled}
@@ -688,7 +747,7 @@ export function BulkGenerateDialog({
                                 (_, i) => i + 1,
                               ).map((level) => (
                                 <SelectItem key={level} value={String(level)}>
-                                  Floor {level}
+                                  <T>{"Floor"}</T> {level}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -710,7 +769,9 @@ export function BulkGenerateDialog({
                 {spec.upperFloors > 1 && spec.upper.use === "residential" && (
                   <div className="space-y-2">
                     <div className="max-w-sm space-y-1">
-                      <Label htmlFor="bulk-duplex">Homes on more than one floor</Label>
+                      <Label htmlFor="bulk-duplex">
+                        <T>{"Homes on more than one floor"}</T>
+                      </Label>
                       <Select
                         value={!spec.duplex ? "no" : spec.span === 3 ? "triplex" : "duplex"}
                         disabled={disabled}
@@ -722,10 +783,16 @@ export function BulkGenerateDialog({
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="no">No, one floor each</SelectItem>
-                          <SelectItem value="duplex">Duplexes (each spans 2 floors)</SelectItem>
+                          <SelectItem value="no">
+                            <T>{"No, one floor each"}</T>
+                          </SelectItem>
+                          <SelectItem value="duplex">
+                            <T>{"Duplexes (each spans 2 floors)"}</T>
+                          </SelectItem>
                           {spec.upperFloors > 2 && (
-                            <SelectItem value="triplex">Triplexes (each spans 3 floors)</SelectItem>
+                            <SelectItem value="triplex">
+                              <T>{"Triplexes (each spans 3 floors)"}</T>
+                            </SelectItem>
                           )}
                         </SelectContent>
                       </Select>
@@ -748,7 +815,7 @@ export function BulkGenerateDialog({
                           <SelectContent>
                             {UPPER_FLOOR_MODES.map((mode) => (
                               <SelectItem key={mode} value={mode}>
-                                {UPPER_FLOOR_MODE_LABELS[mode]}
+                                <T>{UPPER_FLOOR_MODE_LABELS[mode] ?? ""}</T>
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -760,7 +827,7 @@ export function BulkGenerateDialog({
               </Section>
 
               <Section
-                title="Mezzanine"
+                title={t("Mezzanine")}
                 hint="A half level between the ground floor and Floor 1."
                 enabled={spec.mezzanine !== null}
                 disabled={disabled || !spec.ground}
@@ -777,7 +844,7 @@ export function BulkGenerateDialog({
               </Section>
 
               <Section
-                title="Ground floor"
+                title={t("Ground floor")}
                 enabled={spec.ground !== null}
                 disabled={disabled}
                 onToggle={(on) =>
@@ -794,9 +861,11 @@ export function BulkGenerateDialog({
                 )}
               </Section>
 
-              <Section title="Basements" hint="Below the ground floor (up to 5).">
+              <Section title={t("Basements")} hint="Below the ground floor (up to 5).">
                 <div className="max-w-[10rem] space-y-1">
-                  <Label htmlFor="bulk-basements">How many</Label>
+                  <Label htmlFor="bulk-basements">
+                    <T>{"How many"}</T>
+                  </Label>
                   <Input
                     id="bulk-basements"
                     type="number"
@@ -844,10 +913,10 @@ export function BulkGenerateDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={disabled}>
-            Cancel
+            <T>{"Cancel"}</T>
           </Button>
           <Button onClick={handleGenerate} disabled={disabled}>
-            Add block
+            <T>{"Add block"}</T>
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -7,8 +7,10 @@ import { TenantsManager } from "@/components/tenants/TenantsManager";
 import { useAuth } from "@/hooks/use-auth";
 import { useCaretakerNav } from "@/hooks/use-caretaker-nav";
 import { useProperties } from "@/hooks/use-properties";
+import { useT } from "@/lib/i18n/client";
 
 const CaretakerTenantsPage = () => {
+  const t = useT();
   const nav = useCaretakerNav();
   const { user } = useAuth();
   const { properties } = useProperties();
@@ -25,7 +27,7 @@ const CaretakerTenantsPage = () => {
       <NoAccessPage
         nav={nav}
         roleName="Caretaker"
-        title="Tenants"
+        title={t("Tenants")}
         subtitle="Manage the tenants across your properties."
       />
     );

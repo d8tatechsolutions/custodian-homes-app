@@ -4,10 +4,12 @@ import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Timeline, type TimelineItem } from "@/components/common/Timeline";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { apiRequest } from "@/hooks/use-maintenance";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import type { ComplaintProgress } from "@/types/maintenance";
 
 interface ComplaintWorkProgressProps {
@@ -28,6 +30,7 @@ export function ComplaintWorkProgress({
   progress,
   onConfirmed,
 }: ComplaintWorkProgressProps) {
+  const t = useT();
   const [answering, setAnswering] = useState<"fixed" | "not_fixed" | null>(null);
   const [note, setNote] = useState("");
   const [showNote, setShowNote] = useState(false);
@@ -92,7 +95,9 @@ export function ComplaintWorkProgress({
 
       {photosAfter.length > 0 ? (
         <div>
-          <p className="mb-2 text-xs font-medium text-muted-foreground">Photos of the work</p>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">
+            <T>{"Photos of the work"}</T>
+          </p>
           <ul className="grid grid-cols-3 gap-2">
             {photosAfter.map((p) => (
               <li key={p.id} className="overflow-hidden rounded-lg border border-border">
@@ -105,7 +110,7 @@ export function ComplaintWorkProgress({
                   {/* biome-ignore lint/performance/noImgElement: user uploads from an external CDN */}
                   <img
                     src={p.url}
-                    alt="Completed work"
+                    alt={t("Completed work")}
                     className="h-full w-full object-cover"
                     loading="lazy"
                   />
@@ -118,14 +123,16 @@ export function ComplaintWorkProgress({
 
       {complaintStatus === "resolved" && progress.confirmation === "none" ? (
         <div className="space-y-3 rounded-xl bg-muted/50 p-3">
-          <p className="text-sm font-medium">Is it fixed?</p>
+          <p className="text-sm font-medium">
+            <T>{"Is it fixed?"}</T>
+          </p>
           {showNote ? (
             <Textarea
               rows={2}
               maxLength={1000}
               value={note}
-              placeholder="What is still wrong? (optional)"
-              aria-label="What is still wrong"
+              placeholder={t("What is still wrong? (optional)")}
+              aria-label={t("What is still wrong")}
               onChange={(e) => setNote(e.target.value)}
             />
           ) : null}
@@ -141,7 +148,7 @@ export function ComplaintWorkProgress({
               ) : (
                 <CheckCircle2 className="mr-1.5 h-4 w-4" />
               )}
-              Yes, it's fixed
+              <T>{"Yes, it's fixed"}</T>
             </Button>
             <Button
               size="sm"
@@ -161,11 +168,13 @@ export function ComplaintWorkProgress({
         </div>
       ) : null}
       {progress.confirmation === "fixed" ? (
-        <p className="text-sm text-success">You confirmed this is fixed. Thank you.</p>
+        <p className="text-sm text-success">
+          <T>{"You confirmed this is fixed. Thank you."}</T>
+        </p>
       ) : null}
       {progress.confirmation === "not_fixed" && complaintStatus !== "resolved" ? (
         <p className="text-sm text-muted-foreground">
-          You told us it isn't fixed — the team is on it again.
+          <T>{"You told us it isn't fixed — the team is on it again."}</T>
         </p>
       ) : null}
     </div>

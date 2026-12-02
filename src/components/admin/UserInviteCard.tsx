@@ -4,6 +4,7 @@ import { Copy, Loader2, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CountryCodeSelect } from "@/components/account/CountryCodeSelect";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useUserInvites } from "@/hooks/use-user-invites";
+import { useT } from "@/lib/i18n/client";
 import { DEFAULT_COUNTRY, formatPhone, isValidE164, toE164 } from "@/lib/phone";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -37,6 +39,7 @@ const ROLE_LABELS: Record<string, string> = {
 const ALL_ROLES = ["tenant", "caretaker", "custodian", "admin", "broker"];
 
 export const UserInviteCard = ({ onCreated }: { onCreated?: () => void } = {}) => {
+  const t = useT();
   const { inviteUser, pending } = useUserInvites();
   const [role, setRole] = useState("tenant");
   const [name, setName] = useState("");
@@ -82,12 +85,12 @@ export const UserInviteCard = ({ onCreated }: { onCreated?: () => void } = {}) =
 
       if (result.created && result.temporaryPassword) {
         setCredentials({ phone: phone || "", password: result.temporaryPassword });
-        toast.success("User created", {
-          description: "Share the temporary password with them once.",
+        toast.success(t("User created"), {
+          description: t("Share the temporary password with them once."),
         });
       } else {
-        toast.success("Invitation sent", {
-          description: "They will receive an email to activate their account.",
+        toast.success(t("Invitation sent"), {
+          description: t("They will receive an email to activate their account."),
         });
       }
       setName("");
@@ -97,7 +100,7 @@ export const UserInviteCard = ({ onCreated }: { onCreated?: () => void } = {}) =
       setErrors({});
       onCreated?.();
     } catch (err) {
-      toast.error("Could not create user", {
+      toast.error(t("Could not create user"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -110,9 +113,11 @@ export const UserInviteCard = ({ onCreated }: { onCreated?: () => void } = {}) =
           <UserPlus className="h-5 w-5" />
         </div>
         <div>
-          <h3 className="font-display text-lg">Add a user</h3>
+          <h3 className="font-display text-lg">
+            <T>{"Add a user"}</T>
+          </h3>
           <p className="text-sm text-muted-foreground">
-            Invite by email or phone. Phone-only accounts get a temporary password.
+            <T>{"Invite by email or phone. Phone-only accounts get a temporary password."}</T>
           </p>
         </div>
       </div>
@@ -120,39 +125,45 @@ export const UserInviteCard = ({ onCreated }: { onCreated?: () => void } = {}) =
       <form onSubmit={submit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Role</Label>
+            <Label>
+              <T>{"Role"}</T>
+            </Label>
             <Select value={role} onValueChange={setRole}>
-              <SelectTrigger aria-label="Role">
+              <SelectTrigger aria-label={t("Role")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {ALL_ROLES.map((r) => (
                   <SelectItem key={r} value={r}>
-                    {ROLE_LABELS[r]}
+                    <T>{ROLE_LABELS[r] ?? ""}</T>
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="user-invite-name">Name</Label>
+            <Label htmlFor="user-invite-name">
+              <T>{"Name"}</T>
+            </Label>
             <Input
               id="user-invite-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Optional"
+              placeholder={t("Optional")}
             />
           </div>
         </div>
 
         <div className="space-y-2">
-          <Label>Email or phone</Label>
+          <Label>
+            <T>{"Email or phone"}</T>
+          </Label>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Input
-                aria-label="Email"
+                aria-label={t("Email")}
                 type="email"
-                placeholder="user@example.com"
+                placeholder={t("user@example.com")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -162,7 +173,7 @@ export const UserInviteCard = ({ onCreated }: { onCreated?: () => void } = {}) =
               <div className="flex gap-2">
                 <CountryCodeSelect value={dial} onChange={setDial} />
                 <Input
-                  aria-label="Phone"
+                  aria-label={t("Phone")}
                   id="user-invite-phone"
                   inputMode="tel"
                   placeholder="712 345 678"
@@ -177,12 +188,14 @@ export const UserInviteCard = ({ onCreated }: { onCreated?: () => void } = {}) =
 
         {(role === "caretaker" || role === "custodian") && (
           <div className="space-y-2">
-            <Label htmlFor="user-invite-owner">Owner id</Label>
+            <Label htmlFor="user-invite-owner">
+              <T>{"Owner id"}</T>
+            </Label>
             <Input
               id="user-invite-owner"
               value={ownerId}
               onChange={(e) => setOwnerId(e.target.value)}
-              placeholder="24-hex owner user id"
+              placeholder={t("24-hex owner user id")}
             />
             {errors.ownerId && <p className="text-xs text-destructive">{errors.ownerId}</p>}
           </div>
@@ -203,18 +216,26 @@ export const UserInviteCard = ({ onCreated }: { onCreated?: () => void } = {}) =
       <Dialog open={credentials !== null} onOpenChange={(open) => !open && setCredentials(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Temporary password</DialogTitle>
+            <DialogTitle>
+              <T>{"Temporary password"}</T>
+            </DialogTitle>
             <DialogDescription>
-              Share these sign-in details with them once. The password cannot be shown again.
+              <T>
+                {"Share these sign-in details with them once. The password cannot be shown again."}
+              </T>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 rounded-xl border border-border bg-muted/40 p-4 text-sm">
             <div>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Phone</p>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                <T>{"Phone"}</T>
+              </p>
               <p className="font-medium">{formatPhone(credentials?.phone ?? "")}</p>
             </div>
             <div>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Password</p>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                <T>{"Password"}</T>
+              </p>
               <p className="break-all font-mono">{credentials?.password}</p>
             </div>
           </div>
@@ -225,14 +246,14 @@ export const UserInviteCard = ({ onCreated }: { onCreated?: () => void } = {}) =
               onClick={() => {
                 if (!credentials) return;
                 void navigator.clipboard?.writeText(credentials.password);
-                toast.success("Password copied");
+                toast.success(t("Password copied"));
               }}
             >
               <Copy className="h-4 w-4" />
-              Copy password
+              <T>{"Copy password"}</T>
             </Button>
             <Button className="rounded-full" onClick={() => setCredentials(null)}>
-              Done
+              <T>{"Done"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>

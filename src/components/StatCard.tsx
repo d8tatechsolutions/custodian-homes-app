@@ -2,6 +2,7 @@
 
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { T } from "@/components/i18n/T";
 
 interface Props {
   label: string;
@@ -33,7 +34,9 @@ export const StatCard = ({ label, value, hint, icon: Icon, href }: Props) => {
       }`}
     >
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 pt-0.5 text-xs text-muted-foreground sm:text-sm">{label}</p>
+        <p className="min-w-0 pt-0.5 text-xs text-muted-foreground sm:text-sm">
+          <T>{label ?? ""}</T>
+        </p>
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform group-hover:scale-110 sm:h-10 sm:w-10">
           <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
         </div>
@@ -43,7 +46,11 @@ export const StatCard = ({ label, value, hint, icon: Icon, href }: Props) => {
       >
         {value}
       </p>
-      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+      {hint && (
+        <p className="mt-1 text-xs text-muted-foreground">
+          <T>{hint ?? ""}</T>
+        </p>
+      )}
     </div>
   );
   return href ? <Link href={href}>{card}</Link> : card;

@@ -4,6 +4,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import Image from "next/image";
 import { type MouseEvent, useCallback, useEffect } from "react";
+import { useT } from "@/lib/i18n/client";
 import { isOptimizableImage } from "@/lib/image-hosts";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +54,7 @@ export const PropertyLightbox = ({
   index,
   onIndexChange,
 }: PropertyLightboxProps) => {
+  const t = useT();
   const gallery = images.length > 0 ? images : [FALLBACK_IMAGE];
   const count = gallery.length;
   const safeIndex = ((index % count) + count) % count;
@@ -94,7 +96,7 @@ export const PropertyLightbox = ({
               {safeIndex + 1} / {count}
             </span>
             <DialogPrimitive.Close
-              aria-label="Close gallery"
+              aria-label={t("Close gallery")}
               className="rounded-full bg-white/10 p-2 backdrop-blur transition-colors hover:bg-white/20"
             >
               <X className="h-5 w-5" />
@@ -105,7 +107,7 @@ export const PropertyLightbox = ({
           <div className="relative flex-1">
             <button
               type="button"
-              aria-label="Close photo gallery"
+              aria-label={t("Close photo gallery")}
               onClick={() => onOpenChange(false)}
               className="absolute inset-0 cursor-zoom-out"
             />

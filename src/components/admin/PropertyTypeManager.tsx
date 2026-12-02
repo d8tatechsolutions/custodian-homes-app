@@ -4,6 +4,7 @@ import { Layers, Loader2, ToggleLeft, ToggleRight } from "lucide-react";
 import type { FormEvent } from "react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
@@ -12,12 +13,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { usePropertyTypeMutations, usePropertyTypes } from "@/hooks/use-property-types";
+import { useT } from "@/lib/i18n/client";
 import { matchesQuery } from "@/lib/search";
 
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : "Something went wrong";
 
 export const PropertyTypeManager = () => {
+  const t = useT();
   const { types, loading, refetch } = usePropertyTypes({ all: true });
   const { createType, updateType, pending } = usePropertyTypeMutations();
 
@@ -34,11 +37,11 @@ export const PropertyTypeManager = () => {
     if (!trimmed) return;
     try {
       await createType(trimmed);
-      toast.success("Property type added", { description: trimmed });
+      toast.success(t("Property type added"), { description: trimmed });
       setLabel("");
       refetch();
     } catch (error) {
-      toast.error("Could not add property type", { description: errorText(error) });
+      toast.error(t("Could not add property type"), { description: errorText(error) });
     }
   };
 
@@ -47,12 +50,12 @@ export const PropertyTypeManager = () => {
     if (!trimmed) return;
     try {
       await updateType(id, { label: trimmed });
-      toast.success("Property type renamed");
+      toast.success(t("Property type renamed"));
       setEditId(null);
       setEditLabel("");
       refetch();
     } catch (error) {
-      toast.error("Could not rename property type", { description: errorText(error) });
+      toast.error(t("Could not rename property type"), { description: errorText(error) });
     }
   };
 
@@ -62,7 +65,7 @@ export const PropertyTypeManager = () => {
       toast.success(active ? "Property type activated" : "Property type deactivated");
       refetch();
     } catch (error) {
-      toast.error("Could not update property type", { description: errorText(error) });
+      toast.error(t("Could not update property type"), { description: errorText(error) });
     }
   };
 
@@ -86,23 +89,27 @@ export const PropertyTypeManager = () => {
         onSubmit={handleAdd}
         className="rounded-2xl border border-border bg-card p-6 shadow-soft"
       >
-        <h3 className="font-display text-lg font-semibold">Add a property type</h3>
+        <h3 className="font-display text-lg font-semibold">
+          <T>{"Add a property type"}</T>
+        </h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          New types become available to every property form across the platform.
+          <T>{"New types become available to every property form across the platform."}</T>
         </p>
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <div className="min-w-[220px] flex-1 space-y-2">
-            <Label htmlFor="new-property-type">Name</Label>
+            <Label htmlFor="new-property-type">
+              <T>{"Name"}</T>
+            </Label>
             <Input
               id="new-property-type"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder="e.g. Townhouse"
+              placeholder={t("e.g. Townhouse")}
             />
           </div>
           <Button type="submit" className="rounded-full" disabled={pending || !label.trim()}>
             {pending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Add type
+            <T>{"Add type"}</T>
           </Button>
         </div>
       </form>
@@ -111,16 +118,21 @@ export const PropertyTypeManager = () => {
         <div className="border-b border-border p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h3 className="font-display text-lg font-semibold">Property types</h3>
+              <h3 className="font-display text-lg font-semibold">
+                <T>{"Property types"}</T>
+              </h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                Rename a type without affecting existing properties, or deactivate one to hide it
-                from new listings.
+                <T>
+                  {
+                    "Rename a type without affecting existing properties, or deactivate one to hide it from new listings."
+                  }
+                </T>
               </p>
             </div>
             <SearchInput
               value={query}
               onChange={setQuery}
-              placeholder="Search types…"
+              placeholder={t("Search types…")}
               className="w-full sm:w-56"
             />
           </div>
@@ -128,12 +140,16 @@ export const PropertyTypeManager = () => {
         <div className="divide-y divide-border">
           {loading ? (
             <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading property types…
+              <Loader2 className="h-4 w-4 animate-spin" /> <T>{"Loading property types…"}</T>
             </div>
           ) : types.length === 0 ? (
-            <p className="p-6 text-sm text-muted-foreground">No property types yet.</p>
+            <p className="p-6 text-sm text-muted-foreground">
+              <T>{"No property types yet."}</T>
+            </p>
           ) : visibleTypes.length === 0 ? (
-            <p className="p-6 text-sm text-muted-foreground">No types match your search.</p>
+            <p className="p-6 text-sm text-muted-foreground">
+              <T>{"No types match your search."}</T>
+            </p>
           ) : (
             visibleTypes.map((type) => (
               <div
@@ -157,7 +173,7 @@ export const PropertyTypeManager = () => {
                         className="rounded-full"
                         onClick={() => handleRename(type.id)}
                       >
-                        Save
+                        <T>{"Save"}</T>
                       </Button>
                       <Button
                         size="sm"
@@ -165,16 +181,18 @@ export const PropertyTypeManager = () => {
                         className="rounded-full"
                         onClick={() => setEditId(null)}
                       >
-                        Cancel
+                        <T>{"Cancel"}</T>
                       </Button>
                     </div>
                   ) : (
                     <div className="flex items-center gap-2">
-                      <span className="font-medium">{type.label}</span>
+                      <span className="font-medium">
+                        <T>{type.label ?? ""}</T>
+                      </span>
                       <span className="text-xs text-muted-foreground">{type.key}</span>
                       {!type.active && (
                         <Badge variant="outline" className="text-muted-foreground">
-                          Inactive
+                          <T>{"Inactive"}</T>
                         </Badge>
                       )}
                     </div>
@@ -190,11 +208,11 @@ export const PropertyTypeManager = () => {
                       setEditLabel(type.label);
                     }}
                   >
-                    Rename
+                    <T>{"Rename"}</T>
                   </Button>
                   <div className="flex items-center gap-2">
                     <Label htmlFor={`active-${type.id}`} className="text-xs text-muted-foreground">
-                      Active
+                      <T>{"Active"}</T>
                     </Label>
                     <Switch
                       id={`active-${type.id}`}

@@ -7,6 +7,7 @@ import { AttributionsPanel } from "@/components/brokers/AttributionsPanel";
 import { BrokerAgreementsPanel } from "@/components/brokers/BrokerAgreementsPanel";
 import { OwnerBrokerRequestsSection } from "@/components/brokers/OwnerBrokerRequestsSection";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +34,7 @@ import { adminNav as nav } from "@/config/dashboardNav";
 import { useAuth } from "@/hooks/use-auth";
 import { useProperties } from "@/hooks/use-properties";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 interface BrokerRow {
   _id: string;
@@ -57,6 +59,7 @@ const errorText = (err: unknown, fallback: string) =>
   err instanceof Error && err.message ? err.message : fallback;
 
 export default function AdminBrokersPage() {
+  const t = useT();
   const { user } = useAuth();
   const { properties } = useProperties();
   const [brokers, setBrokers] = useState<BrokerRow[]>([]);
@@ -95,9 +98,9 @@ export default function AdminBrokersPage() {
       }
     } catch (err) {
       console.error(err);
-      toast.error("Failed to load broker data");
+      toast.error(t("Failed to load broker data"));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     fetchBrokersAndAuths();
@@ -129,22 +132,22 @@ export default function AdminBrokersPage() {
   const handleGrantAuthorization = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedBrokerId || !selectedPropertyId) {
-      toast.error("Please select a broker and property");
+      toast.error(t("Please select a broker and property"));
       return;
     }
 
     const effectiveScopeId = scopeType === "property" ? selectedPropertyId : scopeId;
     if (!effectiveScopeId) {
-      toast.error("Scope ID is required");
+      toast.error(t("Scope ID is required"));
       return;
     }
     // Commission is rate × rent: a 0% rate pays the broker nothing (decision 2026-11-30).
     if (commissionBasis !== "fixed" && !(rateBps >= 100 && rateBps <= 10000)) {
-      toast.error("Enter a commission rate between 1% and 100%");
+      toast.error(t("Enter a commission rate between 1% and 100%"));
       return;
     }
     if (commissionBasis === "fixed" && !(fixedAmount > 0)) {
-      toast.error("Enter a fixed commission amount above 0");
+      toast.error(t("Enter a fixed commission amount above 0"));
       return;
     }
 
@@ -189,7 +192,7 @@ export default function AdminBrokersPage() {
         throw new Error(data.error || "Failed to create commission agreement");
       }
 
-      toast.success("Broker authorized and commission terms assigned");
+      toast.success(t("Broker authorized and commission terms assigned"));
       setAuthDialogOpen(false);
       fetchBrokersAndAuths();
       setAgreementsKey((k) => k + 1);
@@ -217,7 +220,7 @@ export default function AdminBrokersPage() {
         throw new Error(data.error || "Failed to revoke authorization");
       }
 
-      toast.success("Authorization revoked");
+      toast.success(t("Authorization revoked"));
       fetchBrokersAndAuths();
     } catch (err) {
       toast.error(errorText(err, "Failed to revoke"));
@@ -235,38 +238,50 @@ export default function AdminBrokersPage() {
     <DashboardShell
       roleName="Owner"
       nav={nav}
-      title="Broker Management"
+      title={t("Broker Management")}
       subtitle="Verify broker profiles, grant property/unit distribution authorizations, and establish commission agreements."
     >
       <div className="space-y-6">
         {user ? <OwnerBrokerRequestsSection currentUserId={user.id} /> : null}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-xl font-semibold">Broker Network & Authorizations</h2>
+            <h2 className="text-xl font-semibold">
+              <T>{"Broker Network & Authorizations"}</T>
+            </h2>
             <p className="text-sm text-muted-foreground">
-              Authorize external verified brokers to source tenants without granting internal tenant
-              or accounting access.
+              <T>
+                {
+                  "Authorize external verified brokers to source tenants without granting internal tenant or accounting access."
+                }
+              </T>
             </p>
           </div>
 
           <Dialog open={authDialogOpen} onOpenChange={setAuthDialogOpen}>
             <DialogTrigger asChild>
               <Button>
-                <Plus className="mr-2 h-4 w-4" /> Authorize Broker
+                <Plus className="mr-2 h-4 w-4" /> <T>{"Authorize Broker"}</T>
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-lg">
               <DialogHeader>
-                <DialogTitle>Authorize Broker for Property or Unit</DialogTitle>
+                <DialogTitle>
+                  <T>{"Authorize Broker for Property or Unit"}</T>
+                </DialogTitle>
                 <DialogDescription>
-                  Grant a verified broker rights to distribute your listing and set commission
-                  terms.
+                  <T>
+                    {
+                      "Grant a verified broker rights to distribute your listing and set commission terms."
+                    }
+                  </T>
                 </DialogDescription>
               </DialogHeader>
 
               <form onSubmit={handleGrantAuthorization} className="space-y-4 py-2">
                 <div className="space-y-2">
-                  <Label htmlFor="brokerSelect">Select Verified Broker</Label>
+                  <Label htmlFor="brokerSelect">
+                    <T>{"Select Verified Broker"}</T>
+                  </Label>
                   <select
                     id="brokerSelect"
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -284,7 +299,9 @@ export default function AdminBrokersPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="propertySelect">Property</Label>
+                  <Label htmlFor="propertySelect">
+                    <T>{"Property"}</T>
+                  </Label>
                   <select
                     id="propertySelect"
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -308,7 +325,9 @@ export default function AdminBrokersPage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="scopeTypeSelect">Scope Type</Label>
+                    <Label htmlFor="scopeTypeSelect">
+                      <T>{"Scope Type"}</T>
+                    </Label>
                     <select
                       id="scopeTypeSelect"
                       className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -322,10 +341,12 @@ export default function AdminBrokersPage() {
 
                   {scopeType === "unit" && (
                     <div className="space-y-2">
-                      <Label htmlFor="unitIdInput">Unit ID</Label>
+                      <Label htmlFor="unitIdInput">
+                        <T>{"Unit ID"}</T>
+                      </Label>
                       <Input
                         id="unitIdInput"
-                        placeholder="e.g. unit-123"
+                        placeholder={t("e.g. unit-123")}
                         value={scopeId}
                         onChange={(e) => setScopeId(e.target.value)}
                         required
@@ -335,10 +356,14 @@ export default function AdminBrokersPage() {
                 </div>
 
                 <div className="border-t border-border pt-3">
-                  <h4 className="text-sm font-semibold mb-2">Commission Terms</h4>
+                  <h4 className="text-sm font-semibold mb-2">
+                    <T>{"Commission Terms"}</T>
+                  </h4>
                   <div className="space-y-3">
                     <div className="space-y-2">
-                      <Label htmlFor="basisSelect">Commission Basis</Label>
+                      <Label htmlFor="basisSelect">
+                        <T>{"Commission Basis"}</T>
+                      </Label>
                       <select
                         id="basisSelect"
                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -380,7 +405,9 @@ export default function AdminBrokersPage() {
 
                     {commissionBasis === "fixed" && (
                       <div className="space-y-2">
-                        <Label htmlFor="fixedAmountInput">Amount (KES)</Label>
+                        <Label htmlFor="fixedAmountInput">
+                          <T>{"Amount (KES)"}</T>
+                        </Label>
                         <Input
                           id="fixedAmountInput"
                           type="number"
@@ -395,7 +422,7 @@ export default function AdminBrokersPage() {
 
                 <DialogFooter className="mt-4">
                   <Button type="button" variant="outline" onClick={() => setAuthDialogOpen(false)}>
-                    Cancel
+                    <T>{"Cancel"}</T>
                   </Button>
                   <Button type="submit" disabled={submittingAuth}>
                     {submittingAuth ? "Authorizing..." : "Confirm Authorization"}
@@ -408,10 +435,18 @@ export default function AdminBrokersPage() {
 
         <Tabs defaultValue="authorizations" className="w-full">
           <TabsList className="h-auto flex-wrap">
-            <TabsTrigger value="authorizations">Active Authorizations</TabsTrigger>
-            <TabsTrigger value="agreements">Commission agreements</TabsTrigger>
-            <TabsTrigger value="attributions">Attributions</TabsTrigger>
-            <TabsTrigger value="brokers">Registered Brokers</TabsTrigger>
+            <TabsTrigger value="authorizations">
+              <T>{"Active Authorizations"}</T>
+            </TabsTrigger>
+            <TabsTrigger value="agreements">
+              <T>{"Commission agreements"}</T>
+            </TabsTrigger>
+            <TabsTrigger value="attributions">
+              <T>{"Attributions"}</T>
+            </TabsTrigger>
+            <TabsTrigger value="brokers">
+              <T>{"Registered Brokers"}</T>
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="agreements" className="mt-6">
@@ -429,26 +464,40 @@ export default function AdminBrokersPage() {
           <TabsContent value="authorizations" className="mt-6">
             <div className="rounded-xl border border-border bg-card">
               <div className="border-b border-border p-4">
-                <h3 className="font-semibold">Granted Distribution Authorizations</h3>
+                <h3 className="font-semibold">
+                  <T>{"Granted Distribution Authorizations"}</T>
+                </h3>
                 <p className="text-xs text-muted-foreground">
-                  Active broker access to distribute listings on your properties.
+                  <T>{"Active broker access to distribute listings on your properties."}</T>
                 </p>
               </div>
 
               {authorizations.length === 0 ? (
                 <div className="p-8 text-center text-sm text-muted-foreground">
-                  No authorizations granted yet. Use the "Authorize Broker" button above.
+                  <T>{'No authorizations granted yet. Use the "Authorize Broker" button above.'}</T>
                 </div>
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Broker</TableHead>
-                      <TableHead>Property</TableHead>
-                      <TableHead>Applies to</TableHead>
-                      <TableHead>Granted</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Action</TableHead>
+                      <TableHead>
+                        <T>{"Broker"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"Property"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"Applies to"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"Granted"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"Status"}</T>
+                      </TableHead>
+                      <TableHead className="text-right">
+                        <T>{"Action"}</T>
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -489,7 +538,7 @@ export default function AdminBrokersPage() {
                               variant="destructive"
                               onClick={() => handleRevokeAuth(a._id)}
                             >
-                              Revoke
+                              <T>{"Revoke"}</T>
                             </Button>
                           )}
                         </TableCell>
@@ -504,26 +553,38 @@ export default function AdminBrokersPage() {
           <TabsContent value="brokers" className="mt-6">
             <div className="rounded-xl border border-border bg-card">
               <div className="border-b border-border p-4">
-                <h3 className="font-semibold">Broker Network Directory</h3>
+                <h3 className="font-semibold">
+                  <T>{"Broker Network Directory"}</T>
+                </h3>
                 <p className="text-xs text-muted-foreground">
-                  Registered broker profiles across the platform.
+                  <T>{"Registered broker profiles across the platform."}</T>
                 </p>
               </div>
 
               {brokers.length === 0 ? (
                 <div className="p-8 text-center text-sm text-muted-foreground">
-                  No brokers registered yet.
+                  <T>{"No brokers registered yet."}</T>
                 </div>
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Agency / Name</TableHead>
-                      <TableHead>License #</TableHead>
-                      <TableHead>Contact</TableHead>
-                      <TableHead>Status</TableHead>
+                      <TableHead>
+                        <T>{"Agency / Name"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"License #"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"Contact"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"Status"}</T>
+                      </TableHead>
                       {user?.role === "system-admin" && (
-                        <TableHead className="text-right">Admin Action</TableHead>
+                        <TableHead className="text-right">
+                          <T>{"Admin Action"}</T>
+                        </TableHead>
                       )}
                     </TableRow>
                   </TableHeader>
@@ -550,7 +611,7 @@ export default function AdminBrokersPage() {
                                   : "destructive"
                             }
                           >
-                            {b.status}
+                            <T>{b.status ?? ""}</T>
                           </Badge>
                         </TableCell>
                         {user?.role === "system-admin" && (
@@ -563,7 +624,7 @@ export default function AdminBrokersPage() {
                                   className="h-8 text-emerald-600 border-emerald-600"
                                   onClick={() => handleVerifyDecision(b._id, "verified")}
                                 >
-                                  <Check className="h-3.5 w-3.5 mr-1" /> Verify
+                                  <Check className="h-3.5 w-3.5 mr-1" /> <T>{"Verify"}</T>
                                 </Button>
                                 <Button
                                   size="sm"
@@ -571,7 +632,7 @@ export default function AdminBrokersPage() {
                                   className="h-8"
                                   onClick={() => handleVerifyDecision(b._id, "rejected")}
                                 >
-                                  <X className="h-3.5 w-3.5 mr-1" /> Reject
+                                  <X className="h-3.5 w-3.5 mr-1" /> <T>{"Reject"}</T>
                                 </Button>
                               </div>
                             )}
@@ -582,7 +643,7 @@ export default function AdminBrokersPage() {
                                 className="h-8"
                                 onClick={() => handleVerifyDecision(b._id, "suspended")}
                               >
-                                Suspend
+                                <T>{"Suspend"}</T>
                               </Button>
                             )}
                           </TableCell>

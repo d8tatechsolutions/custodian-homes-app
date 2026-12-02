@@ -1,4 +1,5 @@
 import { StatusBadge, type StatusTone } from "@/components/common/StatusBadge";
+import { T } from "@/components/i18n/T";
 import type { BidView } from "@/types/brokers";
 
 const MAP: Record<BidView["status"], { tone: StatusTone; label: string }> = {
@@ -12,5 +13,9 @@ const MAP: Record<BidView["status"], { tone: StatusTone; label: string }> = {
 
 export function BidStatusBadge({ status }: { status: BidView["status"] }) {
   const { tone, label } = MAP[status] ?? { tone: "neutral" as const, label: status };
-  return <StatusBadge tone={tone}>{label}</StatusBadge>;
+  return (
+    <StatusBadge tone={tone}>
+      <T>{label ?? ""}</T>
+    </StatusBadge>
+  );
 }

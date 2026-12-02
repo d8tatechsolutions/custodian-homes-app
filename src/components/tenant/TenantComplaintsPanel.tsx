@@ -3,6 +3,7 @@
 import { AlertTriangle, CheckCircle2, Clock, Plus, Wrench } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { ComplaintWorkProgress } from "@/components/tenant/ComplaintWorkProgress";
@@ -31,6 +32,7 @@ import { useReleaseFlags } from "@/hooks/use-fx";
 import { useComplaintProgress } from "@/hooks/use-maintenance";
 import type { ComplaintCategory, ComplaintPriority, ComplaintStatus } from "@/lib/domain-enums";
 import { relativeTime } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { matchesQuery } from "@/lib/search";
 
 const statusClass: Record<ComplaintStatus, string> = {
@@ -65,6 +67,7 @@ const COMPLAINT_FILTER_LABELS = {
 
 /** Tenant complaints body — rendered on My Home. */
 export function TenantComplaintsPanel() {
+  const t = useT();
   const { items, refetch } = useComplaints();
   const { flags } = useReleaseFlags();
   const { progress, refetch: refetchProgress } = useComplaintProgress(flags.tasksV2);
@@ -101,7 +104,7 @@ export function TenantComplaintsPanel() {
 
   const submit = async () => {
     if (!subject.trim()) {
-      toast.error("Subject is required");
+      toast.error(t("Subject is required"));
       return;
     }
     try {
@@ -112,8 +115,8 @@ export function TenantComplaintsPanel() {
         message: message.trim() || "—",
         propertyId,
       });
-      toast.success("Complaint logged", {
-        description: "The caretaker has been notified and will follow up.",
+      toast.success(t("Complaint logged"), {
+        description: t("The caretaker has been notified and will follow up."),
       });
       setSubject("");
       setMessage("");
@@ -144,7 +147,7 @@ export function TenantComplaintsPanel() {
           <TabsList className="h-auto flex-wrap">
             {(["all", "open", "in-progress", "resolved"] as const).map((f) => (
               <TabsTrigger key={f} value={f}>
-                {COMPLAINT_FILTER_LABELS[f]}
+                <T>{COMPLAINT_FILTER_LABELS[f] ?? ""}</T>
                 <span className="ml-1.5 text-xs text-muted-foreground">{counts[f]}</span>
               </TabsTrigger>
             ))}
@@ -154,12 +157,12 @@ export function TenantComplaintsPanel() {
           <SearchInput
             value={query}
             onChange={setQuery}
-            placeholder="Search complaints…"
+            placeholder={t("Search complaints…")}
             className="w-full sm:w-56"
           />
           <Button className="rounded-full" onClick={() => setOpen(true)}>
             <Plus className="h-4 w-4" />
-            Log a complaint
+            <T>{"Log a complaint"}</T>
           </Button>
         </div>
       </div>
@@ -168,9 +171,11 @@ export function TenantComplaintsPanel() {
         {visible.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center md:col-span-2">
             <AlertTriangle className="mx-auto h-8 w-8 text-muted-foreground" />
-            <h3 className="mt-3 font-display text-xl">No complaints here</h3>
+            <h3 className="mt-3 font-display text-xl">
+              <T>{"No complaints here"}</T>
+            </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Nothing in this view. Log a complaint and it will show up here.
+              <T>{"Nothing in this view. Log a complaint and it will show up here."}</T>
             </p>
           </div>
         ) : (
@@ -182,16 +187,16 @@ export function TenantComplaintsPanel() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Badge className={`${statusClass[c.status]} hover:opacity-100`}>
-                    {COMPLAINT_FILTER_LABELS[c.status]}
+                    <T>{COMPLAINT_FILTER_LABELS[c.status] ?? ""}</T>
                   </Badge>
                   <Badge variant="outline" className={`capitalize ${priorityClass[c.priority]}`}>
-                    {c.priority}
+                    <T>{c.priority ?? ""}</T>
                   </Badge>
                 </div>
               </div>
               <h3 className="mt-3 font-display text-lg font-semibold">{c.subject}</h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                {c.category} · {c.unitName ? `Unit ${c.unitName} · ` : ""}
+                <T>{c.category ?? ""}</T> · {c.unitName ? `Unit ${c.unitName} · ` : ""}
                 {c.property} · {relativeTime(c.createdAt)}
               </p>
               <p className="mt-3 text-sm text-muted-foreground">{c.message}</p>
@@ -219,23 +224,29 @@ export function TenantComplaintsPanel() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Log a complaint</DialogTitle>
+            <DialogTitle>
+              <T>{"Log a complaint"}</T>
+            </DialogTitle>
             <DialogDescription>
-              Tell us what's wrong and how urgent it is. The caretaker will be notified.
+              <T>{"Tell us what's wrong and how urgent it is. The caretaker will be notified."}</T>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <div className="text-sm font-medium text-muted-foreground">Subject</div>
+              <div className="text-sm font-medium text-muted-foreground">
+                <T>{"Subject"}</T>
+              </div>
               <Input
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                placeholder="e.g. Leaking kitchen sink"
+                placeholder={t("e.g. Leaking kitchen sink")}
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <div className="text-sm font-medium text-muted-foreground">Category</div>
+                <div className="text-sm font-medium text-muted-foreground">
+                  <T>{"Category"}</T>
+                </div>
                 <Select value={category} onValueChange={(v) => setCategory(v as ComplaintCategory)}>
                   <SelectTrigger>
                     <SelectValue />
@@ -250,35 +261,45 @@ export function TenantComplaintsPanel() {
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <div className="text-sm font-medium text-muted-foreground">Priority</div>
+                <div className="text-sm font-medium text-muted-foreground">
+                  <T>{"Priority"}</T>
+                </div>
                 <Select value={priority} onValueChange={(v) => setPriority(v as ComplaintPriority)}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="low">Low</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="low">
+                      <T>{"Low"}</T>
+                    </SelectItem>
+                    <SelectItem value="medium">
+                      <T>{"Medium"}</T>
+                    </SelectItem>
+                    <SelectItem value="high">
+                      <T>{"High"}</T>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
             <div className="space-y-1.5">
-              <div className="text-sm font-medium text-muted-foreground">Details</div>
+              <div className="text-sm font-medium text-muted-foreground">
+                <T>{"Details"}</T>
+              </div>
               <Textarea
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 rows={4}
-                placeholder="Describe the issue…"
+                placeholder={t("Describe the issue…")}
               />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" className="rounded-full" onClick={() => setOpen(false)}>
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button className="rounded-full" onClick={() => void submit()} disabled={pending}>
-              Submit complaint
+              <T>{"Submit complaint"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>

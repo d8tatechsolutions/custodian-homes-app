@@ -2,6 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,6 +26,7 @@ import { useLeases } from "@/hooks/use-leases";
 import { useProperties } from "@/hooks/use-properties";
 import { useTenants } from "@/hooks/use-tenants";
 import { formatKES, formatPeriod } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { computeDueDate, currentPeriod, PERIOD_REGEX, periodRange } from "@/lib/invoicing";
 import type { InvoiceInput, InvoiceUpdate } from "@/lib/schemas";
 import type { Invoice } from "@/types/invoicing";
@@ -98,6 +100,7 @@ export const InvoiceFormDialog = ({
   pending,
   onSubmit,
 }: InvoiceFormDialogProps) => {
+  const t = useT();
   const { leases } = useLeases();
   const { tenants } = useTenants();
   const { properties } = useProperties();
@@ -250,7 +253,9 @@ export const InvoiceFormDialog = ({
         <div className="space-y-4">
           {!editing && (
             <div className="space-y-2">
-              <Label>Source</Label>
+              <Label>
+                <T>{"Source"}</T>
+              </Label>
               <Select
                 value={form.mode}
                 onValueChange={(v) => setForm({ ...form, mode: v as FormMode })}
@@ -259,8 +264,12 @@ export const InvoiceFormDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="lease">From lease (rent amount)</SelectItem>
-                  <SelectItem value="manual">Manual (tenant + property)</SelectItem>
+                  <SelectItem value="lease">
+                    <T>{"From lease (rent amount)"}</T>
+                  </SelectItem>
+                  <SelectItem value="manual">
+                    <T>{"Manual (tenant + property)"}</T>
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -268,10 +277,12 @@ export const InvoiceFormDialog = ({
 
           {!editing && form.mode === "lease" && (
             <div className="space-y-2">
-              <Label>Lease</Label>
+              <Label>
+                <T>{"Lease"}</T>
+              </Label>
               <Select value={form.leaseId} onValueChange={(v) => setForm({ ...form, leaseId: v })}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select an active lease" />
+                  <SelectValue placeholder={t("Select an active lease")} />
                 </SelectTrigger>
                 <SelectContent>
                   {leases
@@ -292,13 +303,15 @@ export const InvoiceFormDialog = ({
           {!editing && form.mode === "manual" && (
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Tenant</Label>
+                <Label>
+                  <T>{"Tenant"}</T>
+                </Label>
                 <Select
                   value={form.tenantId}
                   onValueChange={(v) => setForm({ ...form, tenantId: v })}
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select tenant" />
+                    <SelectValue placeholder={t("Select tenant")} />
                   </SelectTrigger>
                   <SelectContent>
                     {tenants.map((t) => (
@@ -313,13 +326,15 @@ export const InvoiceFormDialog = ({
                 )}
               </div>
               <div className="space-y-2">
-                <Label>Property</Label>
+                <Label>
+                  <T>{"Property"}</T>
+                </Label>
                 <Select
                   value={form.propertyId}
                   onValueChange={(v) => setForm({ ...form, propertyId: v })}
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select property" />
+                    <SelectValue placeholder={t("Select property")} />
                   </SelectTrigger>
                   <SelectContent>
                     {properties.map((p) => (
@@ -338,7 +353,9 @@ export const InvoiceFormDialog = ({
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="invoice-period">Billed month</Label>
+              <Label htmlFor="invoice-period">
+                <T>{"Billed month"}</T>
+              </Label>
               <Input
                 id="invoice-period"
                 type="month"
@@ -349,7 +366,9 @@ export const InvoiceFormDialog = ({
               {formErrors.period && <p className="text-xs text-destructive">{formErrors.period}</p>}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="invoice-due">Due date</Label>
+              <Label htmlFor="invoice-due">
+                <T>{"Due date"}</T>
+              </Label>
               <Input
                 id="invoice-due"
                 type="date"
@@ -367,7 +386,9 @@ export const InvoiceFormDialog = ({
           {(isManual || editing) && (
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="invoice-amount">Amount due (KES)</Label>
+                <Label htmlFor="invoice-amount">
+                  <T>{"Amount due (KES)"}</T>
+                </Label>
                 <Input
                   id="invoice-amount"
                   type="number"
@@ -381,7 +402,9 @@ export const InvoiceFormDialog = ({
               </div>
               {isManual && (
                 <div className="space-y-2">
-                  <Label htmlFor="invoice-service-charge">Service charge (KES)</Label>
+                  <Label htmlFor="invoice-service-charge">
+                    <T>{"Service charge (KES)"}</T>
+                  </Label>
                   <Input
                     id="invoice-service-charge"
                     type="number"
@@ -400,31 +423,39 @@ export const InvoiceFormDialog = ({
 
           {showSplit && serviceNumber >= 0 && serviceNumber <= amountNumber && (
             <p className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-              Rent {formatKES(amountNumber - serviceNumber)} + service charge{" "}
+              <T>{"Rent"}</T> {formatKES(amountNumber - serviceNumber)} <T>{"+ service charge"}</T>{" "}
               {formatKES(serviceNumber)} = {formatKES(amountNumber)}
             </p>
           )}
 
           {!editing && (
             <div className="space-y-2">
-              <Label>Save as</Label>
+              <Label>
+                <T>{"Save as"}</T>
+              </Label>
               <Select
                 value={form.saveAs}
                 onValueChange={(v) => setForm({ ...form, saveAs: v as SaveAs })}
               >
-                <SelectTrigger className="w-full" aria-label="Save as">
+                <SelectTrigger className="w-full" aria-label={t("Save as")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="draft">Draft (template, not sent to the tenant)</SelectItem>
-                  <SelectItem value="new">Issue now as Unpaid</SelectItem>
+                  <SelectItem value="draft">
+                    <T>{"Draft (template, not sent to the tenant)"}</T>
+                  </SelectItem>
+                  <SelectItem value="new">
+                    <T>{"Issue now as Unpaid"}</T>
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
           )}
 
           <div className="space-y-2">
-            <Label>Invoice number</Label>
+            <Label>
+              <T>{"Invoice number"}</T>
+            </Label>
             <p className="text-sm text-muted-foreground">
               {editing || form.saveAs === "draft"
                 ? "Assigned on issue"
@@ -433,11 +464,13 @@ export const InvoiceFormDialog = ({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="invoice-notes">Notes</Label>
+            <Label htmlFor="invoice-notes">
+              <T>{"Notes"}</T>
+            </Label>
             <Textarea
               id="invoice-notes"
               rows={2}
-              placeholder="Internal note (optional)…"
+              placeholder={t("Internal note (optional)…")}
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
             />
@@ -450,7 +483,7 @@ export const InvoiceFormDialog = ({
             disabled={pending}
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            <T>{"Cancel"}</T>
           </Button>
           <Button className="rounded-full" disabled={pending} onClick={handleSubmit}>
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}

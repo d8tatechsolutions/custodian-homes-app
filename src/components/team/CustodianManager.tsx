@@ -3,15 +3,18 @@
 import { ShieldCheck, UserCog, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { type CustodianRow, useCustodianMutations, useCustodians } from "@/hooks/use-custodians";
+import { useT } from "@/lib/i18n/client";
 import { matchesQuery } from "@/lib/search";
 import { RemoveFromTeamButton } from "./RemoveFromTeamButton";
 
 export const CustodianManager = () => {
+  const t = useT();
   const { custodians, loading, error, refetch } = useCustodians();
   const { updateCustodianPrivileges, pending } = useCustodianMutations();
   const [query, setQuery] = useState("");
@@ -29,7 +32,7 @@ export const CustodianManager = () => {
       );
       refetch();
     } catch (err) {
-      toast.error("Could not update custodian", {
+      toast.error(t("Could not update custodian"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -47,34 +50,40 @@ export const CustodianManager = () => {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="font-display text-lg">Custodians</h3>
+          <h3 className="font-display text-lg">
+            <T>{"Custodians"}</T>
+          </h3>
           <p className="text-sm text-muted-foreground">
-            Custodians manage your portfolio on your behalf, scoped to your account.
+            <T>{"Custodians manage your portfolio on your behalf, scoped to your account."}</T>
           </p>
         </div>
         <SearchInput
           value={query}
           onChange={setQuery}
-          placeholder="Search custodians…"
+          placeholder={t("Search custodians…")}
           className="w-full sm:w-56"
         />
       </div>
 
       {loading ? (
-        <p className="text-muted-foreground">Loading custodians…</p>
+        <p className="text-muted-foreground">
+          <T>{"Loading custodians…"}</T>
+        </p>
       ) : error ? (
         <p className="text-destructive">{error}</p>
       ) : custodians.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
           <UserCog className="mx-auto mb-2 h-6 w-6 text-muted-foreground" />
-          <h3 className="font-display text-xl">No custodians yet</h3>
+          <h3 className="font-display text-xl">
+            <T>{"No custodians yet"}</T>
+          </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Invite a custodian to help manage your portfolio.
+            <T>{"Invite a custodian to help manage your portfolio."}</T>
           </p>
         </div>
       ) : visible.length === 0 ? (
         <p className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-          No custodians match your search.
+          <T>{"No custodians match your search."}</T>
         </p>
       ) : (
         <ul className="space-y-3">
@@ -89,7 +98,7 @@ export const CustodianManager = () => {
                   {c.privileges.includes("assign_privileges") && (
                     <Badge variant="secondary" className="gap-1 text-[10px]">
                       <ShieldCheck className="h-3 w-3" />
-                      Privileged
+                      <T>{"Privileged"}</T>
                     </Badge>
                   )}
                 </p>
@@ -99,9 +108,11 @@ export const CustodianManager = () => {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2 text-sm">
                   <span>
-                    <span className="font-medium">Assign privileges</span>
+                    <span className="font-medium">
+                      <T>{"Assign privileges"}</T>
+                    </span>
                     <span className="block text-xs text-muted-foreground">
-                      Can set caretaker privileges
+                      <T>{"Can set caretaker privileges"}</T>
                     </span>
                   </span>
                   <Switch

@@ -3,6 +3,7 @@
 import { KeyRound } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { LoadError } from "@/components/common/LoadError";
+import { T } from "@/components/i18n/T";
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
@@ -13,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import { useProperties } from "@/hooks/use-properties";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { roleLabel } from "@/lib/role-labels";
 
 interface AccessRow {
@@ -53,7 +55,8 @@ function AccessCard({ row }: { row: AccessRow }) {
         <div className="min-w-0">
           <p className="break-words font-medium">{row.principalName || "Removed account"}</p>
           <p className="text-sm text-muted-foreground">
-            {roleLabel(row.accessRole, row.principalStaffTitle)} · {SCOPE_LABEL[row.scopeType]}
+            <T>{roleLabel(row.accessRole, row.principalStaffTitle) ?? ""}</T> ·{" "}
+            {SCOPE_LABEL[row.scopeType]}
           </p>
         </div>
         <Badge
@@ -69,7 +72,9 @@ function AccessCard({ row }: { row: AccessRow }) {
       </div>
       <dl className="mt-3 grid gap-1 text-sm">
         <div className="flex flex-wrap gap-x-2">
-          <dt className="text-muted-foreground">Given</dt>
+          <dt className="text-muted-foreground">
+            <T>{"Given"}</T>
+          </dt>
           <dd>
             {row.grantedAt ? formatDate(row.grantedAt) : "—"}
             {row.grantedByName ? ` by ${row.grantedByName}` : ""}
@@ -77,7 +82,9 @@ function AccessCard({ row }: { row: AccessRow }) {
         </div>
         {ended && (
           <div className="flex flex-wrap gap-x-2">
-            <dt className="text-muted-foreground">Ended</dt>
+            <dt className="text-muted-foreground">
+              <T>{"Ended"}</T>
+            </dt>
             <dd className="min-w-0 break-words">
               {row.revokedAt ? formatDate(row.revokedAt) : "—"}
               {row.revokedByName ? ` by ${row.revokedByName}` : ""}
@@ -86,7 +93,9 @@ function AccessCard({ row }: { row: AccessRow }) {
           </div>
         )}
         <div className="flex flex-wrap gap-x-2">
-          <dt className="text-muted-foreground">Permissions</dt>
+          <dt className="text-muted-foreground">
+            <T>{"Permissions"}</T>
+          </dt>
           <dd>{row.permissions.length}</dd>
         </div>
       </dl>
@@ -100,6 +109,7 @@ function AccessCard({ row }: { row: AccessRow }) {
  * and team requests; the server decides every action.
  */
 export function PropertyAccessView() {
+  const t = useT();
   const { properties, loading: propertiesLoading } = useProperties();
   const [propertyId, setPropertyId] = useState("");
   const [rows, setRows] = useState<AccessRow[]>([]);
@@ -150,9 +160,11 @@ export function PropertyAccessView() {
     return (
       <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
         <KeyRound className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
-        <p className="mt-3 font-display text-lg">No properties yet</p>
+        <p className="mt-3 font-display text-lg">
+          <T>{"No properties yet"}</T>
+        </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Add a property first; who can manage it will show here.
+          <T>{"Add a property first; who can manage it will show here."}</T>
         </p>
       </div>
     );
@@ -161,9 +173,11 @@ export function PropertyAccessView() {
   return (
     <div className="space-y-6">
       <div className="max-w-md space-y-1.5">
-        <p className="text-sm font-medium">Property</p>
+        <p className="text-sm font-medium">
+          <T>{"Property"}</T>
+        </p>
         <Select value={propertyId} onValueChange={setPropertyId}>
-          <SelectTrigger aria-label="Property">
+          <SelectTrigger aria-label={t("Property")}>
             <SelectValue
               placeholder={propertiesLoading ? "Loading properties…" : "Pick a property"}
             />
@@ -181,15 +195,22 @@ export function PropertyAccessView() {
       {error ? (
         <LoadError message={error} />
       ) : loading ? (
-        <p className="text-muted-foreground">Loading access…</p>
+        <p className="text-muted-foreground">
+          <T>{"Loading access…"}</T>
+        </p>
       ) : (
         <>
           <section className="space-y-3">
-            <h2 className="font-display text-lg">Who has access now</h2>
+            <h2 className="font-display text-lg">
+              <T>{"Who has access now"}</T>
+            </h2>
             {current.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Nobody else has access. Assign team members from the Team page or the property's
-                edit form.
+                <T>
+                  {
+                    "Nobody else has access. Assign team members from the Team page or the property's edit form."
+                  }
+                </T>
               </p>
             ) : (
               <ul className="grid gap-4 md:grid-cols-2">
@@ -200,9 +221,13 @@ export function PropertyAccessView() {
             )}
           </section>
           <section className="space-y-3">
-            <h2 className="font-display text-lg">History</h2>
+            <h2 className="font-display text-lg">
+              <T>{"History"}</T>
+            </h2>
             {history.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No access has ended on this property.</p>
+              <p className="text-sm text-muted-foreground">
+                <T>{"No access has ended on this property."}</T>
+              </p>
             ) : (
               <ul className="grid gap-4 md:grid-cols-2">
                 {history.map((r) => (

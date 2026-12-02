@@ -3,6 +3,7 @@
 import { Megaphone, Send } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,12 +18,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * System admin: a one-off email to everyone who switched Marketing emails on
  * (each with a one-click unsubscribe). Asks for confirmation with the audience size.
  */
 export function MarketingAnnouncementCard() {
+  const t = useT();
   const [audience, setAudience] = useState<number | null>(null);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
@@ -52,7 +55,7 @@ export function MarketingAnnouncementCard() {
       };
       if (!res.ok) throw new Error(body.error || "Could not send");
       if (!body.data?.configured)
-        toast.error("Email isn't set up on the server, so nothing was sent.");
+        toast.error(t("Email isn't set up on the server, so nothing was sent."));
       else {
         toast.success(`Sent to ${body.data.sent} ${body.data.sent === 1 ? "person" : "people"}`);
         setSubject("");
@@ -73,17 +76,25 @@ export function MarketingAnnouncementCard() {
           <Megaphone className="h-4 w-4" />
         </span>
         <div className="min-w-0">
-          <h2 className="font-display text-lg font-semibold">Email announcement</h2>
+          <h2 className="font-display text-lg font-semibold">
+            <T>{"Email announcement"}</T>
+          </h2>
           <p className="text-sm text-muted-foreground">
-            Goes only to people who turned on Marketing emails
-            {audience === null ? "" : ` (${audience} right now)`}. Each email has a one-click
-            unsubscribe. The Monday new-homes email is sent automatically.
+            <T>{"Goes only to people who turned on Marketing emails"}</T>
+            {audience === null ? "" : ` (${audience} right now)`}
+            <T>
+              {
+                ". Each email has a one-click unsubscribe. The Monday new-homes email is sent automatically."
+              }
+            </T>
           </p>
         </div>
       </div>
       <div className="mt-5 space-y-4">
         <div className="space-y-1.5">
-          <Label htmlFor="mkt-subject">Subject</Label>
+          <Label htmlFor="mkt-subject">
+            <T>{"Subject"}</T>
+          </Label>
           <Input
             id="mkt-subject"
             maxLength={120}
@@ -92,7 +103,9 @@ export function MarketingAnnouncementCard() {
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="mkt-message">Message</Label>
+          <Label htmlFor="mkt-message">
+            <T>{"Message"}</T>
+          </Label>
           <Textarea
             id="mkt-message"
             rows={6}
@@ -101,7 +114,7 @@ export function MarketingAnnouncementCard() {
             onChange={(e) => setMessage(e.target.value)}
           />
           <p className="text-xs text-muted-foreground">
-            Plain text. A blank line starts a new paragraph.
+            <T>{"Plain text. A blank line starts a new paragraph."}</T>
           </p>
         </div>
         <Button
@@ -109,19 +122,24 @@ export function MarketingAnnouncementCard() {
           disabled={!ready || sending || !audience}
           onClick={() => setConfirming(true)}
         >
-          <Send className="h-4 w-4" /> Send announcement
+          <Send className="h-4 w-4" /> <T>{"Send announcement"}</T>
         </Button>
       </div>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Send to {audience ?? 0} people?</AlertDialogTitle>
+            <AlertDialogTitle>
+              <T>{"Send to"}</T> {audience ?? 0} <T>{"people?"}</T>
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              “{subject.trim()}” goes out now by email. This can't be undone.
+              “{subject.trim()}
+              <T>{"” goes out now by email. This can't be undone."}</T>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={sending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={sending}>
+              <T>{"Cancel"}</T>
+            </AlertDialogCancel>
             <AlertDialogAction disabled={sending} onClick={() => void send()}>
               {sending ? "Sending…" : "Send"}
             </AlertDialogAction>

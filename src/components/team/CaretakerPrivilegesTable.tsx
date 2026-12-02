@@ -3,6 +3,7 @@
 import { ShieldCheck, ShieldOff, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { RemoveFromTeamButton } from "@/components/team/RemoveFromTeamButton";
@@ -14,6 +15,7 @@ import {
   useUpdateCaretakerPrivileges,
   useUpdateCaretakerTitle,
 } from "@/hooks/use-caretakers";
+import { useT } from "@/lib/i18n/client";
 import type { CaretakerPrivilege } from "@/lib/permissions";
 import { matchesQuery } from "@/lib/search";
 
@@ -70,6 +72,7 @@ export const CaretakerPrivilegesTable = ({
   canSetAgent = false,
   canRemove = false,
 }: CaretakerPrivilegesTableProps) => {
+  const t = useT();
   const { caretakers, loading, error, refetch } = useCaretakers();
   const { updatePrivileges, pendingId } = useUpdateCaretakerPrivileges();
   const { setAgent, pendingId: titlePendingId } = useUpdateCaretakerTitle();
@@ -95,7 +98,7 @@ export const CaretakerPrivilegesTable = ({
     } catch (err) {
       setRows((rs) => rs.map((r) => (r.id === row.id ? row : r)));
       const message = err instanceof Error ? err.message : "Failed to update privileges";
-      toast.error("Could not update privileges", { description: message });
+      toast.error(t("Could not update privileges"), { description: message });
     }
   };
 
@@ -113,12 +116,16 @@ export const CaretakerPrivilegesTable = ({
     } catch (err) {
       setRows((rs) => rs.map((r) => (r.id === row.id ? row : r)));
       const message = err instanceof Error ? err.message : "Failed to update title";
-      toast.error("Could not update title", { description: message });
+      toast.error(t("Could not update title"), { description: message });
     }
   };
 
   if (loading) {
-    return <p className="text-muted-foreground">Loading caretakers…</p>;
+    return (
+      <p className="text-muted-foreground">
+        <T>{"Loading caretakers…"}</T>
+      </p>
+    );
   }
 
   if (error) {
@@ -128,9 +135,11 @@ export const CaretakerPrivilegesTable = ({
   if (rows.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
-        <h3 className="font-display text-xl">No caretakers yet</h3>
+        <h3 className="font-display text-xl">
+          <T>{"No caretakers yet"}</T>
+        </h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          Caretakers you manage will appear here once they are linked to you.
+          <T>{"Caretakers you manage will appear here once they are linked to you."}</T>
         </p>
       </div>
     );
@@ -151,18 +160,18 @@ export const CaretakerPrivilegesTable = ({
       </div>
       {!canAssign && (
         <p className="text-sm text-muted-foreground">
-          Your owner has not granted you permission to change caretaker privileges.
+          <T>{"Your owner has not granted you permission to change caretaker privileges."}</T>
         </p>
       )}
       <SearchInput
         value={query}
         onChange={setQuery}
-        placeholder="Search caretakers…"
+        placeholder={t("Search caretakers…")}
         className="w-full sm:w-64"
       />
       {visible.length === 0 ? (
         <p className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-          No caretakers match your search.
+          <T>{"No caretakers match your search."}</T>
         </p>
       ) : (
         <ul className="space-y-4">
@@ -172,7 +181,11 @@ export const CaretakerPrivilegesTable = ({
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2 font-medium">
                     <span className="break-words">{c.name}</span>
-                    {c.staffTitle === "agent" && <Badge variant="outline">Agent</Badge>}
+                    {c.staffTitle === "agent" && (
+                      <Badge variant="outline">
+                        <T>{"Agent"}</T>
+                      </Badge>
+                    )}
                   </p>
                   <p className="break-all text-sm text-muted-foreground">
                     {c.email ?? c.phone ?? "—"}
@@ -192,9 +205,11 @@ export const CaretakerPrivilegesTable = ({
               {canSetAgent && (
                 <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2.5 text-sm">
                   <span>
-                    <span className="font-medium">Managing agent</span>
+                    <span className="font-medium">
+                      <T>{"Managing agent"}</T>
+                    </span>
                     <span className="block text-xs text-muted-foreground">
-                      Shown as Agent instead of Caretaker
+                      <T>{"Shown as Agent instead of Caretaker"}</T>
                     </span>
                   </span>
                   <Switch
@@ -217,7 +232,9 @@ export const CaretakerPrivilegesTable = ({
                         key={priv.key}
                         className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2 text-sm"
                       >
-                        <span className="min-w-0">{priv.label}</span>
+                        <span className="min-w-0">
+                          <T>{priv.label ?? ""}</T>
+                        </span>
                         <Switch
                           aria-label={`${priv.label} for ${c.name}`}
                           checked={c.privileges.includes(priv.key)}
@@ -239,7 +256,7 @@ export const CaretakerPrivilegesTable = ({
           className="text-xs text-muted-foreground hover:text-foreground hover:underline"
           onClick={refetch}
         >
-          Refresh
+          <T>{"Refresh"}</T>
         </button>
       </div>
     </div>

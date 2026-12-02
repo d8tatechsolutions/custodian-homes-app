@@ -4,6 +4,7 @@ import { Heart } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { PropertyCard } from "@/components/PropertyCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import type { Property } from "@/data/properties";
 import { useAccountSavesVersion } from "@/hooks/use-device-saved";
 import { blockLabel, floorName } from "@/lib/floor-names";
 import { formatKES } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 interface FavouriteProperty {
   _id: string;
@@ -84,6 +86,7 @@ const statusClass: Record<FavouriteUnit["status"], string> = {
 };
 
 export default function TenantFavouritesPage() {
+  const t = useT();
   const [tab, setTab] = useState<Tab>("properties");
   const [properties, setProperties] = useState<FavouriteProperty[]>([]);
   const [propertyLoading, setPropertyLoading] = useState(true);
@@ -159,25 +162,31 @@ export default function TenantFavouritesPage() {
     <DashboardShell
       roleName="Tenant"
       nav={tenantNav}
-      title="My favourites"
+      title={t("My favourites")}
       subtitle="The homes and units you have saved for later."
     >
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
           <TabsList>
-            <TabsTrigger value="properties">Properties</TabsTrigger>
-            <TabsTrigger value="units">Units</TabsTrigger>
+            <TabsTrigger value="properties">
+              <T>{"Properties"}</T>
+            </TabsTrigger>
+            <TabsTrigger value="units">
+              <T>{"Units"}</T>
+            </TabsTrigger>
           </TabsList>
         </Tabs>
         <p className="text-sm text-muted-foreground">
-          You will get an in-app notification when a saved unit becomes available.
+          <T>{"You will get an in-app notification when a saved unit becomes available."}</T>
         </p>
       </div>
 
       {tab === "properties" ? (
         <>
           {propertyLoading ? (
-            <p className="text-muted-foreground">Loading favourites...</p>
+            <p className="text-muted-foreground">
+              <T>{"Loading favourites..."}</T>
+            </p>
           ) : propertyError ? (
             <p role="alert" className="text-destructive">
               {propertyError}
@@ -185,9 +194,11 @@ export default function TenantFavouritesPage() {
           ) : properties.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
               <Heart className="mx-auto h-8 w-8 text-muted-foreground" />
-              <h2 className="mt-3 font-display text-xl">No favourite properties yet</h2>
+              <h2 className="mt-3 font-display text-xl">
+                <T>{"No favourite properties yet"}</T>
+              </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Save a home with the heart button and it will be waiting here.
+                <T>{"Save a home with the heart button and it will be waiting here."}</T>
               </p>
             </div>
           ) : (
@@ -215,23 +226,25 @@ export default function TenantFavouritesPage() {
                 disabled={propertyPage <= 1}
                 onClick={() => setPropertyPage((current) => current - 1)}
               >
-                Previous
+                <T>{"Previous"}</T>
               </Button>
               <span className="text-sm text-muted-foreground">
-                Page {propertyPage} of {propertyTotalPages}
+                <T>{"Page"}</T> {propertyPage} <T>{"of"}</T> {propertyTotalPages}
               </span>
               <Button
                 variant="outline"
                 disabled={propertyPage >= propertyTotalPages}
                 onClick={() => setPropertyPage((current) => current + 1)}
               >
-                Next
+                <T>{"Next"}</T>
               </Button>
             </div>
           )}
         </>
       ) : unitLoading ? (
-        <p className="text-muted-foreground">Loading saved units...</p>
+        <p className="text-muted-foreground">
+          <T>{"Loading saved units..."}</T>
+        </p>
       ) : unitError ? (
         <p role="alert" className="text-destructive">
           {unitError}
@@ -239,9 +252,11 @@ export default function TenantFavouritesPage() {
       ) : units.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
           <Heart className="mx-auto h-8 w-8 text-muted-foreground" />
-          <h2 className="mt-3 font-display text-xl">No saved units yet</h2>
+          <h2 className="mt-3 font-display text-xl">
+            <T>{"No saved units yet"}</T>
+          </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Save a specific unit and you will be notified when it becomes available.
+            <T>{"Save a specific unit and you will be notified when it becomes available."}</T>
           </p>
         </div>
       ) : (
@@ -254,10 +269,12 @@ export default function TenantFavouritesPage() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="font-display text-lg font-semibold">Unit {unit.name}</h2>
+                    <h2 className="font-display text-lg font-semibold">
+                      <T>{"Unit"}</T> {unit.name}
+                    </h2>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {unit.blockName ? `${blockLabel(unit.blockName)} · ` : ""}
-                      {floorName(unit.floorLevel, unit.floorLabel)}
+                      <T>{floorName(unit.floorLevel, unit.floorLabel) ?? ""}</T>
                     </p>
                     <Link
                       href={`/properties/${unit.property._id}`}
@@ -282,17 +299,24 @@ export default function TenantFavouritesPage() {
                     variant="outline"
                     className={`rounded-full capitalize ${statusClass[unit.status]}`}
                   >
-                    {unit.status}
+                    <T>{unit.status ?? ""}</T>
                   </Badge>
                   <span className="text-sm font-medium">
                     {formatKES(unit.rent ?? unit.property.price)}
-                    <span className="text-xs font-normal text-muted-foreground"> / month</span>
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {" "}
+                      <T>{"/ month"}</T>
+                    </span>
                   </span>
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted-foreground">
-                  <span>{unit.beds} bed</span>
-                  <span>{unit.baths} bath</span>
+                  <span>
+                    {unit.beds} <T>{"bed"}</T>
+                  </span>
+                  <span>
+                    {unit.baths} <T>{"bath"}</T>
+                  </span>
                   <span>{unit.area} m²</span>
                 </div>
 
@@ -311,17 +335,17 @@ export default function TenantFavouritesPage() {
                 disabled={unitPage <= 1}
                 onClick={() => setUnitPage((current) => current - 1)}
               >
-                Previous
+                <T>{"Previous"}</T>
               </Button>
               <span className="text-sm text-muted-foreground">
-                Page {unitPage} of {unitTotalPages}
+                <T>{"Page"}</T> {unitPage} <T>{"of"}</T> {unitTotalPages}
               </span>
               <Button
                 variant="outline"
                 disabled={unitPage >= unitTotalPages}
                 onClick={() => setUnitPage((current) => current + 1)}
               >
-                Next
+                <T>{"Next"}</T>
               </Button>
             </div>
           )}

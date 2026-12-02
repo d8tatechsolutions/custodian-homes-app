@@ -2,6 +2,7 @@
 
 import { Mail, MailOpen } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { T } from "@/components/i18n/T";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -73,29 +74,41 @@ export const ContactMessagesList = () => {
           </Button>
         ))}
         <Button size="sm" variant="ghost" className="ml-auto" onClick={() => void load()}>
-          Refresh
+          <T>{"Refresh"}</T>
         </Button>
       </div>
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <p className="text-sm text-muted-foreground">
+          <T>{"Loading…"}</T>
+        </p>
       ) : messages.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border py-16 text-center text-muted-foreground">
           <Mail className="mx-auto mb-3 h-8 w-8 opacity-60" />
-          No messages yet.
+          <T>{"No messages yet."}</T>
         </div>
       ) : (
         <div className="rounded-2xl border border-border bg-card">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>From</TableHead>
-                <TableHead>Subject</TableHead>
-                <TableHead>Message</TableHead>
-                <TableHead>Received</TableHead>
-                <TableHead className="w-24">Status</TableHead>
+                <TableHead>
+                  <T>{"From"}</T>
+                </TableHead>
+                <TableHead>
+                  <T>{"Subject"}</T>
+                </TableHead>
+                <TableHead>
+                  <T>{"Message"}</T>
+                </TableHead>
+                <TableHead>
+                  <T>{"Received"}</T>
+                </TableHead>
+                <TableHead className="w-24">
+                  <T>{"Status"}</T>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -125,10 +138,12 @@ export const ContactMessagesList = () => {
                         className="rounded-full"
                         onClick={() => void markRead(m._id)}
                       >
-                        <MailOpen className="mr-1 h-3.5 w-3.5" /> Mark read
+                        <MailOpen className="mr-1 h-3.5 w-3.5" /> <T>{"Mark read"}</T>
                       </Button>
                     ) : (
-                      <Badge variant="secondary">Read</Badge>
+                      <Badge variant="secondary">
+                        <T>{"Read"}</T>
+                      </Badge>
                     )}
                   </TableCell>
                 </TableRow>

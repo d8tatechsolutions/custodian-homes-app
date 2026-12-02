@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import { T } from "@/components/i18n/T";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -46,17 +47,24 @@ export const VoidConfirmDialog = ({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Void {invoice?.invoiceNumber ?? "this invoice"}?</AlertDialogTitle>
+          <AlertDialogTitle>
+            <T>{"Void"}</T> {invoice?.invoiceNumber ?? "this invoice"}?
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            Voiding removes the invoice from billing and cannot be undone. Paid invoices cannot be
-            voided.
+            <T>
+              {
+                "Voiding removes the invoice from billing and cannot be undone. Paid invoices cannot be voided."
+              }
+            </T>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>
+            <T>{"Cancel"}</T>
+          </AlertDialogCancel>
           <Button variant="destructive" disabled={pending} onClick={handleConfirm}>
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Void invoice
+            <T>{"Void invoice"}</T>
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

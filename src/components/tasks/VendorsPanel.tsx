@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { type DataColumn, DataTable } from "@/components/common/DataTable";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { TitleCell } from "@/components/common/TitleCell";
+import { T } from "@/components/i18n/T";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,6 +40,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { apiRequest, useVendors } from "@/hooks/use-maintenance";
 import { useProperties } from "@/hooks/use-properties";
+import { useT } from "@/lib/i18n/client";
 import type { VendorRecord } from "@/types/maintenance";
 
 interface VendorForm {
@@ -74,6 +76,7 @@ function VendorDialog({
   onOpenChange: (open: boolean) => void;
   onSaved: () => void;
 }) {
+  const t = useT();
   const { properties } = useProperties();
   const [form, setForm] = useState<VendorForm>(EMPTY);
   const [saving, setSaving] = useState(false);
@@ -141,14 +144,19 @@ function VendorDialog({
         <DialogHeader>
           <DialogTitle>{vendor ? "Edit service provider" : "Add service provider"}</DialogTitle>
           <DialogDescription>
-            Service providers don't log in. They are told about a job by email once its cost is
-            approved.
+            <T>
+              {
+                "Service providers don't log in. They are told about a job by email once its cost is approved."
+              }
+            </T>
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="v-name">Name</Label>
+              <Label htmlFor="v-name">
+                <T>{"Name"}</T>
+              </Label>
               <Input
                 id="v-name"
                 value={form.name}
@@ -157,19 +165,27 @@ function VendorDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Type</Label>
+              <Label>
+                <T>{"Type"}</T>
+              </Label>
               <Select value={form.kind} onValueChange={(v) => set("kind", v as VendorForm["kind"])}>
-                <SelectTrigger aria-label="Type">
+                <SelectTrigger aria-label={t("Type")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="external">Outside company / fundi</SelectItem>
-                  <SelectItem value="staff">Own worker</SelectItem>
+                  <SelectItem value="external">
+                    <T>{"Outside company / fundi"}</T>
+                  </SelectItem>
+                  <SelectItem value="staff">
+                    <T>{"Own worker"}</T>
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="v-phone">Phone</Label>
+              <Label htmlFor="v-phone">
+                <T>{"Phone"}</T>
+              </Label>
               <Input
                 id="v-phone"
                 type="tel"
@@ -180,7 +196,9 @@ function VendorDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="v-email">Email (optional)</Label>
+              <Label htmlFor="v-email">
+                <T>{"Email (optional)"}</T>
+              </Label>
               <Input
                 id="v-email"
                 type="email"
@@ -192,19 +210,27 @@ function VendorDialog({
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="v-trades">Trades / skills</Label>
+            <Label htmlFor="v-trades">
+              <T>{"Trades / skills"}</T>
+            </Label>
             <Input
               id="v-trades"
               value={form.trades}
-              placeholder="Plumbing, Electrical"
+              placeholder={t("Plumbing, Electrical")}
               onChange={(e) => set("trades", e.target.value)}
             />
-            <p className="text-xs text-muted-foreground">Separate with commas.</p>
+            <p className="text-xs text-muted-foreground">
+              <T>{"Separate with commas."}</T>
+            </p>
           </div>
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Serves these properties</legend>
+            <legend className="text-sm font-medium">
+              <T>{"Serves these properties"}</T>
+            </legend>
             {properties.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No properties yet.</p>
+              <p className="text-sm text-muted-foreground">
+                <T>{"No properties yet."}</T>
+              </p>
             ) : (
               <div className="grid max-h-40 gap-2 overflow-y-auto rounded-xl border border-border p-3 sm:grid-cols-2">
                 {properties.map((p) => (
@@ -226,11 +252,13 @@ function VendorDialog({
               </div>
             )}
             <p className="text-xs text-muted-foreground">
-              Only properties ticked here can assign this service provider.
+              <T>{"Only properties ticked here can assign this service provider."}</T>
             </p>
           </fieldset>
           <div className="space-y-1.5">
-            <Label htmlFor="v-notes">Notes</Label>
+            <Label htmlFor="v-notes">
+              <T>{"Notes"}</T>
+            </Label>
             <Textarea
               id="v-notes"
               rows={2}
@@ -240,7 +268,9 @@ function VendorDialog({
             />
           </div>
           <Label className="flex items-center justify-between gap-3 font-normal">
-            <span>Active (can be assigned work)</span>
+            <span>
+              <T>{"Active (can be assigned work)"}</T>
+            </span>
             <Switch checked={form.isActive} onCheckedChange={(v) => set("isActive", v)} />
           </Label>
         </div>
@@ -253,14 +283,15 @@ function VendorDialog({
               disabled={saving}
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button
               className="rounded-full"
               disabled={saving || Boolean(problem)}
               onClick={() => void save()}
             >
-              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Save
+              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              <T>{"Save"}</T>
             </Button>
           </div>
         </DialogFooter>
@@ -271,6 +302,7 @@ function VendorDialog({
 
 /** The owner's list of service providers (vendors). */
 export function VendorsPanel() {
+  const t = useT();
   const { vendors, loading, error, refetch } = useVendors();
   const { properties } = useProperties();
   const [editing, setEditing] = useState<VendorRecord | null>(null);
@@ -328,7 +360,9 @@ export function VendorsPanel() {
       sortValue: (v) => v.propertyIds.length,
       cell: (v) =>
         v.propertyIds.length === 0 ? (
-          <span className="text-muted-foreground">None</span>
+          <span className="text-muted-foreground">
+            <T>{"None"}</T>
+          </span>
         ) : (
           `${v.propertyIds.length}`
         ),
@@ -338,9 +372,13 @@ export function VendorsPanel() {
       header: "State",
       cell: (v) =>
         v.isActive ? (
-          <StatusBadge tone="success">Active</StatusBadge>
+          <StatusBadge tone="success">
+            <T>{"Active"}</T>
+          </StatusBadge>
         ) : (
-          <StatusBadge tone="muted">Inactive</StatusBadge>
+          <StatusBadge tone="muted">
+            <T>{"Inactive"}</T>
+          </StatusBadge>
         ),
     },
   ];
@@ -355,7 +393,7 @@ export function VendorsPanel() {
             setFormOpen(true);
           }}
         >
-          <Plus className="mr-1.5 h-4 w-4" /> Add service provider
+          <Plus className="mr-1.5 h-4 w-4" /> <T>{"Add service provider"}</T>
         </Button>
       </div>
       <DataTable
@@ -396,21 +434,28 @@ export function VendorsPanel() {
       <AlertDialog open={Boolean(deleting)} onOpenChange={(open) => !open && setDeleting(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove {deleting?.name}?</AlertDialogTitle>
+            <AlertDialogTitle>
+              <T>{"Remove"}</T> {deleting?.name}?
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Past tasks keep their history. A service provider with open tasks can't be removed —
-              reassign them first, or mark them inactive instead.
+              <T>
+                {
+                  "Past tasks keep their history. A service provider with open tasks can't be removed — reassign them first, or mark them inactive instead."
+                }
+              </T>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep</AlertDialogCancel>
+            <AlertDialogCancel>
+              <T>{"Keep"}</T>
+            </AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={async () => {
                 if (!deleting) return;
                 try {
                   await apiRequest(`/api/v1/vendors/${deleting._id}`, { method: "DELETE" });
-                  toast.success("Service provider removed");
+                  toast.success(t("Service provider removed"));
                   refetch();
                 } catch (e) {
                   toast.error(
@@ -421,7 +466,7 @@ export function VendorsPanel() {
                 }
               }}
             >
-              Remove
+              <T>{"Remove"}</T>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

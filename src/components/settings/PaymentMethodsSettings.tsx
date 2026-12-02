@@ -3,6 +3,7 @@
 import { Loader2, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useOwnerPaymentConfig } from "@/hooks/use-owner-payment-config";
+import { useT } from "@/lib/i18n/client";
 import { type DarajaEnvironment, PAYMENT_METHOD_META } from "@/lib/payments/methods";
 
 /**
@@ -24,6 +26,7 @@ import { type DarajaEnvironment, PAYMENT_METHOD_META } from "@/lib/payments/meth
  * reflects the platform's own configuration.
  */
 export function PaymentMethodsSettings() {
+  const t = useT();
   const { config, loading, saving, save } = useOwnerPaymentConfig();
 
   const [enabled, setEnabled] = useState(false);
@@ -54,37 +57,43 @@ export function PaymentMethodsSettings() {
     if (passphrase.trim()) daraja.passphrase = passphrase.trim();
 
     const okay = await save({ darajaEnabled: enabled, daraja });
-    if (okay) toast.success("Payment settings saved");
-    else toast.error("Could not save payment settings");
+    if (okay) toast.success(t("Payment settings saved"));
+    else toast.error(t("Could not save payment settings"));
   };
 
   return (
     <section className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-soft">
       <div className="flex items-center gap-2">
         <Wallet className="h-4 w-4 text-primary" />
-        <h2 className="font-display text-lg font-semibold">Payment methods</h2>
+        <h2 className="font-display text-lg font-semibold">
+          <T>{"Payment methods"}</T>
+        </h2>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">
-        Choose how tenants can settle their rent. You can always record payments by hand.
+        <T>{"Choose how tenants can settle their rent. You can always record payments by hand."}</T>
       </p>
 
       <div className="mt-5 space-y-5">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-medium">{PAYMENT_METHOD_META.manual.label}</p>
+            <p className="text-sm font-medium">
+              <T>{PAYMENT_METHOD_META.manual.label ?? ""}</T>
+            </p>
             <p className="text-xs text-muted-foreground">
               {PAYMENT_METHOD_META.manual.description}
             </p>
           </div>
           <Badge className="shrink-0 bg-primary/10 text-primary hover:bg-primary/10">
-            Always on
+            <T>{"Always on"}</T>
           </Badge>
         </div>
 
         <div className="border-t border-border pt-5">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-sm font-medium">{PAYMENT_METHOD_META.mpesa.label}</p>
+              <p className="text-sm font-medium">
+                <T>{PAYMENT_METHOD_META.mpesa.label ?? ""}</T>
+              </p>
               <p className="text-xs text-muted-foreground">
                 {PAYMENT_METHOD_META.mpesa.description}
               </p>
@@ -93,14 +102,16 @@ export function PaymentMethodsSettings() {
               checked={enabled}
               onCheckedChange={setEnabled}
               disabled={loading}
-              aria-label="Enable M-Pesa (Daraja)"
+              aria-label={t("Enable M-Pesa (Daraja)")}
             />
           </div>
 
           {enabled && (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="daraja-environment">Environment</Label>
+                <Label htmlFor="daraja-environment">
+                  <T>{"Environment"}</T>
+                </Label>
                 <Select
                   value={environment}
                   onValueChange={(v) => setEnvironment(v as DarajaEnvironment)}
@@ -109,13 +120,19 @@ export function PaymentMethodsSettings() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="sandbox">Sandbox</SelectItem>
-                    <SelectItem value="production">Production</SelectItem>
+                    <SelectItem value="sandbox">
+                      <T>{"Sandbox"}</T>
+                    </SelectItem>
+                    <SelectItem value="production">
+                      <T>{"Production"}</T>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="daraja-shortcode">Paybill / Till shortcode</Label>
+                <Label htmlFor="daraja-shortcode">
+                  <T>{"Paybill / Till shortcode"}</T>
+                </Label>
                 <Input
                   id="daraja-shortcode"
                   value={shortcode}
@@ -124,7 +141,9 @@ export function PaymentMethodsSettings() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="daraja-consumer-key">Consumer key</Label>
+                <Label htmlFor="daraja-consumer-key">
+                  <T>{"Consumer key"}</T>
+                </Label>
                 <Input
                   id="daraja-consumer-key"
                   type="password"
@@ -134,7 +153,9 @@ export function PaymentMethodsSettings() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="daraja-consumer-secret">Consumer secret</Label>
+                <Label htmlFor="daraja-consumer-secret">
+                  <T>{"Consumer secret"}</T>
+                </Label>
                 <Input
                   id="daraja-consumer-secret"
                   type="password"
@@ -146,7 +167,9 @@ export function PaymentMethodsSettings() {
                 />
               </div>
               <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="daraja-passphrase">Lipa na M-Pesa passkey</Label>
+                <Label htmlFor="daraja-passphrase">
+                  <T>{"Lipa na M-Pesa passkey"}</T>
+                </Label>
                 <Input
                   id="daraja-passphrase"
                   type="password"
@@ -162,17 +185,21 @@ export function PaymentMethodsSettings() {
 
           {enabled && !config.mpesaConfigured && (
             <p className="mt-3 text-xs text-muted-foreground">
-              Add every credential and save to turn M-Pesa on for your tenants.
+              <T>{"Add every credential and save to turn M-Pesa on for your tenants."}</T>
             </p>
           )}
           {config.mpesaConfigured && (
-            <p className="mt-3 text-xs text-success">M-Pesa is active for your tenants.</p>
+            <p className="mt-3 text-xs text-success">
+              <T>{"M-Pesa is active for your tenants."}</T>
+            </p>
           )}
         </div>
 
         <div className="flex items-start justify-between gap-4 border-t border-border pt-5">
           <div>
-            <p className="text-sm font-medium">{PAYMENT_METHOD_META.paystack.label}</p>
+            <p className="text-sm font-medium">
+              <T>{PAYMENT_METHOD_META.paystack.label ?? ""}</T>
+            </p>
             <p className="text-xs text-muted-foreground">
               {PAYMENT_METHOD_META.paystack.description}
             </p>
@@ -192,7 +219,7 @@ export function PaymentMethodsSettings() {
       <div className="mt-6 flex justify-end">
         <Button className="rounded-full" disabled={loading || saving} onClick={handleSave}>
           {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-          Save payment settings
+          <T>{"Save payment settings"}</T>
         </Button>
       </div>
     </section>

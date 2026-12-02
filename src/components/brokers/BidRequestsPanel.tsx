@@ -13,6 +13,7 @@ import {
   termsPayload,
 } from "@/components/brokers/CommissionTermsFields";
 import { EmptyState } from "@/components/common/EmptyState";
+import { T } from "@/components/i18n/T";
 import { Money } from "@/components/money/Money";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,6 +29,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { apiRequest } from "@/hooks/use-maintenance";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import type { BidView } from "@/types/brokers";
 
 type Mode = { bid: BidView; action: "approve" | "reject" | "counter" } | null;
@@ -38,6 +40,7 @@ type Mode = { bid: BidView; action: "approve" | "reject" | "counter" } | null;
  * send a counter-offer.
  */
 export function BidRequestsPanel({ bids, onChanged }: { bids: BidView[]; onChanged: () => void }) {
+  const t = useT();
   const [filter, setFilter] = useState<"open" | "all">("open");
   const [mode, setMode] = useState<Mode>(null);
   const [note, setNote] = useState("");
@@ -74,7 +77,7 @@ export function BidRequestsPanel({ bids, onChanged }: { bids: BidView[]; onChang
   const confirm = async () => {
     if (!mode) return;
     if (mode.action === "reject" && !note.trim()) {
-      toast.error("Add a short reason");
+      toast.error(t("Add a short reason"));
       return;
     }
     setBusy(true);
@@ -110,8 +113,12 @@ export function BidRequestsPanel({ bids, onChanged }: { bids: BidView[]; onChang
     <div className="space-y-4">
       <Tabs value={filter} onValueChange={(v) => setFilter(v as "open" | "all")}>
         <TabsList>
-          <TabsTrigger value="open">Needs your answer</TabsTrigger>
-          <TabsTrigger value="all">All requests</TabsTrigger>
+          <TabsTrigger value="open">
+            <T>{"Needs your answer"}</T>
+          </TabsTrigger>
+          <TabsTrigger value="all">
+            <T>{"All requests"}</T>
+          </TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -128,7 +135,8 @@ export function BidRequestsPanel({ bids, onChanged }: { bids: BidView[]; onChang
               <div>
                 <h3 className="font-semibold">{g.headline}</h3>
                 <p className="text-xs text-muted-foreground">
-                  {g.property} · {g.bids.length} broker{g.bids.length === 1 ? "" : "s"}
+                  {g.property} · {g.bids.length} <T>{"broker"}</T>
+                  {g.bids.length === 1 ? "" : "s"}
                 </p>
               </div>
               <Money amount={g.rent} className="text-sm font-medium" />
@@ -154,12 +162,16 @@ export function BidRequestsPanel({ bids, onChanged }: { bids: BidView[]; onChang
                       <p className="text-sm">
                         {latest ? describeTerms(latest) : "—"}
                         {latest?.by === "owner" ? (
-                          <span className="text-muted-foreground"> (your counter)</span>
+                          <span className="text-muted-foreground">
+                            {" "}
+                            <T>{"(your counter)"}</T>
+                          </span>
                         ) : null}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {b.broker.tenantsBrought} tenant{b.broker.tenantsBrought === 1 ? "" : "s"}{" "}
-                        brought before · asked {b.createdAt ? formatDate(b.createdAt) : ""}
+                        {b.broker.tenantsBrought} <T>{"tenant"}</T>
+                        {b.broker.tenantsBrought === 1 ? "" : "s"} <T>{"brought before · asked"}</T>{" "}
+                        {b.createdAt ? formatDate(b.createdAt) : ""}
                       </p>
                       {latest?.message ? (
                         <p className="text-sm text-muted-foreground">“{latest.message}”</p>
@@ -174,7 +186,7 @@ export function BidRequestsPanel({ bids, onChanged }: { bids: BidView[]; onChang
                             className="rounded-full"
                             onClick={() => begin(b, "approve")}
                           >
-                            <Check className="mr-1 h-3.5 w-3.5" /> Approve
+                            <Check className="mr-1 h-3.5 w-3.5" /> <T>{"Approve"}</T>
                           </Button>
                           <Button
                             size="sm"
@@ -182,7 +194,7 @@ export function BidRequestsPanel({ bids, onChanged }: { bids: BidView[]; onChang
                             className="rounded-full"
                             onClick={() => begin(b, "counter")}
                           >
-                            <Repeat2 className="mr-1 h-3.5 w-3.5" /> Counter
+                            <Repeat2 className="mr-1 h-3.5 w-3.5" /> <T>{"Counter"}</T>
                           </Button>
                           <Button
                             size="sm"
@@ -190,7 +202,7 @@ export function BidRequestsPanel({ bids, onChanged }: { bids: BidView[]; onChang
                             className="rounded-full"
                             onClick={() => begin(b, "reject")}
                           >
-                            <X className="mr-1 h-3.5 w-3.5" /> Reject
+                            <X className="mr-1 h-3.5 w-3.5" /> <T>{"Reject"}</T>
                           </Button>
                         </>
                       ) : null}
@@ -246,7 +258,7 @@ export function BidRequestsPanel({ bids, onChanged }: { bids: BidView[]; onChang
               disabled={busy}
               onClick={() => setMode(null)}
             >
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button
               className="rounded-full"

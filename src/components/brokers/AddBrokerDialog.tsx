@@ -10,6 +10,7 @@ import {
   termsComplete,
   termsPayload,
 } from "@/components/brokers/CommissionTermsFields";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -31,6 +32,7 @@ import {
 } from "@/components/ui/select";
 import { apiRequest } from "@/hooks/use-maintenance";
 import { useProperties } from "@/hooks/use-properties";
+import { useT } from "@/lib/i18n/client";
 
 interface Props {
   /** Owners may also authorise the broker on their own properties. */
@@ -53,6 +55,7 @@ interface Invite {
  * email could not be sent).
  */
 export function AddBrokerDialog({ inviterRole, currentUserId, onAdded }: Props) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const { properties } = useProperties();
   const own = properties.filter(
@@ -141,21 +144,23 @@ export function AddBrokerDialog({ inviterRole, currentUserId, onAdded }: Props) 
       await navigator.clipboard.writeText(invite.inviteUrl);
       setCopied(true);
     } catch {
-      toast.error("Copy failed — select the link and copy it");
+      toast.error(t("Copy failed — select the link and copy it"));
     }
   };
 
   return (
     <>
       <Button className="rounded-full" onClick={() => setOpen(true)}>
-        <UserPlus className="mr-1.5 h-4 w-4" /> Add broker
+        <UserPlus className="mr-1.5 h-4 w-4" /> <T>{"Add broker"}</T>
       </Button>
       <Dialog open={open} onOpenChange={(o) => !saving && setOpen(o)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
           {invite ? (
             <>
               <DialogHeader>
-                <DialogTitle>Broker added</DialogTitle>
+                <DialogTitle>
+                  <T>{"Broker added"}</T>
+                </DialogTitle>
                 <DialogDescription>
                   {invite.emailSent
                     ? `We emailed ${invite.name} a link to set their password. It works once and expires in 24 hours; you can re-send it from the broker list.`
@@ -167,32 +172,36 @@ export function AddBrokerDialog({ inviterRole, currentUserId, onAdded }: Props) 
                   <Input
                     readOnly
                     value={invite.inviteUrl}
-                    aria-label="Set-password link"
+                    aria-label={t("Set-password link")}
                     onFocus={(e) => e.target.select()}
                   />
-                  <Button variant="outline" onClick={() => void copy()} aria-label="Copy link">
+                  <Button variant="outline" onClick={() => void copy()} aria-label={t("Copy link")}>
                     {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   </Button>
                 </div>
               )}
               <DialogFooter>
                 <Button className="rounded-full" onClick={() => setOpen(false)}>
-                  Done
+                  <T>{"Done"}</T>
                 </Button>
               </DialogFooter>
             </>
           ) : (
             <>
               <DialogHeader>
-                <DialogTitle>Add a broker</DialogTitle>
+                <DialogTitle>
+                  <T>{"Add a broker"}</T>
+                </DialogTitle>
                 <DialogDescription>
-                  The account is verified straight away; no sign-up or approval step.
+                  <T>{"The account is verified straight away; no sign-up or approval step."}</T>
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5 sm:col-span-2">
-                    <Label htmlFor="ab-name">Full name</Label>
+                    <Label htmlFor="ab-name">
+                      <T>{"Full name"}</T>
+                    </Label>
                     <Input
                       id="ab-name"
                       value={name}
@@ -201,7 +210,9 @@ export function AddBrokerDialog({ inviterRole, currentUserId, onAdded }: Props) 
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="ab-email">Email</Label>
+                    <Label htmlFor="ab-email">
+                      <T>{"Email"}</T>
+                    </Label>
                     <Input
                       id="ab-email"
                       type="email"
@@ -211,7 +222,9 @@ export function AddBrokerDialog({ inviterRole, currentUserId, onAdded }: Props) 
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="ab-phone">Phone</Label>
+                    <Label htmlFor="ab-phone">
+                      <T>{"Phone"}</T>
+                    </Label>
                     <Input
                       id="ab-phone"
                       type="tel"
@@ -222,7 +235,9 @@ export function AddBrokerDialog({ inviterRole, currentUserId, onAdded }: Props) 
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="ab-id">National ID</Label>
+                    <Label htmlFor="ab-id">
+                      <T>{"National ID"}</T>
+                    </Label>
                     <Input
                       id="ab-id"
                       value={nationalId}
@@ -232,7 +247,9 @@ export function AddBrokerDialog({ inviterRole, currentUserId, onAdded }: Props) 
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="ab-agency">Agency / company</Label>
+                    <Label htmlFor="ab-agency">
+                      <T>{"Agency / company"}</T>
+                    </Label>
                     <Input
                       id="ab-agency"
                       value={agency}
@@ -244,26 +261,34 @@ export function AddBrokerDialog({ inviterRole, currentUserId, onAdded }: Props) 
 
                 <fieldset className="space-y-3 rounded-2xl border border-border p-4">
                   <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Payouts
+                    <T>{"Payouts"}</T>
                   </legend>
                   <Select
                     value={payoutType}
                     onValueChange={(v) => setPayoutType(v as typeof payoutType)}
                   >
-                    <SelectTrigger aria-label="Payout method">
+                    <SelectTrigger aria-label={t("Payout method")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="mpesa">M-Pesa</SelectItem>
-                      <SelectItem value="bank">Bank</SelectItem>
-                      <SelectItem value="none">Add later</SelectItem>
+                      <SelectItem value="mpesa">
+                        <T>{"M-Pesa"}</T>
+                      </SelectItem>
+                      <SelectItem value="bank">
+                        <T>{"Bank"}</T>
+                      </SelectItem>
+                      <SelectItem value="none">
+                        <T>{"Add later"}</T>
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                   {payoutType !== "none" ? (
                     <div className="grid gap-3 sm:grid-cols-2">
                       {payoutType === "bank" ? (
                         <div className="space-y-1.5 sm:col-span-2">
-                          <Label htmlFor="ab-bank">Bank</Label>
+                          <Label htmlFor="ab-bank">
+                            <T>{"Bank"}</T>
+                          </Label>
                           <Input
                             id="ab-bank"
                             value={bankName}
@@ -273,7 +298,9 @@ export function AddBrokerDialog({ inviterRole, currentUserId, onAdded }: Props) 
                         </div>
                       ) : null}
                       <div className="space-y-1.5">
-                        <Label htmlFor="ab-acc-name">Account name</Label>
+                        <Label htmlFor="ab-acc-name">
+                          <T>{"Account name"}</T>
+                        </Label>
                         <Input
                           id="ab-acc-name"
                           value={accountName}
@@ -298,18 +325,18 @@ export function AddBrokerDialog({ inviterRole, currentUserId, onAdded }: Props) 
 
                 <fieldset className="space-y-3 rounded-2xl border border-border p-4">
                   <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Default commission (optional)
+                    <T>{"Default commission (optional)"}</T>
                   </legend>
                   <CommissionTermsFields value={terms} onChange={setTerms} />
                   <p className="text-xs text-muted-foreground">
-                    Pre-filled when the broker requests to list a property.
+                    <T>{"Pre-filled when the broker requests to list a property."}</T>
                   </p>
                 </fieldset>
 
                 {inviterRole === "admin" && own.length > 0 ? (
                   <fieldset className="space-y-2">
                     <legend className="text-sm font-medium">
-                      Let them market these properties now (optional)
+                      <T>{"Let them market these properties now (optional)"}</T>
                     </legend>
                     <div className="grid max-h-40 gap-2 overflow-y-auto rounded-xl border border-border p-3 sm:grid-cols-2">
                       {own.map((p) => (
@@ -332,7 +359,7 @@ export function AddBrokerDialog({ inviterRole, currentUserId, onAdded }: Props) 
                       ))}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      The broker accepts the commission terms when they first log in.
+                      <T>{"The broker accepts the commission terms when they first log in."}</T>
                     </p>
                   </fieldset>
                 ) : null}
@@ -346,14 +373,15 @@ export function AddBrokerDialog({ inviterRole, currentUserId, onAdded }: Props) 
                     disabled={saving}
                     onClick={() => setOpen(false)}
                   >
-                    Cancel
+                    <T>{"Cancel"}</T>
                   </Button>
                   <Button
                     className="rounded-full"
                     disabled={saving || Boolean(problem)}
                     onClick={() => void save()}
                   >
-                    {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Add broker
+                    {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                    <T>{"Add broker"}</T>
                   </Button>
                 </div>
               </DialogFooter>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-
+import { T } from "@/components/i18n/T";
 import { MarketingShell } from "@/components/MarketingShell";
 import { BRAND, BRAND_TITLE_TEMPLATE } from "@/lib/brand";
 
@@ -28,14 +28,19 @@ export default function AboutPage() {
     <MarketingShell>
       <section className="container py-16 md:py-24">
         <div className="mx-auto max-w-3xl">
-          <p className="text-sm font-medium uppercase tracking-widest text-primary">About</p>
+          <p className="text-sm font-medium uppercase tracking-widest text-primary">
+            <T>{"About"}</T>
+          </p>
           <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight md:text-5xl">
-            A calmer way to rent and manage homes.
+            <T>{"A calmer way to rent and manage homes."}</T>
           </h1>
           <p className="mt-6 text-lg text-muted-foreground">
-            {BRAND.name} brings tenants, caretakers and property owners together on one modern
-            platform. We believe renting should be simple, transparent and dignified for everyone
-            involved — from the first search to the final receipt.
+            {BRAND.name}{" "}
+            <T>
+              {
+                "brings tenants, caretakers and property owners together on one modern platform. We believe renting should be simple, transparent and dignified for everyone involved — from the first search to the final receipt."
+              }
+            </T>
           </p>
         </div>
 
@@ -49,12 +54,22 @@ export default function AboutPage() {
         </div>
 
         <div className="mx-auto mt-16 max-w-3xl">
-          <h2 className="font-display text-2xl font-semibold tracking-tight">What we do</h2>
+          <h2 className="font-display text-2xl font-semibold tracking-tight">
+            <T>{"What we do"}</T>
+          </h2>
           <ul className="mt-4 space-y-3 text-muted-foreground">
-            <li>• List and discover verified homes, apartments and units.</li>
-            <li>• Manage leases, invoices, payments and maintenance requests.</li>
-            <li>• Coordinate caretakers, owners and tenants with role-based dashboards.</li>
-            <li>• Keep an auditable record of every transaction and decision.</li>
+            <li>
+              <T>{"• List and discover verified homes, apartments and units."}</T>
+            </li>
+            <li>
+              <T>{"• Manage leases, invoices, payments and maintenance requests."}</T>
+            </li>
+            <li>
+              <T>{"• Coordinate caretakers, owners and tenants with role-based dashboards."}</T>
+            </li>
+            <li>
+              <T>{"• Keep an auditable record of every transaction and decision."}</T>
+            </li>
           </ul>
         </div>
       </section>

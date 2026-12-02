@@ -3,6 +3,7 @@
 import { Power, ShieldCheck, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import {
@@ -34,6 +35,7 @@ import {
 } from "@/components/ui/table";
 import { useAuth } from "@/hooks/use-auth";
 import { type UserRow, useUserActivation, useUserRolePromotion, useUsers } from "@/hooks/use-users";
+import { useT } from "@/lib/i18n/client";
 import { roleLabel } from "@/lib/role-labels";
 import { matchesQuery } from "@/lib/search";
 
@@ -53,6 +55,7 @@ const FILTER_ROLES: UserRow["role"][] = [
 const ASSIGNABLE_ROLES: UserRow["role"][] = ["tenant", "caretaker", "custodian", "admin", "broker"];
 
 export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => {
+  const t = useT();
   const { user: currentUser } = useAuth();
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
@@ -106,7 +109,7 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
       setConfirmTarget(null);
       refetch();
     } catch (err) {
-      toast.error("Could not update role", {
+      toast.error(t("Could not update role"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -125,7 +128,7 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
       setConfirmStatus(null);
       refetch();
     } catch (err) {
-      toast.error("Could not update account status", {
+      toast.error(t("Could not update account status"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -146,34 +149,47 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="font-display text-lg">Users & Roles</h3>
+          <h3 className="font-display text-lg">
+            <T>{"Users & Roles"}</T>
+          </h3>
           <p className="text-sm text-muted-foreground">
-            Change a user's role or suspend their account. System-admin accounts are managed via the
-            audited CLI.
+            <T>
+              {
+                "Change a user's role or suspend their account. System-admin accounts are managed via the audited CLI."
+              }
+            </T>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Select value={roleFilter} onValueChange={setRoleFilter}>
             <SelectTrigger className="w-[160px]">
-              <SelectValue placeholder="Role" />
+              <SelectValue placeholder={t("Role")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All roles</SelectItem>
+              <SelectItem value="all">
+                <T>{"All roles"}</T>
+              </SelectItem>
               {FILTER_ROLES.map((r) => (
                 <SelectItem key={r} value={r}>
-                  {roleLabel(r)}
+                  <T>{roleLabel(r)}</T>
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Select value={activeFilter} onValueChange={setActiveFilter}>
             <SelectTrigger className="w-[140px]">
-              <SelectValue placeholder="Status" />
+              <SelectValue placeholder={t("Status")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="inactive">Inactive</SelectItem>
+              <SelectItem value="all">
+                <T>{"All statuses"}</T>
+              </SelectItem>
+              <SelectItem value="active">
+                <T>{"Active"}</T>
+              </SelectItem>
+              <SelectItem value="inactive">
+                <T>{"Inactive"}</T>
+              </SelectItem>
             </SelectContent>
           </Select>
           <SearchInput
@@ -182,22 +198,26 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
               setSearch(v);
               setPage(1);
             }}
-            placeholder="Search users…"
+            placeholder={t("Search users…")}
             className="w-full sm:w-56"
           />
         </div>
       </div>
 
       {loading ? (
-        <p className="text-muted-foreground">Loading users…</p>
+        <p className="text-muted-foreground">
+          <T>{"Loading users…"}</T>
+        </p>
       ) : error ? (
         <p className="text-destructive">{isDisabledMessage ? "Role management disabled" : error}</p>
       ) : users.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
           <Users className="mx-auto mb-2 h-6 w-6 text-muted-foreground" />
-          <h3 className="font-display text-xl">No users found</h3>
+          <h3 className="font-display text-xl">
+            <T>{"No users found"}</T>
+          </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Adjust your filters to see more accounts.
+            <T>{"Adjust your filters to see more accounts."}</T>
           </p>
         </div>
       ) : (
@@ -205,20 +225,34 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead className="whitespace-nowrap">User Code</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Change role</TableHead>
-                <TableHead className="text-right">Account</TableHead>
+                <TableHead>
+                  <T>{"Name"}</T>
+                </TableHead>
+                <TableHead>
+                  <T>{"Email"}</T>
+                </TableHead>
+                <TableHead className="whitespace-nowrap">
+                  <T>{"User Code"}</T>
+                </TableHead>
+                <TableHead>
+                  <T>{"Role"}</T>
+                </TableHead>
+                <TableHead>
+                  <T>{"Status"}</T>
+                </TableHead>
+                <TableHead className="text-right">
+                  <T>{"Change role"}</T>
+                </TableHead>
+                <TableHead className="text-right">
+                  <T>{"Account"}</T>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {visible.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
-                    No users match your search.
+                    <T>{"No users match your search."}</T>
                   </TableCell>
                 </TableRow>
               ) : (
@@ -233,7 +267,7 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
                           {u.name || "—"}
                           {isSelf && (
                             <Badge variant="outline" className="text-[10px]">
-                              You
+                              <T>{"You"}</T>
                             </Badge>
                           )}
                         </div>
@@ -244,7 +278,7 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
                       <TableCell className="font-mono text-xs">{u.userCode || "—"}</TableCell>
                       <TableCell>
                         <Badge variant="secondary" className="whitespace-nowrap">
-                          {roleLabel(u.role)}
+                          <T>{roleLabel(u.role)}</T>
                         </Badge>
                       </TableCell>
                       <TableCell>
@@ -262,7 +296,7 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
                       <TableCell className="text-right">
                         {u.role === "system-admin" ? (
                           <Badge variant="outline" className="text-[10px]">
-                            CLI-managed
+                            <T>{"CLI-managed"}</T>
                           </Badge>
                         ) : (
                           <Select
@@ -276,7 +310,7 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
                             <SelectContent>
                               {ASSIGNABLE_ROLES.map((r) => (
                                 <SelectItem key={r} value={r}>
-                                  {roleLabel(r)}
+                                  <T>{roleLabel(r)}</T>
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -313,7 +347,7 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
           {pagination && pagination.totalPages > 1 && (
             <div className="flex items-center justify-between border-t border-border p-4 sm:px-6">
               <span className="text-sm text-muted-foreground">
-                Page {pagination.page} of {pagination.totalPages}
+                <T>{"Page"}</T> {pagination.page} <T>{"of"}</T> {pagination.totalPages}
               </span>
               <div className="flex gap-2">
                 <Button
@@ -323,7 +357,7 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
                   disabled={!pagination.hasPrevPage}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
-                  Previous
+                  <T>{"Previous"}</T>
                 </Button>
                 <Button
                   variant="outline"
@@ -332,7 +366,7 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
                   disabled={!pagination.hasNextPage}
                   onClick={() => setPage((p) => p + 1)}
                 >
-                  Next
+                  <T>{"Next"}</T>
                 </Button>
               </div>
             </div>
@@ -348,17 +382,23 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Change user role?</AlertDialogTitle>
+            <AlertDialogTitle>
+              <T>{"Change user role?"}</T>
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              {confirmTarget
-                ? `Change ${confirmTarget.user.name} from ${roleLabel(confirmTarget.user.role)} to ${roleLabel(confirmTarget.role)}?`
-                : ""}
+              <T>
+                {confirmTarget
+                  ? `Change ${confirmTarget.user.name} from ${roleLabel(confirmTarget.user.role)} to ${roleLabel(confirmTarget.role)}?`
+                  : ""}
+              </T>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>
+              <T>{"Cancel"}</T>
+            </AlertDialogCancel>
             <AlertDialogAction disabled={pending} onClick={handleConfirm}>
-              Confirm
+              <T>{"Confirm"}</T>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -384,7 +424,9 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={statusPending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={statusPending}>
+              <T>{"Cancel"}</T>
+            </AlertDialogCancel>
             <AlertDialogAction disabled={statusPending} onClick={handleStatusConfirm}>
               {confirmStatus?.isActive ? "Yes, reactivate" : "Yes, deactivate"}
             </AlertDialogAction>

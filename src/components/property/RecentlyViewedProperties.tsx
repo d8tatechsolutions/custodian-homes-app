@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { T } from "@/components/i18n/T";
 import { PropertyCard } from "@/components/PropertyCard";
 import type { Property } from "@/data/properties";
 
@@ -56,7 +57,9 @@ export function RecentlyViewedProperties() {
 
   return (
     <section className="mt-12">
-      <h2 className="mb-4 font-display text-2xl font-semibold tracking-tight">Recently viewed</h2>
+      <h2 className="mb-4 font-display text-2xl font-semibold tracking-tight">
+        <T>{"Recently viewed"}</T>
+      </h2>
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         {properties.map((property) => (
           <PropertyCard

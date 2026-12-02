@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { T } from "@/components/i18n/T";
 import { Money } from "@/components/money/Money";
 import { MoneyInput, type MoneyValue } from "@/components/money/MoneyInput";
 import { PhotoUploader } from "@/components/tasks/PhotoUploader";
@@ -21,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { taskActions } from "@/hooks/use-maintenance";
+import { useT } from "@/lib/i18n/client";
 import { MAX_TASK_ATTACHMENTS, TASK_PAYER_LABELS, type TaskPayer } from "@/lib/maintenance/enums";
 import { isActiveStatus } from "@/lib/maintenance/status";
 import { cn } from "@/lib/utils";
@@ -38,8 +40,9 @@ interface CostCardProps {
 type Step = { key: string; label: string; done: boolean; current: boolean };
 
 function Stepper({ steps }: { steps: Step[] }) {
+  const t = useT();
   return (
-    <ol className="grid grid-cols-5 gap-1" aria-label="Cost progress">
+    <ol className="grid grid-cols-5 gap-1" aria-label={t("Cost progress")}>
       {steps.map((step, i) => (
         <li key={step.key} className="flex flex-col items-center gap-1 text-center">
           <span
@@ -59,7 +62,7 @@ function Stepper({ steps }: { steps: Step[] }) {
               step.current ? "font-medium" : "text-muted-foreground",
             )}
           >
-            {step.label}
+            <T>{step.label ?? ""}</T>
           </span>
         </li>
       ))}
@@ -75,6 +78,7 @@ export function CostCard({
   invoicesHref,
   onChanged,
 }: CostCardProps) {
+  const t = useT();
   const cost = task.cost;
   const approval = cost?.approval?.status ?? "not_required";
   const active = isActiveStatus(task.status);
@@ -149,8 +153,12 @@ export function CostCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Costs</CardTitle>
-        <CardDescription>All amounts in KES; the USD line is approximate.</CardDescription>
+        <CardTitle>
+          <T>{"Costs"}</T>
+        </CardTitle>
+        <CardDescription>
+          <T>{"All amounts in KES; the USD line is approximate."}</T>
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <Stepper steps={steps} />
@@ -158,14 +166,28 @@ export function CostCard({
         {/* Quote */}
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h4 className="text-sm font-semibold">Quote</h4>
+            <h4 className="text-sm font-semibold">
+              <T>{"Quote"}</T>
+            </h4>
             {approval === "pending" ? (
-              <StatusBadge tone="warning">Waiting for approval</StatusBadge>
+              <StatusBadge tone="warning">
+                <T>{"Waiting for approval"}</T>
+              </StatusBadge>
             ) : null}
-            {approval === "approved" ? <StatusBadge tone="success">Approved</StatusBadge> : null}
-            {approval === "rejected" ? <StatusBadge tone="danger">Rejected</StatusBadge> : null}
+            {approval === "approved" ? (
+              <StatusBadge tone="success">
+                <T>{"Approved"}</T>
+              </StatusBadge>
+            ) : null}
+            {approval === "rejected" ? (
+              <StatusBadge tone="danger">
+                <T>{"Rejected"}</T>
+              </StatusBadge>
+            ) : null}
             {approval === "not_required" && cost?.quote ? (
-              <StatusBadge tone="muted">Within the approval limit</StatusBadge>
+              <StatusBadge tone="muted">
+                <T>{"Within the approval limit"}</T>
+              </StatusBadge>
             ) : null}
           </div>
           {cost?.quote ? (
@@ -175,21 +197,25 @@ export function CostCard({
                 <p className="mt-1 text-muted-foreground">{cost.quote.note}</p>
               ) : null}
               {approval === "rejected" && cost.approval?.note ? (
-                <p className="mt-2 text-destructive">Reason: {cost.approval.note}</p>
+                <p className="mt-2 text-destructive">
+                  <T>{"Reason:"}</T> {cost.approval.note}
+                </p>
               ) : null}
             </div>
           ) : null}
 
           {approval === "pending" && isApprover ? (
             <div className="space-y-2 rounded-xl border border-primary/30 bg-primary/5 p-3">
-              <p className="text-sm font-medium">This cost needs your approval.</p>
+              <p className="text-sm font-medium">
+                <T>{"This cost needs your approval."}</T>
+              </p>
               <Textarea
                 rows={2}
                 maxLength={1000}
                 value={decisionNote}
-                placeholder="Note (required when rejecting)"
+                placeholder={t("Note (required when rejecting)")}
                 onChange={(e) => setDecisionNote(e.target.value)}
-                aria-label="Decision note"
+                aria-label={t("Decision note")}
               />
               <div className="flex gap-2">
                 <Button
@@ -205,7 +231,7 @@ export function CostCard({
                   }
                 >
                   {busy === "approve" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  Approve
+                  <T>{"Approve"}</T>
                 </Button>
                 <Button
                   variant="outline"
@@ -221,13 +247,15 @@ export function CostCard({
                     )
                   }
                 >
-                  Reject
+                  <T>{"Reject"}</T>
                 </Button>
               </div>
             </div>
           ) : null}
           {approval === "pending" && !isApprover ? (
-            <p className="text-xs text-muted-foreground">Work waits until the approver decides.</p>
+            <p className="text-xs text-muted-foreground">
+              <T>{"Work waits until the approver decides."}</T>
+            </p>
           ) : null}
 
           {active && approval !== "pending" ? (
@@ -241,9 +269,9 @@ export function CostCard({
               <Input
                 value={quoteNote}
                 maxLength={1000}
-                placeholder="Who quoted / what it covers (optional)"
+                placeholder={t("Who quoted / what it covers (optional)")}
                 onChange={(e) => setQuoteNote(e.target.value)}
-                aria-label="Quote note"
+                aria-label={t("Quote note")}
               />
               <Button
                 variant="outline"
@@ -265,8 +293,8 @@ export function CostCard({
                   }
                 }}
               >
-                {busy === "quote" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Save
-                quote
+                {busy === "quote" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                <T>{"Save quote"}</T>
               </Button>
             </div>
           ) : null}
@@ -274,7 +302,9 @@ export function CostCard({
 
         {/* Actual cost */}
         <section className="space-y-3">
-          <h4 className="text-sm font-semibold">Actual cost</h4>
+          <h4 className="text-sm font-semibold">
+            <T>{"Actual cost"}</T>
+          </h4>
           <div className="grid gap-3 sm:grid-cols-2">
             <MoneyInput
               label="Labour"
@@ -293,7 +323,7 @@ export function CostCard({
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm">
-              Total: <Money amount={actual} className="font-semibold" />
+              <T>{"Total:"}</T> <Money amount={actual} className="font-semibold" />
             </p>
             <Button
               variant="outline"
@@ -311,8 +341,8 @@ export function CostCard({
                 )
               }
             >
-              {busy === "actual" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Save
-              costs
+              {busy === "actual" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              <T>{"Save costs"}</T>
             </Button>
           </div>
         </section>
@@ -345,7 +375,9 @@ export function CostCard({
 
         {/* Who pays */}
         <section className="space-y-3">
-          <h4 className="text-sm font-semibold">Who pays</h4>
+          <h4 className="text-sm font-semibold">
+            <T>{"Who pays"}</T>
+          </h4>
           {isSupervisor ? (
             <Select
               value={cost?.payer ?? "owner"}
@@ -358,31 +390,33 @@ export function CostCard({
                 )
               }
             >
-              <SelectTrigger aria-label="Who pays" className="sm:w-64">
+              <SelectTrigger aria-label={t("Who pays")} className="sm:w-64">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {(Object.keys(TASK_PAYER_LABELS) as TaskPayer[]).map((p) => (
                   <SelectItem key={p} value={p}>
-                    {TASK_PAYER_LABELS[p]}
+                    <T>{TASK_PAYER_LABELS[p] ?? ""}</T>
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           ) : (
-            <p className="text-sm">{TASK_PAYER_LABELS[cost?.payer ?? "owner"]}</p>
+            <p className="text-sm">
+              <T>{TASK_PAYER_LABELS[cost?.payer ?? "owner"] ?? ""}</T>
+            </p>
           )}
 
           {cost?.payer === "tenant" ? (
             cost.tenantInvoiceId ? (
               <p className="text-sm text-muted-foreground">
-                A draft invoice was created for the tenant.{" "}
+                <T>{"A draft invoice was created for the tenant."}</T>{" "}
                 {invoicesHref ? (
                   <Link
                     href={invoicesHref}
                     className="text-primary underline-offset-4 hover:underline"
                   >
-                    Review and issue it in Invoices
+                    <T>{"Review and issue it in Invoices"}</T>
                   </Link>
                 ) : null}
               </p>
@@ -396,7 +430,7 @@ export function CostCard({
                 }
               >
                 {busy === "bill" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Bill tenant{" "}
+                <T>{"Bill tenant"}</T>{" "}
                 <span className="ml-1 opacity-80">
                   (<Money amount={actual} showConverted={false} />)
                 </span>
@@ -409,7 +443,9 @@ export function CostCard({
         {vendorJob ? (
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-semibold">Service provider payment</h4>
+              <h4 className="text-sm font-semibold">
+                <T>{"Service provider payment"}</T>
+              </h4>
               <StatusBadge tone={vendorPaid ? "success" : "warning"}>
                 {vendorPaid ? "Paid" : "Not paid"}
               </StatusBadge>
@@ -433,28 +469,32 @@ export function CostCard({
                       )
                     }
                   >
-                    Undo
+                    <T>{"Undo"}</T>
                   </Button>
                 </div>
               ) : (
                 <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                   <div className="space-y-1.5">
-                    <Label htmlFor="pay-method">Method</Label>
+                    <Label htmlFor="pay-method">
+                      <T>{"Method"}</T>
+                    </Label>
                     <Input
                       id="pay-method"
                       value={payMethod}
                       maxLength={60}
-                      placeholder="M-Pesa, bank, cash"
+                      placeholder={t("M-Pesa, bank, cash")}
                       onChange={(e) => setPayMethod(e.target.value)}
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="pay-ref">Reference</Label>
+                    <Label htmlFor="pay-ref">
+                      <T>{"Reference"}</T>
+                    </Label>
                     <Input
                       id="pay-ref"
                       value={payRef}
                       maxLength={120}
-                      placeholder="Transaction code"
+                      placeholder={t("Transaction code")}
                       onChange={(e) => setPayRef(e.target.value)}
                     />
                   </div>
@@ -472,7 +512,7 @@ export function CostCard({
                       )
                     }
                   >
-                    Mark paid
+                    <T>{"Mark paid"}</T>
                   </Button>
                 </div>
               )

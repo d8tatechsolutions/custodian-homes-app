@@ -6,14 +6,16 @@ import { UserInviteCard } from "@/components/admin/UserInviteCard";
 import { UserRoleManager } from "@/components/admin/UserRoleManager";
 import { DashboardShell } from "@/components/DashboardShell";
 import { systemAdminNav } from "@/config/dashboardNav";
+import { useT } from "@/lib/i18n/client";
 
 const SystemAdminUsersPage = () => {
+  const t = useT();
   const [refreshKey, setRefreshKey] = useState(0);
   return (
     <DashboardShell
       roleName="System Administrator"
       nav={systemAdminNav}
-      title="Users & Roles"
+      title={t("Users & Roles")}
       subtitle="Manage platform users and their roles."
     >
       <UserInviteCard onCreated={() => setRefreshKey((k) => k + 1)} />

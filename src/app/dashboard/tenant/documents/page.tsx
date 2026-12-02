@@ -4,6 +4,7 @@ import { Download, FileStack, FileText, Upload } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +21,7 @@ import { tenantNav } from "@/config/dashboardNav";
 import { useDocuments } from "@/hooks/use-documents";
 import type { DocumentCategory } from "@/lib/domain-enums";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { matchesQuery } from "@/lib/search";
 import type { DashboardDocument } from "@/types/communications";
 
@@ -33,6 +35,7 @@ const categoryClass: Record<DocumentCategory, string> = {
 };
 
 const TenantDocumentsPage = () => {
+  const t = useT();
   const { items } = useDocuments();
   const [query, setQuery] = useState("");
   const sorted = [...items]
@@ -52,14 +55,14 @@ const TenantDocumentsPage = () => {
     link.download = `${doc.name.replace(/\s+/g, "-").toLowerCase()}.txt`;
     link.click();
     URL.revokeObjectURL(url);
-    toast.success("Document downloaded");
+    toast.success(t("Document downloaded"));
   };
 
   return (
     <DashboardShell
       roleName="Tenant"
       nav={tenantNav}
-      title="Documents"
+      title={t("Documents")}
       subtitle="Your lease, receipts and property documents in one place."
     >
       <div className="mb-6 grid gap-4 md:grid-cols-3">
@@ -84,19 +87,27 @@ const TenantDocumentsPage = () => {
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-semibold">My documents</h2>
-          <p className="text-sm text-muted-foreground">{items.length} documents</p>
+          <h2 className="font-display text-xl font-semibold">
+            <T>{"My documents"}</T>
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {items.length} <T>{"documents"}</T>
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <SearchInput
             value={query}
             onChange={setQuery}
-            placeholder="Search documents…"
+            placeholder={t("Search documents…")}
             className="w-full sm:w-56"
           />
-          <Button variant="outline" className="rounded-full" onClick={() => toast.info("Uploads")}>
+          <Button
+            variant="outline"
+            className="rounded-full"
+            onClick={() => toast.info(t("Uploads"))}
+          >
             <Upload className="h-4 w-4" />
-            Request a document
+            <T>{"Request a document"}</T>
           </Button>
         </div>
       </div>
@@ -105,7 +116,9 @@ const TenantDocumentsPage = () => {
         {sorted.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center">
             <FileStack className="mx-auto h-8 w-8 text-muted-foreground" />
-            <h3 className="mt-3 font-display text-xl">No documents yet</h3>
+            <h3 className="mt-3 font-display text-xl">
+              <T>{"No documents yet"}</T>
+            </h3>
             <p className="mt-1 text-sm text-muted-foreground">
               {items.length > 0
                 ? "No documents match your search."
@@ -117,11 +130,21 @@ const TenantDocumentsPage = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Document</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Added</TableHead>
-                  <TableHead>Size</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
+                  <TableHead>
+                    <T>{"Document"}</T>
+                  </TableHead>
+                  <TableHead>
+                    <T>{"Category"}</T>
+                  </TableHead>
+                  <TableHead>
+                    <T>{"Added"}</T>
+                  </TableHead>
+                  <TableHead>
+                    <T>{"Size"}</T>
+                  </TableHead>
+                  <TableHead className="text-right">
+                    <T>{"Action"}</T>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -135,7 +158,7 @@ const TenantDocumentsPage = () => {
                         <div>
                           <p className="font-medium">{doc.name}</p>
                           <p className="text-xs text-muted-foreground">
-                            {doc.property} · by {doc.uploadedBy}
+                            {doc.property} <T>{"· by"}</T> {doc.uploadedBy}
                           </p>
                         </div>
                       </div>
@@ -144,7 +167,7 @@ const TenantDocumentsPage = () => {
                       <Badge
                         className={`capitalize ${categoryClass[doc.category]} hover:opacity-100`}
                       >
-                        {doc.category}
+                        <T>{doc.category ?? ""}</T>
                       </Badge>
                     </TableCell>
                     <TableCell className="text-muted-foreground">
@@ -159,7 +182,7 @@ const TenantDocumentsPage = () => {
                         onClick={() => download(doc)}
                       >
                         <Download className="h-4 w-4" />
-                        Download
+                        <T>{"Download"}</T>
                       </Button>
                     </TableCell>
                   </TableRow>

@@ -53,7 +53,9 @@ export const Faq = ({ asPage = false }: { asPage?: boolean }) => {
       />
       <div className={asPage ? "container pb-12 pt-16 md:pt-24" : "container py-20"}>
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-medium uppercase tracking-widest text-primary">FAQ</p>
+          <p className="text-sm font-medium uppercase tracking-widest text-primary">
+            <T>{"FAQ"}</T>
+          </p>
           <Heading className="mt-2 font-display text-3xl font-semibold tracking-tight text-balance md:text-5xl">
             <T>{asPage ? "Frequently asked questions" : "Questions, answered."}</T>
           </Heading>

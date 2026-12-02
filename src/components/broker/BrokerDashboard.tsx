@@ -10,6 +10,7 @@ import { BrokerOwnListingsPanel } from "@/components/brokers/BrokerOwnListingsPa
 import { BrokerRequestsPanel } from "@/components/brokers/BrokerRequestsPanel";
 import { describeTerms, type StoredTerms } from "@/components/brokers/CommissionTermsFields";
 import { DashboardShell } from "@/components/DashboardShell";
+import { T } from "@/components/i18n/T";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +29,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useBrokerBids } from "@/hooks/use-broker-bids";
 import { useReleaseFlags } from "@/hooks/use-fx";
 import { formatDate, formatKES } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 
 const LINKABLE_TABS = new Set(["requests", "own", "enquiries", "find"]);
 
@@ -96,6 +98,7 @@ const errorText = (err: unknown, fallback: string) =>
   err instanceof Error && err.message ? err.message : fallback;
 
 export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
+  const t = useT();
   const { user } = useAuth();
   const [profile, setProfile] = useState<BrokerProfileView | null>(null);
   const [listings, setListings] = useState<BrokerListingView[]>([]);
@@ -167,9 +170,9 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
       if (commissionData) setCommissions(commissionData.data || []);
     } catch (err) {
       console.error(err);
-      toast.error("Failed to load broker information");
+      toast.error(t("Failed to load broker information"));
     }
-  }, [user]);
+  }, [user, t]);
 
   useEffect(() => {
     fetchBrokerData();
@@ -210,7 +213,7 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
 
       const data = await res.json();
       setProfile(data.profile);
-      toast.success("Profile saved successfully");
+      toast.success(t("Profile saved successfully"));
       fetchBrokerData();
     } catch (err) {
       toast.error(errorText(err, "Failed to update profile"));
@@ -230,7 +233,7 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
         throw new Error(data.error || "Failed to generate share link");
       }
 
-      toast.success("Share link generated!");
+      toast.success(t("Share link generated!"));
       fetchBrokerData();
     } catch (err) {
       toast.error(errorText(err, "Failed to generate link"));
@@ -248,7 +251,7 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
         throw new Error(data.error || "Failed to accept agreement");
       }
 
-      toast.success("Commission agreement accepted");
+      toast.success(t("Commission agreement accepted"));
       fetchBrokerData();
     } catch (err) {
       toast.error(errorText(err, "Failed to accept agreement"));
@@ -259,7 +262,7 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
     const fullUrl = `${window.location.origin}${text}`;
     navigator.clipboard.writeText(fullUrl);
     setCopiedCode(code);
-    toast.success("Share link copied to clipboard");
+    toast.success(t("Share link copied to clipboard"));
     setTimeout(() => setCopiedCode(null), 2500);
   };
 
@@ -267,7 +270,7 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
     if (!profile) {
       return (
         <Badge variant="outline" className="border-amber-500 text-amber-500">
-          Unregistered
+          <T>{"Unregistered"}</T>
         </Badge>
       );
     }
@@ -275,21 +278,33 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
       case "verified":
         return (
           <Badge className="bg-emerald-600 text-white hover:bg-emerald-700">
-            <Shield className="mr-1 h-3 w-3" /> Verified Broker
+            <Shield className="mr-1 h-3 w-3" /> <T>{"Verified Broker"}</T>
           </Badge>
         );
       case "pending":
         return (
           <Badge variant="outline" className="border-amber-500 text-amber-500">
-            Pending Verification
+            <T>{"Pending Verification"}</T>
           </Badge>
         );
       case "suspended":
-        return <Badge variant="destructive">Suspended</Badge>;
+        return (
+          <Badge variant="destructive">
+            <T>{"Suspended"}</T>
+          </Badge>
+        );
       case "rejected":
-        return <Badge variant="destructive">Rejected</Badge>;
+        return (
+          <Badge variant="destructive">
+            <T>{"Rejected"}</T>
+          </Badge>
+        );
       default:
-        return <Badge variant="outline">{profile.status}</Badge>;
+        return (
+          <Badge variant="outline">
+            <T>{profile.status ?? ""}</T>
+          </Badge>
+        );
     }
   };
 
@@ -297,7 +312,7 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
     <DashboardShell
       roleName="Broker"
       nav={nav}
-      title="Broker Workspace"
+      title={t("Broker Workspace")}
       subtitle="Manage your authorized distribution, generate tracked share links, and review commission terms."
     >
       <div className="space-y-6">
@@ -320,11 +335,15 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
             <div className="flex items-center gap-4 text-sm">
               <div className="rounded-lg border border-border px-3 py-2 text-center">
                 <span className="block font-bold text-foreground">{authorizations.length}</span>
-                <span className="text-xs text-muted-foreground">Authorizations</span>
+                <span className="text-xs text-muted-foreground">
+                  <T>{"Authorizations"}</T>
+                </span>
               </div>
               <div className="rounded-lg border border-border px-3 py-2 text-center">
                 <span className="block font-bold text-foreground">{listings.length}</span>
-                <span className="text-xs text-muted-foreground">Active Listings</span>
+                <span className="text-xs text-muted-foreground">
+                  <T>{"Active Listings"}</T>
+                </span>
               </div>
             </div>
           )}
@@ -338,28 +357,52 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                 flags.brokerBids ? "w-max" : "w-full max-w-2xl sm:grid sm:grid-cols-5"
               }
             >
-              <TabsTrigger value="listings">Market Listings</TabsTrigger>
-              {flags.brokerBids ? <TabsTrigger value="find">Find listings</TabsTrigger> : null}
+              <TabsTrigger value="listings">
+                <T>{"Market Listings"}</T>
+              </TabsTrigger>
+              {flags.brokerBids ? (
+                <TabsTrigger value="find">
+                  <T>{"Find listings"}</T>
+                </TabsTrigger>
+              ) : null}
               {flags.brokerBids ? (
                 <TabsTrigger value="requests">
-                  My requests
+                  <T>{"My requests"}</T>
                   {bids.some((b) => b.awaiting === "broker") ? (
                     <>
                       <span
                         className="ml-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-primary"
                         aria-hidden="true"
                       />
-                      <span className="sr-only">(needs your answer)</span>
+                      <span className="sr-only">
+                        <T>{"(needs your answer)"}</T>
+                      </span>
                     </>
                   ) : null}
                 </TabsTrigger>
               ) : null}
-              {flags.brokerBids ? <TabsTrigger value="own">My properties</TabsTrigger> : null}
-              {flags.brokerBids ? <TabsTrigger value="enquiries">Enquiries</TabsTrigger> : null}
-              <TabsTrigger value="prospects">Prospects</TabsTrigger>
-              <TabsTrigger value="commissions">Commissions</TabsTrigger>
-              <TabsTrigger value="authorizations">Authorizations</TabsTrigger>
-              <TabsTrigger value="profile">Profile & Terms</TabsTrigger>
+              {flags.brokerBids ? (
+                <TabsTrigger value="own">
+                  <T>{"My properties"}</T>
+                </TabsTrigger>
+              ) : null}
+              {flags.brokerBids ? (
+                <TabsTrigger value="enquiries">
+                  <T>{"Enquiries"}</T>
+                </TabsTrigger>
+              ) : null}
+              <TabsTrigger value="prospects">
+                <T>{"Prospects"}</T>
+              </TabsTrigger>
+              <TabsTrigger value="commissions">
+                <T>{"Commissions"}</T>
+              </TabsTrigger>
+              <TabsTrigger value="authorizations">
+                <T>{"Authorizations"}</T>
+              </TabsTrigger>
+              <TabsTrigger value="profile">
+                <T>{"Profile & Terms"}</T>
+              </TabsTrigger>
             </TabsList>
           </div>
 
@@ -391,9 +434,15 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
           <TabsContent value="listings" className="mt-6 space-y-4">
             <div className="rounded-xl border border-border bg-card">
               <div className="border-b border-border p-4">
-                <h3 className="font-semibold">Distributable Listings</h3>
+                <h3 className="font-semibold">
+                  <T>{"Distributable Listings"}</T>
+                </h3>
                 <p className="text-xs text-muted-foreground">
-                  Listings matching your authorized properties and active commission agreements.
+                  <T>
+                    {
+                      "Listings matching your authorized properties and active commission agreements."
+                    }
+                  </T>
                 </p>
               </div>
 
@@ -410,11 +459,21 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Listing</TableHead>
-                        <TableHead>Property / Unit</TableHead>
-                        <TableHead>Asking Rent</TableHead>
-                        <TableHead>Distribution Link</TableHead>
-                        <TableHead className="text-right">Action</TableHead>
+                        <TableHead>
+                          <T>{"Listing"}</T>
+                        </TableHead>
+                        <TableHead>
+                          <T>{"Property / Unit"}</T>
+                        </TableHead>
+                        <TableHead>
+                          <T>{"Asking Rent"}</T>
+                        </TableHead>
+                        <TableHead>
+                          <T>{"Distribution Link"}</T>
+                        </TableHead>
+                        <TableHead className="text-right">
+                          <T>{"Action"}</T>
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -424,14 +483,14 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                           <TableCell>
                             <span className="block text-sm">{l.property.title}</span>
                             <span className="text-xs text-muted-foreground">
-                              Unit {l.unit.unitNumber} • {l.unit.beds} Bed
+                              <T>{"Unit"}</T> {l.unit.unitNumber} • {l.unit.beds} <T>{"Bed"}</T>
                             </span>
                           </TableCell>
                           <TableCell>
                             {formatKES(l.askingRent)}
                             {l.serviceCharge > 0 && (
                               <span className="block text-xs text-muted-foreground">
-                                + {formatKES(l.serviceCharge)} sc
+                                + {formatKES(l.serviceCharge)} <T>{"sc"}</T>
                               </span>
                             )}
                           </TableCell>
@@ -459,7 +518,7 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                                   href={l.shareUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  aria-label="Open share link"
+                                  aria-label={t("Open share link")}
                                   className="text-muted-foreground hover:text-foreground"
                                 >
                                   <ExternalLink className="h-3.5 w-3.5" />
@@ -467,7 +526,7 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                               </div>
                             ) : (
                               <span className="text-xs text-muted-foreground">
-                                Not yet distributed
+                                <T>{"Not yet distributed"}</T>
                               </span>
                             )}
                           </TableCell>
@@ -478,11 +537,11 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                                 variant="outline"
                                 onClick={() => copyToClipboard(l.shareUrl ?? "", l.shareCode ?? "")}
                               >
-                                Copy Link
+                                <T>{"Copy Link"}</T>
                               </Button>
                             ) : (
                               <Button size="sm" onClick={() => handlePublish(l.id)}>
-                                Get Share Link
+                                <T>{"Get Share Link"}</T>
                               </Button>
                             )}
                           </TableCell>
@@ -499,26 +558,42 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
           <TabsContent value="prospects" className="mt-6 space-y-4">
             <div className="rounded-xl border border-border bg-card">
               <div className="border-b border-border p-4">
-                <h3 className="font-semibold">Attributed Prospects</h3>
+                <h3 className="font-semibold">
+                  <T>{"Attributed Prospects"}</T>
+                </h3>
                 <p className="text-xs text-muted-foreground">
-                  Applications that originated from your tracked share links. Tenant contact details
-                  are withheld — only reference codes and status are shown.
+                  <T>
+                    {
+                      "Applications that originated from your tracked share links. Tenant contact details are withheld — only reference codes and status are shown."
+                    }
+                  </T>
                 </p>
               </div>
 
               {prospects.length === 0 ? (
                 <div className="p-8 text-center text-sm text-muted-foreground">
-                  No prospects yet. Share your listing links to start tracking attributed
-                  applications.
+                  <T>
+                    {
+                      "No prospects yet. Share your listing links to start tracking attributed applications."
+                    }
+                  </T>
                 </div>
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Reference</TableHead>
-                      <TableHead>Unit</TableHead>
-                      <TableHead>Applied</TableHead>
-                      <TableHead>Status</TableHead>
+                      <TableHead>
+                        <T>{"Reference"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"Unit"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"Applied"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"Status"}</T>
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -529,7 +604,7 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                         <TableCell>{new Date(p.appliedAt).toLocaleDateString()}</TableCell>
                         <TableCell>
                           <Badge variant="outline" className="capitalize">
-                            {p.status}
+                            <T>{p.status ?? ""}</T>
                           </Badge>
                         </TableCell>
                       </TableRow>
@@ -544,7 +619,9 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
           <TabsContent value="commissions" className="mt-6 space-y-4">
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="rounded-xl border border-border bg-card p-4">
-                <p className="text-xs text-muted-foreground">Pending / Eligible</p>
+                <p className="text-xs text-muted-foreground">
+                  <T>{"Pending / Eligible"}</T>
+                </p>
                 <p className="mt-1 text-xl font-semibold">
                   {formatKES(
                     commissions
@@ -554,7 +631,9 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                 </p>
               </div>
               <div className="rounded-xl border border-border bg-card p-4">
-                <p className="text-xs text-muted-foreground">Approved for payout</p>
+                <p className="text-xs text-muted-foreground">
+                  <T>{"Approved for payout"}</T>
+                </p>
                 <p className="mt-1 text-xl font-semibold">
                   {formatKES(
                     commissions
@@ -564,7 +643,9 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                 </p>
               </div>
               <div className="rounded-xl border border-border bg-card p-4">
-                <p className="text-xs text-muted-foreground">Paid to date</p>
+                <p className="text-xs text-muted-foreground">
+                  <T>{"Paid to date"}</T>
+                </p>
                 <p className="mt-1 text-xl font-semibold">
                   {formatKES(
                     commissions
@@ -577,29 +658,49 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
 
             <div className="rounded-xl border border-border bg-card">
               <div className="border-b border-border p-4">
-                <h3 className="font-semibold">Commission Accruals</h3>
+                <h3 className="font-semibold">
+                  <T>{"Commission Accruals"}</T>
+                </h3>
                 <p className="text-xs text-muted-foreground">
-                  Commission accrues from collected rent only. Payouts are released after finance
-                  approval; tax is withheld at the agreed rate.
+                  <T>
+                    {
+                      "Commission accrues from collected rent only. Payouts are released after finance approval; tax is withheld at the agreed rate."
+                    }
+                  </T>
                 </p>
               </div>
 
               {commissions.length === 0 ? (
                 <div className="p-8 text-center text-sm text-muted-foreground">
-                  No commission accrued yet. Accruals appear after a tenant&apos;s rent payment
-                  settles on an attributed lease.
+                  <T>
+                    {
+                      "No commission accrued yet. Accruals appear after a tenant's rent payment settles on an attributed lease."
+                    }
+                  </T>
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Invoice</TableHead>
-                        <TableHead>Basis</TableHead>
-                        <TableHead>Gross</TableHead>
-                        <TableHead>Tax</TableHead>
-                        <TableHead>Net</TableHead>
-                        <TableHead>Status</TableHead>
+                        <TableHead>
+                          <T>{"Invoice"}</T>
+                        </TableHead>
+                        <TableHead>
+                          <T>{"Basis"}</T>
+                        </TableHead>
+                        <TableHead>
+                          <T>{"Gross"}</T>
+                        </TableHead>
+                        <TableHead>
+                          <T>{"Tax"}</T>
+                        </TableHead>
+                        <TableHead>
+                          <T>{"Net"}</T>
+                        </TableHead>
+                        <TableHead>
+                          <T>{"Status"}</T>
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -625,7 +726,7 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                               }
                               className="capitalize"
                             >
-                              {c.status}
+                              <T>{c.status ?? ""}</T>
                             </Badge>
                           </TableCell>
                         </TableRow>
@@ -641,24 +742,34 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
           <TabsContent value="authorizations" className="mt-6 space-y-6">
             <div className="rounded-xl border border-border bg-card">
               <div className="border-b border-border p-4">
-                <h3 className="font-semibold">Active Scope Authorizations</h3>
+                <h3 className="font-semibold">
+                  <T>{"Active Scope Authorizations"}</T>
+                </h3>
                 <p className="text-xs text-muted-foreground">
-                  Properties, blocks, or units you are authorized to represent.
+                  <T>{"Properties, blocks, or units you are authorized to represent."}</T>
                 </p>
               </div>
 
               {authorizations.length === 0 ? (
                 <div className="p-8 text-center text-sm text-muted-foreground">
-                  No active property or unit authorizations.
+                  <T>{"No active property or unit authorizations."}</T>
                 </div>
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Property</TableHead>
-                      <TableHead>Applies to</TableHead>
-                      <TableHead>Granted</TableHead>
-                      <TableHead>Status</TableHead>
+                      <TableHead>
+                        <T>{"Property"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"Applies to"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"Granted"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"Status"}</T>
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -691,24 +802,34 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
 
             <div className="rounded-xl border border-border bg-card">
               <div className="border-b border-border p-4">
-                <h3 className="font-semibold">Commission Agreements</h3>
+                <h3 className="font-semibold">
+                  <T>{"Commission Agreements"}</T>
+                </h3>
                 <p className="text-xs text-muted-foreground">
-                  Agreed commercial commission terms associated with your authorizations.
+                  <T>{"Agreed commercial commission terms associated with your authorizations."}</T>
                 </p>
               </div>
 
               {agreements.length === 0 ? (
                 <div className="p-8 text-center text-sm text-muted-foreground">
-                  No commission agreements found.
+                  <T>{"No commission agreements found."}</T>
                 </div>
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Property</TableHead>
-                      <TableHead>Commission</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Action</TableHead>
+                      <TableHead>
+                        <T>{"Property"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"Commission"}</T>
+                      </TableHead>
+                      <TableHead>
+                        <T>{"Status"}</T>
+                      </TableHead>
+                      <TableHead className="text-right">
+                        <T>{"Action"}</T>
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -741,7 +862,7 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                         <TableCell className="text-right">
                           {agr.status === "draft" && (
                             <Button size="sm" onClick={() => handleAcceptAgreement(agr._id)}>
-                              Accept Terms
+                              <T>{"Accept Terms"}</T>
                             </Button>
                           )}
                         </TableCell>
@@ -756,27 +877,37 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
           {/* Profile Tab */}
           <TabsContent value="profile" className="mt-6">
             <div className="rounded-xl border border-border bg-card p-6 max-w-2xl">
-              <h3 className="text-lg font-semibold">Broker Profile Information</h3>
+              <h3 className="text-lg font-semibold">
+                <T>{"Broker Profile Information"}</T>
+              </h3>
               <p className="text-xs text-muted-foreground mt-1">
-                Your profile information is reviewed by platform administrators for verification.
+                <T>
+                  {
+                    "Your profile information is reviewed by platform administrators for verification."
+                  }
+                </T>
               </p>
 
               <form onSubmit={handleSaveProfile} className="mt-6 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="agencyName">Agency Name</Label>
+                    <Label htmlFor="agencyName">
+                      <T>{"Agency Name"}</T>
+                    </Label>
                     <Input
                       id="agencyName"
-                      placeholder="e.g. Apex Real Estate"
+                      placeholder={t("e.g. Apex Real Estate")}
                       value={agencyName}
                       onChange={(e) => setAgencyName(e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="licenseNumber">Estate Agent License #</Label>
+                    <Label htmlFor="licenseNumber">
+                      <T>{"Estate Agent License #"}</T>
+                    </Label>
                     <Input
                       id="licenseNumber"
-                      placeholder="e.g. EARB/2026/1234"
+                      placeholder={t("e.g. EARB/2026/1234")}
                       value={licenseNumber}
                       onChange={(e) => setLicenseNumber(e.target.value)}
                     />
@@ -785,7 +916,9 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="phone">Phone Number</Label>
+                    <Label htmlFor="phone">
+                      <T>{"Phone Number"}</T>
+                    </Label>
                     <Input
                       id="phone"
                       placeholder="+254..."
@@ -795,11 +928,13 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="email">Business Email</Label>
+                    <Label htmlFor="email">
+                      <T>{"Business Email"}</T>
+                    </Label>
                     <Input
                       id="email"
                       type="email"
-                      placeholder="broker@example.com"
+                      placeholder={t("broker@example.com")}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
@@ -808,10 +943,14 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                 </div>
 
                 <div className="border-t border-border pt-4">
-                  <h4 className="font-medium text-sm">Payout Method</h4>
+                  <h4 className="font-medium text-sm">
+                    <T>{"Payout Method"}</T>
+                  </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
                     <div className="space-y-2">
-                      <Label htmlFor="payoutType">Payout Type</Label>
+                      <Label htmlFor="payoutType">
+                        <T>{"Payout Type"}</T>
+                      </Label>
                       <select
                         id="payoutType"
                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"

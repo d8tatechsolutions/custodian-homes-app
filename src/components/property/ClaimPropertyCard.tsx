@@ -3,6 +3,7 @@
 import { ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useT } from "@/lib/i18n/client";
 
 interface MyClaim {
   id: string;
@@ -27,6 +29,7 @@ interface MyClaim {
  * claimant full management of the property alongside the current owner.
  */
 export function ClaimPropertyCard({ propertyId }: { propertyId: string }) {
+  const t = useT();
   const [claim, setClaim] = useState<MyClaim | null>(null);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -53,7 +56,7 @@ export function ClaimPropertyCard({ propertyId }: { propertyId: string }) {
 
   const submit = async () => {
     if (!evidence.trim()) {
-      toast.error("Tell us why this property is yours");
+      toast.error(t("Tell us why this property is yours"));
       return;
     }
     setSending(true);
@@ -65,12 +68,14 @@ export function ClaimPropertyCard({ propertyId }: { propertyId: string }) {
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(json.error || "Could not send the claim");
-      toast.success("Claim sent", { description: "A platform administrator will review it." });
+      toast.success(t("Claim sent"), {
+        description: t("A platform administrator will review it."),
+      });
       setOpen(false);
       setEvidence("");
       void load();
     } catch (err) {
-      toast.error("Could not send the claim", {
+      toast.error(t("Could not send the claim"), {
         description: err instanceof Error ? err.message : undefined,
       });
     } finally {
@@ -83,15 +88,18 @@ export function ClaimPropertyCard({ propertyId }: { propertyId: string }) {
   if (claim?.status === "pending") {
     return (
       <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-        Your claim on this property is being reviewed. You&apos;ll get a notification with the
-        decision.
+        <T>
+          {
+            "Your claim on this property is being reviewed. You'll get a notification with the decision."
+          }
+        </T>
       </p>
     );
   }
   if (claim?.status === "approved") {
     return (
       <p className="rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success">
-        Your claim was approved. You can manage this property from your portfolio.
+        <T>{"Your claim was approved. You can manage this property from your portfolio."}</T>
       </p>
     );
   }
@@ -100,8 +108,9 @@ export function ClaimPropertyCard({ propertyId }: { propertyId: string }) {
     <>
       {claim?.status === "rejected" && (
         <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-          Your last claim was not approved{claim.decisionNote ? `: ${claim.decisionNote}` : "."} You
-          can send a new one with more evidence.
+          <T>{"Your last claim was not approved"}</T>
+          {claim.decisionNote ? `: ${claim.decisionNote}` : "."}{" "}
+          <T>{"You can send a new one with more evidence."}</T>
         </p>
       )}
       <Button
@@ -111,24 +120,33 @@ export function ClaimPropertyCard({ propertyId }: { propertyId: string }) {
         onClick={() => setOpen(true)}
       >
         <ShieldCheck className="mr-2 h-4 w-4" />
-        Is this your property? Claim it
+        <T>{"Is this your property? Claim it"}</T>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Claim this property</DialogTitle>
+            <DialogTitle>
+              <T>{"Claim this property"}</T>
+            </DialogTitle>
             <DialogDescription>
-              A platform administrator checks your claim. If approved, you manage this property
-              (tenants, invoices, leases and staff) alongside its current owner.
+              <T>
+                {
+                  "A platform administrator checks your claim. If approved, you manage this property (tenants, invoices, leases and staff) alongside its current owner."
+                }
+              </T>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <Label htmlFor="claim-evidence">Why is this property yours?</Label>
+            <Label htmlFor="claim-evidence">
+              <T>{"Why is this property yours?"}</T>
+            </Label>
             <Textarea
               id="claim-evidence"
               rows={5}
               maxLength={2000}
-              placeholder="For example: title deed number, the agency that manages it for you, or who can confirm it."
+              placeholder={t(
+                "For example: title deed number, the agency that manages it for you, or who can confirm it.",
+              )}
               value={evidence}
               onChange={(e) => setEvidence(e.target.value)}
             />
@@ -136,10 +154,10 @@ export function ClaimPropertyCard({ propertyId }: { propertyId: string }) {
           </div>
           <DialogFooter>
             <Button variant="outline" className="rounded-full" onClick={() => setOpen(false)}>
-              Cancel
+              <T>{"Cancel"}</T>
             </Button>
             <Button className="rounded-full" disabled={sending} onClick={() => void submit()}>
-              Send claim
+              <T>{"Send claim"}</T>
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "@/components/i18n/T";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -55,7 +56,9 @@ export function AssigneeSelect({
 
   return (
     <div className="space-y-1.5">
-      <Label>{label}</Label>
+      <Label>
+        <T>{label ?? ""}</T>
+      </Label>
       <Select
         value={encodeAssignee(value)}
         disabled={disabled || !propertyId || loading}
@@ -67,20 +70,28 @@ export function AssigneeSelect({
           />
         </SelectTrigger>
         <SelectContent>
-          {allowUnassigned ? <SelectItem value={NONE}>Unassigned</SelectItem> : null}
+          {allowUnassigned ? (
+            <SelectItem value={NONE}>
+              <T>{"Unassigned"}</T>
+            </SelectItem>
+          ) : null}
           {assignees.staff.length > 0 ? (
             <SelectGroup>
-              <SelectLabel>Staff</SelectLabel>
+              <SelectLabel>
+                <T>{"Staff"}</T>
+              </SelectLabel>
               {assignees.staff.map((s) => (
                 <SelectItem key={s.id} value={`staff:${s.id}`}>
-                  {s.name} · {roleLabel(s.role, s.staffTitle)}
+                  {s.name} · <T>{roleLabel(s.role, s.staffTitle) ?? ""}</T>
                 </SelectItem>
               ))}
             </SelectGroup>
           ) : null}
           {assignees.vendors.length > 0 ? (
             <SelectGroup>
-              <SelectLabel>Service providers</SelectLabel>
+              <SelectLabel>
+                <T>{"Service providers"}</T>
+              </SelectLabel>
               {assignees.vendors.map((v) => (
                 <SelectItem key={v.id} value={`vendor:${v.id}`}>
                   {v.name}
@@ -91,7 +102,7 @@ export function AssigneeSelect({
           ) : null}
           {empty && !loading ? (
             <SelectItem value="__empty__" disabled>
-              No staff or service providers on this property yet
+              <T>{"No staff or service providers on this property yet"}</T>
             </SelectItem>
           ) : null}
         </SelectContent>

@@ -6,11 +6,14 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import AuthLayout from "@/components/AuthLayout";
+import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useT } from "@/lib/i18n/client";
 
 const ForgotPasswordForm = () => {
+  const t = useT();
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
@@ -30,7 +33,7 @@ const ForgotPasswordForm = () => {
       }
       setSent(true);
     } catch (err) {
-      toast.error("Reset request failed", {
+      toast.error(t("Reset request failed"), {
         description: err instanceof Error ? err.message : "Please try again later.",
       });
     } finally {
@@ -39,27 +42,33 @@ const ForgotPasswordForm = () => {
   };
 
   return (
-    <AuthLayout title="Reset your password" subtitle="We'll email you a link to set a new one.">
+    <AuthLayout
+      title={t("Reset your password")}
+      subtitle="We'll email you a link to set a new one."
+    >
       {!sent ? (
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="fp-email">Email</Label>
+            <Label htmlFor="fp-email">
+              <T>{"Email"}</T>
+            </Label>
             <Input
               id="fp-email"
               type="email"
-              placeholder="you@example.com"
+              placeholder={t("you@example.com")}
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
           <Button type="submit" className="w-full rounded-full" disabled={submitting}>
-            {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Send reset link
+            {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{" "}
+            <T>{"Send reset link"}</T>
           </Button>
           <p className="text-center text-xs text-muted-foreground">
-            Remembered it?{" "}
+            <T>{"Remembered it?"}</T>{" "}
             <Link href="/auth" className="font-medium text-primary hover:underline">
-              Sign in
+              <T>{"Sign in"}</T>
             </Link>
           </p>
         </form>
@@ -69,11 +78,13 @@ const ForgotPasswordForm = () => {
             <MailCheck className="h-6 w-6 text-primary" />
           </span>
           <p className="text-sm text-muted-foreground">
-            If an account exists for <strong className="text-foreground">{email}</strong>, a
-            password reset link is on its way. Check your inbox (and spam).
+            <T>{"If an account exists for"}</T> <strong className="text-foreground">{email}</strong>
+            <T>{", a password reset link is on its way. Check your inbox (and spam)."}</T>
           </p>
           <Button asChild variant="ghost" className="w-full rounded-full">
-            <Link href="/auth">Back to sign in</Link>
+            <Link href="/auth">
+              <T>{"Back to sign in"}</T>
+            </Link>
           </Button>
         </div>
       )}

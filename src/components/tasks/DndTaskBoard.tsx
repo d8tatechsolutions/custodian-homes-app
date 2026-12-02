@@ -19,6 +19,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { type ReactNode, useMemo, useState } from "react";
+import { T } from "@/components/i18n/T";
 import { cn } from "@/lib/utils";
 
 export interface BoardColumn {
@@ -100,7 +101,7 @@ function Column({
       )}
     >
       <h3 className="mb-3 flex items-center justify-between px-1 text-sm font-semibold">
-        {column.title}
+        <T>{column.title ?? ""}</T>
         <span className="rounded-full bg-background px-2 py-0.5 text-xs text-muted-foreground">
           {count}
         </span>
