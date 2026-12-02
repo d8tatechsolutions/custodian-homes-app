@@ -147,6 +147,11 @@ re-implement them.
   (`lib/sms`, Africa's Talking, off until `AT_USERNAME`/`AT_API_KEY` are set) only for the
   urgent types; marketing email (`lib/marketing-digest`) only with the switch on and always
   with the signed unsubscribe link. All of it goes through `notifyUser`.
+- Kiswahili rules: dashboards, dialogs and toasts are translated too. Shared helpers that build
+  words take an optional `t` (`floorName`, `unitKindLabel`, `relativeTime`); emails take one
+  through `emailT(language)`, and `notifyUser` calls give a `localize(t)` with the same title,
+  body and email so the recipient gets their language. Put values in `{placeholders}`, never
+  split a sentence around a value.
 - Kiswahili: English text is the key (`lib/i18n`, dictionary `lib/i18n/sw.ts`). Client code
   uses `useT()`, server components `<T>…</T>`; missing keys show English. The language lives
   in the `ch-lang` cookie and the account's settings. Legal pages stay English until reviewed.

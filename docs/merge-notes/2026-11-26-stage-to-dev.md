@@ -756,6 +756,25 @@ split into sub-pages for every role.
   delay for Kenyan users is distance to Tokyo (functions and Atlas); moving both is the
   project lead's call.
 
+## Kiswahili everywhere, units on Find a Home, footers (2026-12-02, lead-approved)
+
+- **Dashboards in Kiswahili** (decision: "Do it now"): every dashboard page, dialog, toast,
+  placeholder and status/role label now follows the language switch. About 1,700 new
+  dictionary entries (`lib/i18n/sw.ts`). Floor names built as "Floor 3" / "Basement 1"
+  translate by pattern. Terms and Privacy stay English until reviewed.
+- **Emails and notifications in the recipient's language** (their saved Settings → Language):
+  account emails (verify, reset, welcome, invite, "account exists"), payment, overdue, lease,
+  complaint, task, broker, team and claim notices, the Monday digest and announcements. The
+  in-app row and SMS use the same wording. Invites use the inviter's language; sign-up uses
+  the visitor's. `notifyUser({ …, localize: (t) => ({ title, body, email }) })`.
+- **Find a Home → Units** lists every vacant unit in published buildings
+  (`GET /api/v1/units/vacant`, edge-cached) with search, type, max rent and bedrooms. It was
+  wired to Marketplace listings, so it was empty.
+- **Footer** rests at the bottom of short pages on dashboards too; the marketplace detail
+  pages and the property page's loading/not-found states now have the site footer. The
+  caretaker Reports page no longer leaves an empty gap when a caretaker lacks the task and
+  rent privileges.
+
 ## Still open
 
 - **Home page stats** ("40+ Listings · 95% Happy tenants · 24/7 Care support") are hardcoded:
