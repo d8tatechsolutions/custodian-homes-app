@@ -101,7 +101,12 @@ describe("POST /api/auth — signup merge", () => {
     expect(preCreated.save).toHaveBeenCalledTimes(1);
     expect(user.create).not.toHaveBeenCalled();
     const sentToken = vi.mocked(sendVerificationEmail).mock.calls.at(-1)?.[1] as string;
-    expect(sendVerificationEmail).toHaveBeenLastCalledWith("care@home.co", sentToken, "New Name");
+    expect(sendVerificationEmail).toHaveBeenLastCalledWith(
+      "care@home.co",
+      sentToken,
+      "New Name",
+      "en",
+    );
     // Only the fingerprint of the emailed token is stored.
     expect(preCreated.verificationToken).toBe(hashLinkToken(sentToken));
     expect(preCreated.verificationToken).not.toBe(sentToken);
@@ -138,7 +143,7 @@ describe("POST /api/auth — signup merge", () => {
     );
     expect(res.status).toBe(200);
     expect((await json(res)).message).toMatch(/check your inbox/i);
-    expect(sendAccountExistsEmail).toHaveBeenLastCalledWith("care@home.co", "Care Taker");
+    expect(sendAccountExistsEmail).toHaveBeenLastCalledWith("care@home.co", "Care Taker", "en");
     // The existing account is left exactly as it was.
     expect(registered.passwordHash).toBe("existing-hash");
     expect(registered.save).not.toHaveBeenCalled();

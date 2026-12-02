@@ -3,11 +3,13 @@
 import { BellOff, ChevronRight, Clock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { T } from "@/components/i18n/T";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useNotificationMutations } from "@/hooks/use-notifications";
 import { useUnreadCount } from "@/hooks/use-unread-count";
 import { relativeTime } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { isInAppPath } from "@/lib/in-app-path";
 import { cn } from "@/lib/utils";
 import type { AppNotification } from "@/types/notifications";
@@ -67,6 +69,7 @@ const typeVariant = (type: AppNotification["type"]): BadgePropsVariant => {
 };
 
 export const NotificationsList = () => {
+  const t = useT();
   const router = useRouter();
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [pagination, setPagination] = useState<{
@@ -153,7 +156,9 @@ export const NotificationsList = () => {
     return (
       <div className="rounded-2xl border border-border bg-card p-12 text-center shadow-soft">
         <Clock className="mx-auto h-10 w-10 text-muted-foreground" />
-        <h2 className="mt-4 font-display text-lg font-semibold">Loading notifications…</h2>
+        <h2 className="mt-4 font-display text-lg font-semibold">
+          <T>{"Loading notifications…"}</T>
+        </h2>
       </div>
     );
   }
@@ -162,9 +167,13 @@ export const NotificationsList = () => {
     return (
       <div className="rounded-2xl border border-border bg-card p-12 text-center shadow-soft">
         <BellOff className="mx-auto h-10 w-10 text-muted-foreground" />
-        <h2 className="mt-4 font-display text-lg font-semibold">Couldn't load notifications</h2>
+        <h2 className="mt-4 font-display text-lg font-semibold">
+          <T>{"Couldn't load notifications"}</T>
+        </h2>
         <p className="mt-2 text-sm text-muted-foreground">{error}</p>
-        <Button onClick={() => void fetchPage(1)}>Try again</Button>
+        <Button onClick={() => void fetchPage(1)}>
+          <T>{"Try again"}</T>
+        </Button>
       </div>
     );
   }
@@ -174,13 +183,14 @@ export const NotificationsList = () => {
       {/* The page title already says "Notifications"; this row is the count and actions. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          {unreadTotal > 0 ? `${unreadTotal} unread` : "You're all caught up"}
+          {unreadTotal > 0 ? t("{n} unread", { n: unreadTotal }) : t("You're all caught up")}
         </p>
-        <div className="flex items-center gap-2">
+        {/* Wraps on phones: Kiswahili labels are longer. */}
+        <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-card p-1">
             {[
-              { value: "all", label: "All" },
-              { value: "unread", label: `Unread${count > 0 ? ` (${count})` : ""}` },
+              { value: "all", label: t("All") },
+              { value: "unread", label: count > 0 ? t("Unread ({n})", { n: count }) : t("Unread") },
             ].map((option) => (
               <button
                 key={option.value}
@@ -193,13 +203,13 @@ export const NotificationsList = () => {
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
-                {option.label}
+                <T>{option.label ?? ""}</T>
               </button>
             ))}
           </div>
           {notifications.length > 0 && (
             <Button variant="outline" size="sm" disabled={pending} onClick={handleMarkAllRead}>
-              Mark all read
+              <T>{"Mark all read"}</T>
             </Button>
           )}
         </div>
@@ -237,21 +247,23 @@ export const NotificationsList = () => {
                     <span className="sr-only">{isUnread ? "Unread: " : ""}</span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="font-medium">{notification.title}</span>
+                        <span className="font-medium">
+                          <T>{notification.title}</T>
+                        </span>
                         <Badge
                           variant={typeVariant(notification.type)}
                           className="whitespace-nowrap"
                         >
-                          {TYPE_LABELS[notification.type]}
+                          <T>{TYPE_LABELS[notification.type] ?? ""}</T>
                         </Badge>
                       </span>
                       {notification.body && (
                         <span className="mt-0.5 block break-words text-sm text-muted-foreground">
-                          {notification.body}
+                          <T>{notification.body}</T>
                         </span>
                       )}
                       <span className="mt-1 block text-xs text-muted-foreground">
-                        {relativeTime(notification.createdAt)}
+                        {relativeTime(notification.createdAt, t)}
                       </span>
                     </span>
                   </button>
@@ -265,7 +277,7 @@ export const NotificationsList = () => {
       {pagination.totalPages > 1 && (
         <div className="flex items-center justify-between text-sm">
           <div className="text-muted-foreground">
-            Page {pagination.page} of {pagination.totalPages}
+            <T>{"Page"}</T> {pagination.page} <T>{"of"}</T> {pagination.totalPages}
           </div>
           <div className="flex items-center gap-1">
             <Button

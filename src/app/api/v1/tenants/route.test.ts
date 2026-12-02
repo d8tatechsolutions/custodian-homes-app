@@ -673,6 +673,7 @@ describe("POST /api/v1/tenants", () => {
       tenantInput.name,
       "tenant",
       expect.any(String),
+      "en",
     );
   });
 
@@ -1070,6 +1071,7 @@ describe("POST /api/v1/tenants", () => {
       tenantInput.name,
       "tenant",
       expect.any(String),
+      "en",
     );
     expect(tenantStub.create).toHaveBeenCalledWith(expect.objectContaining({ userId: "" }));
   });

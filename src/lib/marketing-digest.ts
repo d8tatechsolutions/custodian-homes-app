@@ -2,6 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { BRAND, getAppUrl } from "@/lib/brand";
 import { EMAIL_STYLE, escapeHtml, isEmailConfigured, sendMarketingEmail } from "@/lib/email";
 import { formatKES } from "@/lib/format";
+import { translatorFor as emailT, isLanguage, type Language } from "@/lib/i18n";
+import { plainText, type Translate } from "@/lib/i18n/plain";
 import { getJwtSecret } from "@/lib/jwt";
 import { unitCountsByProperty } from "@/lib/unit-counts";
 import { Property } from "@/models/Property";
@@ -39,6 +41,7 @@ interface Recipient {
   _id: unknown;
   email?: string;
   name?: string;
+  settings?: { language?: string };
 }
 
 /** Signed-up, active, verified people with an email who opted in. */
@@ -50,7 +53,7 @@ async function optedIn(extra: Record<string, unknown> = {}, limit = MARKETING_BA
     email: { $exists: true, $nin: [null, ""] },
     ...extra,
   })
-    .select("email name")
+    .select("email name settings.language")
     .limit(limit)
     .lean<Recipient[]>();
 }
@@ -62,19 +65,33 @@ interface DigestHome {
   price: number;
 }
 
-function digestContent(homes: (DigestHome & { vacant: number; total: number })[]): string {
+function digestContent(
+  homes: (DigestHome & { vacant: number; total: number })[],
+  t: Translate = plainText,
+): string {
   const base = getAppUrl();
   const cards = homes
     .map((h) => {
-      const units = h.total > 0 ? ` · ${h.vacant} of ${h.total} units vacant` : "";
-      return `<div style="${EMAIL_STYLE.card}"><a href="${base}/properties/${String(h._id)}" style="${EMAIL_STYLE.link}">${escapeHtml(h.title)}</a><p style="${EMAIL_STYLE.muted}">${escapeHtml(h.location)} · from ${escapeHtml(formatKES(h.price))}/month${units}</p></div>`;
+      const units =
+        h.total > 0
+          ? ` · ${t("{vacant} of {total} units vacant", { vacant: h.vacant, total: h.total })}`
+          : "";
+      const from = t("from {price}/month", { price: escapeHtml(formatKES(h.price)) });
+      return `<div style="${EMAIL_STYLE.card}"><a href="${base}/properties/${String(h._id)}" style="${EMAIL_STYLE.link}">${escapeHtml(h.title)}</a><p style="${EMAIL_STYLE.muted}">${escapeHtml(h.location)} · ${from}${units}</p></div>`;
     })
     .join("");
+  const intro =
+    homes.length === 1
+      ? t("A home was listed on {brand} in the last 7 days.", { brand: escapeHtml(BRAND.name) })
+      : t("{n} homes were listed on {brand} in the last 7 days.", {
+          n: homes.length,
+          brand: escapeHtml(BRAND.name),
+        });
   return `
-    <p style="${EMAIL_STYLE.heading}">New homes this week</p>
-    <p style="${EMAIL_STYLE.paragraph}">${homes.length === 1 ? "A home was" : `${homes.length} homes were`} listed on ${escapeHtml(BRAND.name)} in the last 7 days.</p>
+    <p style="${EMAIL_STYLE.heading}">${t("New homes this week")}</p>
+    <p style="${EMAIL_STYLE.paragraph}">${intro}</p>
     ${cards}
-    <div style="text-align: center; margin: 28px 0 0;"><a href="{{APP_URL}}" style="${EMAIL_STYLE.button}">See all homes</a></div>`;
+    <div style="text-align: center; margin: 28px 0 0;"><a href="{{APP_URL}}" style="${EMAIL_STYLE.button}">${t("See all homes")}</a></div>`;
 }
 
 /**
@@ -99,10 +116,23 @@ export async function runWeeklyDigest(now = new Date()) {
     const c = counts.get(String(h._id));
     return { ...h, vacant: c?.unitsVacant ?? 0, total: c?.unitsTotal ?? 0 };
   });
-  const content = digestContent(withCounts);
-  const text = `New homes this week on ${BRAND.name}:\n${withCounts
-    .map((h) => `- ${h.title}, ${h.location}: ${getAppUrl()}/properties/${String(h._id)}`)
-    .join("\n")}`;
+  // One version per language, built once.
+  const versions = new Map<string, { content: string; text: string; subject: string }>();
+  const versionFor = (language: Language) => {
+    const cached = versions.get(language);
+    if (cached) return cached;
+    const t = emailT(language);
+    const subject = t("New homes this week on {brand}", { brand: BRAND.name });
+    const version = {
+      subject,
+      content: digestContent(withCounts, t),
+      text: `${subject}:\n${withCounts
+        .map((h) => `- ${h.title}, ${h.location}: ${getAppUrl()}/properties/${String(h._id)}`)
+        .join("\n")}`,
+    };
+    versions.set(language, version);
+    return version;
+  };
 
   const recipients = await optedIn({
     $or: [
@@ -114,13 +144,16 @@ export async function runWeeklyDigest(now = new Date()) {
   for (const r of recipients) {
     if (!r.email) continue;
     const id = String(r._id);
+    const language: Language = isLanguage(r.settings?.language) ? r.settings.language : "en";
+    const version = versionFor(language);
     const ok = await sendMarketingEmail({
       to: r.email,
-      subject: `New homes this week on ${BRAND.name}`,
-      content,
-      text,
+      subject: version.subject,
+      content: version.content,
+      text: version.text,
       linkUrl: `${getAppUrl()}/properties`,
       unsubscribeUrl: unsubscribeUrl(id),
+      language,
     });
     if (ok) {
       sent += 1;
@@ -142,19 +175,24 @@ export async function sendMarketingAnnouncement(input: AnnouncementInput) {
     .split(/\n{2,}/)
     .map((p) => `<p style="${EMAIL_STYLE.paragraph}">${escapeHtml(p).replace(/\n/g, "<br>")}</p>`)
     .join("");
-  const content = `<p style="${EMAIL_STYLE.heading}">${escapeHtml(input.subject)}</p>${paragraphs}
-    <div style="text-align: center; margin: 28px 0 0;"><a href="{{APP_URL}}" style="${EMAIL_STYLE.button}">Open ${escapeHtml(BRAND.name)}</a></div>`;
+  // The admin's own words stay as written; only the button follows the reader.
+  const contentFor = (
+    t: Translate,
+  ) => `<p style="${EMAIL_STYLE.heading}">${escapeHtml(input.subject)}</p>${paragraphs}
+    <div style="text-align: center; margin: 28px 0 0;"><a href="{{APP_URL}}" style="${EMAIL_STYLE.button}">${t("Open {brand}", { brand: escapeHtml(BRAND.name) })}</a></div>`;
   const recipients = await optedIn();
   let sent = 0;
   for (const r of recipients) {
     if (!r.email) continue;
+    const language: Language = isLanguage(r.settings?.language) ? r.settings.language : "en";
     const ok = await sendMarketingEmail({
       to: r.email,
       subject: input.subject,
-      content,
+      content: contentFor(emailT(language)),
       text: input.message,
       linkUrl: getAppUrl(),
       unsubscribeUrl: unsubscribeUrl(String(r._id)),
+      language,
     });
     if (ok) sent += 1;
   }

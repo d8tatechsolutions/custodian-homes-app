@@ -1,6 +1,7 @@
 import { getAppUrl } from "@/lib/brand";
 import { isEmailConfigured, sendNotificationEmail } from "@/lib/email";
 import { formatKES } from "@/lib/format";
+import type { Translate } from "@/lib/i18n/plain";
 import { recordTaskActivity } from "@/lib/maintenance/activity";
 import { addDays, nairobiToday } from "@/lib/maintenance/dates";
 import { ACTIVE_TASK_STATUSES } from "@/lib/maintenance/enums";
@@ -113,8 +114,12 @@ function placeOf(task: NoticeTask): string {
   return [task.propertyName, task.location?.label].filter(Boolean).join(" · ");
 }
 
+/** Title and body in the recipient's language. */
+type NoticeCopy = (t: Translate) => { title: string; body: string };
+
 interface StaffNotice {
   type: NotificationType;
+  localize?: NoticeCopy;
   /** Unique per event so a re-run never notifies twice. */
   eventId: string;
   title: string;
@@ -148,6 +153,20 @@ async function sendToStaff(task: NoticeTask, recipientIds: string[], notice: Sta
             linkUrl,
           }
         : undefined,
+      localize: (t) => {
+        const copy = notice.localize?.(t) ?? { title: notice.title, body: notice.body };
+        const localContent = { ...content, message: copy.body };
+        return {
+          ...copy,
+          email: notice.email
+            ? {
+                subjectPrefix: copy.title,
+                content: noticeEmailContent(localContent, t),
+                text: noticeEmailText(localContent, linkUrl, t),
+              }
+            : undefined,
+        };
+      },
     });
     if (ok) sent += 1;
   }
@@ -173,6 +192,15 @@ export async function notifyTaskAssigned(task: NoticeTask, actor: NoticeActor): 
       eventId: `task:${taskId(task)}:assigned:${assigneeId}:${Date.now()}`,
       title: `New task: ${task.title}`,
       body: `${actor.name || "Someone"} assigned you "${task.title}"${placeOf(task) ? ` at ${placeOf(task)}` : ""}${task.dueDate ? `, due ${task.dueDate}` : ""}.`,
+      localize: (t) => ({
+        title: t("New task: {title}", { title: task.title }),
+        body: t("{who} assigned you {task}{where}{due}.", {
+          who: actor.name || t("Someone"),
+          task: `"${task.title}"`,
+          where: placeOf(task) ? t(" at {place}", { place: placeOf(task) }) : "",
+          due: task.dueDate ? t(", due {date}", { date: task.dueDate }) : "",
+        }),
+      }),
       details: taskDetails(task),
       cta: "Open task",
       email: true,
@@ -195,6 +223,13 @@ export async function notifyCostAwaitingApproval(
       eventId: `task:${taskId(task)}:quote:${amount}:${Date.now()}`,
       title: `Approval needed: ${task.title}`,
       body: `A quote of ${formatKES(amount)} for "${task.title}" is waiting for your approval.`,
+      localize: (t) => ({
+        title: t("Approval needed: {title}", { title: task.title }),
+        body: t("A quote of {amount} for {task} is waiting for your approval.", {
+          amount: formatKES(amount),
+          task: `"${task.title}"`,
+        }),
+      }),
       details: [...taskDetails(task), ["Quote", formatKES(amount)]],
       cta: "Review the quote",
       email: true,
@@ -224,6 +259,23 @@ export async function notifyCostDecided(
       body: approved
         ? `The ${formatKES(amount)} quote for "${task.title}" was approved. Work can start.`
         : `The ${formatKES(amount)} quote for "${task.title}" was rejected${note ? `: ${note}` : ""}. Get a new quote.`,
+      localize: (t) =>
+        approved
+          ? {
+              title: t("Cost approved: {title}", { title: task.title }),
+              body: t("The {amount} quote for {task} was approved. Work can start.", {
+                amount: formatKES(amount),
+                task: `"${task.title}"`,
+              }),
+            }
+          : {
+              title: t("Cost rejected: {title}", { title: task.title }),
+              body: t("The {amount} quote for {task} was rejected{note}. Get a new quote.", {
+                amount: formatKES(amount),
+                task: `"${task.title}"`,
+                note: note ? `: ${note}` : "",
+              }),
+            },
       details: taskDetails(task),
       cta: "Open task",
       email: true,
@@ -365,6 +417,13 @@ export async function notifyTaskNotFixed(task: NoticeTask, note: string): Promis
       eventId: `task:${taskId(task)}:not-fixed:${Date.now()}`,
       title: `Not fixed: ${task.title}`,
       body: `The tenant says "${task.title}" is not fixed${note ? `: ${note}` : ""}. The task was reopened.`,
+      localize: (t) => ({
+        title: t("Not fixed: {title}", { title: task.title }),
+        body: t("The tenant says {task} is not fixed{note}. The task was reopened.", {
+          task: `"${task.title}"`,
+          note: note ? `: ${note}` : "",
+        }),
+      }),
       details: taskDetails(task),
       cta: "Open task",
       email: true,
@@ -442,6 +501,15 @@ export async function runTaskReminders(now = new Date(), budgetMs = 40_000) {
         eventId: `task:${taskId(task)}:${tomorrowCase ? "due-tomorrow" : "due-today"}:${due}`,
         title: tomorrowCase ? `Due tomorrow: ${task.title}` : `Due today: ${task.title}`,
         body: `"${task.title}"${placeOf(task) ? ` at ${placeOf(task)}` : ""} is due ${tomorrowCase ? "tomorrow" : "today"}.`,
+        localize: (t) => ({
+          title: t(tomorrowCase ? "Due tomorrow: {title}" : "Due today: {title}", {
+            title: task.title,
+          }),
+          body: t(tomorrowCase ? "{task}{where} is due tomorrow." : "{task}{where} is due today.", {
+            task: `"${task.title}"`,
+            where: placeOf(task) ? t(" at {place}", { place: placeOf(task) }) : "",
+          }),
+        }),
         details: taskDetails(task),
         cta: "Open task",
         email: true,
@@ -454,6 +522,15 @@ export async function runTaskReminders(now = new Date(), budgetMs = 40_000) {
       eventId: `task:${taskId(task)}:overdue:${today}`,
       title: `Overdue: ${task.title}`,
       body: `"${task.title}"${placeOf(task) ? ` at ${placeOf(task)}` : ""} was due ${due} and is still ${task.status === "open" ? "open" : "not done"}.`,
+      localize: (t) => ({
+        title: t("Overdue: {title}", { title: task.title }),
+        body: t("{task}{where} was due {date} and is still {state}.", {
+          task: `"${task.title}"`,
+          where: placeOf(task) ? t(" at {place}", { place: placeOf(task) }) : "",
+          date: due,
+          state: t(task.status === "open" ? "open" : "not done"),
+        }),
+      }),
       details: [...taskDetails(task), ["Assigned to", task.assignee?.name ?? "Nobody yet"]],
       cta: "Open task",
       email: true,

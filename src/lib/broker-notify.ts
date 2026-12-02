@@ -1,5 +1,6 @@
 import { getAppUrl } from "@/lib/brand";
 import type { BidView } from "@/lib/broker-bids-view";
+import type { Translate } from "@/lib/i18n/plain";
 import { noticeEmailContent, noticeEmailText } from "@/lib/notice-email";
 import { notifyUser } from "@/lib/notifications";
 import type { NotificationType } from "@/models/Notification";
@@ -58,6 +59,8 @@ async function send(
     details?: [string, string][];
     cta?: string;
     email: boolean;
+    /** Title and body in the recipient's language. */
+    localize?: (t: Translate) => { title: string; body: string };
   },
 ) {
   const linkUrl = `${getAppUrl()}${notice.link}`;
@@ -77,6 +80,20 @@ async function send(
           linkUrl,
         }
       : undefined,
+    localize: (t) => {
+      const copy = notice.localize?.(t) ?? { title: notice.title, body: notice.body };
+      const localContent = { ...content, message: copy.body };
+      return {
+        ...copy,
+        email: notice.email
+          ? {
+              subjectPrefix: copy.title,
+              content: noticeEmailContent(localContent, t),
+              text: noticeEmailText(localContent, linkUrl, t),
+            }
+          : undefined,
+      };
+    },
   });
 }
 
@@ -124,18 +141,47 @@ export async function notifyBidEvent(
         placed: {
           title: `Broker request: ${view.listingHeadline}`,
           body: `${who} wants to market "${view.listingHeadline}" for ${describeTerms(view.offers[view.offers.length - 1])}.`,
+          localize: (t: Translate) => ({
+            title: t("Broker request: {listing}", { listing: view.listingHeadline }),
+            body: t("{who} wants to market {listing} for {terms}.", {
+              who,
+              listing: `"${view.listingHeadline}"`,
+              terms: describeTerms(view.offers[view.offers.length - 1]),
+            }),
+          }),
         },
         "counter-accepted": {
           title: `Counter-offer accepted: ${view.listingHeadline}`,
           body: `${who} accepted your terms and can now share "${view.listingHeadline}".`,
+          localize: (t: Translate) => ({
+            title: t("Counter-offer accepted: {listing}", { listing: view.listingHeadline }),
+            body: t("{who} accepted your terms and can now share {listing}.", {
+              who,
+              listing: `"${view.listingHeadline}"`,
+            }),
+          }),
         },
         "counter-declined": {
           title: `Counter-offer declined: ${view.listingHeadline}`,
           body: `${who} declined your counter-offer for "${view.listingHeadline}".`,
+          localize: (t: Translate) => ({
+            title: t("Counter-offer declined: {listing}", { listing: view.listingHeadline }),
+            body: t("{who} declined your counter-offer for {listing}.", {
+              who,
+              listing: `"${view.listingHeadline}"`,
+            }),
+          }),
         },
         withdrawn: {
           title: `Request withdrawn: ${view.listingHeadline}`,
           body: `${who} withdrew their request to market "${view.listingHeadline}".`,
+          localize: (t: Translate) => ({
+            title: t("Request withdrawn: {listing}", { listing: view.listingHeadline }),
+            body: t("{who} withdrew their request to market {listing}.", {
+              who,
+              listing: `"${view.listingHeadline}"`,
+            }),
+          }),
         },
       }[event];
       await send(approverUserId, {
@@ -154,14 +200,38 @@ export async function notifyBidEvent(
       countered: {
         title: `Counter-offer: ${view.listingHeadline}`,
         body: `The owner proposed ${describeTerms(view.offers[view.offers.length - 1])} for "${view.listingHeadline}". Accept or decline it in your requests.`,
+        localize: (t: Translate) => ({
+          title: t("Counter-offer: {listing}", { listing: view.listingHeadline }),
+          body: t(
+            "The owner proposed {terms} for {listing}. Accept or decline it in your requests.",
+            {
+              terms: describeTerms(view.offers[view.offers.length - 1]),
+              listing: `"${view.listingHeadline}"`,
+            },
+          ),
+        }),
       },
       approved: {
         title: `Approved: ${view.listingHeadline}`,
         body: `Your request to market "${view.listingHeadline}" was approved. Your share link is ready in your dashboard.`,
+        localize: (t: Translate) => ({
+          title: t("Approved: {listing}", { listing: view.listingHeadline }),
+          body: t(
+            "Your request to market {listing} was approved. Your share link is ready in your dashboard.",
+            { listing: `"${view.listingHeadline}"` },
+          ),
+        }),
       },
       rejected: {
         title: `Not approved: ${view.listingHeadline}`,
         body: `Your request to market "${view.listingHeadline}" was not approved${view.decisionNote ? `: ${view.decisionNote}` : "."}`,
+        localize: (t: Translate) => ({
+          title: t("Not approved: {listing}", { listing: view.listingHeadline }),
+          body: t("Your request to market {listing} was not approved{note}", {
+            listing: `"${view.listingHeadline}"`,
+            note: view.decisionNote ? `: ${view.decisionNote}` : ".",
+          }),
+        }),
       },
     }[event];
     await send(view.broker.id, {
@@ -200,6 +270,15 @@ export async function notifyListingFlagged(listingId: string, count: number): Pr
         eventId: `flag:${listingId}:${Date.now()}`,
         title: "Possible duplicate listing photos",
         body: `${count} photo${count === 1 ? "" : "s"} on a listing closely match photos on another property. Review them in Brokers & Listings.`,
+        localize: (t) => ({
+          title: t("Possible duplicate listing photos"),
+          body: t(
+            count === 1
+              ? "1 photo on a listing closely matches photos on another property. Review them in Brokers & Listings."
+              : "{count} photos on a listing closely match photos on another property. Review them in Brokers & Listings.",
+            { count },
+          ),
+        }),
         link: "/dashboard/system-admin/marketplace",
         email: false,
       });
@@ -222,6 +301,15 @@ export async function notifyBrokerListingSubmitted(listing: {
         eventId: `broker-listing:${String(listing._id)}:submitted:${Date.now()}`,
         title: `Listing to review: ${listing.title}`,
         body: `A broker submitted "${listing.title}" for review${listing.duplicateFlags ? ` (${listing.duplicateFlags} possible duplicate photo${listing.duplicateFlags === 1 ? "" : "s"})` : ""}.`,
+        localize: (t) => ({
+          title: t("Listing to review: {title}", { title: listing.title }),
+          body: t("A broker submitted {title} for review{flags}.", {
+            title: `"${listing.title}"`,
+            flags: listing.duplicateFlags
+              ? ` (${t("{n} possible duplicate photo(s)", { n: listing.duplicateFlags })})`
+              : "",
+          }),
+        }),
         link: "/dashboard/system-admin/marketplace",
         email: false,
       });
@@ -248,6 +336,21 @@ export async function notifyBrokerListingReviewed(listing: {
       body: approved
         ? `"${listing.title}" is now live on the marketplace for 60 days.`
         : `"${listing.title}" was not approved${listing.reviewNote ? `: ${listing.reviewNote}` : "."} You can edit it and submit again.`,
+      localize: (t) =>
+        approved
+          ? {
+              title: t("Listing live: {title}", { title: listing.title }),
+              body: t("{title} is now live on the marketplace for 60 days.", {
+                title: `"${listing.title}"`,
+              }),
+            }
+          : {
+              title: t("Listing not approved: {title}", { title: listing.title }),
+              body: t("{title} was not approved{note} You can edit it and submit again.", {
+                title: `"${listing.title}"`,
+                note: listing.reviewNote ? `: ${listing.reviewNote}.` : ".",
+              }),
+            },
       link: "/dashboard/broker?tab=own",
       cta: "Open my listings",
       email: true,
@@ -272,6 +375,12 @@ export async function notifyBrokerEnquiry(input: {
       eventId: `broker-enquiry:${input.enquiryId}`,
       title: `New enquiry: ${input.title}`,
       body: `Someone asked about "${input.title}". Open your listings to see their details and reply.`,
+      localize: (t) => ({
+        title: t("New enquiry: {title}", { title: input.title }),
+        body: t("Someone asked about {title}. Open your listings to see their details and reply.", {
+          title: `"${input.title}"`,
+        }),
+      }),
       link: "/dashboard/broker?tab=enquiries",
       cta: "See the enquiry",
       email: true,

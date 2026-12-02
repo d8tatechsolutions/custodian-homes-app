@@ -5,6 +5,7 @@ import { z } from "zod";
 import { escapeRegex, requireRoleManagementActor } from "@/app/api/v1/admin/users/_guard";
 import { writeAuditEvent } from "@/lib/audit";
 import { sendInviteEmail } from "@/lib/email";
+import { languageFromCookieHeader } from "@/lib/i18n";
 import { hashLinkToken } from "@/lib/link-tokens";
 import { maskEmail } from "@/lib/mask-email";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -196,7 +197,13 @@ export async function POST(request: NextRequest) {
     );
     let emailSent: boolean | undefined;
     if (email) {
-      emailSent = await sendInviteEmail(email, displayName, role, verificationToken);
+      emailSent = await sendInviteEmail(
+        email,
+        displayName,
+        role,
+        verificationToken,
+        languageFromCookieHeader(request.headers.get("cookie")),
+      );
       if (!emailSent) {
         console.error("[invite] Invitation email could not be sent", {
           role,
@@ -288,7 +295,13 @@ export async function POST(request: NextRequest) {
 
   let emailSent: boolean | undefined;
   if (email) {
-    emailSent = await sendInviteEmail(email, created.name, role, verificationToken);
+    emailSent = await sendInviteEmail(
+      email,
+      created.name,
+      role,
+      verificationToken,
+      languageFromCookieHeader(request.headers.get("cookie")),
+    );
     if (!emailSent) {
       console.error("[invite] Invitation email could not be sent", {
         role,

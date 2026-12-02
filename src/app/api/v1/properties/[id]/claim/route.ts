@@ -105,6 +105,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         type: "property:claim-submitted",
         title: "A property claim to review",
         body: `An owner says ${title} is theirs.`,
+        localize: (t) => ({
+          title: t("A property claim to review"),
+          body: t("An owner says {title} is theirs.", { title }),
+        }),
         link: "/dashboard/system-admin/claims",
         data: { eventId: `claim:${String((claim as { _id?: unknown })?._id ?? id)}:submitted` },
       }),

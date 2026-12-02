@@ -116,6 +116,15 @@ export async function endTeamPlace(input: {
       type: "team:membership-ended",
       title: "Someone left your team",
       body: `${name} left your team. Their open tasks went back to you or the property's team.`,
+      localize: (t) => ({
+        title: t("Someone left your team"),
+        body: t(
+          "{name} left your team. Their open tasks went back to you or the property's team.",
+          {
+            name,
+          },
+        ),
+      }),
       data: { eventId: `${memberUserId}:${now.getTime()}:left` },
       link: "/dashboard/admin/team",
       channels: ["in-app"],
@@ -125,6 +134,12 @@ export async function endTeamPlace(input: {
       type: "team:membership-ended",
       title: "Removed from a team",
       body: "You were removed from an owner's team. You no longer have access to their properties.",
+      localize: (t) => ({
+        title: t("Removed from a team"),
+        body: t(
+          "You were removed from an owner's team. You no longer have access to their properties.",
+        ),
+      }),
       data: { eventId: `${memberUserId}:${now.getTime()}:removed` },
       link: roleRoute[member.role],
       channels: ["in-app"],
