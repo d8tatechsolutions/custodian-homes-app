@@ -1,0 +1,292 @@
+"use client";
+
+import { Bath, BedDouble, MapPin, Maximize2, Search, SlidersHorizontal } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { PropertyCover } from "@/components/property/PropertyCover";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { HOME_RELATION_LABELS, useHomeRelation } from "@/hooks/use-my-homes";
+import { type HouseStyle, type UnitLayout, unitKindLabel } from "@/lib/building";
+import { purposeLabel } from "@/lib/domain-enums";
+import { blockLabel, floorName } from "@/lib/floor-names";
+import { formatKES } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
+
+const PAGE_SIZE = 18;
+
+export interface VacantUnit {
+  id: string;
+  name: string;
+  blockName: string;
+  floorLevel: number;
+  floorLabel: string;
+  rent: number;
+  beds: number;
+  baths: number;
+  area: number;
+  purpose: string;
+  layout: UnitLayout | null;
+  hasDsq: boolean;
+  houseStyle: HouseStyle | null;
+  storeys: number | null;
+  spanFloors: number;
+  property: { id: string; title: string; location: string; type: string; image: string | null };
+}
+
+function UnitCard({ unit }: { unit: VacantUnit }) {
+  const t = useT();
+  const relation = useHomeRelation(unit.property.id);
+  const kind = unitKindLabel(unit, t);
+  const where = [
+    unit.blockName ? blockLabel(unit.blockName) : "",
+    unit.houseStyle ? "" : floorName(unit.floorLevel, unit.floorLabel, null, t),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <Link href={`/properties/${unit.property.id}`} className="group block">
+      <article className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:shadow-elevated">
+        <div className="relative aspect-[16/10] overflow-hidden bg-muted">
+          <PropertyCover
+            images={unit.property.image ? [unit.property.image] : []}
+            title={unit.property.title}
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            imageClassName="transition-transform duration-500 group-hover:scale-105"
+          />
+          <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
+            <Badge className="rounded-full border-transparent bg-background/90 text-foreground backdrop-blur">
+              {unit.houseStyle ? unit.name : t("Unit {name}", { name: unit.name })}
+            </Badge>
+            {relation && (
+              <Badge className="rounded-full border-transparent bg-primary text-primary-foreground">
+                {t(HOME_RELATION_LABELS[relation])}
+              </Badge>
+            )}
+          </div>
+          <div className="absolute bottom-3 right-3 rounded-full bg-background/95 px-3 py-1.5 text-sm font-semibold shadow-soft backdrop-blur">
+            {formatKES(unit.rent)}
+            <span className="text-muted-foreground">{t("/mo")}</span>
+          </div>
+        </div>
+        <div className="space-y-1.5 p-4">
+          <p className="text-xs font-medium uppercase tracking-wider text-primary">
+            {unit.property.title}
+          </p>
+          {kind && <h3 className="font-semibold leading-snug">{kind}</h3>}
+          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{unit.property.location}</span>
+          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
+            {unit.purpose !== "residential" && <span>{t(purposeLabel(unit.purpose))}</span>}
+            {unit.beds > 0 && (
+              <span className="flex items-center gap-1">
+                <BedDouble className="h-3.5 w-3.5" /> {t("{n} bed", { n: unit.beds })}
+              </span>
+            )}
+            {unit.baths > 0 && (
+              <span className="flex items-center gap-1">
+                <Bath className="h-3.5 w-3.5" /> {t("{n} bath", { n: unit.baths })}
+              </span>
+            )}
+            {unit.area > 0 && (
+              <span className="flex items-center gap-1">
+                <Maximize2 className="h-3.5 w-3.5" /> {unit.area} m²
+              </span>
+            )}
+            {where && <span className="ml-auto font-medium text-foreground/80">{where}</span>}
+          </div>
+        </div>
+      </article>
+    </Link>
+  );
+}
+
+/**
+ * Find a Home → Units: every vacant unit in a published building, with the
+ * same filters people expect (building or area, type, rent, bedrooms).
+ */
+export function VacantUnitsBrowser({
+  typeFilters,
+}: {
+  typeFilters: { key: string; label: string }[];
+}) {
+  const t = useT();
+  const [search, setSearch] = useState("");
+  const [type, setType] = useState("all");
+  const [maxRent, setMaxRent] = useState("");
+  const [beds, setBeds] = useState("all");
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<{ units: VacantUnit[]; total: number; totalPages: number }>({
+    units: [],
+    total: 0,
+    totalPages: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: back to page 1 when a filter changes
+  useEffect(() => {
+    setPage(1);
+  }, [search, type, maxRent, beds]);
+
+  useEffect(() => {
+    let ignore = false;
+    const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) });
+    if (search.trim()) params.set("search", search.trim());
+    if (type !== "all") params.set("type", type);
+    if (maxRent && Number(maxRent) > 0) params.set("maxRent", maxRent);
+    if (beds !== "all") params.set("beds", beds);
+    // Wait for typing to pause before asking the server.
+    const timer = window.setTimeout(() => {
+      setLoading(true);
+      setError(null);
+      fetch(`/api/v1/units/vacant?${params.toString()}`)
+        .then(async (res) => {
+          if (!res.ok) throw new Error("failed");
+          return res.json();
+        })
+        .then((body) => {
+          if (ignore) return;
+          setData({
+            units: Array.isArray(body.units) ? body.units : [],
+            total: Number(body.total) || 0,
+            totalPages: Number(body.totalPages) || 0,
+          });
+          setLoading(false);
+        })
+        .catch(() => {
+          if (ignore) return;
+          setError(t("Could not load units"));
+          setLoading(false);
+        });
+    }, 250);
+    return () => {
+      ignore = true;
+      window.clearTimeout(timer);
+    };
+  }, [search, type, maxRent, beds, page, t]);
+
+  const reset = () => {
+    setSearch("");
+    setType("all");
+    setMaxRent("");
+    setBeds("all");
+  };
+
+  return (
+    <>
+      <div className="mb-6 grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-soft sm:grid-cols-2 lg:grid-cols-4">
+        <div className="relative sm:col-span-2 lg:col-span-1">
+          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+          <Input
+            aria-label={t("Search building, area or unit")}
+            placeholder={t("Search building, area or unit")}
+            maxLength={100}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <Select value={type} onValueChange={setType}>
+          <SelectTrigger aria-label={t("Property type")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {typeFilters.map((f) => (
+              <SelectItem key={f.key} value={f.key}>
+                {f.key === "all" ? t("All types") : f.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          aria-label={t("Max rent (KES)")}
+          placeholder={t("Max rent (KES)")}
+          value={maxRent}
+          onChange={(e) => setMaxRent(e.target.value)}
+        />
+        <Select value={beds} onValueChange={setBeds}>
+          <SelectTrigger aria-label={t("Bedrooms")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("Any bedrooms")}</SelectItem>
+            {[1, 2, 3, 4].map((n) => (
+              <SelectItem key={n} value={String(n)}>
+                {t("{n}+ bedrooms", { n })}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {loading ? t("Loading units…") : t("{n} vacant units", { n: data.total })}
+        </p>
+        <Button variant="outline" size="sm" className="rounded-full" onClick={reset}>
+          {t("Reset filters")}
+        </Button>
+      </div>
+
+      {error ? (
+        <div className="rounded-2xl border border-dashed border-border p-12 text-center">
+          <p className="font-display text-xl">{error}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t("Please try again.")}</p>
+        </div>
+      ) : !loading && data.units.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-border p-12 text-center">
+          <SlidersHorizontal className="mx-auto mb-3 h-8 w-8 text-muted-foreground/60" />
+          <p className="font-display text-xl">{t("No vacant units match")}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t("Try widening your filters.")}</p>
+        </div>
+      ) : (
+        <div
+          className={`grid gap-6 sm:grid-cols-2 lg:grid-cols-3 ${loading ? "opacity-60" : ""}`}
+          aria-busy={loading}
+        >
+          {data.units.map((unit) => (
+            <UnitCard key={unit.id} unit={unit} />
+          ))}
+        </div>
+      )}
+
+      {data.totalPages > 1 && (
+        <div className="mt-8 flex items-center justify-center gap-3">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page <= 1 || loading}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            {t("Previous")}
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            {t("Page {page} of {pages}", { page, pages: data.totalPages })}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page >= data.totalPages || loading}
+            onClick={() => setPage((p) => Math.min(data.totalPages, p + 1))}
+          >
+            {t("Next")}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
