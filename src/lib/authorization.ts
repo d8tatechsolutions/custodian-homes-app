@@ -10,6 +10,7 @@ import {
   effectiveActions,
   evaluateActorPolicy,
   isActiveAssignment,
+  MEMBER_ACTIONS,
   normalizeAccessRole,
   PLATFORM_ACTIONS,
   type PolicyAction,
@@ -65,12 +66,12 @@ export async function getCapabilities(userId: string): Promise<Capabilities | nu
   const user = await User.findById(userId).select("_id role isActive").lean();
   if (!user?.isActive) return null;
 
-  if (user.role === "tenant") {
+  if (user.role === "tenant" || user.role === "member") {
     return {
       role: user.role,
       global: false,
       assignments: [],
-      actions: [...TENANT_ACTIONS],
+      actions: [...(user.role === "tenant" ? TENANT_ACTIONS : MEMBER_ACTIONS)],
     };
   }
 

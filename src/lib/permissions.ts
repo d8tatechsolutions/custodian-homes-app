@@ -14,6 +14,7 @@ import {
 import {
   type AssignmentLike,
   type PolicyResource as CorePolicyResource,
+  MEMBER_ACTIONS,
   type PolicyAction,
   TENANT_ACTIONS,
 } from "@/lib/authorization-policy";
@@ -21,10 +22,11 @@ import { getJwtSecret, JWT_VERIFY_OPTIONS } from "@/lib/jwt";
 import { connectToDatabase } from "@/lib/mongoose";
 import { NOT_ASSIGNED_CODE, NOT_ASSIGNED_MESSAGE } from "@/lib/not-assigned";
 import { loadUnitResource } from "@/lib/policy-resources";
+import type { Role } from "@/lib/roles";
 import { sessionTokenFromHeader } from "@/lib/session-constants";
 import { ManagementAssignment } from "@/models/ManagementAssignment";
 
-export type Role = "tenant" | "caretaker" | "custodian" | "admin" | "broker" | "system-admin";
+export type { Role };
 
 export const CARETAKER_PRIVILEGES = [
   "create_property",
@@ -269,6 +271,12 @@ export async function requirePermission(
 
   if (user.role === "tenant") {
     return TENANT_ACTIONS.has(action as PolicyAction)
+      ? null
+      : NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  if (user.role === "member") {
+    return MEMBER_ACTIONS.has(action as PolicyAction)
       ? null
       : NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }

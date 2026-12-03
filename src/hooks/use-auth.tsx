@@ -4,9 +4,10 @@ import type { ReactNode } from "react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { isInstalledApp } from "@/lib/device";
+import type { Role } from "@/lib/roles";
 import { APP_MODE_HEADER } from "@/lib/session-constants";
 
-export type Role = "tenant" | "caretaker" | "custodian" | "admin" | "broker" | "system-admin";
+export type { Role };
 
 export interface AuthUser {
   id: string;

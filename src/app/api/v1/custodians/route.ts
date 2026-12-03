@@ -230,9 +230,20 @@ export async function POST(request: NextRequest) {
     });
 
   if (existing) {
-    if (existing.role !== "custodian") {
+    // A member can be asked to join too: accepting makes them a custodian
+    // (decision 2026-12-03).
+    if (existing.role !== "custodian" && existing.role !== "member") {
       return NextResponse.json(
         { error: "Contact is already registered to a non-custodian account" },
+        { status: 409 },
+      );
+    }
+    if (
+      existing.role === "member" &&
+      (existing.isActive === false || existing.isVerified === false)
+    ) {
+      return NextResponse.json(
+        { error: "This person's account isn't confirmed yet. Ask them to confirm it first." },
         { status: 409 },
       );
     }

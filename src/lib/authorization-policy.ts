@@ -204,6 +204,18 @@ export const TENANT_ACTIONS = new Set<PolicyAction>([
   "move-request:create",
 ]);
 
+/**
+ * Members (people looking for a home, decision 2026-12-03) hold no tenancy and
+ * no assignments: only their own notifications and settings. Visits,
+ * applications and saved homes are their own routes with their own checks.
+ */
+export const MEMBER_ACTIONS = new Set<PolicyAction>([
+  "notification:read-own",
+  "notification:manage",
+  "settings:read",
+  "settings:write",
+]);
+
 export const POLICY_ACTIONS: PolicyAction[] = [
   ...new Set([
     ...PLATFORM_ACTIONS,
@@ -273,6 +285,12 @@ export function evaluatePolicy(input: {
     return TENANT_ACTIONS.has(action)
       ? { allowed: true, reason: "tenant-self-service" }
       : { allowed: false, reason: "tenant-action-not-allowed" };
+  }
+
+  if (actor.role === "member") {
+    return MEMBER_ACTIONS.has(action)
+      ? { allowed: true, reason: "member-self-service" }
+      : { allowed: false, reason: "member-action-not-allowed" };
   }
 
   const accessRole = normalizeAccessRole(actor.role);
@@ -387,6 +405,12 @@ export function evaluatePortfolioPolicy(
     return TENANT_ACTIONS.has(action)
       ? { allowed: true, reason: "tenant-self-service" }
       : { allowed: false, reason: "tenant-action-not-allowed" };
+  }
+
+  if (actor.role === "member") {
+    return MEMBER_ACTIONS.has(action)
+      ? { allowed: true, reason: "member-self-service" }
+      : { allowed: false, reason: "member-action-not-allowed" };
   }
   const accessRole = normalizeAccessRole(actor.role);
   if (!accessRole) return { allowed: false, reason: "unsupported-role" };

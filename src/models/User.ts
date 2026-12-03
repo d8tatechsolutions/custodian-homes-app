@@ -1,4 +1,5 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
+import { ROLES, type Role } from "@/lib/roles";
 import { generateUserCode } from "@/lib/user-code";
 
 export interface IUserSettings {
@@ -20,7 +21,7 @@ export interface IUser {
   userCode?: string;
   name: string;
   passwordHash: string;
-  role: "tenant" | "caretaker" | "custodian" | "admin" | "broker" | "system-admin";
+  role: Role;
   privileges: string[];
   /** Display title for staff: a caretaker marked "agent" is shown as "Agent". */
   staffTitle?: "" | "agent";
@@ -74,7 +75,7 @@ const userSchema = new Schema<IUser>(
     passwordHash: { type: String, required: true },
     role: {
       type: String,
-      enum: ["tenant", "caretaker", "custodian", "admin", "broker", "system-admin"],
+      enum: [...ROLES],
       required: true,
     },
     privileges: {

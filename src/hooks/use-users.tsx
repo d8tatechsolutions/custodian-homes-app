@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-export type UserRole = "tenant" | "caretaker" | "custodian" | "admin" | "broker" | "system-admin";
+import type { Role } from "@/lib/roles";
+
+export type UserRole = Role;
 
 export interface UserRow {
   id: string;

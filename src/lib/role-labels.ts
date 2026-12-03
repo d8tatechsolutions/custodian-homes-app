@@ -4,6 +4,7 @@
  * and a caretaker flagged as a managing agent is shown as "Agent".
  */
 export const ROLE_LABELS: Record<string, string> = {
+  member: "Member",
   tenant: "Tenant",
   caretaker: "Caretaker",
   custodian: "Custodian",

@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
   if (!user?.isActive) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (user.role === "caretaker" || user.role === "tenant") {
+  if (!["admin", "custodian", "system-admin"].includes(user.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -236,9 +236,20 @@ export async function POST(request: NextRequest) {
     });
 
   if (existing) {
-    if (existing.role !== "caretaker") {
+    // A member can be asked to join too: accepting makes them a caretaker
+    // (decision 2026-12-03).
+    if (existing.role !== "caretaker" && existing.role !== "member") {
       return NextResponse.json(
         { error: "Contact is already registered to a non-caretaker account" },
+        { status: 409 },
+      );
+    }
+    if (
+      existing.role === "member" &&
+      (existing.isActive === false || existing.isVerified === false)
+    ) {
+      return NextResponse.json(
+        { error: "This person's account isn't confirmed yet. Ask them to confirm it first." },
         { status: 409 },
       );
     }

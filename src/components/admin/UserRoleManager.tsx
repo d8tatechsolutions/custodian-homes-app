@@ -40,6 +40,7 @@ import { roleLabel } from "@/lib/role-labels";
 import { matchesQuery } from "@/lib/search";
 
 const FILTER_ROLES: UserRow["role"][] = [
+  "member",
   "tenant",
   "caretaker",
   "custodian",
@@ -52,7 +53,14 @@ const FILTER_ROLES: UserRow["role"][] = [
  * Roles assignable from the dashboard. `system-admin` is intentionally absent:
  * it is granted/revoked only through the audited CLI (scripts/grant-system-admin.ts).
  */
-const ASSIGNABLE_ROLES: UserRow["role"][] = ["tenant", "caretaker", "custodian", "admin", "broker"];
+const ASSIGNABLE_ROLES: UserRow["role"][] = [
+  "member",
+  "tenant",
+  "caretaker",
+  "custodian",
+  "admin",
+  "broker",
+];
 
 export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => {
   const t = useT();

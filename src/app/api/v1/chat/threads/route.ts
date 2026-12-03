@@ -30,8 +30,12 @@ export async function GET(request: NextRequest) {
   if (authError) return authError;
 
   await connectToDatabase();
-  const actor = await resolveDashboardActor(request, "chat:read-own");
-  if (actor instanceof NextResponse) return actor;
+  const resolved = await resolveDashboardActor(request, "chat:read-own");
+  if (resolved instanceof NextResponse) return resolved;
+  // Members have no conversations (they hold no tenancy); the permission check
+  // above already refuses them. Narrowed here so chat code never sees them.
+  if (resolved.role === "member") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const actor = { ...resolved, role: resolved.role };
 
   const filter = buildThreadFilter(actor);
 
