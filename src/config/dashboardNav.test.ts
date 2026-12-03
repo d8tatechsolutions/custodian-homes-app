@@ -163,7 +163,7 @@ describe("nav grouping", () => {
   it("gathers each group once, in the same order for every role", () => {
     expect(groupNavItems(adminNav).map((g) => [g.id, g.label, g.items.length])).toEqual([
       ["overview", "Overview", 1],
-      ["properties", "Properties", 2],
+      ["properties", "Properties", 3],
       ["people", "People", 6],
       ["operations", "Operations", 6],
       ["finance", "Finance", 1],

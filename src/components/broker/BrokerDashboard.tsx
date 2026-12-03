@@ -11,6 +11,7 @@ import { BrokerRequestsPanel } from "@/components/brokers/BrokerRequestsPanel";
 import { describeTerms, type StoredTerms } from "@/components/brokers/CommissionTermsFields";
 import { DashboardShell } from "@/components/DashboardShell";
 import { T } from "@/components/i18n/T";
+import { BrokerSalesPanel } from "@/components/sales/BrokerSalesPanel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,7 +32,7 @@ import { useReleaseFlags } from "@/hooks/use-fx";
 import { formatDate, formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 
-const LINKABLE_TABS = new Set(["requests", "own", "enquiries", "find"]);
+const LINKABLE_TABS = new Set(["requests", "own", "enquiries", "find", "sales"]);
 
 /** The broker API responses, as far as this dashboard reads them. */
 interface BrokerProfileView {
@@ -393,6 +394,11 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                   <T>{"Enquiries"}</T>
                 </TabsTrigger>
               ) : null}
+              {flags.brokerBids ? (
+                <TabsTrigger value="sales">
+                  <T>{"Homes for sale"}</T>
+                </TabsTrigger>
+              ) : null}
               <TabsTrigger value="prospects">
                 <T>{"Prospects"}</T>
               </TabsTrigger>
@@ -428,6 +434,9 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
               </TabsContent>
               <TabsContent value="enquiries" className="mt-6">
                 <BrokerEnquiriesPanel />
+              </TabsContent>
+              <TabsContent value="sales" className="mt-6">
+                {tab === "sales" ? <BrokerSalesPanel /> : null}
               </TabsContent>
             </>
           ) : null}
