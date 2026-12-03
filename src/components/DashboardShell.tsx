@@ -31,6 +31,8 @@ export interface DashNavItem {
   group?: string;
   /** Only shown when this release flag is on (see `lib/feature-flags.ts`). */
   releaseFlag?: keyof ReleaseFlags;
+  /** Owner accounts: only shown to these account types. */
+  accountTypes?: ("owner" | "manager" | "developer")[];
 }
 
 interface Props {
@@ -51,13 +53,19 @@ export const DashboardShell = ({
   children,
 }: Props) => {
   const { flags } = useReleaseFlags();
+  const { signOut, user } = useAuth();
+  const accountType = (user?.accountType || "owner") as "owner" | "manager" | "developer";
   const nav = useMemo(
-    () => allNav.filter((item) => !item.releaseFlag || flags[item.releaseFlag]),
-    [allNav, flags],
+    () =>
+      allNav.filter(
+        (item) =>
+          (!item.releaseFlag || flags[item.releaseFlag]) &&
+          (!item.accountTypes || item.accountTypes.includes(accountType)),
+      ),
+    [allNav, flags, accountType],
   );
   const pathname = usePathname();
   const router = useRouter();
-  const { signOut, user } = useAuth();
   const t = useT();
   // A caretaker the owner marked as their managing agent is shown as "Agent".
   // Owner accounts read Owner, Property manager or Developer (decision 2026-12-03).

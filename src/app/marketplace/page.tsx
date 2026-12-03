@@ -3,6 +3,7 @@
 import { Bath, BedDouble, Home, MapPin, Search, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { NewDevelopments } from "@/components/developments/NewDevelopments";
 import { T } from "@/components/i18n/T";
 import { MarketingShell } from "@/components/MarketingShell";
 import { UsdHint } from "@/components/money/Money";
@@ -82,6 +83,8 @@ export default function MarketplacePage() {
             </T>
           </p>
         </div>
+
+        <NewDevelopments />
 
         <div className="mb-8 grid gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm md:grid-cols-3">
           <div className="relative">

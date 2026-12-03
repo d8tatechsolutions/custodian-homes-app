@@ -8,6 +8,7 @@ import {
   custodianNav,
   findGroupForPath,
   groupNavItems,
+  memberNav,
   systemAdminNav,
   tenantNav,
   tenantSubRoutes,
@@ -23,6 +24,7 @@ describe("tenant navigation", () => {
       "Requests",
       "Messages",
       "Documents",
+      "Purchases",
       "Find a Home",
       "Favourites",
       "Notifications",
@@ -41,6 +43,7 @@ describe("tenant navigation", () => {
       "/dashboard/tenant/requests",
       "/dashboard/tenant/messages",
       "/dashboard/tenant/documents",
+      "/dashboard/tenant/purchases",
       "/properties",
       "/dashboard/tenant/favourites",
       "/dashboard/tenant/notifications",
@@ -60,6 +63,7 @@ describe("tenant navigation", () => {
       "/dashboard/tenant/requests",
       "/dashboard/tenant/messages",
       "/dashboard/tenant/documents",
+      "/dashboard/tenant/purchases",
       "/dashboard/tenant/favourites",
       "/dashboard/tenant/notifications",
       "/dashboard/tenant/settings",
@@ -114,6 +118,7 @@ describe("broker navigation", () => {
     expect(brokerNav.map((item) => item.to)).toEqual([
       "/dashboard/broker",
       "/dashboard/broker/listings",
+      "/dashboard/broker/developments",
       "/dashboard/broker/authorizations",
       "/dashboard/broker/prospects",
       "/dashboard/broker/messages",
@@ -163,8 +168,8 @@ describe("nav grouping", () => {
   it("gathers each group once, in the same order for every role", () => {
     expect(groupNavItems(adminNav).map((g) => [g.id, g.label, g.items.length])).toEqual([
       ["overview", "Overview", 1],
-      ["properties", "Properties", 3],
-      ["people", "People", 6],
+      ["properties", "Properties", 4],
+      ["people", "People", 7],
       ["operations", "Operations", 6],
       ["finance", "Finance", 1],
       ["administration", "Administration", 2],
@@ -207,16 +212,26 @@ describe("nav grouping", () => {
   it("tenant menu: Overview, My home, Account, Browse", () => {
     expect(groupNavItems(tenantNav).map((g) => [g.id, g.items.length])).toEqual([
       ["overview", 1],
-      ["home", 6],
+      ["home", 7],
       ["account", 3],
       ["browse", 3],
     ]);
   });
 
+  it("member menu: Overview, Home search, Account, Browse (decision 2026-12-03)", () => {
+    expect(groupNavItems(memberNav).map((g) => [g.id, g.items.length])).toEqual([
+      ["overview", 1],
+      ["search", 3],
+      ["account", 4],
+      ["browse", 3],
+    ]);
+    expect(memberNav.map((i) => i.to)).toContain("/dashboard/member/purchases");
+  });
+
   it("groups broker messages under operations, commissions under finance and profile under account", () => {
     expect(groupNavItems(brokerNav).map((g) => [g.id, g.items.length])).toEqual([
       ["overview", 1],
-      ["listings", 1],
+      ["listings", 2],
       ["people", 2],
       ["operations", 1],
       ["finance", 1],

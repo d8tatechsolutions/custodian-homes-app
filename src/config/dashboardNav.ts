@@ -4,6 +4,7 @@ import {
   BadgeCheck,
   Bell,
   Briefcase,
+  Building,
   Building2,
   Calculator,
   CalendarClock,
@@ -39,6 +40,8 @@ export interface DashNavItem {
   group?: string;
   /** Only shown when this release flag is on (filtered by DashboardShell). */
   releaseFlag?: "tasksV2" | "brokerBids" | "fxDisplay";
+  /** Owner accounts: only shown to these account types (filtered by DashboardShell). */
+  accountTypes?: ("owner" | "manager" | "developer")[];
 }
 
 export interface NavGroup {
@@ -192,6 +195,7 @@ const systemAdminSections = baseSections.filter((s) =>
 const brokerSections = [
   { slug: "", label: "Overview", icon: Home, group: "overview" },
   { slug: "/listings", label: "Market Listings", icon: Building2, group: "listings" },
+  { slug: "/developments", label: "Developments", icon: Building, group: "listings" },
   { slug: "/authorizations", label: "Authorizations", icon: UserCog, group: "people" },
   { slug: "/prospects", label: "Prospects", icon: Users, group: "people" },
   { slug: "/messages", label: "Messages", icon: MessagesSquare, group: "operations" },
@@ -226,6 +230,14 @@ export const adminNav: DashNavItem[] = [
     icon: HousePlus,
     group: "properties",
     releaseFlag: "brokerBids",
+  },
+  {
+    // Developers: projects, price lists, reservations and payment plans (decision 2026-12-03).
+    to: "/dashboard/admin/developments",
+    label: "Developments",
+    icon: Building,
+    group: "properties",
+    accountTypes: ["developer"],
   },
   {
     // Property managers: appoint one per property, statements (decision 2026-12-03).
@@ -356,6 +368,7 @@ const tenantSections: TenantSection[] = [
   { slug: "/requests", label: "Requests", icon: ArrowLeftRight, group: "home" },
   { slug: "/messages", label: "Messages", icon: MessagesSquare, group: "home" },
   { slug: "/documents", label: "Documents", icon: FileText, group: "home" },
+  { slug: "/purchases", label: "Purchases", icon: HousePlus, group: "home" },
   {
     slug: "/browse",
     label: "Find a Home",
@@ -388,6 +401,7 @@ const memberSections: TenantSection[] = [
   { slug: "", label: "Overview", icon: Home, group: "overview" },
   { slug: "/visits", label: "Visits", icon: CalendarClock, group: "search" },
   { slug: "/applications", label: "Applications", icon: FileText, group: "search" },
+  { slug: "/purchases", label: "Purchases", icon: HousePlus, group: "search" },
   // Former tenants keep their invoices and receipts (decision 2026-12-03).
   { slug: "/payments", label: "Rent history", icon: CreditCard, group: "account" },
   {

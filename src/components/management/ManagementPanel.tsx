@@ -3,6 +3,7 @@
 import { Briefcase, Check, FileText, Plus, UserPlus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { HandoverOffers } from "@/components/developments/HandoverOffers";
 import { T } from "@/components/i18n/T";
 import { StatementDialog } from "@/components/management/StatementDialog";
 import {
@@ -146,6 +147,7 @@ export function ManagementPanel() {
 
   return (
     <div className="space-y-10">
+      <HandoverOffers />
       <section aria-labelledby="your-managers">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
