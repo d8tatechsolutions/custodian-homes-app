@@ -14,6 +14,7 @@ export type SettingsRole =
   | "custodian"
   | "caretaker"
   | "tenant"
+  | "member"
   | "broker"
   | "system-admin";
 
@@ -85,6 +86,7 @@ export const SETTINGS_SECTIONS: Record<SettingsRole, SettingsSection[]> = {
   custodian: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, TEAM],
   caretaker: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, TEAM],
   tenant: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE],
+  member: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE],
   broker: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, BUSINESS],
   "system-admin": [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE],
 };
@@ -94,6 +96,7 @@ export const ROLE_DISPLAY: Record<SettingsRole, string> = {
   custodian: "Custodian",
   caretaker: "Caretaker",
   tenant: "Tenant",
+  member: "Member",
   broker: "Broker",
   "system-admin": "System Administrator",
 };

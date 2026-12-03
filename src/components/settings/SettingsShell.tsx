@@ -17,6 +17,7 @@ import {
   adminNav,
   brokerNav,
   custodianNav,
+  memberNav,
   systemAdminNav,
   tenantNav,
 } from "@/config/dashboardNav";
@@ -28,6 +29,7 @@ const STATIC_NAV = {
   admin: adminNav,
   custodian: custodianNav,
   tenant: tenantNav,
+  member: memberNav,
   broker: brokerNav,
   "system-admin": systemAdminNav,
 };

@@ -52,6 +52,7 @@ const NAV_GROUPS: Record<string, { label: string; icon: LucideIcon }> = {
   properties: { label: "Properties", icon: Building2 },
   listings: { label: "Listings", icon: Tags },
   home: { label: "My home", icon: DoorOpen },
+  search: { label: "Home search", icon: CalendarClock },
   people: { label: "People", icon: Users },
   operations: { label: "Operations", icon: Wrench },
   finance: { label: "Finance", icon: Calculator },
@@ -115,7 +116,7 @@ export const findGroupForPath = (groups: NavGroup[], pathname: string): string |
   return null;
 };
 
-type Role = "tenant" | "caretaker" | "custodian" | "admin" | "broker" | "system-admin";
+type Role = import("@/lib/roles").Role;
 
 interface Section {
   slug: string;
@@ -198,7 +199,7 @@ const brokerSections = [
   { slug: "/history", label: "History", icon: History, group: "account" },
 ] satisfies readonly Section[];
 
-export const buildDashboardNav = (role: Exclude<Role, "tenant">): DashNavItem[] => {
+export const buildDashboardNav = (role: Exclude<Role, "tenant" | "member">): DashNavItem[] => {
   const base = `/dashboard/${role}`;
   let sectionsToUse = baseSections;
   if (role === "caretaker") sectionsToUse = caretakerSections;
@@ -360,6 +361,39 @@ export const tenantNav: DashNavItem[] = [
     group: s.group,
   })),
   // The Marketplace joins Browse once broker listings are switched on.
+  ...browseItems().filter((item) => item.to === "/marketplace"),
+];
+
+/**
+ * Members look for a home (decision 2026-12-03): visits, applications, saved
+ * homes and their account. Browse stays the last group.
+ */
+const memberSections: TenantSection[] = [
+  { slug: "", label: "Overview", icon: Home, group: "overview" },
+  { slug: "/visits", label: "Visits", icon: CalendarClock, group: "search" },
+  { slug: "/applications", label: "Applications", icon: FileText, group: "search" },
+  // Former tenants keep their invoices and receipts (decision 2026-12-03).
+  { slug: "/payments", label: "Rent history", icon: CreditCard, group: "account" },
+  {
+    slug: "/browse",
+    label: "Find a Home",
+    icon: Search,
+    group: "browse",
+    external: "/properties",
+  },
+  { slug: "/favourites", label: "Favourites", icon: Heart, group: "browse" },
+  { slug: "/notifications", label: "Notifications", icon: Bell, group: "account" },
+  { slug: "/settings", label: "Settings", icon: Settings, group: "account" },
+  { slug: "/history", label: "History", icon: History, group: "account" },
+];
+
+export const memberNav: DashNavItem[] = [
+  ...memberSections.map((s) => ({
+    to: s.external ?? `/dashboard/member${s.slug}`,
+    label: s.label,
+    icon: s.icon,
+    group: s.group,
+  })),
   ...browseItems().filter((item) => item.to === "/marketplace"),
 ];
 
