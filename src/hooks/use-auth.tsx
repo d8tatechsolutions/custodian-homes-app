@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { isInstalledApp } from "@/lib/device";
-import type { Role } from "@/lib/roles";
+import type { Role, SignupChoice } from "@/lib/roles";
 import { APP_MODE_HEADER } from "@/lib/session-constants";
 
 export type { Role };
@@ -17,6 +17,8 @@ export interface AuthUser {
   privileges?: string[];
   /** "agent" for a caretaker the owner marked as their managing agent. */
   staffTitle?: string;
+  /** Owner accounts: "owner", "manager" or "developer". */
+  accountType?: string;
   managedByOwnerId?: string;
   /** Mobile number in E.164 form, e.g. "+254712345678". */
   phone?: string;
@@ -69,7 +71,7 @@ interface AuthContextValue {
     name: string,
     email: string,
     password: string,
-    role: Role,
+    role: SignupChoice,
     details: { phone: string; nationalId: string },
   ) => Promise<void>;
   resendVerification: (email: string) => Promise<void>;
@@ -247,7 +249,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     name: string,
     email: string,
     password: string,
-    role: Role,
+    role: SignupChoice,
     details: { phone: string; nationalId: string },
   ) => once("signup", () => signUpNow(name, email, password, role, details));
 
@@ -255,7 +257,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     name: string,
     email: string,
     password: string,
-    role: Role,
+    role: SignupChoice,
     details: { phone: string; nationalId: string },
   ) => {
     try {

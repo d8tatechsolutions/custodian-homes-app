@@ -12,7 +12,7 @@ const GROUPS: { title: string; links: { label: string; href: string }[] }[] = [
       { label: "Find a home", href: "/properties" },
       { label: "Saved homes", href: "/saved" },
       { label: "Pricing", href: "/pricing" },
-      { label: "List your property", href: "/auth?tab=signup&role=admin" },
+      { label: "List your property", href: "/auth?tab=signup&role=owner" },
     ],
   },
   {

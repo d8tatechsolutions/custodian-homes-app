@@ -1,5 +1,5 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
-import { ROLES, type Role } from "@/lib/roles";
+import { ACCOUNT_TYPES, type AccountType, ROLES, type Role } from "@/lib/roles";
 import { generateUserCode } from "@/lib/user-code";
 
 export interface IUserSettings {
@@ -25,6 +25,8 @@ export interface IUser {
   privileges: string[];
   /** Display title for staff: a caretaker marked "agent" is shown as "Agent". */
   staffTitle?: "" | "agent";
+  /** Owner accounts only: an owner, a property manager or a developer. */
+  accountType?: AccountType;
   isActive: boolean;
   isVerified: boolean;
   phone: string;
@@ -100,6 +102,7 @@ const userSchema = new Schema<IUser>(
     // Caretakers who manage a property for its owner are shown as "Agent"
     // (same permissions as a caretaker; label only).
     staffTitle: { type: String, enum: ["", "agent"], default: "" },
+    accountType: { type: String, enum: [...ACCOUNT_TYPES], default: "owner" },
     isActive: { type: Boolean, default: true },
     isVerified: { type: Boolean, default: false },
     // Mobile number in E.164 form, e.g. "+254712345678" (country code included).

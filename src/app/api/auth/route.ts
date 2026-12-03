@@ -17,7 +17,7 @@ import { isValidE164, isValidNationalId, normalizeNationalId } from "@/lib/phone
 import { isProfileComplete } from "@/lib/profile-completion";
 import { rateLimitAccount, rateLimitAuth } from "@/lib/rate-limit-auth";
 import { type Role, roleRoute } from "@/lib/role-routes";
-import { SIGNUP_ROLES } from "@/lib/roles";
+import { SIGNUP_CHOICES, signupAccount } from "@/lib/roles";
 import { isAppRequest, issueSession } from "@/lib/session";
 import { linkTenantRecords } from "@/lib/tenant-account";
 import { withUserCodeRetry } from "@/lib/user-code";
@@ -40,7 +40,8 @@ const signUpSchema = z.object({
   email: z.string().email("Enter a valid email"),
   password: z.string().min(8, "At least 8 characters"),
   // Tenants, custodians and caretakers join by invitation only (decision 2026-12-03).
-  role: z.enum(SIGNUP_ROLES),
+  // "admin" is the older name for an owner account.
+  role: z.enum([...SIGNUP_CHOICES, "admin"]),
   phone: z
     .string()
     .trim()
@@ -337,7 +338,7 @@ export async function POST(request: Request) {
             name: parsed.data.name,
             passwordHash,
             passwordSetAt: new Date(),
-            role: parsed.data.role,
+            ...signupAccount(parsed.data.role === "admin" ? "owner" : parsed.data.role),
             phone: parsed.data.phone,
             nationalId: encryptField(normalizeNationalId(parsed.data.nationalId)),
             verificationToken: hashLinkToken(verificationToken),

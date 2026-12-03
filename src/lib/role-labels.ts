@@ -16,12 +16,26 @@ export const ROLE_LABELS: Record<string, string> = {
 
 export type StaffTitle = "" | "agent";
 
-/** Display name for a role; caretakers marked as managing agents read "Agent". */
+/** What each kind of owner account is called (decision 2026-12-03). */
+export const ACCOUNT_TYPE_LABELS: Record<string, string> = {
+  owner: "Owner",
+  manager: "Property manager",
+  developer: "Developer",
+};
+
+/**
+ * Display name for a role; caretakers marked as managing agents read "Agent",
+ * and owner accounts read Owner, Property manager or Developer.
+ */
 export function roleLabel(
   role: string | null | undefined,
   staffTitle?: StaffTitle | string | null,
+  accountType?: string | null,
 ): string {
   if (role === "caretaker" && staffTitle === "agent") return "Agent";
+  if (role === "admin" && accountType && ACCOUNT_TYPE_LABELS[accountType]) {
+    return ACCOUNT_TYPE_LABELS[accountType];
+  }
   if (!role) return "";
   return ROLE_LABELS[role] ?? role.charAt(0).toUpperCase() + role.slice(1);
 }

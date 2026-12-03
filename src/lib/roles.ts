@@ -25,6 +25,33 @@ export type Role = (typeof ROLES)[number];
 export const SIGNUP_ROLES = ["member", "admin"] as const satisfies readonly Role[];
 export type SignupRole = (typeof SIGNUP_ROLES)[number];
 
+/**
+ * Kinds of owner account (decision 2026-12-03). Property managers and
+ * developers are owner accounts: on their own properties they are the owner;
+ * a manager works on other owners' properties only through an appointment.
+ */
+export const ACCOUNT_TYPES = ["owner", "manager", "developer"] as const;
+export type AccountType = (typeof ACCOUNT_TYPES)[number];
+
+export function isAccountType(value: unknown): value is AccountType {
+  return typeof value === "string" && (ACCOUNT_TYPES as readonly string[]).includes(value);
+}
+
+/** What people pick at sign-up, and the account it creates. */
+export const SIGNUP_CHOICES = ["member", "owner", "manager", "developer"] as const;
+export type SignupChoice = (typeof SIGNUP_CHOICES)[number];
+
+export function signupAccount(choice: SignupChoice): {
+  role: SignupRole;
+  accountType?: AccountType;
+} {
+  return choice === "member" ? { role: "member" } : { role: "admin", accountType: choice };
+}
+
+export function isSignupChoice(value: unknown): value is SignupChoice {
+  return typeof value === "string" && (SIGNUP_CHOICES as readonly string[]).includes(value);
+}
+
 export function isRole(value: unknown): value is Role {
   return typeof value === "string" && (ROLES as readonly string[]).includes(value);
 }

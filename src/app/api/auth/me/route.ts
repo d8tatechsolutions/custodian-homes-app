@@ -74,6 +74,7 @@ export async function GET(request: Request) {
         role: user.role,
         privileges: user.privileges ?? [],
         staffTitle: user.staffTitle ?? "",
+        accountType: user.role === "admin" ? (user.accountType ?? "owner") : "",
         managedByOwnerId:
           user.role === "custodian" || user.role === "caretaker"
             ? ((await getManagedOwnerId(String(user._id))) ?? "")

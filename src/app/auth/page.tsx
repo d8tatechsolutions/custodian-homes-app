@@ -25,7 +25,7 @@ import { BRAND } from "@/lib/brand";
 import { useT } from "@/lib/i18n/client";
 import { DEFAULT_COUNTRY, isValidE164, normalizeNationalId, toE164 } from "@/lib/phone";
 import { roleRoute } from "@/lib/role-routes";
-import { isSignupRole, SIGNUP_ROLES } from "@/lib/roles";
+import { isSignupChoice, SIGNUP_CHOICES } from "@/lib/roles";
 
 const signInSchema = z.object({
   identifier: z.string().min(1, "Enter email or phone"),
@@ -36,7 +36,7 @@ const signUpSchema = z.object({
   name: z.string().min(2, "Tell us your name"),
   email: z.string().email("Enter a valid email"),
   password: z.string().min(8, "At least 8 characters"),
-  role: z.enum(SIGNUP_ROLES),
+  role: z.enum(SIGNUP_CHOICES),
   phone: z.string().min(1, "Enter your mobile number"),
   nationalId: z
     .string()
@@ -48,9 +48,18 @@ const signUpSchema = z.object({
 });
 
 /** What each sign-up choice is for, shown under the picker. */
-const ROLE_HINTS: Record<(typeof SIGNUP_ROLES)[number], string> = {
+const ROLE_HINTS: Record<(typeof SIGNUP_CHOICES)[number], string> = {
   member: "Find a home to rent or buy, book visits and apply.",
-  admin: "Manage your properties, tenants, rent and staff.",
+  owner: "Manage your properties, tenants, rent and staff.",
+  manager: "Run properties for owners: tenants, rent, staff and owner statements.",
+  developer: "Sell new homes: projects, price lists, reservations and payment plans.",
+};
+
+const CHOICE_LABELS: Record<(typeof SIGNUP_CHOICES)[number], string> = {
+  member: "Member",
+  owner: "Owner",
+  manager: "Property manager",
+  developer: "Developer",
 };
 
 type SignInValues = z.infer<typeof signInSchema>;
@@ -87,7 +96,11 @@ const AuthForm = () => {
       name: "",
       email: invitedEmail,
       password: "",
-      role: isSignupRole(invitedRole) ? invitedRole : "member",
+      role: isSignupChoice(invitedRole)
+        ? invitedRole
+        : invitedRole === "admin"
+          ? "owner"
+          : "member",
       phone: "",
       nationalId: "",
     },
@@ -168,7 +181,7 @@ const AuthForm = () => {
             ? t("Sign in to continue to {brand}.", { brand: BRAND.name })
             : isInvited
               ? "You've been invited — finish setting up your account."
-              : "Join to find a home, or to manage your properties."
+              : "Join to find a home, or to manage, run or sell properties."
       }
     >
       {pendingEmail ? (
@@ -361,8 +374,11 @@ const AuthForm = () => {
                       <SelectValue placeholder={t("Select a role")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="member">{t("Member")}</SelectItem>
-                      <SelectItem value="admin">{t("Owner")}</SelectItem>
+                      {SIGNUP_CHOICES.map((choice) => (
+                        <SelectItem key={choice} value={choice}>
+                          {t(CHOICE_LABELS[choice])}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-muted-foreground">
