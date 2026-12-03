@@ -9,6 +9,7 @@ import { hasDarajaCredentials } from "@/lib/payments/owner-config";
 import { paystackConfigured } from "@/lib/payments/paystack";
 import { requirePermission } from "@/lib/permissions";
 import { Invoice } from "@/models/Invoice";
+import { ManagerAppointment } from "@/models/ManagerAppointment";
 import { OwnerPaymentConfig } from "@/models/OwnerPaymentConfig";
 
 export async function GET(request: NextRequest) {
@@ -60,7 +61,24 @@ export async function GET(request: NextRequest) {
   // own Daraja shortcode) while Paystack is platform-wide. One config lookup
   // per distinct owner in the page, not one per row.
   const paystackOn = paystackConfigured();
-  const ownerIds = [...new Set(invoices.map((doc) => String(doc.ownerId)))];
+  // The account rent goes to: the owner's, or a manager's when the owner chose
+  // so for a running appointment (decision 2026-12-03).
+  const propertyIds = [...new Set(invoices.map((doc) => String(doc.propertyId ?? "")))].filter(
+    Boolean,
+  );
+  const appointments = propertyIds.length
+    ? ((await ManagerAppointment.find({
+        propertyId: { $in: propertyIds },
+        status: "active",
+        rentTo: "manager",
+      })
+        .select("propertyId managerUserId")
+        .lean()) as { propertyId: string; managerUserId: string }[])
+    : [];
+  const managerPayee = new Map(appointments.map((a) => [a.propertyId, a.managerUserId]));
+  const payeeOf = (doc: { propertyId?: unknown; ownerId: unknown }) =>
+    managerPayee.get(String(doc.propertyId ?? "")) ?? String(doc.ownerId);
+  const ownerIds = [...new Set(invoices.map(payeeOf))];
   const ownerConfigs = ownerIds.length
     ? await OwnerPaymentConfig.find({ ownerId: { $in: ownerIds }, darajaEnabled: true }).lean()
     : [];
@@ -74,7 +92,7 @@ export async function GET(request: NextRequest) {
         ...serializeInvoice(doc, now),
         online: {
           paystack: paystackOn,
-          mpesa: mpesaOwnerIds.has(String(doc.ownerId)),
+          mpesa: mpesaOwnerIds.has(payeeOf(doc)),
         },
       })),
       total,

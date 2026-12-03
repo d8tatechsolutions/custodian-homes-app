@@ -9,6 +9,7 @@ import {
 } from "@/app/api/v1/_helpers";
 import { getAppUrl } from "@/lib/brand";
 import { canPayOnline } from "@/lib/invoicing";
+import { rentPayeeUserId } from "@/lib/manager-appointments";
 import { connectToDatabase } from "@/lib/mongoose";
 import {
   buildMpesaCallbackToken,
@@ -89,7 +90,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     return NextResponse.json({ error: message }, { status: 409 });
   }
 
-  const config = resolveDarajaConfig(await getOwnerPaymentConfig(invoice.ownerId));
+  // Rent goes to the manager's M-Pesa when the owner chose so (decision 2026-12-03).
+  const payeeUserId = await rentPayeeUserId(String(invoice.propertyId ?? ""), invoice.ownerId);
+  const config = resolveDarajaConfig(await getOwnerPaymentConfig(payeeUserId));
   if (!config) {
     return NextResponse.json(
       { error: "M-Pesa is not configured for this property owner" },
@@ -133,7 +136,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const amountMinor = toMinorUnits(invoice.amountDue - invoice.amountPaid);
   // Prefer the billing account as the callback payee so in-flight reconciliation
   // can resolve the payment without relying on the legacy owner field.
-  const payeeId = invoice.billingAccountId || invoice.ownerId;
+  const payeeId =
+    payeeUserId !== invoice.ownerId ? payeeUserId : invoice.billingAccountId || invoice.ownerId;
   const token = buildMpesaCallbackToken(payeeId);
   const callbackUrl = `${getAppUrl()}/api/v1/payments/mpesa/callback/${payeeId}/${token}`;
 
@@ -164,6 +168,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       unitId: invoice.unitId ?? "",
       ownerId: invoice.ownerId,
       billingAccountId: invoice.billingAccountId ?? "",
+      ...(payeeUserId !== invoice.ownerId ? { payeeUserId } : {}),
       propertyId: invoice.propertyId,
       amountMinor,
       currency: "KES",
