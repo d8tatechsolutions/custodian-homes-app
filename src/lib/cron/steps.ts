@@ -1,5 +1,6 @@
 import { expireBids } from "@/lib/broker-bids";
 import type { CronStep } from "@/lib/cron/daily";
+import { runInstalmentReminders } from "@/lib/developments";
 import { isBrokerBidsEnabled, isTasksV2Enabled } from "@/lib/feature-flags";
 import { refreshUsdKesRate } from "@/lib/fx";
 import { runTaskReminders } from "@/lib/maintenance/notify";
@@ -97,6 +98,11 @@ export function dailySteps(): CronStep[] {
         if (!isBrokerBidsEnabled()) return { skipped: "BROKER_BIDS_ENABLED is off" };
         return expireSaleRequests(now);
       },
+    },
+    {
+      // Buyers' payment plans with developers: before, on and after the due date.
+      name: "instalment-reminders",
+      run: async (now) => runInstalmentReminders(now),
     },
     {
       // Photos of properties published before the automatic check: fingerprinted
