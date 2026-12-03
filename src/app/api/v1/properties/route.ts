@@ -152,7 +152,10 @@ export async function GET(request: NextRequest) {
     return publicListing();
   }
 
-  if (actorDoc.role === "tenant") {
+  // Only staff roles get a portfolio list. Everyone else (tenants, members,
+  // brokers) gets the public listing; the unscoped list below is for the
+  // system administrator alone.
+  if (!["admin", "custodian", "caretaker", "system-admin"].includes(actorDoc.role)) {
     return publicListing();
   }
 
@@ -234,12 +237,14 @@ export async function GET(request: NextRequest) {
       };
     }
     if (status) filter.status = status;
-  } else {
+  } else if (actorDoc.role === "system-admin") {
     if (ownerId) filter.ownerId = ownerId;
     if (caretakerId) {
       filter._id = { $in: await getAssignedPropertyIds(caretakerId, "caretaker") };
     }
     if (status) filter.status = status;
+  } else {
+    return publicListing();
   }
 
   const [properties, total] = await Promise.all([

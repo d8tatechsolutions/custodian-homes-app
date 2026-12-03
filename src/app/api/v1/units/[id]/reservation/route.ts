@@ -32,7 +32,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     _id: unknown;
     role: string;
   } | null;
-  if (!user || user.role === "tenant" || user.role === "broker") {
+  if (!user || !["admin", "custodian", "caretaker", "system-admin"].includes(user.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   const unit = (await Unit.findOne({ _id: id, deletedAt: null })

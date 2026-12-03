@@ -18,7 +18,7 @@ async function staffFor(request: NextRequest, propertyId: string) {
     _id: unknown;
     role: string;
   } | null;
-  if (!user || user.role === "tenant" || user.role === "broker") {
+  if (!user || !["admin", "custodian", "caretaker", "system-admin"].includes(user.role)) {
     return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   }
   const scope = await staffPropertyIds(user);

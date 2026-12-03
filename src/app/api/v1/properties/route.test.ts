@@ -310,6 +310,22 @@ describe("GET /api/v1/properties", () => {
     expect(property.countDocuments).toHaveBeenCalledWith({ status: "available", published: true });
   });
 
+  it.each(["member", "broker"])(
+    "a signed-in %s gets the public listing, never every property",
+    async (role) => {
+      const actor = makeUser({ _id: makeObjectId(role), role });
+      user.findById.mockReturnValue(buildQuery(actor));
+      property.find.mockReturnValue(buildQuery([]));
+      property.countDocuments.mockResolvedValue(0);
+
+      const res = await GET(
+        buildRequest("/api/v1/properties?ownerId=someone", { token: signToken(actor._id) }),
+      );
+      expect(res.status).toBe(200);
+      expect(property.find).toHaveBeenCalledWith({ status: "available", published: true });
+    },
+  );
+
   it("scopes a signed-in caretaker to assigned properties only", async () => {
     const caretaker = makeUser({
       _id: CARETAKER_ID,

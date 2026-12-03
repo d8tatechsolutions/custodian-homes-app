@@ -276,7 +276,7 @@ export async function canManageVisit(
   visit: { propertyId: string; hostUserId: string },
 ): Promise<boolean> {
   if (visit.hostUserId === String(user._id)) return true;
-  if (user.role === "tenant" || user.role === "broker") return false;
+  if (!["admin", "custodian", "caretaker", "system-admin"].includes(user.role)) return false;
   const scope = await staffPropertyIds(user);
   return scope === "all" || scope.includes(visit.propertyId);
 }
