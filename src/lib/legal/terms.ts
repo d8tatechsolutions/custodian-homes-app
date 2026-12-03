@@ -51,6 +51,7 @@ export const TERMS: LegalDocs = {
         heading: "5. Listings and property claims",
         body: [
           "Whoever publishes a listing must have the right to let the property and must keep the details, rent, photos and availability accurate. Photos must be your own or used with permission.",
+          "Before a listing goes live, an automatic check compares its text and photos with other homes on the Platform. If it finds contact details, a possible duplicate or anything it cannot check, our team looks at the listing first.",
           "We may review, pause or remove any listing that looks inaccurate, unlawful or duplicated. An owner who says a listed property is theirs can claim it; our team checks the evidence before approving and may contact the owner on record.",
         ],
       },
@@ -201,6 +202,7 @@ export const TERMS: LegalDocs = {
         heading: "5. Matangazo na madai ya mali",
         body: [
           "Anayechapisha tangazo lazima awe na haki ya kupangisha mali hiyo na lazima ahakikishe maelezo, kodi, picha na upatikanaji ni sahihi. Picha lazima ziwe zako au zitumike kwa ruhusa.",
+          "Kabla tangazo halijaonekana, ukaguzi wa kiotomatiki hulinganisha maandishi na picha zake na nyumba nyingine kwenye jukwaa. Ukipata mawasiliano, uwezekano wa kurudiwa au kitu usichoweza kukagua, timu yetu hukagua tangazo kwanza.",
           "Tunaweza kukagua, kusimamisha au kuondoa tangazo lolote linaloonekana si sahihi, haramu au lililorudiwa. Mmiliki anayesema mali iliyotangazwa ni yake anaweza kuidai; timu yetu hukagua ushahidi kabla ya kuidhinisha na inaweza kuwasiliana na mmiliki aliyesajiliwa.",
         ],
       },
@@ -351,6 +353,7 @@ export const TERMS: LegalDocs = {
         heading: "5. Liisaska iyo sheegashada hantida",
         body: [
           "Qofka daabaca liis waa inuu xaq u leeyahay inuu kireeyo hantida, waana inuu hubiyaa in faahfaahinta, kirada, sawirrada iyo helitaanku sax yihiin. Sawirradu waa inay kuwaaga yihiin ama ogolaansho lagu isticmaalo.",
+          "Ka hor inta uusan liis soo bixin, hubin toos ah ayaa barbardhigta qoraalkiisa iyo sawirradiisa guryaha kale ee madasha. Haddii ay hesho xiriir, labalaab suurtagal ah ama wax aysan hubin karin, kooxdayadu ayaa marka hore eegta liiska.",
           "Waxaan dib u eegi karnaa, hakad gelin karnaa ama saari karnaa liis kasta oo u muuqda mid aan sax ahayn, sharci darro ah ama labalaaban. Milkiile sheegta in hanti la soo bandhigay ay tiisa tahay wuu sheegan karaa; kooxdeennu waxay hubisaa caddaynta ka hor ansixinta waxayna la xiriiri kartaa milkiilaha diiwaangashan.",
         ],
       },
