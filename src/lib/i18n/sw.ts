@@ -3683,4 +3683,84 @@ export const SW: Readonly<Record<string, string>> = {
     "Wasimamizi wanaoendesha mali zako, na mali unazoendesha kwa ajili ya wengine.",
   "Only the property's owner can give owner-level access":
     "Mmiliki wa mali pekee ndiye anaweza kutoa ufikiaji wa kiwango cha mmiliki",
+  "Saved, not published yet": "Imehifadhiwa, bado haijachapishwa",
+  "Verify your account before anything goes public. Send your documents in Settings, Verification.":
+    "Thibitisha akaunti yako kabla chochote hakijaonekana hadharani. Tuma hati zako kwenye Mipangilio, Uthibitishaji.",
+  "Business registration number": "Nambari ya usajili wa biashara",
+  "EARB registration number": "Nambari ya usajili wa EARB",
+  "What is missing or wrong? The account sees this.":
+    "Ni nini kinakosekana au si sahihi? Mwenye akaunti ataona hili.",
+  Verified: "Imethibitishwa",
+  "Nobody is waiting to be verified.": "Hakuna anayesubiri kuthibitishwa.",
+  "Nothing here yet.": "Bado hakuna kitu hapa.",
+  "Send back": "Rudisha",
+  "Your documents are being checked": "Hati zako zinakaguliwa",
+  "Verify your account": "Thibitisha akaunti yako",
+  "Send documents": "Tuma hati",
+  "Could not save your documents": "Imeshindikana kuhifadhi hati zako",
+  or: "au",
+  "Your account is verified. Your listings can go public.":
+    "Akaunti yako imethibitishwa. Matangazo yako yanaweza kuonekana hadharani.",
+  "Not approved yet": "Bado haijaidhinishwa",
+  "Update your documents and send them again.": "Sasisha hati zako na uzitume tena.",
+  "No documents yet.": "Bado hakuna hati.",
+  "Still needed": "Bado zinahitajika",
+  "Upload a photo or PDF": "Pakia picha au PDF",
+  "Send for checking": "Tuma ikaguliwe",
+  "Account to verify": "Akaunti ya kuthibitisha",
+  "{name} sent documents to be verified.": "{name} ametuma hati zithibitishwe.",
+  "Custodian Homes verified your account. Your listings can now go public.":
+    "Custodian Homes imethibitisha akaunti yako. Matangazo yako sasa yanaweza kuonekana hadharani.",
+  "Custodian Homes could not verify your account.":
+    "Custodian Homes haikuweza kuthibitisha akaunti yako.",
+  "Your account is verified": "Akaunti yako imethibitishwa",
+  "Verification not approved": "Uthibitishaji haukuidhinishwa",
+  "Account verification": "Uthibitishaji wa akaunti",
+  Verification: "Uthibitishaji",
+  Verifications: "Uthibitishaji",
+  "Your documents, checked before anything you list goes public.":
+    "Hati zako, zinazokaguliwa kabla chochote unachotangaza hakijaonekana hadharani.",
+  "Owners, property managers and developers waiting to be checked before their listings go public.":
+    "Wamiliki, wasimamizi wa mali na wajenzi wanaosubiri kukaguliwa kabla matangazo yao hayajaonekana hadharani.",
+  "Account verified": "Akaunti imethibitishwa",
+  "Sent back to the account": "Imerudishwa kwa akaunti",
+  "Full legal name": "Jina kamili la kisheria",
+  "Registered business name": "Jina la biashara lililosajiliwa",
+  "Sent. We will let you know when it is checked.": "Imetumwa. Tutakujulisha ikikaguliwa.",
+  "Saved. Send it when ready.": "Imehifadhiwa. Tuma ukiwa tayari.",
+  "Custodian Homes is checking your documents. You can keep working; nothing goes public until it is done.":
+    "Custodian Homes inakagua hati zako. Unaweza kuendelea kufanya kazi; hakuna kinachoonekana hadharani hadi ikamilike.",
+  "Send a photo or PDF of your ID and of your title deed (or sale agreement). We check them before your homes can go public.":
+    "Tuma picha au PDF ya kitambulisho chako na hati yako ya umiliki (au mkataba wa mauzo). Tunazikagua kabla nyumba zako hazijaonekana hadharani.",
+  "Send your business registration and your EARB certificate, with the numbers. We check them before properties you list can go public.":
+    "Tuma usajili wa biashara yako na cheti chako cha EARB, pamoja na nambari. Tunavikagua kabla mali unazotangaza hazijaonekana hadharani.",
+  "Send your business registration certificate and number. We check it before your projects can go public.":
+    "Tuma cheti na nambari ya usajili wa biashara yako. Tunakikagua kabla miradi yako haijaonekana hadharani.",
+  "National ID or passport": "Kitambulisho cha taifa au pasipoti",
+  "Title deed": "Hati ya umiliki",
+  "Sale agreement or other proof of ownership":
+    "Mkataba wa mauzo au uthibitisho mwingine wa umiliki",
+  "Business registration certificate": "Cheti cha usajili wa biashara",
+  "Estate Agents Registration Board (EARB) certificate":
+    "Cheti cha Bodi ya Usajili wa Mawakala wa Mali (EARB)",
+  "Other document": "Hati nyingine",
+  "Everything works privately now. Send your documents so your listings can go public.":
+    "Kila kitu kinafanya kazi kwa faragha sasa. Tuma hati zako ili matangazo yako yaonekane hadharani.",
+  "You can keep working. Your listings go public once Custodian Homes has checked your account.":
+    "Unaweza kuendelea kufanya kazi. Matangazo yako yataonekana hadharani Custodian Homes ikishakagua akaunti yako.",
+  "Your documents were not approved. See why and send them again.":
+    "Hati zako hazikuidhinishwa. Ona sababu na uzitume tena.",
+  "Your account is already verified.": "Akaunti yako tayari imethibitishwa.",
+  "Your documents are being checked. You can change them once we answer.":
+    "Hati zako zinakaguliwa. Unaweza kuzibadilisha tukishajibu.",
+  "Documents must be uploaded through the app": "Hati lazima zipakiwe kupitia programu",
+  "Add every document the list asks for, then send.":
+    "Ongeza kila hati inayoombwa kwenye orodha, kisha tuma.",
+  "Enter your full legal or business name.": "Weka jina lako kamili la kisheria au la biashara.",
+  "Enter your EARB registration number.": "Weka nambari yako ya usajili wa EARB.",
+  "Enter your business registration number.": "Weka nambari ya usajili wa biashara yako.",
+  "Your documents are being checked.": "Hati zako zinakaguliwa.",
+  "This account is not waiting to be checked.": "Akaunti hii haisubiri kukaguliwa.",
+  "Say what is missing or wrong": "Sema kinachokosekana au kisicho sahihi",
+  "Choose approve or reject": "Chagua kuidhinisha au kukataa",
 };

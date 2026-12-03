@@ -3689,4 +3689,84 @@ export const SO: Readonly<Record<string, string>> = {
     "Maamulayaasha wada hantidaada, iyo hantida aad dadka kale u wado.",
   "Only the property's owner can give owner-level access":
     "Milkiilaha hantida oo keliya ayaa bixin kara gelitaan heer milkiile ah",
+  "Saved, not published yet": "Waa la kaydiyay, weli lama daabicin",
+  "Verify your account before anything goes public. Send your documents in Settings, Verification.":
+    "Xaqiiji koontadaada ka hor inta aanay wax soo bixin. Dir dukumentiyadaada Dejinta, Xaqiijinta.",
+  "Business registration number": "Lambarka diiwaangelinta ganacsiga",
+  "EARB registration number": "Lambarka diiwaangelinta EARB",
+  "What is missing or wrong? The account sees this.":
+    "Maxaa maqan ama khaldan? Koontadu way arkaysaa tan.",
+  Verified: "La xaqiijiyay",
+  "Nobody is waiting to be verified.": "Qofna ma sugayo in la xaqiijiyo.",
+  "Nothing here yet.": "Weli halkan waxba ma jiraan.",
+  "Send back": "Celi",
+  "Your documents are being checked": "Dukumentiyadaada waa la hubinayaa",
+  "Verify your account": "Xaqiiji koontadaada",
+  "Send documents": "Dir dukumentiyada",
+  "Could not save your documents": "Dukumentiyadaada lama kaydin karin",
+  or: "ama",
+  "Your account is verified. Your listings can go public.":
+    "Koontadaada waa la xaqiijiyay. Liisaskaagu way soo bixi karaan.",
+  "Not approved yet": "Weli lama ansixin",
+  "Update your documents and send them again.": "Cusboonaysii dukumentiyadaada oo mar kale dir.",
+  "No documents yet.": "Weli dukumentiyo ma jiraan.",
+  "Still needed": "Weli loo baahan yahay",
+  "Upload a photo or PDF": "Soo geli sawir ama PDF",
+  "Send for checking": "U dir hubin",
+  "Account to verify": "Koonto la xaqiijinayo",
+  "{name} sent documents to be verified.": "{name} wuxuu soo diray dukumentiyo si loo xaqiijiyo.",
+  "Custodian Homes verified your account. Your listings can now go public.":
+    "Custodian Homes waxay xaqiijisay koontadaada. Liisaskaagu hadda way soo bixi karaan.",
+  "Custodian Homes could not verify your account.":
+    "Custodian Homes ma xaqiijin karin koontadaada.",
+  "Your account is verified": "Koontadaada waa la xaqiijiyay",
+  "Verification not approved": "Xaqiijinta lama ansixin",
+  "Account verification": "Xaqiijinta koontada",
+  Verification: "Xaqiijinta",
+  Verifications: "Xaqiijinnada",
+  "Your documents, checked before anything you list goes public.":
+    "Dukumentiyadaada, oo la hubiyo ka hor inta aanay wax aad liisaysay soo bixin.",
+  "Owners, property managers and developers waiting to be checked before their listings go public.":
+    "Milkiilayaasha, maamulayaasha hantida iyo horumariyayaasha sugaya in la hubiyo ka hor inta aanay liisaskoodu soo bixin.",
+  "Account verified": "Koontada waa la xaqiijiyay",
+  "Sent back to the account": "Waa loo celiyay koontada",
+  "Full legal name": "Magaca sharciga oo buuxa",
+  "Registered business name": "Magaca ganacsiga ee diiwaangashan",
+  "Sent. We will let you know when it is checked.":
+    "Waa la diray. Waan ku ogeysiin doonnaa marka la hubiyo.",
+  "Saved. Send it when ready.": "Waa la kaydiyay. Dir marka aad diyaar tahay.",
+  "Custodian Homes is checking your documents. You can keep working; nothing goes public until it is done.":
+    "Custodian Homes waxay hubinaysaa dukumentiyadaada. Waad sii shaqayn kartaa; waxba ma soo baxayaan ilaa la dhammeeyo.",
+  "Send a photo or PDF of your ID and of your title deed (or sale agreement). We check them before your homes can go public.":
+    "Dir sawir ama PDF aqoonsigaaga iyo warqadda lahaanshaha (ama heshiiska iibka). Waan hubinnaa ka hor inta aanay guryahaagu soo bixin.",
+  "Send your business registration and your EARB certificate, with the numbers. We check them before properties you list can go public.":
+    "Dir diiwaangelinta ganacsigaaga iyo shahaadada EARB, iyo lambarada. Waan hubinnaa ka hor inta aanay hantida aad liisayso soo bixin.",
+  "Send your business registration certificate and number. We check it before your projects can go public.":
+    "Dir shahaadada iyo lambarka diiwaangelinta ganacsigaaga. Waan hubinnaa ka hor inta aanay mashaariicdaadu soo bixin.",
+  "National ID or passport": "Aqoonsiga qaranka ama baasaboor",
+  "Title deed": "Warqadda lahaanshaha",
+  "Sale agreement or other proof of ownership": "Heshiiska iibka ama caddayn kale oo lahaansho",
+  "Business registration certificate": "Shahaadada diiwaangelinta ganacsiga",
+  "Estate Agents Registration Board (EARB) certificate":
+    "Shahaadada Guddiga Diiwaangelinta Wakiilada Hantida (EARB)",
+  "Other document": "Dukumenti kale",
+  "Everything works privately now. Send your documents so your listings can go public.":
+    "Wax walba hadda si gaar ah ayay u shaqeeyaan. Dir dukumentiyadaada si liisaskaagu u soo baxaan.",
+  "You can keep working. Your listings go public once Custodian Homes has checked your account.":
+    "Waad sii shaqayn kartaa. Liisaskaagu waxay soo baxayaan marka Custodian Homes ay hubiso koontadaada.",
+  "Your documents were not approved. See why and send them again.":
+    "Dukumentiyadaada lama ansixin. Eeg sababta oo mar kale dir.",
+  "Your account is already verified.": "Koontadaada horey ayaa loo xaqiijiyay.",
+  "Your documents are being checked. You can change them once we answer.":
+    "Dukumentiyadaada waa la hubinayaa. Waad beddeli kartaa marka aan jawaabno.",
+  "Documents must be uploaded through the app": "Dukumentiyada waa in lagu soo geliyaa app-ka",
+  "Add every document the list asks for, then send.":
+    "Ku dar dukumenti kasta oo liisku weydiinayo, kadib dir.",
+  "Enter your full legal or business name.": "Geli magacaaga sharciga ama ganacsiga oo buuxa.",
+  "Enter your EARB registration number.": "Geli lambarkaaga diiwaangelinta EARB.",
+  "Enter your business registration number.": "Geli lambarka diiwaangelinta ganacsigaaga.",
+  "Your documents are being checked.": "Dukumentiyadaada waa la hubinayaa.",
+  "This account is not waiting to be checked.": "Koontadan ma sugayso in la hubiyo.",
+  "Say what is missing or wrong": "Sheeg waxa maqan ama khaldan",
+  "Choose approve or reject": "Dooro ansixi ama diid",
 };
