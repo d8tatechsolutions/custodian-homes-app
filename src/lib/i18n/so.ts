@@ -3490,5 +3490,6 @@ export const SO: Readonly<Record<string, string>> = {
   "Automatic check sent the property to a person": "Hubinta tooska ahi waxay hantida u dirtay qof",
   "Approved for Find a Home": "Loo ansixiyay Hel Guri",
   "Not published on Find a Home": "Laguma daabicin Hel Guri",
-  "The listing changed while it was being checked. Publish it again.": "Liiska ayaa isbeddelay intii la hubinayay. Mar kale daabac.",
+  "The listing changed while it was being checked. Publish it again.":
+    "Liiska ayaa isbeddelay intii la hubinayay. Mar kale daabac.",
 };
