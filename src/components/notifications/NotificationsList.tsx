@@ -42,6 +42,8 @@ const TYPE_LABELS: Record<AppNotification["type"], string> = {
   "team:request": "Team request",
   "team:request-decided": "Team request answered",
   "team:membership-ended": "Team change",
+  "tenancy:request": "Tenancy invitation",
+  "tenancy:request-decided": "Tenancy invitation answered",
   "property:claim-decided": "Property claim",
   "property:claim-submitted": "Claim to review",
   "visit:booked": "Visit booked",

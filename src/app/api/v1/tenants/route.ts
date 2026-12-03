@@ -13,6 +13,7 @@ import { connectToDatabase } from "@/lib/mongoose";
 import { buildPaginationResult, parsePagination } from "@/lib/pagination";
 import { getTenantScope, requirePermission } from "@/lib/permissions";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
+import { sendTenancyRequest } from "@/lib/tenancy-requests";
 import { withUserCodeRetry } from "@/lib/user-code";
 import {
   createPhoneOnlyAccount,
@@ -312,7 +313,7 @@ export async function POST(request: NextRequest) {
   }
 
   const { email, phone, user: existingUser } = identity;
-  if (existingUser?.role && existingUser.role !== "tenant") {
+  if (existingUser?.role && existingUser.role !== "tenant" && existingUser.role !== "member") {
     return NextResponse.json(
       { error: `This contact already belongs to a ${existingUser.role} account` },
       { status: 409 },
@@ -334,6 +335,50 @@ export async function POST(request: NextRequest) {
       { error: "A tenant with this email or phone already exists on this property" },
       { status: 409 },
     );
+  }
+
+  // A member account: the tenant record is created on its own and the member
+  // gets an invitation; it is linked only when they accept (decision 2026-12-03).
+  if (existingUser?.role === "member") {
+    if (existingUser.isActive === false) {
+      return NextResponse.json(
+        { error: "An inactive account with this email or phone already exists" },
+        { status: 409 },
+      );
+    }
+    const tenant = await Tenant.create({
+      name: parsed.data.name,
+      email: email || undefined,
+      phone: phone || undefined,
+      propertyId: parsed.data.propertyId,
+      ownerId: property.ownerId,
+      type: parsed.data.type,
+      status,
+      joinedAt: status === "active" ? new Date() : undefined,
+      notes: parsed.data.notes,
+      userId: "",
+    });
+    await sendTenancyRequest({
+      tenantId: String(tenant._id),
+      propertyId: parsed.data.propertyId,
+      ownerId: property.ownerId,
+      memberUserId: String(existingUser._id ?? existingUser.id ?? ""),
+      invitedByUserId: scope.userId,
+    });
+    await writeAuditEvent({
+      actor: { userId: scope.userId, role: scope.role },
+      action: "tenant.created",
+      entityType: "tenant",
+      entityId: String(tenant._id),
+      scope: { propertyId: parsed.data.propertyId },
+      after: { status, propertyId: parsed.data.propertyId, type: parsed.data.type, invited: true },
+      request: {
+        ip: request.headers.get("x-forwarded-for"),
+        userAgent: request.headers.get("user-agent"),
+      },
+    });
+    const created = await Tenant.findById(tenant._id).select(TENANT_SAFE_FIELDS).lean();
+    return NextResponse.json({ invitationSent: true, data: created }, { status: 201 });
   }
 
   // Phone-only path: no email. An existing active tenant is linked directly;

@@ -32,6 +32,9 @@ export const NOTIFICATION_TYPES = [
   "team:request",
   "team:request-decided",
   "team:membership-ended",
+  // Tenancy invitations to members
+  "tenancy:request",
+  "tenancy:request-decided",
   "property:claim-decided",
   "property:claim-submitted",
   // Visits

@@ -27,6 +27,8 @@ export type NotificationType =
   | "team:request"
   | "team:request-decided"
   | "team:membership-ended"
+  | "tenancy:request"
+  | "tenancy:request-decided"
   | "property:claim-decided"
   | "property:claim-submitted"
   | "visit:booked"

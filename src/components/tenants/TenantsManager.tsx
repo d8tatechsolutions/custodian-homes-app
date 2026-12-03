@@ -257,7 +257,14 @@ export const TenantsManager = ({
         if (result?.temporaryPassword) {
           setCredentials({ phone: phone ?? "", password: result.temporaryPassword });
         }
-        toast.success(t("Tenant added"), { description: t("{name} was added.", { name }) });
+        toast.success(t("Tenant added"), {
+          description: result?.invitationSent
+            ? t(
+                "{name} has an account: they were sent an invitation and become the tenant when they accept.",
+                { name },
+              )
+            : t("{name} was added.", { name }),
+        });
       }
       setDialogOpen(false);
       refetch();
