@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { T } from "@/components/i18n/T";
+import { CheckFindings } from "@/components/listing-check/CheckFindings";
 import { AmenityPicker } from "@/components/property/AmenityPicker";
 import { PropertyImageManager } from "@/components/property/PropertyImageManager";
 import {
@@ -140,7 +141,8 @@ export const PropertyDialog = ({
       caretakerIds: property?.caretakerIds ?? [],
       custodianIds: property?.custodianIds ?? [],
       targetOwnerId: "",
-      published: property?.published ?? false,
+      // Under review counts as "on": the owner asked to publish and a person is checking it.
+      published: Boolean(property?.published || property?.listingCheck?.status === "under_review"),
     }),
     [property],
   );
@@ -238,7 +240,8 @@ export const PropertyDialog = ({
       type: values.type,
       location: values.location,
       price: values.price,
-      description: values.description.trim() || undefined,
+      // Editing: an emptied description is saved as empty (so an owner can remove text).
+      description: values.description.trim() || (mode === "edit" ? "" : undefined),
       images: splitLines(values.images),
       amenities: values.amenities,
       beds: values.beds,
@@ -263,10 +266,20 @@ export const PropertyDialog = ({
           description: `${payload.title} was added to your portfolio.`,
         });
       } else if (property) {
-        await updateProperty(property._id, payload);
-        toast.success(t("Property updated"), {
-          description: `${payload.title} was saved.`,
-        });
+        const saved = await updateProperty(property._id, payload);
+        if (saved && values.published && !saved.published) {
+          toast.info(t("Saved. Under review"), {
+            description: t(
+              "A person at Custodian Homes is checking it before it shows on Find a Home. We will let you know.",
+            ),
+          });
+        } else if (values.published && !property.published) {
+          toast.success(t("Saved and on Find a Home"));
+        } else {
+          toast.success(t("Property updated"), {
+            description: `${payload.title} was saved.`,
+          });
+        }
       }
       onSuccess?.();
       onOpenChange(false);
@@ -524,21 +537,45 @@ export const PropertyDialog = ({
             </>
           )}
 
-          <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-3">
-            <div className="space-y-0.5">
-              <Label htmlFor="property-published">
-                <T>{"Published (visible on public site)"}</T>
-              </Label>
-              <p className="text-xs text-muted-foreground">
-                <T>{"Published properties appear on the public listings."}</T>
-              </p>
+          {mode === "edit" ? (
+            <div className="space-y-2 rounded-lg border border-border p-3">
+              <div className="flex items-center justify-between gap-4">
+                <div className="space-y-0.5">
+                  <Label htmlFor="property-published">
+                    <T>{"Published on Find a Home"}</T>
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    <T>
+                      {
+                        "An automatic check runs when you publish or change the name, location, description or photos. If all is well it shows at once; otherwise a person at Custodian Homes checks it first."
+                      }
+                    </T>
+                  </p>
+                </div>
+                <Switch
+                  id="property-published"
+                  checked={selectedPublished}
+                  onCheckedChange={(v) => setValue("published", v)}
+                />
+              </div>
+              {property?.listingCheck?.status === "under_review" ? (
+                <CheckFindings reasons={property.listingCheck.reasons ?? []} />
+              ) : null}
+              {property?.listingCheck?.status === "rejected" && property.listingCheck.note ? (
+                <p className="break-words rounded-lg bg-destructive/10 p-2 text-xs text-destructive">
+                  {t("Not published: {reason}", { reason: property.listingCheck.note })}
+                </p>
+              ) : null}
             </div>
-            <Switch
-              id="property-published"
-              checked={selectedPublished}
-              onCheckedChange={(v) => setValue("published", v)}
-            />
-          </div>
+          ) : (
+            <p className="rounded-lg border border-border p-3 text-xs text-muted-foreground">
+              <T>
+                {
+                  "New properties start unpublished. Once it is added, open Edit and turn on Published to show it on Find a Home."
+                }
+              </T>
+            </p>
+          )}
 
           {mode === "edit" && (
             <div className="space-y-2">

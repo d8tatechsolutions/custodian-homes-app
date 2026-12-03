@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/common/EmptyState";
 import { T } from "@/components/i18n/T";
+import { AdminFindings } from "@/components/listing-check/CheckFindings";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatDate } from "@/lib/format";
 import { formatCurrency } from "@/lib/fx-math";
 import { useT } from "@/lib/i18n/client";
+import type { CheckReason } from "@/lib/listing-check/rules";
 import type { OwnerSaleListing } from "@/lib/sales";
 import { SaleCommissionsPanel } from "./SaleCommissionsPanel";
 import { saleFetch } from "./sale-ui";
@@ -29,30 +31,38 @@ import { saleFetch } from "./sale-ui";
 type ReviewRow = OwnerSaleListing & {
   owner: { name: string; email: string; phone: string };
   property: { title: string; location: string };
+  allReasons: CheckReason[];
+  matches: { subject: string; id: string; title: string; place: string; why: string }[];
 };
 
+type Decision = "approve" | "reject" | "take_down";
+
 /**
- * System admin: owners' homes for sale waiting for review (approve or reject
- * with a reason the owner sees), and disputed sale commissions.
+ * System admin: owners' homes for sale the automatic check sent to a person
+ * (approve, or reject with a reason the owner sees), live ones for spot checks
+ * (take down with a reason), and disputed sale commissions.
  */
 export function SystemSalesReview() {
   const t = useT();
   const [tab, setTab] = useState("review");
   const [rows, setRows] = useState<ReviewRow[]>([]);
+  const [liveRows, setLiveRows] = useState<ReviewRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [deciding, setDeciding] = useState<{
     row: ReviewRow;
-    decision: "approve" | "reject";
+    decision: Decision;
   } | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const j = await saleFetch<{ data: ReviewRow[] }>(
-        "/api/v1/sale-listings/review?status=submitted",
-      );
-      setRows(j.data ?? []);
+      const [waiting, live] = await Promise.all([
+        saleFetch<{ data: ReviewRow[] }>("/api/v1/sale-listings/review?status=submitted"),
+        saleFetch<{ data: ReviewRow[] }>("/api/v1/sale-listings/review?status=approved"),
+      ]);
+      setRows(waiting.data ?? []);
+      setLiveRows(live.data ?? []);
     } catch (error) {
       toast.error(t(error instanceof Error ? error.message : "Could not load homes for sale"));
     } finally {
@@ -73,7 +83,13 @@ export function SystemSalesReview() {
         body: { decision: deciding.decision, note: note.trim() },
       });
       toast.success(
-        t(deciding.decision === "approve" ? "Approved — now on the Marketplace" : "Not approved"),
+        t(
+          deciding.decision === "approve"
+            ? "Approved — now on the Marketplace"
+            : deciding.decision === "take_down"
+              ? "Taken off the Marketplace"
+              : "Not approved",
+        ),
       );
       setDeciding(null);
       await load();
@@ -96,6 +112,12 @@ export function SystemSalesReview() {
               <T>{"To review"}</T>
               {rows.length > 0 ? <span className="ml-1.5 text-xs">({rows.length})</span> : null}
             </TabsTrigger>
+            <TabsTrigger value="live">
+              <T>{"Live"}</T>
+              {liveRows.length > 0 ? (
+                <span className="ml-1.5 text-xs">({liveRows.length})</span>
+              ) : null}
+            </TabsTrigger>
             <TabsTrigger value="disputes">
               <T>{"Commission disputes"}</T>
             </TabsTrigger>
@@ -110,7 +132,7 @@ export function SystemSalesReview() {
             <EmptyState
               icon={Home}
               title={t("Nothing to review")}
-              description={t("Owners' homes for sale waiting for approval appear here.")}
+              description={t("Homes for sale the automatic check sends to a person appear here.")}
             />
           ) : (
             rows.map((r) => (
@@ -132,11 +154,6 @@ export function SystemSalesReview() {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Badge variant="outline">{t(r.unitId ? "One unit" : "Whole property")}</Badge>
-                    {r.duplicateFlags > 0 ? (
-                      <Badge variant="destructive">
-                        {t("{n} possible duplicate photo(s)", { n: r.duplicateFlags })}
-                      </Badge>
-                    ) : null}
                   </div>
                 </div>
                 <p className="mt-2 text-lg font-semibold">{formatCurrency(r.price, "KES")}</p>
@@ -171,6 +188,7 @@ export function SystemSalesReview() {
                     {r.description}
                   </p>
                 ) : null}
+                <AdminFindings reasons={r.allReasons} matches={r.matches} />
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button
                     size="sm"
@@ -206,6 +224,54 @@ export function SystemSalesReview() {
             ))
           )}
         </TabsContent>
+        <TabsContent value="live" className="mt-4 space-y-3">
+          {loading ? null : liveRows.length === 0 ? (
+            <EmptyState
+              icon={Home}
+              title={t("Nothing live yet")}
+              description={t("Homes for sale on the Marketplace appear here, newest first.")}
+            />
+          ) : (
+            liveRows.map((r) => (
+              <article
+                key={r._id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-soft"
+              >
+                <div className="min-w-0">
+                  <p className="break-words font-semibold">{r.title}</p>
+                  <p className="break-words text-sm text-muted-foreground">
+                    {formatCurrency(r.price, "KES")} · {r.area}, {r.county}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {t(
+                      r.autoApproved ? "Passed the automatic check" : "Approved by Custodian Homes",
+                    )}
+                    {r.approvedAt ? ` · ${formatDate(r.approvedAt)}` : ""}
+                    {` · ${t("Owner: {name}", { name: r.owner.name || "—" })}`}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" asChild>
+                    <Link href={`/marketplace/sale/${r._id}`} target="_blank" prefetch={false}>
+                      <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                      <T>{"View"}</T>
+                    </Link>
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => {
+                      setNote("");
+                      setDeciding({ row: r, decision: "take_down" });
+                    }}
+                  >
+                    <T>{"Take down"}</T>
+                  </Button>
+                </div>
+              </article>
+            ))
+          )}
+        </TabsContent>
         <TabsContent value="disputes" className="mt-4">
           {tab === "disputes" ? <SaleCommissionsPanel side="system-admin" onlyDisputed /> : null}
         </TabsContent>
@@ -218,7 +284,9 @@ export function SystemSalesReview() {
               <T>
                 {deciding?.decision === "approve"
                   ? "Approve this home for sale"
-                  : "Reject this home for sale"}
+                  : deciding?.decision === "take_down"
+                    ? "Take this home for sale down"
+                    : "Reject this home for sale"}
               </T>
             </DialogTitle>
             <DialogDescription>{deciding?.row.title}</DialogDescription>
@@ -226,7 +294,9 @@ export function SystemSalesReview() {
           <div className="space-y-2">
             <Label htmlFor="sale-review-note">
               <T>
-                {deciding?.decision === "reject" ? "Reason (the owner sees it)" : "Note (optional)"}
+                {deciding?.decision === "approve"
+                  ? "Note (optional)"
+                  : "Reason (the owner sees it)"}
               </T>
             </Label>
             <Textarea
@@ -242,11 +312,17 @@ export function SystemSalesReview() {
               <T>{"Cancel"}</T>
             </Button>
             <Button
-              variant={deciding?.decision === "reject" ? "destructive" : "default"}
-              disabled={busy || (deciding?.decision === "reject" && note.trim().length === 0)}
+              variant={deciding?.decision === "approve" ? "default" : "destructive"}
+              disabled={busy || (deciding?.decision !== "approve" && note.trim().length === 0)}
               onClick={decide}
             >
-              <T>{deciding?.decision === "approve" ? "Approve" : "Reject"}</T>
+              <T>
+                {deciding?.decision === "approve"
+                  ? "Approve"
+                  : deciding?.decision === "take_down"
+                    ? "Take down"
+                    : "Reject"}
+              </T>
             </Button>
           </DialogFooter>
         </DialogContent>

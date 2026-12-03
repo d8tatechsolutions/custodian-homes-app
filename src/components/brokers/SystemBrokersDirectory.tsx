@@ -20,6 +20,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { StatusBadge, type StatusTone } from "@/components/common/StatusBadge";
 import { TitleCell } from "@/components/common/TitleCell";
 import { T } from "@/components/i18n/T";
+import { AdminFindings } from "@/components/listing-check/CheckFindings";
 import { Money } from "@/components/money/Money";
 import { Button } from "@/components/ui/button";
 import {
@@ -381,15 +382,20 @@ function OwnersPanel() {
   );
 }
 
-function ReviewPanel() {
+/**
+ * Brokers' own listings: those the automatic check sent to a person
+ * (`submitted`: approve or reject), or live ones (`approved`: spot-check the
+ * mandate letter, take down with a reason).
+ */
+function ReviewPanel({ status }: { status: "submitted" | "approved" }) {
   const t = useT();
   const { data, loading, error, refetch } = useLoad(
-    () => apiRequest<BrokerListingView[]>("/api/v1/broker-listings/review?status=submitted"),
+    () => apiRequest<BrokerListingView[]>(`/api/v1/broker-listings/review?status=${status}`),
     [] as BrokerListingView[],
   );
   const [deciding, setDeciding] = useState<{
     row: BrokerListingView;
-    decision: "approve" | "reject";
+    decision: "approve" | "reject" | "take_down";
   } | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -409,8 +415,12 @@ function ReviewPanel() {
   if (data.length === 0) {
     return (
       <EmptyState
-        title={t("Nothing to review")}
-        description={t("Brokers' own listings waiting for approval appear here.")}
+        title={t(status === "submitted" ? "Nothing to review" : "Nothing live yet")}
+        description={t(
+          status === "submitted"
+            ? "Broker listings the automatic check sends to a person appear here."
+            : "Broker listings on the marketplace appear here, newest first.",
+        )}
       />
     );
   }
@@ -432,16 +442,13 @@ function ReviewPanel() {
                   : ""}
               </p>
             </div>
-            {row.duplicateFlags ? (
-              <StatusBadge tone="danger">
-                {row.duplicateFlags} <T>{"possible duplicate photo"}</T>
-                {row.duplicateFlags > 1 ? "s" : ""}
+            {status === "approved" ? (
+              <StatusBadge tone={row.autoApproved ? "info" : "success"}>
+                <T>
+                  {row.autoApproved ? "Passed the automatic check" : "Approved by Custodian Homes"}
+                </T>
               </StatusBadge>
-            ) : (
-              <StatusBadge tone="success">
-                <T>{"No duplicate photos found"}</T>
-              </StatusBadge>
-            )}
+            ) : null}
           </div>
           <ul className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
             {row.photos.map((p) => (
@@ -509,26 +516,45 @@ function ReviewPanel() {
               {row.description}
             </p>
           ) : null}
+          {status === "submitted" ? (
+            <AdminFindings reasons={row.allReasons ?? []} matches={row.matches} />
+          ) : null}
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button
-              className="rounded-full"
-              onClick={() => {
-                setDeciding({ row, decision: "approve" });
-                setNote("");
-              }}
-            >
-              <Check className="mr-1.5 h-4 w-4" /> <T>{"Approve (live 60 days)"}</T>
-            </Button>
-            <Button
-              variant="outline"
-              className="rounded-full"
-              onClick={() => {
-                setDeciding({ row, decision: "reject" });
-                setNote("");
-              }}
-            >
-              <X className="mr-1.5 h-4 w-4" /> <T>{"Reject"}</T>
-            </Button>
+            {status === "approved" ? (
+              <Button
+                variant="destructive"
+                className="rounded-full"
+                onClick={() => {
+                  setDeciding({ row, decision: "take_down" });
+                  setNote("");
+                }}
+              >
+                <X className="mr-1.5 h-4 w-4" /> <T>{"Take down"}</T>
+              </Button>
+            ) : null}
+            {status === "submitted" ? (
+              <>
+                <Button
+                  className="rounded-full"
+                  onClick={() => {
+                    setDeciding({ row, decision: "approve" });
+                    setNote("");
+                  }}
+                >
+                  <Check className="mr-1.5 h-4 w-4" /> <T>{"Approve (live 60 days)"}</T>
+                </Button>
+                <Button
+                  variant="outline"
+                  className="rounded-full"
+                  onClick={() => {
+                    setDeciding({ row, decision: "reject" });
+                    setNote("");
+                  }}
+                >
+                  <X className="mr-1.5 h-4 w-4" /> <T>{"Reject"}</T>
+                </Button>
+              </>
+            ) : null}
           </div>
         </article>
       ))}
@@ -536,7 +562,13 @@ function ReviewPanel() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              <T>{deciding?.decision === "approve" ? "Approve listing" : "Reject listing"}</T>
+              <T>
+                {deciding?.decision === "approve"
+                  ? "Approve listing"
+                  : deciding?.decision === "take_down"
+                    ? "Take listing down"
+                    : "Reject listing"}
+              </T>
             </DialogTitle>
             <DialogDescription>
               <T>{deciding?.row.title ?? ""}</T>
@@ -545,9 +577,9 @@ function ReviewPanel() {
           <div className="space-y-1.5">
             <Label htmlFor="review-note">
               <T>
-                {deciding?.decision === "reject"
-                  ? "Reason (the broker sees this)"
-                  : "Note (optional)"}
+                {deciding?.decision === "approve"
+                  ? "Note (optional)"
+                  : "Reason (the broker sees this)"}
               </T>
             </Label>
             <Textarea
@@ -568,8 +600,8 @@ function ReviewPanel() {
             </Button>
             <Button
               className="rounded-full"
-              variant={deciding?.decision === "reject" ? "destructive" : "default"}
-              disabled={busy || (deciding?.decision === "reject" && !note.trim())}
+              variant={deciding?.decision === "approve" ? "default" : "destructive"}
+              disabled={busy || (deciding?.decision !== "approve" && !note.trim())}
               onClick={async () => {
                 if (!deciding) return;
                 setBusy(true);
@@ -579,7 +611,13 @@ function ReviewPanel() {
                     json: { decision: deciding.decision, note: note.trim() },
                   });
                   toast.success(
-                    deciding.decision === "approve" ? "Approved — now live" : "Rejected",
+                    t(
+                      deciding.decision === "approve"
+                        ? "Approved — now live"
+                        : deciding.decision === "take_down"
+                          ? "Listing taken down"
+                          : "Rejected",
+                    ),
                   );
                   setDeciding(null);
                   refetch();
@@ -591,7 +629,13 @@ function ReviewPanel() {
               }}
             >
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              <T>{deciding?.decision === "approve" ? "Approve" : "Reject"}</T>
+              <T>
+                {deciding?.decision === "approve"
+                  ? "Approve"
+                  : deciding?.decision === "take_down"
+                    ? "Take down"
+                    : "Reject"}
+              </T>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -779,6 +823,9 @@ export function SystemBrokersDirectory() {
           <TabsTrigger value="review">
             <T>{"Listings to review"}</T>
           </TabsTrigger>
+          <TabsTrigger value="live">
+            <T>{"Live listings"}</T>
+          </TabsTrigger>
           <TabsTrigger value="flags">
             <T>{"Duplicate photos"}</T>
           </TabsTrigger>
@@ -791,7 +838,10 @@ export function SystemBrokersDirectory() {
         </TabsList>
       </div>
       <TabsContent value="review" className="mt-6">
-        <ReviewPanel />
+        <ReviewPanel status="submitted" />
+      </TabsContent>
+      <TabsContent value="live" className="mt-6">
+        <ReviewPanel status="approved" />
       </TabsContent>
       <TabsContent value="flags" className="mt-6">
         <FlagsPanel />

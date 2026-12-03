@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { EmptyState } from "@/components/common/EmptyState";
 import { StatusBadge, type StatusTone } from "@/components/common/StatusBadge";
 import { T } from "@/components/i18n/T";
+import { CheckFindings, toastCheckOutcome } from "@/components/listing-check/CheckFindings";
 import { Money } from "@/components/money/Money";
 import { MoneyInput, type MoneyValue } from "@/components/money/MoneyInput";
 import {
@@ -45,7 +46,7 @@ import type { BrokerListingView } from "@/types/brokers";
 
 const STATUS: Record<BrokerListingView["status"], { tone: StatusTone; label: string }> = {
   draft: { tone: "neutral", label: "Draft" },
-  submitted: { tone: "warning", label: "Waiting for approval" },
+  submitted: { tone: "warning", label: "Under review" },
   approved: { tone: "success", label: "Live" },
   rejected: { tone: "danger", label: "Rejected" },
   expired: { tone: "muted", label: "Expired" },
@@ -220,9 +221,11 @@ function ListingForm({
             json: body,
           });
       toast.success(
-        editing && editing.status !== "draft" && editing.status !== "rejected"
-          ? "Saved. Submit it again for approval."
-          : "Saved as a draft",
+        t(
+          editing && editing.status !== "draft" && editing.status !== "rejected"
+            ? "Saved. Publish it again to put it back on the marketplace."
+            : "Saved as a draft",
+        ),
       );
       void result;
       onSaved();
@@ -244,7 +247,7 @@ function ListingForm({
           <SheetDescription>
             <T>
               {
-                "For properties you market that are not managed on the platform. The platform team checks every listing before it goes live."
+                "For properties you market that are not managed on the platform. When you publish, an automatic check looks at the listing; if all is well it goes live at once, otherwise a person at Custodian Homes checks it first."
               }
             </T>
           </SheetDescription>
@@ -621,10 +624,19 @@ export function BrokerOwnListingsPanel() {
   const act = async (row: BrokerListingView, action: "submit" | "renew") => {
     setBusy(`${row._id}:${action}`);
     try {
-      await apiRequest(`/api/v1/broker-listings/${row._id}/${action}`, { method: "POST" });
-      toast.success(
-        action === "submit" ? "Sent to the platform team for approval" : "Renewed for 60 days",
+      const saved = await apiRequest<BrokerListingView>(
+        `/api/v1/broker-listings/${row._id}/${action}`,
+        { method: "POST" },
       );
+      if (action === "submit") {
+        toastCheckOutcome(
+          { passed: saved?.status === "approved", reasons: saved?.check?.reasons ?? [] },
+          t,
+          "Live on the marketplace",
+        );
+      } else {
+        toast.success(t("Renewed for 60 days"));
+      }
       refetch();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Something went wrong");
@@ -683,6 +695,9 @@ export function BrokerOwnListingsPanel() {
                     <T>{"Live until"}</T> {formatDate(row.expiresAt)}
                   </p>
                 ) : null}
+                {row.status === "submitted" ? (
+                  <CheckFindings reasons={row.check?.reasons ?? []} />
+                ) : null}
                 {row.status === "rejected" && row.reviewNote ? (
                   <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
                     <T>{"Not approved:"}</T> {row.reviewNote}
@@ -723,7 +738,7 @@ export function BrokerOwnListingsPanel() {
                       ) : (
                         <Send className="mr-1.5 h-3.5 w-3.5" />
                       )}
-                      <T>{"Submit for approval"}</T>
+                      <T>{"Publish"}</T>
                     </Button>
                   ) : null}
                   {row.status === "approved" || row.status === "expired" ? (

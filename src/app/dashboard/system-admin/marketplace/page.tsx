@@ -2,7 +2,7 @@
 
 import { SystemBrokersDirectory } from "@/components/brokers/SystemBrokersDirectory";
 import { DashboardShell } from "@/components/DashboardShell";
-import { T } from "@/components/i18n/T";
+import { SystemPropertyReview } from "@/components/listing-check/SystemPropertyReview";
 import { SystemSalesReview } from "@/components/sales/SystemSalesReview";
 import { systemAdminNav } from "@/config/dashboardNav";
 import { useReleaseFlags } from "@/hooks/use-fx";
@@ -16,18 +16,17 @@ export default function SystemAdminMarketplacePage() {
       roleName="System Administrator"
       nav={systemAdminNav}
       title={t("Brokers & Listings")}
-      subtitle="Approve owners' homes for sale and brokers' own listings, review possible duplicates, and manage brokers and owners."
+      subtitle="An automatic check publishes listings. Review what it sends to you, spot-check live listings, and manage brokers and owners."
     >
-      {loading ? null : flags.brokerBids ? (
-        <div className="space-y-10">
-          <SystemSalesReview />
-          <SystemBrokersDirectory />
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          <T>{"This page is not available yet."}</T>
-        </p>
-      )}
+      <div className="space-y-10">
+        <SystemPropertyReview />
+        {loading ? null : flags.brokerBids ? (
+          <>
+            <SystemSalesReview />
+            <SystemBrokersDirectory />
+          </>
+        ) : null}
+      </div>
     </DashboardShell>
   );
 }

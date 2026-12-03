@@ -156,7 +156,9 @@ export const PropertyCard = ({
                 variant="outline"
                 className="rounded-full border border-border bg-background/90 text-muted-foreground backdrop-blur"
               >
-                {t("Unpublished")}
+                {t(
+                  property.listingCheck?.status === "under_review" ? "Under review" : "Unpublished",
+                )}
               </Badge>
             )}
           </div>

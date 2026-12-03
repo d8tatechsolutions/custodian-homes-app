@@ -50,6 +50,7 @@ const TYPE_LABELS: Record<AppNotification["type"], string> = {
   "visit:reserved": "Unit reserved",
   "visit:outcome": "Visit outcome",
   "sale:listing": "Home for sale",
+  "property:listing": "Find a Home listing",
   "sale:enquiry": "Buyer enquiry",
   "sale:broker": "Sale broker",
   "sale:commission": "Sale commission",

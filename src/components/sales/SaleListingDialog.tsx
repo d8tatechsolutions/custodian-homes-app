@@ -237,7 +237,7 @@ export function SaleListingDialog({ open, editing, onClose, onSaved }: Props) {
           <DialogDescription>
             <T>
               {
-                "Custodian Homes checks every listing before it goes on the Marketplace. Your tenants, leases and rent are not affected."
+                "An automatic check looks at every listing before it goes on the Marketplace. Your tenants, leases and rent are not affected."
               }
             </T>
           </DialogDescription>

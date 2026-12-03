@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => {
     pending: false,
     caretakers: [] as Array<{ id: string; name: string; email: string }>,
     custodians: [] as Array<{ id: string; name: string; email?: string }>,
-    toast: { success: vi.fn(), error: vi.fn() },
+    toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
   };
   return {
     ...state,
@@ -88,26 +88,45 @@ describe("PropertyDialog", () => {
     mocks.custodians.length = 0;
     mocks.toast.success.mockClear();
     mocks.toast.error.mockClear();
+    mocks.toast.info.mockClear();
   });
 
-  it("renders a Published switch defaulting to off and submits published:true when toggled", async () => {
-    mocks.createProperty.mockResolvedValue(editProperty);
+  it("keeps the switch on while under review and lists what the owner can fix", () => {
+    openDialog({
+      mode: "edit",
+      property: {
+        ...editProperty,
+        published: false,
+        listingCheck: {
+          status: "under_review",
+          reasons: [{ code: "contact_phone", field: "description" }],
+        },
+      },
+    });
+    expect(screen.getByRole("switch", { name: /published/i })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(screen.getByText("Description: has a phone number")).toBeInTheDocument();
+  });
+
+  it("tells the owner when the check sends the property to a person", async () => {
+    mocks.updateProperty.mockResolvedValue({
+      ...editProperty,
+      published: false,
+      listingCheck: { status: "under_review", reasons: [] },
+    });
+    openDialog({ mode: "edit", property: { ...editProperty, published: false } });
+    await userEvent.click(screen.getByRole("switch", { name: /published/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(mocks.toast.info).toHaveBeenCalled());
+    expect(mocks.toast.info.mock.calls[0][0]).toBe("Saved. Under review");
+  });
+
+  it("explains that a new property starts unpublished (no switch until it exists)", () => {
     openDialog();
-
-    const toggle = screen.getByRole("switch", { name: /published/i });
-    expect(toggle).toHaveAttribute("aria-checked", "false");
-    expect(screen.getByText("Published (visible on public site)")).toBeInTheDocument();
-
-    await userEvent.click(toggle);
-
-    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Sunset Villa" } });
-    fireEvent.change(screen.getByLabelText("Location"), { target: { value: "Kilimani, Nairobi" } });
-    fireEvent.change(screen.getByLabelText("Price (KES/month)"), { target: { value: "45000" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create property" }));
-
-    await waitFor(() => expect(mocks.createProperty).toHaveBeenCalled());
-    const payload = mocks.createProperty.mock.calls[0][0] as Record<string, unknown>;
-    expect(payload.published).toBe(true);
+    expect(screen.queryByRole("switch", { name: /published/i })).toBeNull();
+    expect(screen.getByText(/New properties start unpublished/)).toBeInTheDocument();
   });
 
   it("shows validation errors when required fields are missing", async () => {
