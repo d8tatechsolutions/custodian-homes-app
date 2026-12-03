@@ -272,7 +272,7 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="max-w-[16rem] break-all text-muted-foreground">
+                      <TableCell className="min-w-[12rem] max-w-[16rem] break-all text-muted-foreground">
                         {u.email ?? "—"}
                       </TableCell>
                       <TableCell className="font-mono text-xs">{u.userCode || "—"}</TableCell>
