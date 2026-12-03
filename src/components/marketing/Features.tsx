@@ -1,25 +1,22 @@
-import { ArrowRight, Search, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, Search, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { T } from "@/components/i18n/T";
 
 const roles = [
+  // Sign-up roles only (decision 2026-12-03): tenants and staff are invited.
   {
     icon: Search,
-    role: "Tenant",
-    desc: "Discover, apply and track your home in one place.",
-    href: "/auth?tab=signup&role=tenant",
-  },
-  {
-    icon: Users,
-    role: "Caretaker",
-    desc: "Approve requests and keep units moving smoothly.",
-    href: "/auth?tab=signup&role=caretaker",
+    role: "Member",
+    desc: "Find a home to rent or buy, book visits and apply.",
+    href: "/auth?tab=signup&role=member",
+    cta: "Get started as a member",
   },
   {
     icon: ShieldCheck,
     role: "Owner",
     desc: "List your properties, assign your team and track rent.",
     href: "/auth?tab=signup&role=admin",
+    cta: "Get started as an owner",
   },
 ];
 
@@ -35,7 +32,7 @@ export const Features = () => {
             <T>One platform for everyone who rents or runs a home.</T>
           </h2>
         </div>
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
+        <div className="mx-auto mt-12 grid max-w-5xl gap-6 md:grid-cols-2">
           {roles.map((c) => (
             <div
               key={c.role}
@@ -54,7 +51,7 @@ export const Features = () => {
                 href={c.href}
                 className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary-glow hover:underline"
               >
-                <T>{`Get started as ${c.role === "Owner" ? "an owner" : `a ${c.role.toLowerCase()}`}`}</T>{" "}
+                <T>{c.cta}</T>{" "}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>

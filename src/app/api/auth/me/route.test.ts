@@ -125,6 +125,18 @@ describe("GET /api/auth/me", () => {
     expect(res.headers.get("set-cookie")).toBeNull();
   });
 
+  it("carries a role change (member to tenant) into the session at once", async () => {
+    const res = await GET(request(sign({ role: "member" })));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("set-cookie")).toContain("ch-session=");
+    expect((await res.json()).user.role).toBe(USER.role);
+  });
+
+  it("does not re-issue when the session's role still matches", async () => {
+    const res = await GET(request(sign({ role: USER.role })));
+    expect(res.headers.get("set-cookie")).toBeNull();
+  });
+
   it("renews a session that is older than 12 hours (7 days on the web)", async () => {
     const res = await GET(request(sign({}, 13 * 60 * 60)));
     expect(res.status).toBe(200);

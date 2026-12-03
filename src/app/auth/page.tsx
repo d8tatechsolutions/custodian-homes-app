@@ -25,6 +25,7 @@ import { BRAND } from "@/lib/brand";
 import { useT } from "@/lib/i18n/client";
 import { DEFAULT_COUNTRY, isValidE164, normalizeNationalId, toE164 } from "@/lib/phone";
 import { roleRoute } from "@/lib/role-routes";
+import { isSignupRole, SIGNUP_ROLES } from "@/lib/roles";
 
 const signInSchema = z.object({
   identifier: z.string().min(1, "Enter email or phone"),
@@ -35,7 +36,7 @@ const signUpSchema = z.object({
   name: z.string().min(2, "Tell us your name"),
   email: z.string().email("Enter a valid email"),
   password: z.string().min(8, "At least 8 characters"),
-  role: z.enum(["tenant", "caretaker", "admin"]),
+  role: z.enum(SIGNUP_ROLES),
   phone: z.string().min(1, "Enter your mobile number"),
   nationalId: z
     .string()
@@ -46,10 +47,11 @@ const signUpSchema = z.object({
     ),
 });
 
-const INVITED_ROLES = ["tenant", "caretaker", "admin"] as const;
-
-const isInvitedRole = (value: string | null): value is (typeof INVITED_ROLES)[number] =>
-  value !== null && (INVITED_ROLES as readonly string[]).includes(value);
+/** What each sign-up choice is for, shown under the picker. */
+const ROLE_HINTS: Record<(typeof SIGNUP_ROLES)[number], string> = {
+  member: "Find a home to rent or buy, book visits and apply.",
+  admin: "Manage your properties, tenants, rent and staff.",
+};
 
 type SignInValues = z.infer<typeof signInSchema>;
 type SignUpValues = z.infer<typeof signUpSchema>;
@@ -85,7 +87,7 @@ const AuthForm = () => {
       name: "",
       email: invitedEmail,
       password: "",
-      role: isInvitedRole(invitedRole) ? invitedRole : "tenant",
+      role: isSignupRole(invitedRole) ? invitedRole : "member",
       phone: "",
       nationalId: "",
     },
@@ -166,7 +168,7 @@ const AuthForm = () => {
             ? t("Sign in to continue to {brand}.", { brand: BRAND.name })
             : isInvited
               ? "You've been invited — finish setting up your account."
-              : "Join as a tenant, caretaker, or owner."
+              : "Join to find a home, or to manage your properties."
       }
     >
       {pendingEmail ? (
@@ -346,22 +348,31 @@ const AuthForm = () => {
                   </p>
                 )}
               </div>
-              <div className="space-y-2">
-                <Label>{t("I am a")}</Label>
-                <Select
-                  value={signUpForm.watch("role")}
-                  onValueChange={(v) => signUpForm.setValue("role", v as SignUpValues["role"])}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder={t("Select a role")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="tenant">{t("Tenant")}</SelectItem>
-                    <SelectItem value="caretaker">{t("Caretaker")}</SelectItem>
-                    <SelectItem value="admin">{t("Owner")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              {/* An invited account keeps the role it was invited with. Tenants,
+                  custodians and caretakers join only by invitation. */}
+              {!isInvited && (
+                <div className="space-y-2">
+                  <Label>{t("I am a")}</Label>
+                  <Select
+                    value={signUpForm.watch("role")}
+                    onValueChange={(v) => signUpForm.setValue("role", v as SignUpValues["role"])}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder={t("Select a role")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="member">{t("Member")}</SelectItem>
+                      <SelectItem value="admin">{t("Owner")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    {t(ROLE_HINTS[signUpForm.watch("role")])}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {t("Tenants, custodians and caretakers join when an owner invites them.")}
+                  </p>
+                </div>
+              )}
               <Button type="submit" className="w-full rounded-full" disabled={submitting}>
                 {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{" "}
                 {t(isInvited ? "Complete sign up" : "Create account")}

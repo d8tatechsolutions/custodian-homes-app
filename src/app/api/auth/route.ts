@@ -17,6 +17,7 @@ import { isValidE164, isValidNationalId, normalizeNationalId } from "@/lib/phone
 import { isProfileComplete } from "@/lib/profile-completion";
 import { rateLimitAccount, rateLimitAuth } from "@/lib/rate-limit-auth";
 import { type Role, roleRoute } from "@/lib/role-routes";
+import { SIGNUP_ROLES } from "@/lib/roles";
 import { isAppRequest, issueSession } from "@/lib/session";
 import { linkTenantRecords } from "@/lib/tenant-account";
 import { withUserCodeRetry } from "@/lib/user-code";
@@ -38,7 +39,8 @@ const signUpSchema = z.object({
   name: z.string().min(2, "Tell us your name"),
   email: z.string().email("Enter a valid email"),
   password: z.string().min(8, "At least 8 characters"),
-  role: z.enum(["tenant", "caretaker", "admin"]),
+  // Tenants, custodians and caretakers join by invitation only (decision 2026-12-03).
+  role: z.enum(SIGNUP_ROLES),
   phone: z
     .string()
     .trim()

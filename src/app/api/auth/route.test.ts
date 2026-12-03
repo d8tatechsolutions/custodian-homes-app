@@ -88,7 +88,7 @@ describe("POST /api/auth — signup merge", () => {
           name: "New Name",
           email: "care@home.co",
           password: "secret123",
-          role: "caretaker",
+          role: "member",
           phone: "+254712345678",
           nationalId: "12345678",
         },
@@ -141,7 +141,7 @@ describe("POST /api/auth — signup merge", () => {
           name: "Name",
           email: "care@home.co",
           password: "secret123",
-          role: "tenant",
+          role: "member",
           phone: "+254712345678",
           nationalId: "12345678",
         },
@@ -165,7 +165,7 @@ describe("POST /api/auth — signup merge", () => {
           name: "New Name",
           email: "new@home.co",
           password: "secret123",
-          role: "tenant",
+          role: "member",
           phone: "0712345678",
           nationalId: "12345678",
         },
@@ -189,7 +189,7 @@ describe("POST /api/auth — signup merge", () => {
           name: "New Name",
           email: "new@home.co",
           password: "secret123",
-          role: "tenant",
+          role: "member",
           phone: "+254712345678",
           nationalId: "ab-123 456",
         },
@@ -525,7 +525,7 @@ describe("POST /api/auth — new users who have not confirmed their email", () =
           name: "New Name",
           email: "new@home.co",
           password: "secret123",
-          role: "tenant",
+          role: "member",
           phone: "+254712345678",
           nationalId: "12345678",
           ...overrides,
@@ -615,6 +615,13 @@ describe("POST /api/auth — new users who have not confirmed their email", () =
     const res = await signup();
     expect(res.status).toBe(409);
     expect((await json(res)).error).toBe("This mobile number is already used by another account");
+  });
+
+  it("refuses tenant, caretaker and custodian sign-ups: they are invited (decision 2026-12-03)", async () => {
+    for (const role of ["tenant", "caretaker", "custodian", "broker", "system-admin"]) {
+      const res = await signup({ role });
+      expect(res.status).toBe(400);
+    }
   });
 
   it("says which field is wrong", async () => {
