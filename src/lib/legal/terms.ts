@@ -16,7 +16,7 @@ export const TERMS: LegalDocs = {
       {
         heading: "1. What the Platform does",
         body: [
-          "{brand} helps people find homes to rent and helps owners and their teams run them: listings, applications, visits, leases, invoices, payments, maintenance, messages and reports.",
+          "{brand} helps people find homes to rent or buy and helps owners and their teams run them: listings, applications, visits, leases, invoices, payments, maintenance, messages and reports.",
           "We provide the software. We are not a landlord, a tenant, an estate agent or a party to any lease, payment or commission agreement made through the Platform. Those agreements are between the people who make them.",
         ],
       },
@@ -84,8 +84,9 @@ export const TERMS: LegalDocs = {
       {
         heading: "9. Brokers and commission",
         body: [
-          "Brokers market a property only after the owner authorizes them, on the commission terms they both accept. Commission is earned only on rent that is actually collected, at the agreed rate. It is paid after approval, with tax withheld where the law requires.",
+          "Brokers market a property only after the owner authorizes them, on the commission terms they both accept. For rentals, commission is earned only on rent that is actually collected, at the agreed rate. It is paid after approval, with tax withheld where the law requires.",
           "When a tenant arrives through a broker's link, the Platform records who gets the credit. If that is disputed, a platform administrator decides on the evidence, and the earlier record is kept.",
+          "Homes for sale: an owner may list a property or a unit they own on the Marketplace once we have checked it. The sale itself (price, contracts, transfer and payment) is agreed between buyer and seller outside the Platform, and {brand} is not a party to it. If a broker helps sell a home, their commission is the agreed percentage of the final sale price. It is owed when the owner marks the home sold to a buyer the broker brought, and the owner pays it to the broker directly. A platform administrator settles any dispute about it on the evidence.",
         ],
       },
       {
@@ -165,7 +166,7 @@ export const TERMS: LegalDocs = {
       {
         heading: "1. Jukwaa linafanya nini",
         body: [
-          "{brand} huwasaidia watu kupata nyumba za kupanga, na huwasaidia wamiliki na timu zao kuziendesha: matangazo, maombi, ziara, mikataba ya upangaji, ankara, malipo, matengenezo, ujumbe na ripoti.",
+          "{brand} huwasaidia watu kupata nyumba za kupanga au kununua, na huwasaidia wamiliki na timu zao kuziendesha: matangazo, maombi, ziara, mikataba ya upangaji, ankara, malipo, matengenezo, ujumbe na ripoti.",
           "Sisi tunatoa programu. Sisi si mwenye nyumba, si mpangaji, si wakala wa nyumba wala si mhusika wa mkataba wowote wa upangaji, malipo au kamisheni unaofanywa kupitia jukwaa. Mikataba hiyo ni kati ya wale wanaoifanya.",
         ],
       },
@@ -233,8 +234,9 @@ export const TERMS: LegalDocs = {
       {
         heading: "9. Madalali na kamisheni",
         body: [
-          "Madalali hutangaza mali tu baada ya mmiliki kuwaidhinisha, kwa masharti ya kamisheni ambayo wote wawili wamekubali. Kamisheni hupatikana tu kwa kodi iliyokusanywa kweli, kwa kiwango kilichokubaliwa. Hulipwa baada ya kuidhinishwa, na kodi ya serikali hukatwa pale sheria inapotaka.",
+          "Madalali hutangaza mali tu baada ya mmiliki kuwaidhinisha, kwa masharti ya kamisheni ambayo wote wawili wamekubali. Kwa nyumba za kupangisha, kamisheni hupatikana tu kwa kodi iliyokusanywa kweli, kwa kiwango kilichokubaliwa. Hulipwa baada ya kuidhinishwa, na kodi ya serikali hukatwa pale sheria inapotaka.",
           "Mpangaji anapofika kupitia kiungo cha dalali, jukwaa hurekodi nani anapata sifa hiyo. Kukiwa na mzozo, msimamizi wa jukwaa huamua kwa kuzingatia ushahidi, na kumbukumbu ya awali huhifadhiwa.",
+          "Nyumba zinazouzwa: mmiliki anaweza kutangaza Sokoni mali au chumba anachomiliki baada ya sisi kukikagua. Mauzo yenyewe (bei, mikataba, uhamisho na malipo) yanakubaliwa kati ya mnunuzi na muuzaji nje ya jukwaa, na {brand} si sehemu ya makubaliano hayo. Dalali akisaidia kuuza nyumba, kamisheni yake ni asilimia iliyokubaliwa ya bei ya mwisho ya mauzo. Inadaiwa mmiliki anapoweka nyumba kuwa imeuzwa kwa mnunuzi aliyeletwa na dalali, na mmiliki humlipa dalali moja kwa moja. Msimamizi wa jukwaa hutatua mzozo wowote kuhusu kamisheni hiyo kwa kuzingatia ushahidi.",
         ],
       },
       {
@@ -314,7 +316,7 @@ export const TERMS: LegalDocs = {
       {
         heading: "1. Waxa madashu qabato",
         body: [
-          "{brand} waxay dadka ka caawisaa inay helaan guryo kiro ah, waxayna milkiilayaasha iyo kooxahooda ka caawisaa maamulkooda: liisaska, codsiyada, booqashooyinka, heshiisyada kirada, qaansheegyada, lacag bixinta, dayactirka, fariimaha iyo warbixinnada.",
+          "{brand} waxay dadka ka caawisaa inay helaan guryo kiro ah ama iib ah, waxayna milkiilayaasha iyo kooxahooda ka caawisaa maamulkooda: liisaska, codsiyada, booqashooyinka, heshiisyada kirada, qaansheegyada, lacag bixinta, dayactirka, fariimaha iyo warbixinnada.",
           "Annagu waxaan bixinaa barnaamijka. Ma nihin milkiile, kirayste, wakiil guryo, mana nihin dhinac ka mid ah heshiis kiro, lacag bixin ama komishan oo madasha lagu sameeyo. Heshiisyadaas waxay u dhexeeyaan dadka sameeya.",
         ],
       },
@@ -382,8 +384,9 @@ export const TERMS: LegalDocs = {
       {
         heading: "9. Dilaaliinta iyo komishanka",
         body: [
-          "Dilaaliintu waxay suuq-geeyaan hanti oo keliya kadib marka milkiiluhu u ogolaado, iyadoo la raacayo shuruudaha komishanka ay labadooduba aqbaleen. Komishanka waxaa laga helaa oo keliya kirada dhab ahaan la ururiyay, heerka la isku raacay. Waxaa la bixiyaa kadib ansixinta, canshuurtana waa laga jaraa meesha sharcigu dalbado.",
+          "Dilaaliintu waxay suuq-geeyaan hanti oo keliya kadib marka milkiiluhu u ogolaado, iyadoo la raacayo shuruudaha komishanka ay labadooduba aqbaleen. Guryaha kirada, komishanka waxaa laga helaa oo keliya kirada dhab ahaan la ururiyay, heerka la isku raacay. Waxaa la bixiyaa kadib ansixinta, canshuurtana waa laga jaraa meesha sharcigu dalbado.",
           "Marka kirayste ka yimaado xiriiriyaha dilaal, madashu waxay diiwaangelisaa cidda hesha mahadda. Haddii taas lagu muransan yahay, maamulaha madasha ayaa go'aamiya isagoo eegaya caddaynta, diiwaankii horena waa la hayaa.",
+          "Guryaha iibka ah: milkiiluhu wuxuu Suuqa ku soo bandhigi karaa hanti ama qol uu leeyahay kadib marka aan hubinno. Iibka laftiisa (qiimaha, heshiisyada, wareejinta iyo lacag-bixinta) waxaa ku heshiiya iibsadaha iyo iibiyaha meel ka baxsan madasha, {brand}-na qayb kama aha. Haddii dilaal ka caawiyo iibinta guri, komishankiisu waa boqolkiiba la isku raacay ee qiimaha ugu dambeeya ee iibka. Waxaa lagu leeyahay marka milkiiluhu guriga u calaamadeeyo inuu u iibiyay iibsade uu dilaalku keenay, milkiiluhuna si toos ah ayuu dilaalka u siiyaa. Maamulaha madasha ayaa xalliya khilaaf kasta oo arrintaas ku saabsan isagoo eegaya caddaynta.",
         ],
       },
       {

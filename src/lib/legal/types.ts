@@ -16,4 +16,4 @@ export interface LegalDoc {
 export type LegalDocs = Record<Language, LegalDoc>;
 
 /** Date the current Terms and Privacy Policy took effect (decision 2026-12-02). */
-export const LEGAL_UPDATED = "2026-12-02";
+export const LEGAL_UPDATED = "2026-12-03";
