@@ -13,6 +13,8 @@ export interface Property {
   amenities: string[];
   status: PropertyStatus;
   published: boolean;
+  /** Find a Home check status (staff views; never in public responses). */
+  listingCheck?: { status?: string };
   ownerId: string;
   caretakerIds: string[];
   beds: number;

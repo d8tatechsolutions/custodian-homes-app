@@ -15,6 +15,7 @@ import {
 } from "@/lib/domain-enums";
 import { UPPER_FLOOR_MODES } from "@/lib/duplex-layout";
 import { softDeletePlugin } from "@/lib/mongoose-soft-delete";
+import { checkReasonSchema } from "@/models/ListingCheck";
 
 const floorSchema = new Schema(
   {
@@ -90,6 +91,29 @@ const propertySchema = new Schema(
     baths: { type: Number, required: true, min: 0 },
     area: { type: Number, default: 0 },
     published: { type: Boolean, default: false },
+    /**
+     * Automatic check before a property shows on Find a Home (client decision
+     * 2026-12-03). Turning `published` on runs it: passed → published at once;
+     * anything found → `under_review` until the system admin decides.
+     * `none` = never checked (published before the check existed).
+     */
+    listingCheck: {
+      status: {
+        type: String,
+        enum: ["none", "passed", "under_review", "approved", "rejected"],
+        default: "none",
+      },
+      reasons: { type: [checkReasonSchema], default: [] },
+      checkedAt: { type: Date, default: null },
+      reviewedByUserId: { type: String, default: "" },
+      reviewedAt: { type: Date, default: null },
+      /** The system admin's reason when rejected or taken down (the owner sees it). */
+      note: { type: String, trim: true, maxlength: 1000, default: "" },
+      /** Next publish goes to a person (set by a rejection, cleared by an approval). */
+      hold: { type: Boolean, default: false },
+      /** When its photos were fingerprinted (so other listings can be compared with it). */
+      photosIndexedAt: { type: Date, default: null },
+    },
     // Weekly visiting hours, East Africa Time (null = Mon–Sat 09:00–17:00).
     visitHours: {
       type: { days: [Number], from: String, to: String },
@@ -131,6 +155,7 @@ propertySchema.index({ status: 1, published: 1 });
 propertySchema.index({ identityHash: 1 }, { sparse: true });
 propertySchema.index({ ownerId: 1 });
 propertySchema.index({ createdById: 1 });
+propertySchema.index({ "listingCheck.status": 1, updatedAt: -1 });
 propertySchema.index({ ownerId: 1, status: 1 });
 softDeletePlugin(propertySchema);
 

@@ -20,6 +20,7 @@ export type NotificationType =
   | "broker:listing"
   | "listing:flagged"
   | "sale:listing"
+  | "property:listing"
   | "sale:enquiry"
   | "sale:broker"
   | "sale:commission"

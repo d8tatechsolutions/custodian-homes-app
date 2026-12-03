@@ -1,4 +1,5 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
+import { checkReasonSchema } from "@/models/ListingCheck";
 
 export const SALE_LISTING_STATUSES = [
   "draft",
@@ -34,9 +35,10 @@ const photoSchema = new Schema(
 
 /**
  * An owner selling a property (whole) or one unit they own on the platform
- * (client decision 2026-12-02: the Marketplace is for buying). The system
- * admin approves it before it goes live. Selling changes nothing on the
- * rental side: tenants, leases and rent carry on.
+ * (client decision 2026-12-02: the Marketplace is for buying). Publishing
+ * runs the automatic listing check (`lib/listing-check`, 2026-12-03): nothing
+ * found → live at once; anything found → the system admin decides. Selling
+ * changes nothing on the rental side: tenants, leases and rent carry on.
  *
  * One broker at a time may help sell it (`broker`), on a percentage of the
  * final sale price. The sale happens off the platform: the owner marks it
@@ -70,6 +72,15 @@ const saleListingSchema = new Schema(
     expiresAt: { type: Date, default: null },
     renewals: { type: Number, min: 0, default: 0 },
     duplicateFlags: { type: Number, min: 0, default: 0 },
+    // ── Automatic check (client decision 2026-12-03) ──
+    /** What the last automatic check found (empty when it passed). */
+    checkReasons: { type: [checkReasonSchema], default: [] },
+    checkedAt: { type: Date, default: null },
+    /**
+     * Set when the system admin rejected it or took it down: its next
+     * submission goes to a person, not straight live. Cleared on approval.
+     */
+    reviewHold: { type: Boolean, default: false },
     // ── The one broker helping to sell it ──
     broker: {
       userId: { type: String, trim: true, default: "" },

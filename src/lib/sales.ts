@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import { AUTO_REVIEWER, type CheckReason } from "@/lib/listing-check/rules";
+import { listerView } from "@/lib/listing-check/subjects";
 import { isPropertyImageUrl, PROPERTY_IMAGE_ERROR } from "@/lib/upload-rules";
 import { SALE_REQUEST_LIFETIME_DAYS } from "@/models/SaleBrokerRequest";
 import type { SaleCommissionStatus } from "@/models/SaleCommission";
@@ -63,6 +65,9 @@ export interface SaleListingDoc extends SaleListingFields {
   expiresAt?: Date | null;
   renewals?: number;
   duplicateFlags?: number;
+  checkReasons?: CheckReason[];
+  checkedAt?: Date | null;
+  reviewHold?: boolean;
   broker?: {
     userId?: string;
     rateBps?: number;
@@ -234,6 +239,9 @@ export function toOwnerSaleListing(doc: SaleListingDoc, now = new Date()) {
     expiresAt: doc.expiresAt ?? null,
     renewals: doc.renewals ?? 0,
     duplicateFlags: doc.duplicateFlags ?? 0,
+    /** What the automatic check found that the owner can fix, and whether a person is checking. */
+    check: listerView(doc.checkReasons),
+    autoApproved: doc.reviewedByUserId === AUTO_REVIEWER,
     broker: doc.broker?.userId
       ? {
           userId: doc.broker.userId,

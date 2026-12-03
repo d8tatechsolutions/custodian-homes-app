@@ -24,6 +24,7 @@ export const NOTIFICATION_TYPES = [
   "broker:listing",
   "listing:flagged",
   "sale:listing",
+  "property:listing",
   "sale:enquiry",
   "sale:broker",
   "sale:commission",
