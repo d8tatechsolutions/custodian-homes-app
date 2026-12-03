@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/hooks/use-auth";
 import { useCaretakers } from "@/hooks/use-caretakers";
 import { useCustodians } from "@/hooks/use-custodians";
 import {
@@ -99,6 +100,7 @@ export const PropertyDialog = ({
   onSuccess,
 }: PropertyDialogProps) => {
   const t = useT();
+  const { user } = useAuth();
   const { createProperty, updateProperty, pending } = usePropertyMutations();
   const { types } = usePropertyTypes();
   const [blocks, setBlocks] = useState<BlockInputPayload[]>([]);
@@ -162,8 +164,19 @@ export const PropertyDialog = ({
   });
 
   const targetOwnerId = watch("targetOwnerId");
+  // A property manager editing an owner's property also sees that owner's team.
+  const managedOwnerId =
+    !systemAdmin && mode === "edit" && property?.ownerId && user?.role === "admin"
+      ? property.ownerId !== user.id
+        ? property.ownerId
+        : undefined
+      : undefined;
   const assignmentOwnerId =
-    systemAdmin && mode === "edit" ? property?.ownerId : systemAdmin ? targetOwnerId : undefined;
+    systemAdmin && mode === "edit"
+      ? property?.ownerId
+      : systemAdmin
+        ? targetOwnerId
+        : managedOwnerId;
   const canLoadAssignmentLists = allowCaretakerIds && (!systemAdmin || Boolean(assignmentOwnerId));
   const { caretakers } = useCaretakers(assignmentOwnerId, canLoadAssignmentLists, true);
   const { custodians } = useCustodians(assignmentOwnerId, true, canLoadAssignmentLists);

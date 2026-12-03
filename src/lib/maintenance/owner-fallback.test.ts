@@ -1,6 +1,6 @@
 /** @vitest-environment node */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { buildQuery } from "@/test/utils/model-mocks";
+import { buildQuery, getModelStubs, resetModelStubs } from "@/test/utils/model-mocks";
 
 const m = vi.hoisted(() => ({
   assignmentFind: vi.fn(),
@@ -13,6 +13,9 @@ const m = vi.hoisted(() => ({
   notifyTaskAssigned: vi.fn(),
 }));
 
+vi.mock("@/models/ManagerAppointment", () => ({
+  ManagerAppointment: getModelStubs().managerAppointment,
+}));
 vi.mock("@/models/ManagementAssignment", () => ({
   ManagementAssignment: { find: m.assignmentFind, exists: vi.fn() },
 }));
@@ -38,6 +41,7 @@ function assignments(rows: unknown[]) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetModelStubs();
   m.userFindById.mockReturnValue(buildQuery(OWNER));
   m.userCount.mockResolvedValue(0);
   assignments([]);

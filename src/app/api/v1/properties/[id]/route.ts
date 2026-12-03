@@ -7,6 +7,7 @@ import { normalizeAmenities } from "@/lib/amenities";
 import { UNIT_PURPOSES } from "@/lib/domain-enums";
 import { isBrokerBidsEnabled } from "@/lib/feature-flags";
 import { getPropertyStaffIds } from "@/lib/managed-owner";
+import { activeAppointmentFor, closeAppointmentsForProperty } from "@/lib/manager-appointments";
 import { connectToDatabase } from "@/lib/mongoose";
 import { asSoftDeleteModel } from "@/lib/mongoose-soft-delete";
 import {
@@ -223,8 +224,10 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     // Staff already assigned to this property stay eligible even if their
     // account has since been deactivated.
     const retainedStaff = await getPropertyStaffIds(id);
+    // The owner's team, and the team of the property's manager (decision 2026-12-03).
+    const manager = await activeAppointmentFor(id);
     const assignmentError = await validatePropertyStaffAssignments(
-      property.ownerId,
+      [property.ownerId, manager?.managerUserId ?? ""],
       {
         caretakerIds: updateData.caretakerIds,
         custodianIds: updateData.custodianIds,
@@ -324,5 +327,10 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
 
   await asSoftDeleteModel(Property).softDeleteById(id);
   await asSoftDeleteModel(Unit).softDeleteMany({ propertyId: id });
+  // A deleted property has no manager any more (decision 2026-12-03).
+  const actorId = authenticate(request)?.userId ?? "";
+  await closeAppointmentsForProperty(id, actorId).catch((error) =>
+    console.error("[properties] could not close the manager appointment", error),
+  );
   return NextResponse.json({ data: property });
 }
