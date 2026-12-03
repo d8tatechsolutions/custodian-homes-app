@@ -319,7 +319,7 @@ export const systemAdminNav: DashNavItem[] = [
     label: "Brokers & Listings",
     icon: Shield,
     group: "administration",
-    releaseFlag: "brokerBids",
+    // Always shown: Find a Home properties the automatic check sends to a person are reviewed here.
   },
 ];
 

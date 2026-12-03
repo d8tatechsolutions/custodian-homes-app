@@ -1,4 +1,5 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
+import { checkReasonSchema } from "@/models/ListingCheck";
 
 export const BROKER_LISTING_STATUSES = [
   "draft",
@@ -24,8 +25,10 @@ const photoSchema = new Schema(
 
 /**
  * A property a broker markets that is NOT managed on the platform (client
- * decision 2026-11-26). Rent or sale. The system-admin must approve it before
- * it appears on the marketplace, after the automatic duplicate-photo check.
+ * decision 2026-11-26). Rent or sale. Publishing runs the automatic listing
+ * check (`lib/listing-check`, client decision 2026-12-03): nothing found → live
+ * at once; anything found → the system admin decides. The admin can take a
+ * live listing down.
  *
  * Fraud evidence (owner mandate, owner contact, exact location) is visible to
  * the broker and the system-admin only — never on the public marketplace.
@@ -75,6 +78,15 @@ const brokerListingSchema = new Schema(
     renewals: { type: Number, min: 0, default: 0 },
     /** Open duplicate-photo flags found at submission (shown to the reviewer). */
     duplicateFlags: { type: Number, min: 0, default: 0 },
+    // ── Automatic check (client decision 2026-12-03) ──
+    /** What the last automatic check found (empty when it passed). */
+    checkReasons: { type: [checkReasonSchema], default: [] },
+    checkedAt: { type: Date, default: null },
+    /**
+     * Set when the system admin rejected it or took it down: its next
+     * submission goes to a person, not straight live. Cleared on approval.
+     */
+    reviewHold: { type: Boolean, default: false },
   },
   { timestamps: true },
 );

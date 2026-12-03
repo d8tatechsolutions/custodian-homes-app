@@ -93,6 +93,150 @@ export interface FingerprintTarget {
   urls: string[];
 }
 
+/** Most photos fingerprinted for one listing (properties allow up to 50). */
+export const MAX_FINGERPRINT_PHOTOS = 50;
+const FETCH_CONCURRENCY = 5;
+/** Two photos in one listing this close are the same photo used twice. */
+const REPEAT_DISTANCE = 2;
+
+async function fingerprintWithRetry(url: string): Promise<string | null> {
+  return (await fingerprintImage(url)) ?? (await fingerprintImage(url));
+}
+
+/** Runs `work` over `items`, at most `limit` at a time. */
+async function inBatches<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>) {
+  const results: R[] = new Array(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      results[index] = await work(items[index]);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
+export interface PhotoFingerprints {
+  /** url → hash for every photo that could be read. */
+  hashes: Map<string, string>;
+  /** Photos that could not be read (not on our upload host, gone, or not an image). */
+  unreadable: string[];
+  /** Photos that appear more than once in the same listing. */
+  repeated: number;
+}
+
+/**
+ * Fingerprints a listing's photos (several at a time, each retried once) and
+ * stores them under the listing. A photo already fingerprinted anywhere on the
+ * platform reuses its stored hash instead of being downloaded again.
+ * Throws on database errors; the caller decides what that means.
+ */
+export async function fingerprintListingPhotos(
+  target: FingerprintTarget,
+): Promise<PhotoFingerprints> {
+  const all = [...new Set(target.urls.map((u) => u.trim()).filter(Boolean))];
+  const repeatedUrls = target.urls.length - all.length;
+  const urls = all.filter(isFingerprintableUrl).slice(0, MAX_FINGERPRINT_PHOTOS);
+  const unreadable = all.filter((u) => !urls.includes(u));
+  const hashes = new Map<string, string>();
+  if (urls.length > 0) {
+    const known = (await MediaFingerprint.find({ url: { $in: urls } })
+      .select("url hash listingId")
+      .lean()) as { url: string; hash: string; listingId: string }[];
+    const stored = new Set(known.filter((k) => k.listingId === target.listingId).map((k) => k.url));
+    for (const k of known) {
+      if (urls.includes(k.url) && !hashes.has(k.url)) hashes.set(k.url, k.hash);
+    }
+
+    const missing = urls.filter((u) => !hashes.has(u));
+    const fresh = await inBatches(missing, FETCH_CONCURRENCY, fingerprintWithRetry);
+    missing.forEach((url, i) => {
+      const hash = fresh[i];
+      if (hash) hashes.set(url, hash);
+      else unreadable.push(url);
+    });
+    const toStore = urls.filter((u) => hashes.has(u) && !stored.has(u));
+    if (toStore.length > 0) {
+      await MediaFingerprint.bulkWrite(
+        toStore.map((url) => ({
+          updateOne: {
+            filter: { listingId: target.listingId, url },
+            update: { $set: { hash: hashes.get(url), propertyId: target.propertyId } },
+            upsert: true,
+          },
+        })),
+        { ordered: false },
+      );
+    }
+  }
+
+  // The same photo twice: identical urls, or two uploads of the same picture.
+  const list = [...hashes.values()];
+  let repeated = repeatedUrls;
+  const counted = new Set<number>();
+  for (let i = 0; i < list.length; i += 1) {
+    for (let j = i + 1; j < list.length; j += 1) {
+      if (counted.has(j)) continue;
+      if (hammingDistance(list[i], list[j]) <= REPEAT_DISTANCE) {
+        counted.add(j);
+        repeated += 1;
+      }
+    }
+  }
+  return { hashes, unreadable, repeated };
+}
+
+/**
+ * Raises a flag for every photo near-identical to one on a DIFFERENT property
+ * and returns the number of open flags on this listing (new and earlier ones;
+ * flags the system admin dismissed stay dismissed). Throws on database errors.
+ */
+export async function flagDuplicatePhotos(
+  target: FingerprintTarget,
+  hashes: Map<string, string>,
+): Promise<{ newFlags: number; openFlags: number; openPhotos: number }> {
+  let newFlags = 0;
+  if (hashes.size > 0) {
+    const others = (await MediaFingerprint.find({ propertyId: { $ne: target.propertyId } })
+      .select("url hash listingId propertyId")
+      .limit(50_000)
+      .lean()) as { url: string; hash: string; listingId: string; propertyId: string }[];
+    const writes: Parameters<typeof ListingFlag.bulkWrite>[0] = [];
+    for (const [url, hash] of hashes) {
+      for (const other of others) {
+        const distance = hammingDistance(hash, other.hash);
+        if (distance > MATCH_DISTANCE) continue;
+        writes.push({
+          updateOne: {
+            filter: { listingId: target.listingId, matchedListingId: other.listingId, url },
+            update: {
+              $setOnInsert: {
+                kind: "duplicate_photo",
+                propertyId: target.propertyId,
+                matchedPropertyId: other.propertyId,
+                matchedUrl: other.url,
+                distance,
+                status: "open",
+              },
+            },
+            upsert: true,
+          },
+        });
+      }
+    }
+    if (writes.length > 0) {
+      const res = await ListingFlag.bulkWrite(writes, { ordered: false });
+      newFlags = res.upsertedCount ?? 0;
+    }
+  }
+  const open = (await ListingFlag.find({ listingId: target.listingId, status: "open" })
+    .select("url")
+    .lean()) as { url: string }[];
+  return { newFlags, openFlags: open.length, openPhotos: new Set(open.map((f) => f.url)).size };
+}
+
 /**
  * Fingerprints a listing's photos and raises a flag for every near-identical
  * photo on a DIFFERENT property. Returns the number of new flags. Never throws:
@@ -100,55 +244,11 @@ export interface FingerprintTarget {
  */
 export async function checkListingPhotos(target: FingerprintTarget): Promise<number> {
   try {
-    const urls = [...new Set(target.urls.filter(isFingerprintableUrl))].slice(0, 20);
-    if (urls.length === 0) return 0;
-
-    const known = (await MediaFingerprint.find({ listingId: target.listingId, url: { $in: urls } })
-      .select("url hash")
-      .lean()) as { url: string; hash: string }[];
-    const hashes = new Map(known.map((k) => [k.url, k.hash]));
-    for (const url of urls) {
-      if (hashes.has(url)) continue;
-      const hash = await fingerprintImage(url);
-      if (!hash) continue;
-      hashes.set(url, hash);
-      await MediaFingerprint.updateOne(
-        { listingId: target.listingId, url },
-        { $set: { hash, propertyId: target.propertyId } },
-        { upsert: true },
-      );
-    }
+    const { hashes } = await fingerprintListingPhotos(target);
     if (hashes.size === 0) return 0;
-
-    const others = (await MediaFingerprint.find({ propertyId: { $ne: target.propertyId } })
-      .select("url hash listingId propertyId")
-      .limit(20_000)
-      .lean()) as { url: string; hash: string; listingId: string; propertyId: string }[];
-
-    let flagged = 0;
-    for (const [url, hash] of hashes) {
-      for (const other of others) {
-        const distance = hammingDistance(hash, other.hash);
-        if (distance > MATCH_DISTANCE) continue;
-        const res = await ListingFlag.updateOne(
-          { listingId: target.listingId, matchedListingId: other.listingId, url },
-          {
-            $setOnInsert: {
-              kind: "duplicate_photo",
-              propertyId: target.propertyId,
-              matchedPropertyId: other.propertyId,
-              matchedUrl: other.url,
-              distance,
-              status: "open",
-            },
-          },
-          { upsert: true },
-        );
-        if (res.upsertedCount) flagged += 1;
-      }
-    }
-    if (flagged > 0) await notifyListingFlagged(target.listingId, flagged);
-    return flagged;
+    const { newFlags } = await flagDuplicatePhotos(target, hashes);
+    if (newFlags > 0) await notifyListingFlagged(target.listingId, newFlags);
+    return newFlags;
   } catch (error) {
     console.error(
       "[fingerprint] listing check failed:",

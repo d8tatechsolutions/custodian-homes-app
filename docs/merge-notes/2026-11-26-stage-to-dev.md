@@ -866,6 +866,36 @@ split into sub-pages for every role.
 - **Terms and Privacy** updated in all three languages (sale clause, enquiries and who sees
   them); needs the lawyer's review with the rest of the legal text.
 
+## Automatic listing check instead of manual approval (2026-12-03, client-approved)
+
+- **What it replaces:** the system admin's approval of owners' homes for sale and brokers' own
+  listings (rent and sale). It also runs when an owner turns on Published for Find a Home
+  (before, that was instant with no check). The system admin's own changes skip it.
+- **What it checks (platform data only, no outside services):** contact details or links in
+  the name, title, description or area (phones, also written in words in EN/SW/SO; emails;
+  websites; WhatsApp/social handles; other property websites); name rules (no ALL CAPS,
+  emojis or decorative symbols, repeated symbols such as `!!`, shouting words like cheap or
+  urgent, at least 3 letters); photos matching another home or used twice in one listing;
+  the same home already listed (same name and place, same exact address, another broker with
+  the same owner phone). "Airbnb" is allowed (a way of letting, not another website).
+- **Outcome:** nothing found → live at once (`reviewedByUserId: "auto-check"`). Anything
+  found, a photo it cannot read, or any error → "Under review" for the system admin, who sees
+  every finding and the matched homes (`ListingCheck` records). Listers see only what they
+  can fix; possible duplicates stay private. A rejection or take-down sets a hold: the next
+  submission goes to a person.
+- **Many at once:** a submission is claimed as "submitted" before it is checked, so two
+  submissions of the same home in the same moment see each other; a double click gets 409; a
+  result is saved only if nobody edited the listing meanwhile.
+- **System admin (Brokers & Listings):** Find a Home properties (To review / On Find a Home),
+  Owners' homes for sale (To review / Live / Commission disputes), brokers' listings
+  (Listings to review / Live listings with mandate letters). Every live listing has Take
+  down (with a reason the lister sees). The page is no longer hidden behind the broker flag.
+- **Older Find a Home properties** stay published; their photos are fingerprinted a few
+  each night so new listings are compared with them. Editing one re-checks it.
+- **Also:** public menu regrouped (Home; Homes: Find a Home, Marketplace, Saved; Pricing) with
+  icons, hints and a light/dark switch on phones; release flags edge-cached; Terms (section 5)
+  and Privacy (how we use data) describe the check in all three languages.
+
 ## Still open
 
 - **Home page stats** ("40+ Listings · 95% Happy tenants · 24/7 Care support") are hardcoded:

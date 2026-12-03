@@ -6,6 +6,7 @@ import { runTaskReminders } from "@/lib/maintenance/notify";
 import { runDueSchedules } from "@/lib/maintenance/schedules";
 import { runWeeklyDigest } from "@/lib/marketing-digest";
 import { notifyOverdueInvoices } from "@/lib/notifications";
+import { indexPublishedPhotos } from "@/lib/property-publish";
 import { expireSaleRequests } from "@/lib/sale-requests";
 import { runVisitReminders } from "@/lib/visit-service";
 import { BrokerListing } from "@/models/BrokerListing";
@@ -96,6 +97,12 @@ export function dailySteps(): CronStep[] {
         if (!isBrokerBidsEnabled()) return { skipped: "BROKER_BIDS_ENABLED is off" };
         return expireSaleRequests(now);
       },
+    },
+    {
+      // Photos of properties published before the automatic check: fingerprinted
+      // a few each night so new listings are compared with them too.
+      name: "index-published-photos",
+      run: async () => indexPublishedPhotos(),
     },
   ];
 }

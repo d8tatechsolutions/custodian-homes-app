@@ -11,6 +11,7 @@ import type {
 } from "@/lib/building";
 import type { PropertyPurpose } from "@/lib/domain-enums";
 import type { UpperFloorMode } from "@/lib/duplex-layout";
+import type { CheckReason } from "@/lib/listing-check/rules";
 import type { PropertyStatus, PropertyType } from "@/lib/property-types";
 
 export type { PropertyPurpose, PropertyStatus };
@@ -151,6 +152,12 @@ export interface Property {
   baths: number;
   area: number;
   published: boolean;
+  /** Find a Home check (owner's view: only what the owner can fix). */
+  listingCheck?: {
+    status?: "none" | "passed" | "under_review" | "approved" | "rejected";
+    reasons?: CheckReason[];
+    note?: string;
+  };
   blocks: PropertyBlock[];
   /** Units in the property and how many are vacant (added by the list API). */
   unitsTotal?: number;

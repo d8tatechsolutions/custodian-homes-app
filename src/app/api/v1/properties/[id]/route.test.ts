@@ -16,6 +16,16 @@ vi.mock("@/models/Unit", () => ({ Unit: getModelStubs().unit }));
 vi.mock("@/models/ManagementAssignment", () => ({
   ManagementAssignment: getModelStubs().managementAssignment,
 }));
+// The automatic listing check has its own tests; here only the route's decisions are checked.
+const publish = vi.hoisted(() => ({
+  checkAndPublish: vi.fn(),
+  withdrawListing: vi.fn(),
+}));
+vi.mock("@/lib/property-publish", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/property-publish")>()),
+  checkAndPublish: publish.checkAndPublish,
+  withdrawListing: publish.withdrawListing,
+}));
 
 import { DELETE, GET, PATCH } from "@/app/api/v1/properties/[id]/route";
 
@@ -1007,5 +1017,107 @@ describe("DELETE /api/v1/properties/[id]", () => {
     );
     expect(res.status).toBe(409);
     expect(property.softDeleteById).not.toHaveBeenCalled();
+  });
+});
+
+describe("PATCH /api/v1/properties/[id] — Find a Home publishing", () => {
+  const SYS_ADMIN_ID = makeObjectId("sys-admin");
+
+  function ownerCanEdit() {
+    user.findById.mockReturnValue(buildQuery(ownerDoc()));
+    managementAssignment.find.mockReturnValue(
+      buildQuery([
+        {
+          principalUserId: OWNER_ID,
+          accessRole: "admin",
+          scopeType: "property",
+          propertyId: PROPERTY_ID,
+          permissions: ["property:edit"],
+          status: "active",
+          startsAt: new Date("2026-01-01T00:00:00.000Z"),
+          endsAt: null,
+        },
+      ]),
+    );
+  }
+
+  async function patch(body: Record<string, unknown>, userId = OWNER_ID) {
+    return PATCH(
+      buildRequest(`/api/v1/properties/${PROPERTY_ID}`, {
+        method: "PATCH",
+        token: signToken(userId),
+        body,
+      }),
+      withParams(PROPERTY_ID),
+    );
+  }
+
+  beforeEach(() => {
+    resetModelStubs();
+    publish.checkAndPublish.mockReset().mockResolvedValue({ passed: true });
+    publish.withdrawListing.mockReset().mockResolvedValue(undefined);
+    unit.find.mockReturnValue(buildQuery([]));
+  });
+
+  it("owner turning Published on runs the automatic check instead of publishing directly", async () => {
+    ownerCanEdit();
+    const draft = { ...ownProperty(), published: false };
+    property.findById.mockReturnValue(buildQuery(draft));
+    property.findOneAndUpdate.mockReturnValue(buildQuery(draft));
+
+    const res = await patch({ published: true });
+    expect(res.status).toBe(200);
+    const updateData = property.findOneAndUpdate.mock.calls[0][1] as Record<string, unknown>;
+    expect(updateData.published).toBeUndefined();
+    expect(publish.checkAndPublish).toHaveBeenCalledTimes(1);
+    expect(publish.checkAndPublish.mock.calls[0][1]).toEqual({ userId: OWNER_ID, role: "admin" });
+  });
+
+  it("owner renaming a live property has it checked again", async () => {
+    ownerCanEdit();
+    property.findById.mockReturnValue(buildQuery(ownProperty()));
+    property.findOneAndUpdate.mockReturnValue(buildQuery({ ...ownProperty(), title: "New name" }));
+
+    const res = await patch({ title: "New name", published: true });
+    expect(res.status).toBe(200);
+    expect(publish.checkAndPublish).toHaveBeenCalledTimes(1);
+  });
+
+  it("owner saving a live property without changing what is checked does not re-check", async () => {
+    ownerCanEdit();
+    const live = ownProperty();
+    property.findById.mockReturnValue(buildQuery(live));
+    property.findOneAndUpdate.mockReturnValue(buildQuery(live));
+
+    const res = await patch({ title: live.title, price: 99000, published: true });
+    expect(res.status).toBe(200);
+    expect(publish.checkAndPublish).not.toHaveBeenCalled();
+  });
+
+  it("owner turning Published off withdraws it", async () => {
+    ownerCanEdit();
+    property.findById.mockReturnValue(buildQuery(ownProperty()));
+    property.findOneAndUpdate.mockReturnValue(buildQuery(ownProperty()));
+
+    const res = await patch({ published: false });
+    expect(res.status).toBe(200);
+    expect(publish.withdrawListing).toHaveBeenCalledWith(PROPERTY_ID);
+    expect(publish.checkAndPublish).not.toHaveBeenCalled();
+  });
+
+  it("system admin publishes directly, without the check", async () => {
+    user.findById.mockReturnValue(
+      buildQuery(makeUser({ _id: SYS_ADMIN_ID, role: "system-admin" })),
+    );
+    const draft = { ...ownProperty(), published: false };
+    property.findById.mockReturnValue(buildQuery(draft));
+    property.findOneAndUpdate.mockReturnValue(buildQuery({ ...draft, published: true }));
+
+    const res = await patch({ published: true }, SYS_ADMIN_ID);
+    expect(res.status).toBe(200);
+    const updateData = property.findOneAndUpdate.mock.calls[0][1] as Record<string, unknown>;
+    expect(updateData.published).toBe(true);
+    expect(updateData["listingCheck.status"]).toBe("approved");
+    expect(publish.checkAndPublish).not.toHaveBeenCalled();
   });
 });

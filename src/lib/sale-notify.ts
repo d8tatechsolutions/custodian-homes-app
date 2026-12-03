@@ -17,7 +17,7 @@ function warn(what: string, error: unknown) {
 
 const quoted = (title: string) => `"${title}"`;
 
-/** Sent for review → system admins (in-app). */
+/** The automatic check found something → system admins (in-app). */
 export async function notifySaleSubmitted(listing: { _id: unknown; title: string }) {
   try {
     for (const id of await systemAdminIds()) {
@@ -25,10 +25,12 @@ export async function notifySaleSubmitted(listing: { _id: unknown; title: string
         type: "sale:listing",
         eventId: `sale:${String(listing._id)}:submitted:${Date.now()}`,
         title: `Home for sale to review: ${listing.title}`,
-        body: `An owner sent "${listing.title}" for review.`,
+        body: `The automatic check sent "${listing.title}" to Custodian Homes. Please review it.`,
         localize: (t) => ({
           title: t("Home for sale to review: {title}", { title: listing.title }),
-          body: t("An owner sent {title} for review.", { title: quoted(listing.title) }),
+          body: t("The automatic check sent {title} to Custodian Homes. Please review it.", {
+            title: quoted(listing.title),
+          }),
         }),
         link: REVIEW,
         email: false,
@@ -39,23 +41,38 @@ export async function notifySaleSubmitted(listing: { _id: unknown; title: string
   }
 }
 
-/** Review outcome → the owner (email + in-app). */
-export async function notifySaleReviewed(listing: {
-  _id: unknown;
-  ownerId: string;
-  title: string;
-  status: string;
-  reviewNote?: string;
-}) {
+/** Outcome (automatic check or the system admin) → the owner (email + in-app). */
+export async function notifySaleReviewed(
+  listing: {
+    _id: unknown;
+    ownerId: string;
+    title: string;
+    status: string;
+    reviewNote?: string;
+  },
+  options: { takenDown?: boolean } = {},
+) {
   try {
     const approved = listing.status === "approved";
+    const note = listing.reviewNote ? `: ${listing.reviewNote}.` : ".";
+    const english = approved
+      ? {
+          title: `For sale: ${listing.title}`,
+          body: `"${listing.title}" is now on the Marketplace for 60 days.`,
+        }
+      : options.takenDown
+        ? {
+            title: `Taken off the Marketplace: ${listing.title}`,
+            body: `Custodian Homes took "${listing.title}" off the Marketplace${note} You can edit it and send it again.`,
+          }
+        : {
+            title: `Not approved: ${listing.title}`,
+            body: `"${listing.title}" was not approved${note} You can edit it and send it again.`,
+          };
     await sendMarketplaceNotice(listing.ownerId, {
       type: "sale:listing",
       eventId: `sale:${String(listing._id)}:${listing.status}:${Date.now()}`,
-      title: approved ? `For sale: ${listing.title}` : `Not approved: ${listing.title}`,
-      body: approved
-        ? `"${listing.title}" is now on the Marketplace for 60 days.`
-        : `"${listing.title}" was not approved${listing.reviewNote ? `: ${listing.reviewNote}.` : "."} You can edit it and send it again.`,
+      ...english,
       localize: (t) =>
         approved
           ? {
@@ -64,13 +81,21 @@ export async function notifySaleReviewed(listing: {
                 title: quoted(listing.title),
               }),
             }
-          : {
-              title: t("Not approved: {title}", { title: listing.title }),
-              body: t("{title} was not approved{note} You can edit it and send it again.", {
-                title: quoted(listing.title),
-                note: listing.reviewNote ? `: ${listing.reviewNote}.` : ".",
-              }),
-            },
+          : options.takenDown
+            ? {
+                title: t("Taken off the Marketplace: {title}", { title: listing.title }),
+                body: t(
+                  "Custodian Homes took {title} off the Marketplace{note} You can edit it and send it again.",
+                  { title: quoted(listing.title), note },
+                ),
+              }
+            : {
+                title: t("Not approved: {title}", { title: listing.title }),
+                body: t("{title} was not approved{note} You can edit it and send it again.", {
+                  title: quoted(listing.title),
+                  note,
+                }),
+              },
       link: OWNER_SALES,
       cta: "Open homes for sale",
       email: true,

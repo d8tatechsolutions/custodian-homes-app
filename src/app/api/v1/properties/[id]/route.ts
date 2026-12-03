@@ -18,6 +18,13 @@ import {
   requirePermission,
 } from "@/lib/permissions";
 import {
+  checkAndPublish,
+  checkedFieldsChanged,
+  listingCheckView,
+  publishStep,
+  withdrawListing,
+} from "@/lib/property-publish";
+import {
   syncPropertyStaffAssignments,
   validatePropertyStaffAssignments,
 } from "@/lib/property-staff";
@@ -237,7 +244,27 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   delete updateData.caretakerIds;
   delete updateData.custodianIds;
 
-  const updated = await Property.findOneAndUpdate({ _id: id }, updateData, {
+  // Find a Home: publishing goes through the automatic check (client decision 2026-12-03).
+  const systemAdmin = actorDoc?.role === "system-admin";
+  const step = publishStep({
+    systemAdmin,
+    before: property,
+    wantsPublished: updateData.published,
+    fieldsChanged: checkedFieldsChanged(property, updateData),
+  });
+  if (step !== "admin") delete updateData.published;
+  const updateDoc: Record<string, unknown> = { ...updateData };
+  if (step === "admin") {
+    Object.assign(updateDoc, {
+      "listingCheck.status": updateData.published ? "approved" : "none",
+      "listingCheck.reasons": [],
+      "listingCheck.reviewedByUserId": actor.userId,
+      "listingCheck.reviewedAt": new Date(),
+      "listingCheck.hold": false,
+    });
+  }
+
+  let updated = await Property.findOneAndUpdate({ _id: id }, updateDoc, {
     returnDocument: "after",
     runValidators: true,
   }).lean();
@@ -254,7 +281,20 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     });
   }
 
-  return NextResponse.json({ data: updated });
+  let check: { passed: boolean } | null = null;
+  if (step === "check" || step === "withdraw") {
+    if (step === "check") {
+      check = await checkAndPublish(updated, { userId: actor.userId, role: actorDoc?.role ?? "" });
+    } else {
+      await withdrawListing(id);
+    }
+    updated = (await Property.findById(id).lean()) ?? updated;
+  }
+
+  return NextResponse.json({
+    data: updated,
+    listingCheck: { ...listingCheckView(updated), passed: check?.passed ?? null },
+  });
 }
 
 export async function DELETE(request: NextRequest, context: { params: Promise<{ id: string }> }) {

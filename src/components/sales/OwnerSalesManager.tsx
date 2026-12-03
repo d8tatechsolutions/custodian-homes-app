@@ -6,6 +6,11 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/common/EmptyState";
 import { T } from "@/components/i18n/T";
+import {
+  CheckFindings,
+  type CheckOutcome,
+  toastCheckOutcome,
+} from "@/components/listing-check/CheckFindings";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -94,6 +99,23 @@ export function OwnerSalesManager() {
     }
   };
 
+  /** Publish: the automatic check puts it live at once, or sends it to a person. */
+  const publish = async (row: Row) => {
+    setBusy(row._id);
+    try {
+      const j = await saleFetch<{ check?: CheckOutcome }>(
+        `/api/v1/sale-listings/${row._id}/submit`,
+        { method: "POST" },
+      );
+      toastCheckOutcome(j.check, t, "Live on the Marketplace");
+      await load();
+    } catch (error) {
+      toast.error(t(error instanceof Error ? error.message : "Something went wrong"));
+    } finally {
+      setBusy("");
+    }
+  };
+
   const openSold = (row: Row) => {
     setFinalPrice(String(row.price));
     setViaBroker(Boolean(row.broker));
@@ -125,7 +147,7 @@ export function OwnerSalesManager() {
           <p className="max-w-2xl text-sm text-muted-foreground">
             <T>
               {
-                "Sell a whole property or one unit. Custodian Homes checks each listing before it goes on the Marketplace, where it stays for 60 days and can be renewed."
+                "Sell a whole property or one unit. When you publish, an automatic check looks at the listing. If all is well it goes on the Marketplace at once, for 60 days, and can be renewed; otherwise a person at Custodian Homes checks it first."
               }
             </T>
           </p>
@@ -191,6 +213,7 @@ export function OwnerSalesManager() {
                   {live && r.expiresAt ? (
                     <p>{t("On the Marketplace until {date}", { date: formatDate(r.expiresAt) })}</p>
                   ) : null}
+                  {r.status === "submitted" ? <CheckFindings reasons={r.check.reasons} /> : null}
                   {r.status === "rejected" && r.reviewNote ? (
                     <p className="break-words text-destructive">
                       {t("Not approved: {reason}", { reason: r.reviewNote })}
@@ -223,11 +246,12 @@ export function OwnerSalesManager() {
                       <Button
                         size="sm"
                         disabled={busy === r._id || r.submissionProblems.length > 0}
-                        onClick={() =>
-                          run(r, `/api/v1/sale-listings/${r._id}/submit`, "POST", "Sent for review")
-                        }
+                        onClick={() => publish(r)}
                       >
-                        <T>{"Send for review"}</T>
+                        {busy === r._id ? (
+                          <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                        ) : null}
+                        <T>{"Publish"}</T>
                       </Button>
                     ) : null}
                     {live ? (

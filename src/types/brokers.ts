@@ -1,4 +1,5 @@
 import type { StoredTerms } from "@/components/brokers/CommissionTermsFields";
+import type { CheckReason } from "@/lib/listing-check/rules";
 
 export interface BidOfferView extends StoredTerms {
   by: "broker" | "owner";
@@ -50,6 +51,13 @@ export interface BrokerListingView {
   renewals?: number;
   duplicateFlags?: number;
   submissionProblems: string[];
+  /** What the automatic check found that the broker can fix. */
+  check?: { reasons: CheckReason[]; personCheck: boolean };
+  /** Went live through the automatic check (no person looked at it). */
+  autoApproved?: boolean;
+  /** System admin only: every finding and the homes it matched. */
+  allReasons?: CheckReason[];
+  matches?: { subject: string; id: string; title: string; place: string; why: string }[];
   updatedAt?: string;
   broker?: { name: string; email: string; phone: string; agency: string; profileStatus: string };
 }

@@ -3353,4 +3353,138 @@ export const SW: Readonly<Record<string, string>> = {
   "Changes saved": "Mabadiliko yamehifadhiwa",
   "Hide details": "Ficha maelezo",
   "Show details ({n})": "Onyesha maelezo ({n})",
+  "Light or dark": "Mwanga au giza",
+  Menu: "Menyu",
+  "Homes to buy": "Nyumba za kununua",
+  "Homes to rent": "Nyumba za kukodisha",
+  "Plans for owners and managers": "Mipango kwa wamiliki na wasimamizi",
+  "Saved on this device": "Zimehifadhiwa kwenye kifaa hiki",
+  "For properties you market that are not managed on the platform. When you publish, an automatic check looks at the listing; if all is well it goes live at once, otherwise a person at Custodian Homes checks it first.":
+    "Kwa mali unazotangaza ambazo hazisimamiwi kwenye jukwaa. Unapochapisha, ukaguzi wa kiotomatiki huangalia tangazo; likiwa sawa linaonekana mara moja, la sivyo mtu wa Custodian Homes hulikagua kwanza.",
+  "Live on the marketplace": "Liko hai sokoni",
+  "Live on the Marketplace": "Liko hai Sokoni",
+  "Saved as a draft": "Imehifadhiwa kama rasimu",
+  "Saved. Publish it again to put it back on the marketplace.":
+    "Imehifadhiwa. Ichapishe tena ili irudi sokoni.",
+  "Broker listings on the marketplace appear here, newest first.":
+    "Matangazo ya madalali yaliyo sokoni yanaonekana hapa, mapya kwanza.",
+  "Broker listings the automatic check sends to a person appear here.":
+    "Matangazo ya madalali ambayo ukaguzi wa kiotomatiki unampelekea mtu yanaonekana hapa.",
+  "Listing taken down": "Tangazo limeondolewa",
+  "Live listings": "Matangazo yaliyo hai",
+  "Reason (the broker sees this)": "Sababu (dalali ataiona)",
+  "A person at Custodian Homes is checking it before it shows on Find a Home. We will let you know.":
+    "Mtu wa Custodian Homes anaikagua kabla haijaonekana kwenye Tafuta Nyumba. Tutakujulisha.",
+  "An automatic check runs when you publish or change the name, location, description or photos. If all is well it shows at once; otherwise a person at Custodian Homes checks it first.":
+    "Ukaguzi wa kiotomatiki hufanyika unapochapisha au kubadilisha jina, mahali, maelezo au picha. Ikiwa yote ni sawa itaonekana mara moja; la sivyo mtu wa Custodian Homes ataikagua kwanza.",
+  "New properties start unpublished. Once it is added, open Edit and turn on Published to show it on Find a Home.":
+    "Mali mpya huanza bila kuchapishwa. Ikishaongezwa, fungua Hariri na uwashe Imechapishwa ili ionekane kwenye Tafuta Nyumba.",
+  "Not published: {reason}": "Haijachapishwa: {reason}",
+  "Published on Find a Home": "Imechapishwa kwenye Tafuta Nyumba",
+  "Saved and on Find a Home": "Imehifadhiwa na iko kwenye Tafuta Nyumba",
+  "Saved. Under review": "Imehifadhiwa. Inakaguliwa",
+  "A person at Custodian Homes is checking it. We will let you know.":
+    "Mtu wa Custodian Homes analikagua. Tutakujulisha.",
+  "Fix these and send it again to publish it sooner:":
+    "Rekebisha haya kisha utume tena ili lichapishwe mapema:",
+  "Possible same home": "Huenda ni nyumba ileile",
+  "The automatic check found something to fix. A person at Custodian Homes will also look at it.":
+    "Ukaguzi wa kiotomatiki umepata kitu cha kurekebisha. Mtu wa Custodian Homes pia ataliangalia.",
+  "Under review": "Inakaguliwa",
+  "What the automatic check found": "Kile ukaguzi wa kiotomatiki ulichopata",
+  "same exact address": "anwani ileile kamili",
+  "same name and place": "jina na mahali palepale",
+  "same owner phone": "simu ileile ya mmiliki",
+  "Approved by Custodian Homes": "Imeidhinishwa na Custodian Homes",
+  "Checked {date}": "Imekaguliwa {date}",
+  "Do not publish": "Usichapishe",
+  "Find a Home properties": "Mali za Tafuta Nyumba",
+  "Not published": "Haijachapishwa",
+  "Nothing live yet": "Hakuna kilicho hai bado",
+  "On Find a Home": "Kwenye Tafuta Nyumba",
+  "Properties on Find a Home appear here, most recently checked first.":
+    "Mali zilizo kwenye Tafuta Nyumba zinaonekana hapa, zilizokaguliwa karibuni kwanza.",
+  "Properties the automatic check sends to a person appear here.":
+    "Mali ambazo ukaguzi wa kiotomatiki unampelekea mtu zinaonekana hapa.",
+  "Published before the automatic check": "Ilichapishwa kabla ya ukaguzi wa kiotomatiki",
+  "Take off Find a Home": "Ondoa kwenye Tafuta Nyumba",
+  "Taken off Find a Home": "Imeondolewa kwenye Tafuta Nyumba",
+  "Find a Home listing": "Tangazo la Tafuta Nyumba",
+  "Sell a whole property or one unit. When you publish, an automatic check looks at the listing. If all is well it goes on the Marketplace at once, for 60 days, and can be renewed; otherwise a person at Custodian Homes checks it first.":
+    "Uza mali nzima au kitengo kimoja. Unapochapisha, ukaguzi wa kiotomatiki huangalia tangazo. Likiwa sawa linaingia Sokoni mara moja, kwa siku 60, na linaweza kuongezwa muda; la sivyo mtu wa Custodian Homes hulikagua kwanza.",
+  "An automatic check looks at every listing before it goes on the Marketplace. Your tenants, leases and rent are not affected.":
+    "Ukaguzi wa kiotomatiki huangalia kila tangazo kabla halijaingia Sokoni. Wapangaji wako, mikataba na kodi haviathiriwi.",
+  "Homes for sale on the Marketplace appear here, newest first.":
+    "Nyumba zinazouzwa zilizo Sokoni zinaonekana hapa, mpya kwanza.",
+  "Homes for sale the automatic check sends to a person appear here.":
+    "Nyumba zinazouzwa ambazo ukaguzi wa kiotomatiki unampelekea mtu zinaonekana hapa.",
+  Live: "Hai",
+  "Passed the automatic check": "Imepita ukaguzi wa kiotomatiki",
+  "Take this home for sale down": "Ondoa nyumba hii inayouzwa",
+  "Taken off the Marketplace": "Imeondolewa Sokoni",
+  "Custodian Homes took {title} down{note} You can edit it and submit again.":
+    "Custodian Homes imeondoa {title}{note} Unaweza kulihariri na kulituma tena.",
+  "Listing taken down: {title}": "Tangazo limeondolewa: {title}",
+  "1 photo could not be checked": "Picha 1 haikuweza kukaguliwa",
+  "1 photo matches a photo on another home": "Picha 1 inafanana na picha ya nyumba nyingine",
+  "Not approved before, so a person checks it again":
+    "Haikuidhinishwa awali, kwa hiyo mtu analikagua tena",
+  "Photos match photos on another home": "Picha zinafanana na picha za nyumba nyingine",
+  "Some photos could not be checked": "Baadhi ya picha hazikuweza kukaguliwa",
+  "The automatic check could not finish": "Ukaguzi wa kiotomatiki haukuweza kukamilika",
+  "The same photo is used more than once": "Picha ileile imetumika zaidi ya mara moja",
+  "This home may already be listed": "Huenda nyumba hii tayari imetangazwa",
+  "has a WhatsApp or social media contact": "ina mawasiliano ya WhatsApp au mitandao ya kijamii",
+  "has a phone number": "ina namba ya simu",
+  "has a website link": "ina kiungo cha tovuti",
+  "has an email address": "ina anwani ya barua pepe",
+  "has emojis or decorative symbols": "ina emoji au alama za mapambo",
+  "is all in capital letters": "imeandikwa kwa herufi kubwa tupu",
+  "names another property website": "inataja tovuti nyingine ya nyumba",
+  "needs at least 3 letters": "inahitaji angalau herufi 3",
+  "repeats symbols such as !!": "inarudia alama kama !!",
+  "uses words like cheap or urgent": "inatumia maneno kama rahisi au haraka",
+  "{field}: {problem}": "{field}: {problem}",
+  "{n} photos could not be checked": "Picha {n} hazikuweza kukaguliwa",
+  "{n} photos match photos on another home": "Picha {n} zinafanana na picha za nyumba nyingine",
+  "Custodian Homes took {title} off Find a Home{note} You can edit it and publish it again.":
+    "Custodian Homes imeondoa {title} kwenye Tafuta Nyumba{note} Unaweza kuihariri na kuichapisha tena.",
+  "Find a Home listing to review: {title}": "Tangazo la Tafuta Nyumba la kukagua: {title}",
+  "Not published: {title}": "Haijachapishwa: {title}",
+  "On Find a Home: {title}": "Kwenye Tafuta Nyumba: {title}",
+  "Open my properties": "Fungua mali zangu",
+  "Taken off Find a Home: {title}": "Imeondolewa kwenye Tafuta Nyumba: {title}",
+  "The automatic check sent {title} to Custodian Homes. Please review it.":
+    "Ukaguzi wa kiotomatiki umetuma {title} kwa Custodian Homes. Tafadhali likague.",
+  "{title} is now on Find a Home.": "{title} sasa iko kwenye Tafuta Nyumba.",
+  "{title} was not published on Find a Home{note} You can edit it and publish it again.":
+    "{title} haikuchapishwa kwenye Tafuta Nyumba{note} Unaweza kuihariri na kuichapisha tena.",
+  "Custodian Homes took {title} off the Marketplace{note} You can edit it and send it again.":
+    "Custodian Homes imeondoa {title} Sokoni{note} Unaweza kuihariri na kuituma tena.",
+  "Taken off the Marketplace: {title}": "Imeondolewa Sokoni: {title}",
+  "Approved — now on Find a Home": "Imeidhinishwa — sasa iko kwenye Tafuta Nyumba",
+  "Could not load properties": "Imeshindwa kupakia mali",
+  "Approved — now live": "Imeidhinishwa — sasa iko hai",
+  "An automatic check publishes listings. Review what it sends to you, spot-check live listings, and manage brokers and owners.":
+    "Ukaguzi wa kiotomatiki huchapisha matangazo. Kagua inachokutumia, kagua kwa sampuli matangazo yaliyo hai, na simamia madalali na wamiliki.",
+  "Tell the owner why": "Mweleze mmiliki sababu",
+  "Tell the broker why": "Mweleze dalali sababu",
+  "This listing is not live": "Tangazo hili haliko hai",
+  "This property is not on Find a Home": "Mali hii haiko kwenye Tafuta Nyumba",
+  "This property is not waiting for review": "Mali hii haisubiri kukaguliwa",
+  "Home for sale passed the automatic check": "Nyumba inayouzwa imepita ukaguzi wa kiotomatiki",
+  "Automatic check sent the home for sale to a person":
+    "Ukaguzi wa kiotomatiki umepeleka nyumba inayouzwa kwa mtu",
+  "Home for sale taken down": "Nyumba inayouzwa imeondolewa",
+  "Broker listing passed the automatic check": "Tangazo la dalali limepita ukaguzi wa kiotomatiki",
+  "Automatic check sent the broker listing to a person":
+    "Ukaguzi wa kiotomatiki umepeleka tangazo la dalali kwa mtu",
+  "Broker listing approved": "Tangazo la dalali limeidhinishwa",
+  "Broker listing not approved": "Tangazo la dalali halikuidhinishwa",
+  "Broker listing taken down": "Tangazo la dalali limeondolewa",
+  "Passed the automatic check for Find a Home": "Imepita ukaguzi wa kiotomatiki wa Tafuta Nyumba",
+  "Automatic check sent the property to a person": "Ukaguzi wa kiotomatiki umepeleka mali kwa mtu",
+  "Approved for Find a Home": "Imeidhinishwa kwa Tafuta Nyumba",
+  "Not published on Find a Home": "Haikuchapishwa kwenye Tafuta Nyumba",
+  "The listing changed while it was being checked. Publish it again.": "Tangazo lilibadilika wakati likikaguliwa. Lichapishe tena.",
 };

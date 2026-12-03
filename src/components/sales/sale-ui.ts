@@ -2,7 +2,7 @@
 
 export const SALE_STATUS_LABEL: Record<string, string> = {
   draft: "Draft",
-  submitted: "Waiting for review",
+  submitted: "Under review",
   approved: "On the Marketplace",
   rejected: "Not approved",
   expired: "Lapsed",

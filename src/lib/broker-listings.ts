@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { AUTO_REVIEWER, type CheckReason } from "@/lib/listing-check/rules";
+import { listerView } from "@/lib/listing-check/subjects";
 import { isValidE164 } from "@/lib/phone";
 import {
   BROKER_LISTING_LIFETIME_DAYS,
@@ -73,6 +75,9 @@ export interface BrokerListingDoc extends BrokerListingInput {
   expiresAt?: Date | null;
   renewals?: number;
   duplicateFlags?: number;
+  checkReasons?: CheckReason[];
+  checkedAt?: Date | null;
+  reviewHold?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -138,8 +143,10 @@ export function toPublicBrokerListing(
 /** Broker / system-admin projection: everything, ids as strings. */
 export function toPrivateBrokerListing(doc: BrokerListingDoc, now = new Date()) {
   const expired = doc.status === "approved" && doc.expiresAt && new Date(doc.expiresAt) <= now;
+  // Internal findings stay with Custodian Homes; the broker gets `check` below.
+  const { checkReasons, reviewHold: _hold, ...rest } = doc;
   return {
-    ...doc,
+    ...rest,
     _id: String(doc._id),
     status: expired ? ("expired" as const) : doc.status,
     photos: (doc.photos ?? []).map((p) => ({
@@ -147,5 +154,8 @@ export function toPrivateBrokerListing(doc: BrokerListingDoc, now = new Date()) 
       _id: String((p as { _id?: unknown })._id ?? ""),
     })),
     submissionProblems: submissionProblems(doc),
+    /** What the automatic check found that the broker can fix, and whether a person is checking. */
+    check: listerView(checkReasons),
+    autoApproved: doc.reviewedByUserId === AUTO_REVIEWER,
   };
 }
