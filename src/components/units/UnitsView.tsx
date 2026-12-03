@@ -518,8 +518,8 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                aria-label={`Marketplace listing for ${unit.name}`}
-                                title={t("Marketplace Listing")}
+                                aria-label={t("Rental listing for {unit}", { unit: unit.name })}
+                                title={t("Rental listing")}
                                 onClick={() => openListingModal(unit)}
                               >
                                 <Globe className="h-4 w-4" />
@@ -782,7 +782,7 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              <T>{"Marketplace Listing — Unit"}</T> {listingUnit?.name}
+              {t("Rental listing — {unit}", { unit: listingUnit?.name ?? "" })}
             </DialogTitle>
             <DialogDescription>
               <T>{"Publish this unit on the marketplace and set how it is offered."}</T>

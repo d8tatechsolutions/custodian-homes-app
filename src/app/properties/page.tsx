@@ -3,6 +3,7 @@
 import { Search, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { MarketplaceBrokerListings } from "@/components/brokers/MarketplaceBrokerListings";
 import { T } from "@/components/i18n/T";
 import { MarketingShell } from "@/components/MarketingShell";
 import { PropertyCard } from "@/components/PropertyCard";
@@ -69,7 +70,7 @@ const Properties = () => {
           {flags.brokerBids && (
             <p className="mt-2 text-sm">
               <Link href="/marketplace" className="font-medium text-primary hover:underline">
-                {t("See homes listed by agents and brokers on the Marketplace")} →
+                {t("Looking to buy? See homes for sale on the Marketplace")} →
               </Link>
             </p>
           )}
@@ -203,6 +204,11 @@ const Properties = () => {
         ) : (
           <VacantUnitsBrowser typeFilters={typeFilters} />
         )}
+        {/* Brokers' own homes for rent (decision 2026-12-02: rentals live here). */}
+        <MarketplaceBrokerListings
+          search={view === "buildings" ? q : ""}
+          maxPrice={view === "buildings" ? maxPrice : ""}
+        />
       </div>
     </MarketingShell>
   );
