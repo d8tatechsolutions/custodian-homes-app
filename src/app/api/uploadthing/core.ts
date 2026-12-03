@@ -99,6 +99,33 @@ export const ourFileRouter = {
       key: file.key,
       name: file.name,
     })),
+
+  /**
+   * Documents an owner, property manager or developer sends to be verified
+   * (decision 2026-12-03): photos or PDFs, owner accounts only. Stored with
+   * hard-to-guess links and shown only to the account and Custodian Homes.
+   */
+  verificationDocs: f({
+    image: { maxFileSize: "4MB", maxFileCount: 4 },
+    pdf: { maxFileSize: "8MB", maxFileCount: 4 },
+  })
+    .middleware(async ({ req, files }) => {
+      const auth = await authenticateSession(req);
+      if (!auth) throw new UploadThingError({ code: "FORBIDDEN", message: "Unauthorized" });
+      const rejected = uploadRejection(files, { allowPdf: true });
+      if (rejected) throw new UploadThingError({ code: "BAD_REQUEST", message: rejected });
+      await connectToDatabase();
+      const user = await User.findById(auth.userId).select("isActive role").lean();
+      if (!user?.isActive || user.role !== "admin")
+        throw new UploadThingError({ code: "FORBIDDEN", message: "Unauthorized" });
+      return { uploadedBy: auth.userId };
+    })
+    .onUploadComplete(async ({ file, metadata }) => ({
+      uploadedBy: metadata.uploadedBy,
+      ufsUrl: file.ufsUrl,
+      key: file.key,
+      name: file.name,
+    })),
 } satisfies FileRouter;
 
 export type OurFileRouter = typeof ourFileRouter;

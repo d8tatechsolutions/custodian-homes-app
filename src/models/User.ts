@@ -27,6 +27,17 @@ export interface IUser {
   staffTitle?: "" | "agent";
   /** Owner accounts only: an owner, a property manager or a developer. */
   accountType?: AccountType;
+  verification?: {
+    status: "none" | "pending" | "verified" | "rejected";
+    legalName?: string;
+    registrationNumber?: string;
+    earbNumber?: string;
+    documents?: { kind: string; url: string; name?: string; uploadedAt?: Date }[];
+    submittedAt?: Date | null;
+    reviewedAt?: Date | null;
+    reviewedByUserId?: string;
+    note?: string;
+  };
   isActive: boolean;
   isVerified: boolean;
   phone: string;
@@ -103,6 +114,47 @@ const userSchema = new Schema<IUser>(
     // (same permissions as a caretaker; label only).
     staffTitle: { type: String, enum: ["", "agent"], default: "" },
     accountType: { type: String, enum: [...ACCOUNT_TYPES], default: "owner" },
+    /**
+     * Owner accounts (owners, managers, developers) are checked by Custodian
+     * Homes before anything they list goes public (decision 2026-12-03).
+     */
+    verification: {
+      status: {
+        type: String,
+        enum: ["none", "pending", "verified", "rejected"],
+        default: "none",
+      },
+      legalName: { type: String, default: "", trim: true, maxlength: 150 },
+      registrationNumber: { type: String, default: "", trim: true, maxlength: 60 },
+      earbNumber: { type: String, default: "", trim: true, maxlength: 60 },
+      documents: {
+        type: [
+          {
+            kind: {
+              type: String,
+              enum: [
+                "id",
+                "title_deed",
+                "ownership_proof",
+                "business_registration",
+                "earb_licence",
+                "other",
+              ],
+              required: true,
+            },
+            url: { type: String, required: true, maxlength: 500 },
+            name: { type: String, default: "", maxlength: 200 },
+            uploadedAt: { type: Date, default: Date.now },
+            _id: false,
+          },
+        ],
+        default: [],
+      },
+      submittedAt: { type: Date, default: null },
+      reviewedAt: { type: Date, default: null },
+      reviewedByUserId: { type: String, default: "" },
+      note: { type: String, default: "", maxlength: 500 },
+    },
     isActive: { type: Boolean, default: true },
     isVerified: { type: Boolean, default: false },
     // Mobile number in E.164 form, e.g. "+254712345678" (country code included).

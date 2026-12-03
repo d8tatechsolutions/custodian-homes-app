@@ -33,6 +33,7 @@ export type NotificationType =
   | "manager:appointment-decided"
   | "manager:appointment-ended"
   | "manager:remittance"
+  | "account:verification"
   | "property:claim-decided"
   | "property:claim-submitted"
   | "visit:booked"

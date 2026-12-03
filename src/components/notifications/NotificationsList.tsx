@@ -48,6 +48,7 @@ const TYPE_LABELS: Record<AppNotification["type"], string> = {
   "manager:appointment-decided": "Management request answered",
   "manager:appointment-ended": "Management ended",
   "manager:remittance": "Money sent on",
+  "account:verification": "Account verification",
   "property:claim-decided": "Property claim",
   "property:claim-submitted": "Claim to review",
   "visit:booked": "Visit booked",

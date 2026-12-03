@@ -40,6 +40,8 @@ export const NOTIFICATION_TYPES = [
   "manager:appointment-decided",
   "manager:appointment-ended",
   "manager:remittance",
+  // Account verification
+  "account:verification",
   "property:claim-decided",
   "property:claim-submitted",
   // Visits
