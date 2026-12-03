@@ -1,5 +1,6 @@
 "use client";
 
+import { CreditCard, Heart, Home, KeyRound, LayoutDashboard, Tag } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -8,24 +9,61 @@ import { useReleaseFlags } from "@/hooks/use-fx";
 import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
-import { MobileNav } from "./MobileNav";
+import { MobileNav, type NavItem } from "./MobileNav";
 import { ThemeToggle } from "./ThemeToggle";
 
-const publicLinks = [
-  { href: "/", label: "Home" },
-  { href: "/properties", label: "Find a Home" },
-  { href: "/pricing", label: "Pricing" },
-];
+const HOMES = "Homes";
+const ABOUT = "Custodian Homes";
 
-const dashboardLinks: Record<string, { href: string; label: string }> = {
-  tenant: { href: "/dashboard/tenant", label: "Dashboard" },
-  caretaker: { href: "/dashboard/caretaker", label: "Dashboard" },
-  custodian: { href: "/dashboard/custodian", label: "Dashboard" },
-  owner: { href: "/dashboard/admin", label: "Dashboard" },
-  admin: { href: "/dashboard/admin", label: "Dashboard" },
-  broker: { href: "/dashboard/broker", label: "Dashboard" },
-  "system-admin": { href: "/dashboard/system-admin", label: "Dashboard" },
+const dashboardPaths: Record<string, string> = {
+  tenant: "/dashboard/tenant",
+  caretaker: "/dashboard/caretaker",
+  custodian: "/dashboard/custodian",
+  owner: "/dashboard/admin",
+  admin: "/dashboard/admin",
+  broker: "/dashboard/broker",
+  "system-admin": "/dashboard/system-admin",
 };
+
+/**
+ * Public menu, in this order on every screen: Home; homes to rent, to buy and
+ * saved; then Pricing. On phones the links sit under their group heading with
+ * an icon and a short hint.
+ */
+function menuLinks(options: { marketplace: boolean; dashboardHref?: string }): NavItem[] {
+  return [
+    { href: "/", label: "Home", icon: Home },
+    {
+      href: "/properties",
+      label: "Find a Home",
+      hint: "Homes to rent",
+      icon: KeyRound,
+      group: HOMES,
+    },
+    ...(options.marketplace
+      ? [
+          {
+            href: "/marketplace",
+            label: "Marketplace",
+            hint: "Homes to buy",
+            icon: Tag,
+            group: HOMES,
+          },
+        ]
+      : []),
+    // Signed out: "Saved" lists the homes saved on this device (tenants use their Favourites page).
+    options.dashboardHref
+      ? { href: options.dashboardHref, label: "Dashboard", icon: LayoutDashboard, group: HOMES }
+      : { href: "/saved", label: "Saved", hint: "Saved on this device", icon: Heart, group: HOMES },
+    {
+      href: "/pricing",
+      label: "Pricing",
+      hint: "Plans for owners and managers",
+      icon: CreditCard,
+      group: ABOUT,
+    },
+  ];
+}
 
 export const SiteHeader = () => {
   const pathname = usePathname();
@@ -33,12 +71,8 @@ export const SiteHeader = () => {
   const t = useT();
   const { flags } = useReleaseFlags();
 
-  // Signed out: "Saved" lists the homes saved on this device (tenants use their Favourites page).
-  const links = [
-    ...publicLinks,
-    ...(flags.brokerBids ? [{ href: "/marketplace", label: "Marketplace" }] : []),
-    ...(user?.role ? [dashboardLinks[user.role]] : [{ href: "/saved", label: "Saved" }]),
-  ];
+  const dashboardHref = user ? (dashboardPaths[user.role] ?? "/dashboard/tenant") : undefined;
+  const links = menuLinks({ marketplace: flags.brokerBids, dashboardHref });
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/50 bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
@@ -62,9 +96,7 @@ export const SiteHeader = () => {
           <ThemeToggle className="hidden sm:inline-flex" />
           {user ? (
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-              <Link href={dashboardLinks[user.role]?.href ?? "/dashboard/tenant"}>
-                {t("Dashboard")}
-              </Link>
+              <Link href={dashboardHref ?? "/dashboard/tenant"}>{t("Dashboard")}</Link>
             </Button>
           ) : (
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
@@ -79,12 +111,7 @@ export const SiteHeader = () => {
           >
             <Link href="/properties">{t("Find a Home")}</Link>
           </Button>
-          <MobileNav
-            links={links}
-            dashboardHref={
-              user ? (dashboardLinks[user.role]?.href ?? "/dashboard/tenant") : undefined
-            }
-          />
+          <MobileNav links={links} dashboardHref={dashboardHref} />
         </div>
       </div>
     </header>
