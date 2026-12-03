@@ -33,6 +33,8 @@ import { isActivePropertyTypeKey } from "@/lib/property-type-store";
 import { PUBLIC_PROPERTY_FIELDS } from "@/lib/public-property";
 import { brokersForUnits } from "@/lib/unit-broker";
 import { isPropertyImageUrl, MAX_PROPERTY_IMAGES, PROPERTY_IMAGE_ERROR } from "@/lib/upload-rules";
+import { VERIFICATION_REQUIRED_MESSAGE } from "@/lib/verification";
+import { ownerCanPublish } from "@/lib/verification-server";
 import { Property } from "@/models/Property";
 import { Tenant } from "@/models/Tenant";
 import { Unit } from "@/models/Unit";
@@ -249,12 +251,19 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
 
   // Find a Home: publishing goes through the automatic check (client decision 2026-12-03).
   const systemAdmin = actorDoc?.role === "system-admin";
-  const step = publishStep({
+  let step = publishStep({
     systemAdmin,
     before: property,
     wantsPublished: updateData.published,
     fieldsChanged: checkedFieldsChanged(property, updateData),
   });
+  // Nothing goes public until Custodian Homes has verified the owner (decision
+  // 2026-12-03). The other changes are still saved.
+  let verificationRequired = false;
+  if (step === "check" && !(await ownerCanPublish(String(property.ownerId ?? "")))) {
+    step = "none";
+    verificationRequired = true;
+  }
   if (step !== "admin") delete updateData.published;
   const updateDoc: Record<string, unknown> = { ...updateData };
   if (step === "admin") {
@@ -297,6 +306,9 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   return NextResponse.json({
     data: updated,
     listingCheck: { ...listingCheckView(updated), passed: check?.passed ?? null },
+    ...(verificationRequired
+      ? { verificationRequired: true, verificationMessage: VERIFICATION_REQUIRED_MESSAGE }
+      : {}),
   });
 }
 

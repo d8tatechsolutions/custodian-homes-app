@@ -280,7 +280,13 @@ export const PropertyDialog = ({
         });
       } else if (property) {
         const saved = await updateProperty(property._id, payload);
-        if (saved && values.published && !saved.published) {
+        if (saved?.verificationRequired) {
+          toast.info(t("Saved, not published yet"), {
+            description: t(
+              "Verify your account before anything goes public. Send your documents in Settings, Verification.",
+            ),
+          });
+        } else if (saved && values.published && !saved.published) {
           toast.info(t("Saved. Under review"), {
             description: t(
               "A person at Custodian Homes is checking it before it shows on Find a Home. We will let you know.",

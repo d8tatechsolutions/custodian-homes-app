@@ -152,6 +152,8 @@ export interface Property {
   baths: number;
   area: number;
   published: boolean;
+  /** Set on a save that asked to publish while the owner is not verified yet. */
+  verificationRequired?: boolean;
   /** Find a Home check (owner's view: only what the owner can fix). */
   listingCheck?: {
     status?: "none" | "passed" | "under_review" | "approved" | "rejected";
@@ -364,7 +366,11 @@ export function usePropertyMutations() {
       if (!res.ok) {
         throw new Error(json.error || "Failed to update property");
       }
-      return json.data as Property;
+      // Saved, but not published until the owner is verified (decision 2026-12-03).
+      return {
+        ...(json.data as Property),
+        verificationRequired: Boolean(json.verificationRequired),
+      };
     } finally {
       setPending(false);
     }
