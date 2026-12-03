@@ -6,8 +6,10 @@ import { runTaskReminders } from "@/lib/maintenance/notify";
 import { runDueSchedules } from "@/lib/maintenance/schedules";
 import { runWeeklyDigest } from "@/lib/marketing-digest";
 import { notifyOverdueInvoices } from "@/lib/notifications";
+import { expireSaleRequests } from "@/lib/sale-requests";
 import { runVisitReminders } from "@/lib/visit-service";
 import { BrokerListing } from "@/models/BrokerListing";
+import { SaleListing } from "@/models/SaleListing";
 
 /** Ordered list of daily steps. Later phases append their steps here. */
 export function dailySteps(): CronStep[] {
@@ -74,6 +76,25 @@ export function dailySteps(): CronStep[] {
           { $set: { status: "expired" } },
         );
         return { expired: res.modifiedCount ?? 0 };
+      },
+    },
+    {
+      // Owners' homes for sale lapse after 60 days unless renewed.
+      name: "sale-listing-expiry",
+      run: async (now) => {
+        if (!isBrokerBidsEnabled()) return { skipped: "BROKER_BIDS_ENABLED is off" };
+        const res = await SaleListing.updateMany(
+          { status: "approved", expiresAt: { $lte: now } },
+          { $set: { status: "expired" } },
+        );
+        return { expired: res.modifiedCount ?? 0 };
+      },
+    },
+    {
+      name: "sale-request-expiry",
+      run: async (now) => {
+        if (!isBrokerBidsEnabled()) return { skipped: "BROKER_BIDS_ENABLED is off" };
+        return expireSaleRequests(now);
       },
     },
   ];

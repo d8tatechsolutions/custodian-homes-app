@@ -23,6 +23,10 @@ export const NOTIFICATION_TYPES = [
   "broker:bid",
   "broker:listing",
   "listing:flagged",
+  "sale:listing",
+  "sale:enquiry",
+  "sale:broker",
+  "sale:commission",
   // Team requests
   "team:request",
   "team:request-decided",
