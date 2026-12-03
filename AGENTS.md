@@ -147,13 +147,21 @@ re-implement them.
   rental listings show on Find a Home. Owners' rental listings keep their `/marketplace/<id>`
   links (broker share links still credit the broker) but are not listed on the Marketplace.
 - Homes for sale (`lib/sales`, `lib/sale-requests`, owner page `/dashboard/admin/sales`): an
-  owner sells a property (whole) or a unit they own; one open listing per home; the system
-  admin approves (60 days, renewable; edits send it back for review). Selling never touches
+  owner sells a property (whole) or a unit they own; one open listing per home; publishing
+  runs the automatic listing check (60 days, renewable; edits send it back). Selling never touches
   the rental side. One broker per sale listing (appointed only while `broker.userId` is empty),
   on a percentage of the final price. When the owner marks it sold to the broker's buyer a
   `SaleCommission` is recorded (rate × final price): owed → paid (owner) → confirmed (broker);
   disputes are settled by the system admin. Nothing is paid through the platform, and sale
   commission never goes through `CommissionAccrual` (that is rent only).
+- Automatic listing check (`lib/listing-check`, client decision 2026-12-03) replaces manual
+  approval for homes for sale, brokers' own listings and owners publishing on Find a Home
+  (`lib/property-publish`). Nothing found → live at once (`reviewedByUserId: "auto-check"`);
+  anything found, or anything it cannot check, waits for the system admin. It uses platform
+  data only: text and name rules (`rules.ts`), photo fingerprints (`lib/listing-fingerprint`)
+  and same-home matching. A rejection or take-down sets a hold, so the next submission goes to
+  a person. Listers see only the findings they can fix (`listerView`); matches stay in
+  `ListingCheck`. Never put a listing live when the check errors.
 - Broker permission checks must carry the property's owner (`brokerScopeResource` in
   `lib/brokers`), or the policy's owner rule never matches. Commission is rate × rent: a
   first-month or percentage agreement needs a rate above 0.
