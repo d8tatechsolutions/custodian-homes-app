@@ -142,6 +142,18 @@ re-implement them.
   occupies `Unit.tenantId` under the record id until they get an account. Link records to an
   account only with `linkTenantRecords` (`lib/tenant-account`), which also moves the unit
   over; "Invite" (`/api/v1/tenants/[id]/invite`) uses the normal email/phone account steps.
+- The Marketplace is for buying, Find a Home for renting. `/marketplace` lists owners' homes
+  for sale (`SaleListing`) and brokers' sale listings via `/api/v1/marketplace/sales`; brokers'
+  rental listings show on Find a Home. Owners' rental listings keep their `/marketplace/<id>`
+  links (broker share links still credit the broker) but are not listed on the Marketplace.
+- Homes for sale (`lib/sales`, `lib/sale-requests`, owner page `/dashboard/admin/sales`): an
+  owner sells a property (whole) or a unit they own; one open listing per home; the system
+  admin approves (60 days, renewable; edits send it back for review). Selling never touches
+  the rental side. One broker per sale listing (appointed only while `broker.userId` is empty),
+  on a percentage of the final price. When the owner marks it sold to the broker's buyer a
+  `SaleCommission` is recorded (rate × final price): owed → paid (owner) → confirmed (broker);
+  disputes are settled by the system admin. Nothing is paid through the platform, and sale
+  commission never goes through `CommissionAccrual` (that is rent only).
 - Broker permission checks must carry the property's owner (`brokerScopeResource` in
   `lib/brokers`), or the policy's owner rule never matches. Commission is rate × rent: a
   first-month or percentage agreement needs a rate above 0.
