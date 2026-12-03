@@ -3488,26 +3488,38 @@ export const SW: Readonly<Record<string, string>> = {
   "Not published on Find a Home": "Haikuchapishwa kwenye Tafuta Nyumba",
   "The listing changed while it was being checked. Publish it again.":
     "Tangazo lilibadilika wakati likikaguliwa. Lichapishe tena.",
-  "Member": "Mwanachama",
+  Member: "Mwanachama",
   "Members only": "Wanachama pekee",
   "Home search": "Kutafuta nyumba",
   "Rent history": "Historia ya kodi",
-  "Find a home to rent or buy, book visits and apply.": "Tafuta nyumba ya kukodisha au kununua, panga ziara na utume maombi.",
-  "Manage your properties, tenants, rent and staff.": "Simamia mali zako, wapangaji, kodi na wafanyakazi.",
-  "Tenants, custodians and caretakers join when an owner invites them.": "Wapangaji, wasimamizi na watunzaji hujiunga mmiliki anapowaalika.",
-  "Join to find a home, or to manage your properties.": "Jiunge ili utafute nyumba, au usimamie mali zako.",
-  "Only member and tenant accounts can apply for a home.": "Akaunti za wanachama na wapangaji pekee ndizo zinaweza kuomba nyumba.",
-  "Only member and tenant accounts can book visits": "Akaunti za wanachama na wapangaji pekee ndizo zinaweza kupanga ziara",
-  "Only member and tenant accounts can apply for a home": "Akaunti za wanachama na wapangaji pekee ndizo zinaweza kuomba nyumba",
+  "Find a home to rent or buy, book visits and apply.":
+    "Tafuta nyumba ya kukodisha au kununua, panga ziara na utume maombi.",
+  "Manage your properties, tenants, rent and staff.":
+    "Simamia mali zako, wapangaji, kodi na wafanyakazi.",
+  "Tenants, custodians and caretakers join when an owner invites them.":
+    "Wapangaji, wasimamizi na watunzaji hujiunga mmiliki anapowaalika.",
+  "Join to find a home, or to manage your properties.":
+    "Jiunge ili utafute nyumba, au usimamie mali zako.",
+  "Only member and tenant accounts can apply for a home.":
+    "Akaunti za wanachama na wapangaji pekee ndizo zinaweza kuomba nyumba.",
+  "Only member and tenant accounts can book visits":
+    "Akaunti za wanachama na wapangaji pekee ndizo zinaweza kupanga ziara",
+  "Only member and tenant accounts can apply for a home":
+    "Akaunti za wanachama na wapangaji pekee ndizo zinaweza kuomba nyumba",
   "Sign in or create a free account to apply.": "Ingia au fungua akaunti ya bure ili kuomba.",
-  "These are kept in this browser only. Sign in to keep them on all your devices.": "Hizi zimehifadhiwa kwenye kivinjari hiki pekee. Ingia ili uzihifadhi kwenye vifaa vyako vyote.",
-  "These are kept on this device only. Saved homes are added to an account only when a member or tenant signs in.": "Hizi zimehifadhiwa kwenye kifaa hiki pekee. Nyumba zilizohifadhiwa huongezwa kwenye akaunti tu mwanachama au mpangaji anapoingia.",
+  "These are kept in this browser only. Sign in to keep them on all your devices.":
+    "Hizi zimehifadhiwa kwenye kivinjari hiki pekee. Ingia ili uzihifadhi kwenye vifaa vyako vyote.",
+  "These are kept on this device only. Saved homes are added to an account only when a member or tenant signs in.":
+    "Hizi zimehifadhiwa kwenye kifaa hiki pekee. Nyumba zilizohifadhiwa huongezwa kwenye akaunti tu mwanachama au mpangaji anapoingia.",
   "You joined {name}'s team": "Umejiunga na timu ya {name}",
   "Invitation sent to {name}": "Mwaliko umetumwa kwa {name}",
-  "They have an account and become the tenant when they accept.": "Wana akaunti na watakuwa mpangaji watakapokubali.",
-  "{name} has an account: they were sent an invitation and become the tenant when they accept.": "{name} ana akaunti: ametumiwa mwaliko na atakuwa mpangaji atakapokubali.",
+  "They have an account and become the tenant when they accept.":
+    "Wana akaunti na watakuwa mpangaji watakapokubali.",
+  "{name} has an account: they were sent an invitation and become the tenant when they accept.":
+    "{name} ana akaunti: ametumiwa mwaliko na atakuwa mpangaji atakapokubali.",
   "Welcome back, {name}": "Karibu tena, {name}",
-  "Find a home, book visits and follow your applications.": "Tafuta nyumba, panga ziara na ufuatilie maombi yako.",
+  "Find a home, book visits and follow your applications.":
+    "Tafuta nyumba, panga ziara na ufuatilie maombi yako.",
   "Homes to rent, with visits you can book.": "Nyumba za kukodisha, zenye ziara unazoweza kupanga.",
   "Your visits": "Ziara zako",
   "Your applications": "Maombi yako",
@@ -3526,19 +3538,149 @@ export const SW: Readonly<Record<string, string>> = {
   "Tenancy invitation accepted": "Mwaliko wa upangaji umekubaliwa",
   "Tenancy invitation declined": "Mwaliko wa upangaji umekataliwa",
   "You were added as the tenant of {home}.": "Umeongezwa kama mpangaji wa {home}.",
-  "You were added as the tenant of {home}. Accept or decline from your dashboard.": "Umeongezwa kama mpangaji wa {home}. Kubali au kataa kwenye dashibodi yako.",
-  "You were added as the tenant of {home}. Nothing changes on your account until you accept.": "Umeongezwa kama mpangaji wa {home}. Hakuna kinachobadilika kwenye akaunti yako hadi ukubali.",
+  "You were added as the tenant of {home}. Accept or decline from your dashboard.":
+    "Umeongezwa kama mpangaji wa {home}. Kubali au kataa kwenye dashibodi yako.",
+  "You were added as the tenant of {home}. Nothing changes on your account until you accept.":
+    "Umeongezwa kama mpangaji wa {home}. Hakuna kinachobadilika kwenye akaunti yako hadi ukubali.",
   "You have a tenancy invitation": "Una mwaliko wa upangaji",
   "Review the invitation": "Kagua mwaliko",
-  "{name} accepted and is now the tenant of {home}.": "{name} amekubali na sasa ni mpangaji wa {home}.",
+  "{name} accepted and is now the tenant of {home}.":
+    "{name} amekubali na sasa ni mpangaji wa {home}.",
   "{name} declined the tenancy of {home}.": "{name} amekataa upangaji wa {home}.",
   "a home": "nyumba",
   "This invitation is no longer open.": "Mwaliko huu haupo wazi tena.",
   "Choose accept or decline": "Chagua kukubali au kukataa",
-  "This person's account isn't confirmed yet. Ask them to confirm it first.": "Akaunti ya mtu huyu bado haijathibitishwa. Mwombe aithibitishe kwanza.",
-  "An inactive account with this email or phone already exists": "Akaunti isiyotumika yenye barua pepe au simu hii tayari ipo",
+  "This person's account isn't confirmed yet. Ask them to confirm it first.":
+    "Akaunti ya mtu huyu bado haijathibitishwa. Mwombe aithibitishe kwanza.",
+  "An inactive account with this email or phone already exists":
+    "Akaunti isiyotumika yenye barua pepe au simu hii tayari ipo",
   "Get started as a member": "Anza kama mwanachama",
   "Balance due": "Salio linalodaiwa",
   "View and request": "Tazama na uombe",
   "View property": "Tazama mali",
+  "Property manager": "Msimamizi wa mali",
+  Developer: "Mjenzi",
+  Management: "Usimamizi",
+  "Managed by you": "Inasimamiwa nawe",
+  Cash: "Pesa taslimu",
+  "Bank transfer": "Uhamisho wa benki",
+  "M-Pesa": "M-Pesa",
+  Statement: "Taarifa",
+  Month: "Mwezi",
+  How: "Vipi",
+  "Run properties for owners: tenants, rent, staff and owner statements.":
+    "Simamia mali kwa niaba ya wamiliki: wapangaji, kodi, wafanyakazi na taarifa za wamiliki.",
+  "Sell new homes: projects, price lists, reservations and payment plans.":
+    "Uza nyumba mpya: miradi, orodha za bei, uhifadhi na mipango ya malipo.",
+  "Join to find a home, or to manage, run or sell properties.":
+    "Jiunge ili utafute nyumba, au usimamie, uendeshe au uuze mali.",
+  "Run homes for many owners, with your own team and monthly owner statements.":
+    "Simamia nyumba za wamiliki wengi, ukiwa na timu yako na taarifa za kila mwezi za wamiliki.",
+  "Sell new homes off-plan: projects, reservations and payment plans.":
+    "Uza nyumba mpya kabla hazijakamilika: miradi, uhifadhi na mipango ya malipo.",
+  "Get started as a property manager": "Anza kama msimamizi wa mali",
+  "Get started as a developer": "Anza kama mjenzi",
+  "Management request": "Ombi la usimamizi",
+  "Management request answered": "Ombi la usimamizi limejibiwa",
+  "Management ended": "Usimamizi umekwisha",
+  "Money sent on": "Pesa zilizotumwa",
+  "{owner} asked you to manage {home}. Accept or decline on your Management page.":
+    "{owner} amekuomba usimamie {home}. Kubali au kataa kwenye ukurasa wako wa Usimamizi.",
+  "You have a management request": "Una ombi la usimamizi",
+  "{owner} asked you to manage {home} for a fee of {fee}% of the rent collected. Nothing changes until you accept.":
+    "{owner} amekuomba usimamie {home} kwa ada ya {fee}% ya kodi iliyokusanywa. Hakuna kinachobadilika hadi ukubali.",
+  "Your management of {home} has ended.": "Usimamizi wako wa {home} umekwisha.",
+  "Manager accepted": "Msimamizi amekubali",
+  "Manager declined": "Msimamizi amekataa",
+  "{manager} now manages {home}.": "{manager} sasa anasimamia {home}.",
+  "{manager} declined to manage {home}.": "{manager} amekataa kusimamia {home}.",
+  "Money sent to you": "Pesa zimetumwa kwako",
+  "{name} recorded KES {amount} sent to you for {month}. Confirm it on your Management page.":
+    "{name} amerekodi KES {amount} zilizotumwa kwako kwa {month}. Thibitisha kwenye ukurasa wako wa Usimamizi.",
+  "Remittance confirmed": "Malipo yamethibitishwa",
+  "Remittance disputed": "Malipo yamepingwa",
+  "The owner confirmed the money you sent for {month}.":
+    "Mmiliki amethibitisha pesa ulizotuma kwa {month}.",
+  "The owner disputed the money you recorded for {month}.":
+    "Mmiliki amepinga pesa ulizorekodi kwa {month}.",
+  "Rent on this property is paid to the owner, so there is nothing to send on.":
+    "Kodi ya mali hii hulipwa kwa mmiliki, kwa hivyo hakuna cha kutuma.",
+  "The date can't be in the future": "Tarehe haiwezi kuwa ya baadaye",
+  "This record can't be changed now": "Rekodi hii haiwezi kubadilishwa sasa",
+  "Choose confirm or dispute": "Chagua kuthibitisha au kupinga",
+  "Choose the month": "Chagua mwezi",
+  "Choose an action": "Chagua kitendo",
+  "Check the details": "Kagua maelezo",
+  "No property manager account was found for that contact.":
+    "Hakuna akaunti ya msimamizi wa mali iliyopatikana kwa mawasiliano hayo.",
+  "You can't appoint yourself.": "Huwezi kujiteua mwenyewe.",
+  "This property already has a manager or an open appointment.":
+    "Mali hii tayari ina msimamizi au uteuzi ulio wazi.",
+  "This request is no longer open.": "Ombi hili halipo wazi tena.",
+  "This appointment has already ended.": "Uteuzi huu tayari umekwisha.",
+  "Could not update the appointment": "Imeshindikana kusasisha uteuzi",
+  "You now manage this property": "Sasa unasimamia mali hii",
+  Managing: "Inasimamiwa",
+  "Manager: {name}": "Msimamizi: {name}",
+  "Fee {fee}% of rent collected": "Ada {fee}% ya kodi iliyokusanywa",
+  "Rent paid to the manager": "Kodi hulipwa kwa msimamizi",
+  "Rent paid to the owner": "Kodi hulipwa kwa mmiliki",
+  "Ended {date}": "Imekwisha {date}",
+  "Enter the manager's email or phone": "Weka barua pepe au simu ya msimamizi",
+  "The fee is a percentage from 0 to 100": "Ada ni asilimia kuanzia 0 hadi 100",
+  "The manager becomes responsible once they accept.": "Msimamizi huwajibika mara akikubali.",
+  "Manager's email or phone": "Barua pepe au simu ya msimamizi",
+  "Management fee (% of rent collected)": "Ada ya usimamizi (% ya kodi iliyokusanywa)",
+  "Tenants pay rent to": "Wapangaji hulipa kodi kwa",
+  "My account": "Akaunti yangu",
+  "The manager's account": "Akaunti ya msimamizi",
+  "Tenants pay into the manager's M-Pesa. The manager records the money they send you and you confirm it.":
+    "Wapangaji hulipa kwenye M-Pesa ya msimamizi. Msimamizi hurekodi pesa anazokutumia na wewe unathibitisha.",
+  "Tenants pay into your account. The statement shows the fee you owe the manager.":
+    "Wapangaji hulipa kwenye akaunti yako. Taarifa inaonyesha ada unayomdai msimamizi.",
+  "{name} and the staff they put on {home} lose access now. Their open tasks go back to your team or to you.":
+    "{name} na wafanyakazi aliowaweka kwenye {home} wanapoteza ufikiaji sasa. Kazi zao zilizo wazi zinarudi kwa timu yako au kwako.",
+  "The manager": "Msimamizi",
+  "this property": "mali hii",
+  "Managers of your properties": "Wasimamizi wa mali zako",
+  "Appoint a property manager to run a property for you. They accept first; you can end it at any time.":
+    "Teua msimamizi wa mali aendeshe mali kwa niaba yako. Anakubali kwanza; unaweza kuumaliza wakati wowote.",
+  "Appoint a manager": "Teua msimamizi",
+  "Properties you manage": "Mali unazosimamia",
+  "Owners' requests to you, and the properties you run for them. Accepted properties appear in your Portfolio.":
+    "Maombi ya wamiliki kwako, na mali unazowaendeshea. Mali zilizokubaliwa huonekana kwenye Portfolio yako.",
+  "No managers yet.": "Bado hakuna wasimamizi.",
+  "No owner has asked you to manage a property yet.":
+    "Bado hakuna mmiliki aliyekuomba usimamie mali.",
+  "End management": "Maliza usimamizi",
+  "End management?": "Maliza usimamizi?",
+  "Appoint a property manager": "Teua msimamizi wa mali",
+  "They must have a Property manager account. They can do everything you can on this property except sell or delete it, approve brokers, or end the appointment.":
+    "Lazima wawe na akaunti ya Msimamizi wa mali. Wanaweza kufanya kila kitu unachoweza kwenye mali hii isipokuwa kuiuza au kuifuta, kuidhinisha madalali, au kumaliza uteuzi.",
+  "Enter the amount": "Weka kiasi",
+  "Recorded. The owner will confirm it.": "Imerekodiwa. Mmiliki ataithibitisha.",
+  "Could not record it": "Imeshindikana kuirekodi",
+  "Could not save your answer": "Imeshindikana kuhifadhi jibu lako",
+  "Reference (M-Pesa or bank)": "Kumbukumbu (M-Pesa au benki)",
+  "Sent on": "Ilitumwa tarehe",
+  "Owner statement": "Taarifa ya mmiliki",
+  "Could not load the statement.": "Imeshindikana kupakia taarifa.",
+  "Money sent to the owner": "Pesa zilizotumwa kwa mmiliki",
+  "Nothing recorded for this month.": "Hakuna kilichorekodiwa mwezi huu.",
+  "Rent and charges billed": "Kodi na ada zilizotozwa",
+  "Collected from tenants": "Zilizokusanywa kutoka kwa wapangaji",
+  "Of which rent": "Kati ya hizo kodi",
+  "Management fee": "Ada ya usimamizi",
+  "Repairs paid by the owner": "Matengenezo yaliyolipwa na mmiliki",
+  "Already sent to the owner": "Tayari zimetumwa kwa mmiliki",
+  "Still to send to the owner": "Bado kutumwa kwa mmiliki",
+  "Fee due to the manager": "Ada anayodaiwa msimamizi",
+  "Tenants pay the manager. Collected less the fee and repairs is the owner's; the manager records what they send.":
+    "Wapangaji humlipa msimamizi. Zilizokusanywa ukiondoa ada na matengenezo ni za mmiliki; msimamizi hurekodi anachotuma.",
+  "Tenants pay the owner. The owner pays the manager the fee outside the platform.":
+    "Wapangaji humlipa mmiliki. Mmiliki humlipa msimamizi ada nje ya jukwaa.",
+  "Property managers who run your properties, and the properties you run for others.":
+    "Wasimamizi wanaoendesha mali zako, na mali unazoendesha kwa ajili ya wengine.",
+  "Only the property's owner can give owner-level access":
+    "Mmiliki wa mali pekee ndiye anaweza kutoa ufikiaji wa kiwango cha mmiliki",
 };

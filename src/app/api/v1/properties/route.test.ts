@@ -310,7 +310,7 @@ describe("GET /api/v1/properties", () => {
     expect(property.countDocuments).toHaveBeenCalledWith({ status: "available", published: true });
   });
 
-  it.each(["member", "broker"])(
+  it.each(["member", "broker"] as const)(
     "a signed-in %s gets the public listing, never every property",
     async (role) => {
       const actor = makeUser({ _id: makeObjectId(role), role });

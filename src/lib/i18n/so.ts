@@ -3492,27 +3492,40 @@ export const SO: Readonly<Record<string, string>> = {
   "Not published on Find a Home": "Laguma daabicin Hel Guri",
   "The listing changed while it was being checked. Publish it again.":
     "Liiska ayaa isbeddelay intii la hubinayay. Mar kale daabac.",
-  "Member": "Xubin",
+  Member: "Xubin",
   "Members only": "Xubnaha oo keliya",
   "Home search": "Raadinta guri",
   "Rent history": "Taariikhda kirada",
-  "Find a home to rent or buy, book visits and apply.": "Hel guri aad kireysato ama iibsato, ballan booqasho oo codso.",
-  "Manage your properties, tenants, rent and staff.": "Maamul hantidaada, kireystayaasha, kirada iyo shaqaalaha.",
-  "Tenants, custodians and caretakers join when an owner invites them.": "Kireystayaasha, masuuliyiinta iyo ilaaliyayaasha waxay ku biiraan marka milkiiluhu casuumo.",
-  "Join to find a home, or to manage your properties.": "Ku biir si aad guri u hesho, ama aad hantidaada u maamusho.",
-  "Only member and tenant accounts can apply for a home.": "Koontooyinka xubnaha iyo kireystayaasha oo keliya ayaa codsan kara guri.",
-  "Only member and tenant accounts can book visits": "Koontooyinka xubnaha iyo kireystayaasha oo keliya ayaa ballansan kara booqasho",
-  "Only member and tenant accounts can apply for a home": "Koontooyinka xubnaha iyo kireystayaasha oo keliya ayaa codsan kara guri",
+  "Find a home to rent or buy, book visits and apply.":
+    "Hel guri aad kireysato ama iibsato, ballan booqasho oo codso.",
+  "Manage your properties, tenants, rent and staff.":
+    "Maamul hantidaada, kireystayaasha, kirada iyo shaqaalaha.",
+  "Tenants, custodians and caretakers join when an owner invites them.":
+    "Kireystayaasha, masuuliyiinta iyo ilaaliyayaasha waxay ku biiraan marka milkiiluhu casuumo.",
+  "Join to find a home, or to manage your properties.":
+    "Ku biir si aad guri u hesho, ama aad hantidaada u maamusho.",
+  "Only member and tenant accounts can apply for a home.":
+    "Koontooyinka xubnaha iyo kireystayaasha oo keliya ayaa codsan kara guri.",
+  "Only member and tenant accounts can book visits":
+    "Koontooyinka xubnaha iyo kireystayaasha oo keliya ayaa ballansan kara booqasho",
+  "Only member and tenant accounts can apply for a home":
+    "Koontooyinka xubnaha iyo kireystayaasha oo keliya ayaa codsan kara guri",
   "Sign in or create a free account to apply.": "Gal ama samee koonto bilaash ah si aad u codsato.",
-  "These are kept in this browser only. Sign in to keep them on all your devices.": "Kuwan waxaa lagu kaydiyay browser-kan oo keliya. Gal si aad ugu haysato dhammaan qalabkaaga.",
-  "These are kept on this device only. Saved homes are added to an account only when a member or tenant signs in.": "Kuwan waxaa lagu kaydiyay qalabkan oo keliya. Guryaha la kaydiyay waxaa lagu daraa koonto oo keliya marka xubin ama kireyste galo.",
+  "These are kept in this browser only. Sign in to keep them on all your devices.":
+    "Kuwan waxaa lagu kaydiyay browser-kan oo keliya. Gal si aad ugu haysato dhammaan qalabkaaga.",
+  "These are kept on this device only. Saved homes are added to an account only when a member or tenant signs in.":
+    "Kuwan waxaa lagu kaydiyay qalabkan oo keliya. Guryaha la kaydiyay waxaa lagu daraa koonto oo keliya marka xubin ama kireyste galo.",
   "You joined {name}'s team": "Waxaad ku biirtay kooxda {name}",
   "Invitation sent to {name}": "Casuumad ayaa loo diray {name}",
-  "They have an account and become the tenant when they accept.": "Waxay leeyihiin koonto waxayna noqonayaan kireystaha marka ay aqbalaan.",
-  "{name} has an account: they were sent an invitation and become the tenant when they accept.": "{name} wuxuu leeyahay koonto: waxaa loo diray casuumad wuxuuna noqonayaa kireystaha marka uu aqbalo.",
+  "They have an account and become the tenant when they accept.":
+    "Waxay leeyihiin koonto waxayna noqonayaan kireystaha marka ay aqbalaan.",
+  "{name} has an account: they were sent an invitation and become the tenant when they accept.":
+    "{name} wuxuu leeyahay koonto: waxaa loo diray casuumad wuxuuna noqonayaa kireystaha marka uu aqbalo.",
   "Welcome back, {name}": "Ku soo dhowow mar kale, {name}",
-  "Find a home, book visits and follow your applications.": "Hel guri, ballan booqasho oo la soco codsiyadaada.",
-  "Homes to rent, with visits you can book.": "Guryo la kireysto, oo leh booqashooyin aad ballansan karto.",
+  "Find a home, book visits and follow your applications.":
+    "Hel guri, ballan booqasho oo la soco codsiyadaada.",
+  "Homes to rent, with visits you can book.":
+    "Guryo la kireysto, oo leh booqashooyin aad ballansan karto.",
   "Your visits": "Booqashooyinkaaga",
   "Your applications": "Codsiyadaada",
   "Homes you applied for, and the answers.": "Guryaha aad codsatay, iyo jawaabaha.",
@@ -3530,19 +3543,150 @@ export const SO: Readonly<Record<string, string>> = {
   "Tenancy invitation accepted": "Casuumadda kireysiga waa la aqbalay",
   "Tenancy invitation declined": "Casuumadda kireysiga waa la diiday",
   "You were added as the tenant of {home}.": "Waxaa laguu daray kireystaha {home}.",
-  "You were added as the tenant of {home}. Accept or decline from your dashboard.": "Waxaa laguu daray kireystaha {home}. Ka aqbal ama ka diid dashboard-kaaga.",
-  "You were added as the tenant of {home}. Nothing changes on your account until you accept.": "Waxaa laguu daray kireystaha {home}. Waxba iskama beddelaan koontadaada ilaa aad aqbasho.",
+  "You were added as the tenant of {home}. Accept or decline from your dashboard.":
+    "Waxaa laguu daray kireystaha {home}. Ka aqbal ama ka diid dashboard-kaaga.",
+  "You were added as the tenant of {home}. Nothing changes on your account until you accept.":
+    "Waxaa laguu daray kireystaha {home}. Waxba iskama beddelaan koontadaada ilaa aad aqbasho.",
   "You have a tenancy invitation": "Waxaad haysataa casuumad kireysi",
   "Review the invitation": "Eeg casuumadda",
-  "{name} accepted and is now the tenant of {home}.": "{name} wuu aqbalay hadda waa kireystaha {home}.",
+  "{name} accepted and is now the tenant of {home}.":
+    "{name} wuu aqbalay hadda waa kireystaha {home}.",
   "{name} declined the tenancy of {home}.": "{name} wuu diiday kireysiga {home}.",
   "a home": "guri",
   "This invitation is no longer open.": "Casuumaddan hadda furan ma aha.",
   "Choose accept or decline": "Dooro aqbal ama diid",
-  "This person's account isn't confirmed yet. Ask them to confirm it first.": "Koontada qofkan weli lama xaqiijin. Ka codso inuu marka hore xaqiijiyo.",
-  "An inactive account with this email or phone already exists": "Koonto aan firfircoonayn oo leh iimaylkan ama taleefankan ayaa horey u jirtay",
+  "This person's account isn't confirmed yet. Ask them to confirm it first.":
+    "Koontada qofkan weli lama xaqiijin. Ka codso inuu marka hore xaqiijiyo.",
+  "An inactive account with this email or phone already exists":
+    "Koonto aan firfircoonayn oo leh iimaylkan ama taleefankan ayaa horey u jirtay",
   "Get started as a member": "Ku bilow xubin ahaan",
   "Balance due": "Haraaga la bixinayo",
   "View and request": "Eeg oo codso",
   "View property": "Eeg hantida",
+  "Property manager": "Maamulaha hantida",
+  Developer: "Horumariye",
+  Management: "Maamulka",
+  "Managed by you": "Adiga ayaa maamula",
+  Cash: "Lacag caddaan ah",
+  "Bank transfer": "Wareejin bangi",
+  "M-Pesa": "M-Pesa",
+  Statement: "Warbixin",
+  Month: "Bil",
+  How: "Sidee",
+  "Run properties for owners: tenants, rent, staff and owner statements.":
+    "U maamul hantida milkiilayaasha: kireystayaasha, kirada, shaqaalaha iyo warbixinnada milkiilayaasha.",
+  "Sell new homes: projects, price lists, reservations and payment plans.":
+    "Iibi guryo cusub: mashaariic, liisaska qiimaha, dalabaad iyo qorshayaal lacag-bixin.",
+  "Join to find a home, or to manage, run or sell properties.":
+    "Ku biir si aad guri u hesho, ama aad u maamusho, u wado ama u iibiso hanti.",
+  "Run homes for many owners, with your own team and monthly owner statements.":
+    "Maamul guryaha milkiilayaal badan, adigoo leh kooxdaada iyo warbixinno bille ah oo milkiilayaasha.",
+  "Sell new homes off-plan: projects, reservations and payment plans.":
+    "Iibi guryo cusub ka hor dhismaha: mashaariic, dalabaad iyo qorshayaal lacag-bixin.",
+  "Get started as a property manager": "Ku bilow maamulaha hantida ahaan",
+  "Get started as a developer": "Ku bilow horumariye ahaan",
+  "Management request": "Codsi maamul",
+  "Management request answered": "Codsiga maamulka waa laga jawaabay",
+  "Management ended": "Maamulku wuu dhammaaday",
+  "Money sent on": "Lacagta la diray",
+  "{owner} asked you to manage {home}. Accept or decline on your Management page.":
+    "{owner} wuxuu kaa codsaday inaad maamusho {home}. Ka aqbal ama ka diid bogga Maamulka.",
+  "You have a management request": "Waxaad haysataa codsi maamul",
+  "{owner} asked you to manage {home} for a fee of {fee}% of the rent collected. Nothing changes until you accept.":
+    "{owner} wuxuu kaa codsaday inaad maamusho {home} khidmad ah {fee}% kirada la ururiyay. Waxba isma beddelaan ilaa aad aqbasho.",
+  "Your management of {home} has ended.": "Maamulkaagii {home} wuu dhammaaday.",
+  "Manager accepted": "Maamulihii wuu aqbalay",
+  "Manager declined": "Maamulihii wuu diiday",
+  "{manager} now manages {home}.": "{manager} hadda wuxuu maamulaa {home}.",
+  "{manager} declined to manage {home}.": "{manager} wuu diiday inuu maamulo {home}.",
+  "Money sent to you": "Lacag ayaa laguu soo diray",
+  "{name} recorded KES {amount} sent to you for {month}. Confirm it on your Management page.":
+    "{name} wuxuu diiwaangeliyay KES {amount} oo laguu soo diray {month}. Ku xaqiiji bogga Maamulka.",
+  "Remittance confirmed": "Lacag-dirista waa la xaqiijiyay",
+  "Remittance disputed": "Lacag-dirista waa lagu muransan yahay",
+  "The owner confirmed the money you sent for {month}.":
+    "Milkiiluhu wuxuu xaqiijiyay lacagta aad u dirtay {month}.",
+  "The owner disputed the money you recorded for {month}.":
+    "Milkiiluhu wuu ku murmay lacagta aad diiwaangelisay {month}.",
+  "Rent on this property is paid to the owner, so there is nothing to send on.":
+    "Kirada hantidan waxaa la siiyaa milkiilaha, sidaas darteed wax la diro ma jiraan.",
+  "The date can't be in the future": "Taariikhdu ma noqon karto mustaqbal",
+  "This record can't be changed now": "Diiwaankan hadda lama beddeli karo",
+  "Choose confirm or dispute": "Dooro xaqiiji ama murran",
+  "Choose the month": "Dooro bisha",
+  "Choose an action": "Dooro ficil",
+  "Check the details": "Hubi faahfaahinta",
+  "No property manager account was found for that contact.":
+    "Lama helin koonto maamulaha hantida oo leh xiriirkaas.",
+  "You can't appoint yourself.": "Adigu ma magacaabi kartid naftaada.",
+  "This property already has a manager or an open appointment.":
+    "Hantidan horey ayay u leedahay maamule ama magacaabis furan.",
+  "This request is no longer open.": "Codsigan hadda furan ma aha.",
+  "This appointment has already ended.": "Magacaabistan horey ayay u dhammaatay.",
+  "Could not update the appointment": "Magacaabista lama cusboonaysiin karin",
+  "You now manage this property": "Hadda adigaa maamula hantidan",
+  Managing: "Waa la maamulayaa",
+  "Manager: {name}": "Maamule: {name}",
+  "Fee {fee}% of rent collected": "Khidmad {fee}% kirada la ururiyay",
+  "Rent paid to the manager": "Kirada waxaa la siiyaa maamulaha",
+  "Rent paid to the owner": "Kirada waxaa la siiyaa milkiilaha",
+  "Ended {date}": "Dhammaaday {date}",
+  "Enter the manager's email or phone": "Geli iimaylka ama taleefanka maamulaha",
+  "The fee is a percentage from 0 to 100": "Khidmaddu waa boqolley 0 ilaa 100",
+  "The manager becomes responsible once they accept.":
+    "Maamuluhu wuxuu mas'uul noqdaa marka uu aqbalo.",
+  "Manager's email or phone": "Iimaylka ama taleefanka maamulaha",
+  "Management fee (% of rent collected)": "Khidmadda maamulka (% kirada la ururiyay)",
+  "Tenants pay rent to": "Kireystayaashu waxay kirada siiyaan",
+  "My account": "Koontadayda",
+  "The manager's account": "Koontada maamulaha",
+  "Tenants pay into the manager's M-Pesa. The manager records the money they send you and you confirm it.":
+    "Kireystayaashu waxay ku bixiyaan M-Pesa-da maamulaha. Maamuluhu wuxuu diiwaangeliyaa lacagta uu kuu soo diro adiguna waad xaqiijisaa.",
+  "Tenants pay into your account. The statement shows the fee you owe the manager.":
+    "Kireystayaashu waxay ku bixiyaan koontadaada. Warbixintu waxay muujinaysaa khidmadda aad ku leedahay maamulaha.",
+  "{name} and the staff they put on {home} lose access now. Their open tasks go back to your team or to you.":
+    "{name} iyo shaqaalaha uu dhigay {home} hadda waxay waayayaan gelitaanka. Hawlahooda furan waxay ku noqonayaan kooxdaada ama adiga.",
+  "The manager": "Maamulaha",
+  "this property": "hantidan",
+  "Managers of your properties": "Maamulayaasha hantidaada",
+  "Appoint a property manager to run a property for you. They accept first; you can end it at any time.":
+    "Magacaab maamule hanti si uu kuu wado hanti. Marka hore wuu aqbalaa; waad joojin kartaa wakhti kasta.",
+  "Appoint a manager": "Magacaab maamule",
+  "Properties you manage": "Hantida aad maamusho",
+  "Owners' requests to you, and the properties you run for them. Accepted properties appear in your Portfolio.":
+    "Codsiyada milkiilayaasha ee adiga, iyo hantida aad u wado. Hantida la aqbalay waxay ka muuqdaan Portfolio-gaaga.",
+  "No managers yet.": "Weli maamulayaal ma jiraan.",
+  "No owner has asked you to manage a property yet.":
+    "Weli milkiile kaama codsan inaad hanti maamusho.",
+  "End management": "Jooji maamulka",
+  "End management?": "Ma joojinaysaa maamulka?",
+  "Appoint a property manager": "Magacaab maamulaha hantida",
+  "They must have a Property manager account. They can do everything you can on this property except sell or delete it, approve brokers, or end the appointment.":
+    "Waa inay leeyihiin koonto Maamulaha hantida. Waxay samayn karaan wax kasta oo aad ka samayn karto hantidan marka laga reebo iibinteeda ama tirtirkeeda, ansixinta dilaaliinta, ama joojinta magacaabista.",
+  "Enter the amount": "Geli qaddarka",
+  "Recorded. The owner will confirm it.": "Waa la diiwaangeliyay. Milkiiluhu wuu xaqiijin doonaa.",
+  "Could not record it": "Lama diiwaangelin karin",
+  "Could not save your answer": "Jawaabtaada lama kaydin karin",
+  "Reference (M-Pesa or bank)": "Tixraac (M-Pesa ama bangi)",
+  "Sent on": "La diray",
+  "Owner statement": "Warbixinta milkiilaha",
+  "Could not load the statement.": "Warbixinta lama soo shubi karin.",
+  "Money sent to the owner": "Lacagta loo diray milkiilaha",
+  "Nothing recorded for this month.": "Wax lama diiwaangelin bishan.",
+  "Rent and charges billed": "Kirada iyo kharashyada la qaaday",
+  "Collected from tenants": "Laga ururiyay kireystayaasha",
+  "Of which rent": "Taas oo kirada ah",
+  "Management fee": "Khidmadda maamulka",
+  "Repairs paid by the owner": "Dayactirka uu bixiyay milkiiluhu",
+  "Already sent to the owner": "Horey loogu diray milkiilaha",
+  "Still to send to the owner": "Weli in loo diro milkiilaha",
+  "Fee due to the manager": "Khidmadda maamulaha la siinayo",
+  "Tenants pay the manager. Collected less the fee and repairs is the owner's; the manager records what they send.":
+    "Kireystayaashu waxay bixiyaan maamulaha. Waxa la ururiyay marka laga jaro khidmadda iyo dayactirka waa milkiilaha; maamuluhu wuxuu diiwaangeliyaa waxa uu diro.",
+  "Tenants pay the owner. The owner pays the manager the fee outside the platform.":
+    "Kireystayaashu waxay bixiyaan milkiilaha. Milkiiluhu wuxuu maamulaha siiyaa khidmadda meel ka baxsan madasha.",
+  "Property managers who run your properties, and the properties you run for others.":
+    "Maamulayaasha wada hantidaada, iyo hantida aad dadka kale u wado.",
+  "Only the property's owner can give owner-level access":
+    "Milkiilaha hantida oo keliya ayaa bixin kara gelitaan heer milkiile ah",
 };
