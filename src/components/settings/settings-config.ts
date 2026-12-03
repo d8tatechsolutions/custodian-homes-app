@@ -1,4 +1,5 @@
 import {
+  BadgeCheck,
   Bell,
   Briefcase,
   CreditCard,
@@ -25,7 +26,8 @@ export type SettingsSectionKey =
   | "language"
   | "payments"
   | "team"
-  | "business";
+  | "business"
+  | "verification";
 
 export interface SettingsSection {
   key: SettingsSectionKey;
@@ -72,6 +74,12 @@ const TEAM: SettingsSection = {
   description: "Whose team you are on, and leaving it.",
   icon: Users,
 };
+const VERIFICATION: SettingsSection = {
+  key: "verification",
+  title: "Verification",
+  description: "Your documents, checked before anything you list goes public.",
+  icon: BadgeCheck,
+};
 const BUSINESS: SettingsSection = {
   key: "business",
   title: "Business profile",
@@ -82,7 +90,7 @@ const BUSINESS: SettingsSection = {
 
 /** Which sections each account type has, in the order they are listed. */
 export const SETTINGS_SECTIONS: Record<SettingsRole, SettingsSection[]> = {
-  admin: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, PAYMENTS],
+  admin: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, VERIFICATION, PAYMENTS],
   custodian: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, TEAM],
   caretaker: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, TEAM],
   tenant: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE],

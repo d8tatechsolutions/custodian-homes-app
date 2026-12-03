@@ -9,6 +9,13 @@ describe("settings sections", () => {
     }
   });
 
+  it("owner accounts have Verification; nobody else does (decision 2026-12-03)", () => {
+    expect(findSection("admin", "verification")).not.toBeNull();
+    for (const role of ["member", "tenant", "custodian", "caretaker", "broker"] as const) {
+      expect(findSection(role, "verification")).toBeNull();
+    }
+  });
+
   it("payments are for owners; team for custodians and caretakers", () => {
     expect(findSection("admin", "payments")).not.toBeNull();
     expect(findSection("tenant", "payments")).toBeNull();

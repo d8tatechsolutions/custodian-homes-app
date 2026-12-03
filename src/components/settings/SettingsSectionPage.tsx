@@ -15,6 +15,7 @@ import {
   type SettingsRole,
   type SettingsSectionKey,
 } from "@/components/settings/settings-config";
+import { VerificationSettings } from "@/components/settings/VerificationSettings";
 
 function Body({ role, section }: { role: SettingsRole; section: SettingsSectionKey }) {
   switch (section) {
@@ -34,6 +35,8 @@ function Body({ role, section }: { role: SettingsRole; section: SettingsSectionK
       return <PaymentsSection />;
     case "team":
       return <TeamSection />;
+    case "verification":
+      return <VerificationSettings />;
     default:
       return null;
   }

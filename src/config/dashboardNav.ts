@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowLeftRight,
+  BadgeCheck,
   Bell,
   Briefcase,
   Building2,
@@ -303,6 +304,13 @@ export const systemAdminNav: DashNavItem[] = [
     to: "/dashboard/system-admin/recycle-bin",
     label: "Recycle Bin",
     icon: Trash2,
+    group: "administration",
+  },
+  {
+    // Owner accounts checked before their listings go public (decision 2026-12-03).
+    to: "/dashboard/system-admin/verifications",
+    label: "Verifications",
+    icon: BadgeCheck,
     group: "administration",
   },
   {
