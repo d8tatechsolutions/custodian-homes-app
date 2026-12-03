@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   ArrowLeftRight,
   Bell,
+  Briefcase,
   Building2,
   Calculator,
   CalendarClock,
@@ -224,6 +225,13 @@ export const adminNav: DashNavItem[] = [
     icon: HousePlus,
     group: "properties",
     releaseFlag: "brokerBids",
+  },
+  {
+    // Property managers: appoint one per property, statements (decision 2026-12-03).
+    to: "/dashboard/admin/management",
+    label: "Management",
+    icon: Briefcase,
+    group: "people",
   },
   {
     to: "/dashboard/admin/access",
