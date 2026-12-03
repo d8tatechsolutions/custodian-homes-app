@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
+import { reissueSessionFor } from "@/lib/account-role";
 import { writeAuditEvent } from "@/lib/audit";
 import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -85,9 +86,13 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
     parsed.data.action === "accept" ? "team.request-accepted" : "team.request-declined",
     id,
   );
-  return NextResponse.json({
+  const response = NextResponse.json({
     data: { id, status: parsed.data.action === "accept" ? "active" : "declined" },
   });
+  // A member who accepted now has a team role: carry it into the session.
+  return parsed.data.action === "accept" && auth.role === "member"
+    ? reissueSessionFor(request, response, auth.userId)
+    : response;
 }
 
 /** The owner's side withdraws a request that is still open. */

@@ -83,6 +83,15 @@ describe("sendTeamRequest", () => {
     );
   });
 
+  it("a member answers from the member dashboard", async () => {
+    teamMembership.create.mockResolvedValue({ _id: REQUEST });
+    await sendTeamRequest({ ...input, member: { ...input.member, role: "member" } });
+    expect(notifyUser).toHaveBeenCalledWith(
+      MEMBER,
+      expect.objectContaining({ link: "/dashboard/member#team-requests" }),
+    );
+  });
+
   it("refuses someone already on another owner's team", async () => {
     teamMembership.findOne.mockReturnValueOnce(buildQuery({ ownerId: OTHER_OWNER }));
     await expect(sendTeamRequest(input)).rejects.toBeInstanceOf(TeamRequestError);
@@ -126,6 +135,28 @@ describe("answering a request", () => {
       OWNER,
       expect.objectContaining({ type: "team:request-decided", title: "Team request accepted" }),
     );
+  });
+
+  it("a member who accepts takes the team role (decision 2026-12-03)", async () => {
+    user.findById.mockReturnValue(buildQuery({ name: "Amina", role: "member" }));
+    teamMembership.findOne
+      .mockReturnValueOnce(buildQuery(pendingRow()))
+      .mockReturnValue(buildQuery(null));
+    teamMembership.updateOne.mockResolvedValue({ modifiedCount: 1 });
+
+    await acceptTeamRequest(String(REQUEST), MEMBER);
+
+    expect(user.updateOne).toHaveBeenCalledWith(
+      { _id: MEMBER },
+      { $set: expect.objectContaining({ role: "caretaker", privileges: ["manage_tenants"] }) },
+    );
+  });
+
+  it("an owner or broker account can't be pulled onto a team by an old request", async () => {
+    user.findById.mockReturnValue(buildQuery({ name: "O", role: "admin" }));
+    teamMembership.findOne.mockReturnValueOnce(buildQuery(pendingRow()));
+    await expect(acceptTeamRequest(String(REQUEST), MEMBER)).rejects.toThrow(/no longer open/);
+    expect(user.updateOne).not.toHaveBeenCalled();
   });
 
   it("accept is refused while the person works on another owner's team", async () => {

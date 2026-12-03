@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
   const view = request.nextUrl.searchParams.get("view") === "sent" ? "sent" : "received";
 
   if (view === "received") {
-    if (auth.role !== "caretaker" && auth.role !== "custodian") {
+    if (auth.role !== "caretaker" && auth.role !== "custodian" && auth.role !== "member") {
       return NextResponse.json({ data: [] });
     }
     const rows = await TeamMembership.find({ memberUserId: auth.userId, status: "pending" })

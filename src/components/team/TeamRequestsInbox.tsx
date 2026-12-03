@@ -6,6 +6,7 @@ import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import { useReceivedTeamRequests } from "@/hooks/use-team-requests";
 import { useT } from "@/lib/i18n/client";
+import { roleRoute } from "@/lib/role-routes";
 
 const ROLE_WORD = { caretaker: "caretaker", custodian: "custodian" } as const;
 
@@ -19,13 +20,19 @@ export const TeamRequestsInbox = () => {
 
   if (loading || requests.length === 0) return null;
 
-  const respond = async (id: string, action: "accept" | "decline", ownerName: string) => {
+  const respond = async (
+    id: string,
+    action: "accept" | "decline",
+    ownerName: string,
+    role: "caretaker" | "custodian",
+  ) => {
     try {
       await answer(id, action);
       if (action === "accept") {
-        toast.success(`You joined ${ownerName}'s team`);
-        // What you can see now depends on the team: reload the dashboard.
-        window.location.reload();
+        toast.success(t("You joined {name}'s team", { name: ownerName }));
+        // What you can see now depends on the team (a member also takes the
+        // team role): open that role's dashboard.
+        window.location.assign(roleRoute[role]);
       } else {
         toast.success(t("Request declined"));
       }
@@ -63,7 +70,7 @@ export const TeamRequestsInbox = () => {
                 variant="outline"
                 className="rounded-full"
                 disabled={pendingId === request.id}
-                onClick={() => void respond(request.id, "decline", request.ownerName)}
+                onClick={() => void respond(request.id, "decline", request.ownerName, request.role)}
               >
                 <X className="mr-1 h-4 w-4" />
                 <T>{"Decline"}</T>
@@ -71,7 +78,7 @@ export const TeamRequestsInbox = () => {
               <Button
                 className="rounded-full"
                 disabled={pendingId === request.id}
-                onClick={() => void respond(request.id, "accept", request.ownerName)}
+                onClick={() => void respond(request.id, "accept", request.ownerName, request.role)}
               >
                 <Check className="mr-1 h-4 w-4" />
                 <T>{"Accept"}</T>
