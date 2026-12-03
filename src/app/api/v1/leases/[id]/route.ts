@@ -2,6 +2,7 @@ import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
+import { accountOfTenantRecord, settleAccountRole } from "@/lib/account-role";
 import { auditActorFrom } from "@/lib/audit-actor";
 import { recordLeaseAudit } from "@/lib/audit-records";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -92,6 +93,10 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     .lean();
   if (!updated) {
     return NextResponse.json({ error: "Lease not found" }, { status: 404 });
+  }
+  if (lease.status === "active" && updated.status === "ended") {
+    const userId = await accountOfTenantRecord(String(lease.tenantId ?? ""));
+    if (userId) await settleAccountRole(userId);
   }
   await recordLeaseAudit(
     request,

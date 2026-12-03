@@ -6,6 +6,7 @@ import { readJsonBody } from "@/app/api/v1/_helpers";
 import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
 import { rateLimit } from "@/lib/rate-limit";
+import { isHomeSeeker } from "@/lib/roles";
 import { Property } from "@/models/Property";
 import { PropertyFavorite } from "@/models/PropertyFavorite";
 import { Unit } from "@/models/Unit";
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest) {
 
   const auth = await authenticateSession(request);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (auth.role !== "tenant") {
+  if (!isHomeSeeker(auth.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

@@ -37,6 +37,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useT } from "@/lib/i18n/client";
 import { isOptimizableImage } from "@/lib/image-hosts";
 import type { PublicListingProjection } from "@/lib/listings";
+import { isHomeSeeker } from "@/lib/roles";
 
 export default function ListingDetailPage() {
   const t = useT();
@@ -435,10 +436,10 @@ export default function ListingDetailPage() {
                 </div>
               </div>
 
-              {/* Only tenants (and signed-out visitors, sent to sign in) can apply. */}
-              {user && user.role !== "tenant" ? (
+              {/* Only members and tenants (and signed-out visitors, sent to sign in) can apply. */}
+              {user && !isHomeSeeker(user.role) ? (
                 <p className="mt-6 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-                  <T>{"Only tenant accounts can apply for a home."}</T>
+                  <T>{"Only member and tenant accounts can apply for a home."}</T>
                 </p>
               ) : (
                 <Dialog open={applyOpen} onOpenChange={setApplyOpen}>

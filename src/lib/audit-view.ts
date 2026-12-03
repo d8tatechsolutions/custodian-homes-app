@@ -18,6 +18,7 @@ export type AuditViewerRole =
   | "custodian"
   | "caretaker"
   | "tenant"
+  | "member"
   | "broker";
 
 export type AuditDetail = "full" | "staff" | "self";
@@ -64,7 +65,8 @@ export function auditVisibilityFilter(viewer: AuditViewer): Record<string, unkno
   if (viewer.role === "admin" || viewer.role === "custodian" || viewer.role === "caretaker") {
     return { $or: [own, { "scope.propertyId": { $in: viewer.propertyIds } }] };
   }
-  if (viewer.role === "tenant") {
+  // A member who used to rent keeps seeing their own invoices and leases.
+  if (viewer.role === "tenant" || viewer.role === "member") {
     return {
       $or: [
         own,

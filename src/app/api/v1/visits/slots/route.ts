@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
+import { isHomeSeeker } from "@/lib/roles";
 import { loadTarget, slotsFor, VisitError } from "@/lib/visit-service";
 import { bookableDates } from "@/lib/visits";
 
@@ -15,8 +16,8 @@ import { bookableDates } from "@/lib/visits";
 export async function GET(request: NextRequest) {
   const auth = await authenticateSession(request);
   if (!auth) return NextResponse.json({ error: "Sign in to book a visit" }, { status: 401 });
-  if (auth.role !== "tenant") {
-    return NextResponse.json({ error: "Only tenant accounts can book visits" }, { status: 403 });
+  if (!isHomeSeeker(auth.role)) {
+    return NextResponse.json({ error: "Only member and tenant accounts can book visits" }, { status: 403 });
   }
   const params = request.nextUrl.searchParams;
   const propertyId = params.get("propertyId") ?? "";

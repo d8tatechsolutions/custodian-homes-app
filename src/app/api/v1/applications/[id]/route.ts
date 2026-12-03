@@ -2,10 +2,12 @@ import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
+import { becomeTenant } from "@/lib/account-role";
 import { AllocationError, allocateUnit } from "@/lib/allocation";
 import { connectToDatabase } from "@/lib/mongoose";
 import { asSoftDeleteModel } from "@/lib/mongoose-soft-delete";
 import { authenticate, requirePermission } from "@/lib/permissions";
+import { isHomeSeeker } from "@/lib/roles";
 import { applicationDecisionInput } from "@/lib/schemas/application";
 import { Application } from "@/models/Application";
 import { Tenant } from "@/models/Tenant";
@@ -73,6 +75,10 @@ export async function PATCH(request: NextRequest, ctx: RouteContext) {
         throw error;
       }
     }
+    // A member whose application is approved becomes a tenant (decision
+    // 2026-12-03); only after the unit was taken, so a refused allocation
+    // leaves them a member.
+    await becomeTenant(application.applicantUserId);
   }
 
   // Persist the decision last.
@@ -149,7 +155,7 @@ export async function DELETE(request: NextRequest, ctx: RouteContext) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  if (user.role !== "tenant" || application.applicantUserId !== auth.userId) {
+  if (!isHomeSeeker(user.role) || application.applicantUserId !== auth.userId) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   if (application.status !== "pending") {

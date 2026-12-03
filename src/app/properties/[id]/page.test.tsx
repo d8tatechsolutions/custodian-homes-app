@@ -175,7 +175,9 @@ describe("Property details page", () => {
     mocks.user = { id: "o2", role: "admin", name: "Other Owner", email: "other@home.co" };
     render(<PropertyDetails />);
     expect(screen.queryByRole("button", { name: /Apply for this home/ })).toBeNull();
-    expect(screen.getByText("Only tenant accounts can apply for a home.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Only member and tenant accounts can apply for a home."),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Manage this property" })).toBeNull();
   });
   it("the tenant who lives here sees Your home and Go to my home instead of Apply", async () => {

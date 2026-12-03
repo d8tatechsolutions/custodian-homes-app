@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
+import { settleAccountRole } from "@/lib/account-role";
 import { writeAuditEvent } from "@/lib/audit";
 import { connectToDatabase } from "@/lib/mongoose";
 import { asSoftDeleteModel } from "@/lib/mongoose-soft-delete";
@@ -198,6 +199,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
   const { tenant, scope } = scoped;
 
   await asSoftDeleteModel(Tenant).softDeleteById(id);
+  if (tenant.userId) await settleAccountRole(String(tenant.userId));
 
   await writeAuditEvent({
     actor: { userId: scope.userId, role: scope.role },
