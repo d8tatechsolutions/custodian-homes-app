@@ -3357,4 +3357,138 @@ export const SO: Readonly<Record<string, string>> = {
   "Changes saved": "Isbeddellada waa la kaydiyay",
   "Hide details": "Qari faahfaahinta",
   "Show details ({n})": "Muuji faahfaahinta ({n})",
+  "Light or dark": "Iftiin ama mugdi",
+  Menu: "Liiska",
+  "Homes to buy": "Guryo la iibsado",
+  "Homes to rent": "Guryo la kireysto",
+  "Plans for owners and managers": "Qorshayaal milkiilayaasha iyo maamulayaasha",
+  "Saved on this device": "Lagu kaydiyay qalabkan",
+  "For properties you market that are not managed on the platform. When you publish, an automatic check looks at the listing; if all is well it goes live at once, otherwise a person at Custodian Homes checks it first.":
+    "Hantida aad suuq-geyso ee aan lagu maamulin madasha. Markaad daabacdo, hubin toos ah ayaa eegta liiska; haddii wax walba hagaagsan yihiin isla markiiba wuu soo baxaa, haddii kale qof ka tirsan Custodian Homes ayaa marka hore hubiya.",
+  "Live on the marketplace": "Wuu ka firfircoon yahay suuqa",
+  "Live on the Marketplace": "Wuu ka firfircoon yahay Suuqa",
+  "Saved as a draft": "Waxaa loo kaydiyay qabyo ahaan",
+  "Saved. Publish it again to put it back on the marketplace.":
+    "Waa la kaydiyay. Mar kale daabac si uu ugu soo laabto suuqa.",
+  "Broker listings on the marketplace appear here, newest first.":
+    "Liisaska dilaaliinta ee suuqa ku jira halkan ayay ka muuqdaan, kuwa ugu cusub marka hore.",
+  "Broker listings the automatic check sends to a person appear here.":
+    "Liisaska dilaaliinta ee hubinta tooska ahi u dirto qof halkan ayay ka muuqdaan.",
+  "Listing taken down": "Liiska waa la saaray",
+  "Live listings": "Liisaska firfircoon",
+  "Reason (the broker sees this)": "Sababta (dilaalku wuu arkayaa)",
+  "A person at Custodian Homes is checking it before it shows on Find a Home. We will let you know.":
+    "Qof ka tirsan Custodian Homes ayaa hubinaya ka hor inta uusan ka muuqan Hel Guri. Waan ku ogeysiin doonnaa.",
+  "An automatic check runs when you publish or change the name, location, description or photos. If all is well it shows at once; otherwise a person at Custodian Homes checks it first.":
+    "Hubin toos ah ayaa dhacda markaad daabacdo ama beddesho magaca, goobta, sharaxaadda ama sawirrada. Haddii wax walba hagaagsan yihiin isla markiiba wuu muuqdaa; haddii kale qof ka tirsan Custodian Homes ayaa marka hore hubiya.",
+  "New properties start unpublished. Once it is added, open Edit and turn on Published to show it on Find a Home.":
+    "Hantida cusub waxay ku bilaabmaan iyagoo aan la daabicin. Marka la daro, fur Wax ka beddel oo shid Lagu daabacay si ay uga muuqato Hel Guri.",
+  "Not published: {reason}": "Lama daabicin: {reason}",
+  "Published on Find a Home": "Lagu daabacay Hel Guri",
+  "Saved and on Find a Home": "Waa la kaydiyay waana ku jiraa Hel Guri",
+  "Saved. Under review": "Waa la kaydiyay. Dib u eegis ayuu ku jiraa",
+  "A person at Custodian Homes is checking it. We will let you know.":
+    "Qof ka tirsan Custodian Homes ayaa hubinaya. Waan ku ogeysiin doonnaa.",
+  "Fix these and send it again to publish it sooner:":
+    "Sax kuwan oo mar kale dir si loo daabaco goor dhow:",
+  "Possible same home": "Waxaa laga yaabaa inuu yahay guri isku mid ah",
+  "The automatic check found something to fix. A person at Custodian Homes will also look at it.":
+    "Hubinta tooska ah waxay heshay wax u baahan sixid. Qof ka tirsan Custodian Homes ayaa sidoo kale eegi doona.",
+  "Under review": "Dib u eegis ayuu ku jiraa",
+  "What the automatic check found": "Waxa hubinta tooska ahi heshay",
+  "same exact address": "cinwaan isku mid ah",
+  "same name and place": "magac iyo goob isku mid ah",
+  "same owner phone": "taleefanka milkiilaha oo isku mid ah",
+  "Approved by Custodian Homes": "Waxaa ansixiyay Custodian Homes",
+  "Checked {date}": "La hubiyay {date}",
+  "Do not publish": "Ha daabicin",
+  "Find a Home properties": "Hantida Hel Guri",
+  "Not published": "Lama daabicin",
+  "Nothing live yet": "Weli wax firfircoon ma jiraan",
+  "On Find a Home": "Ku jira Hel Guri",
+  "Properties on Find a Home appear here, most recently checked first.":
+    "Hantida ku jirta Hel Guri halkan ayay ka muuqdaan, kuwa ugu dambeeyay ee la hubiyay marka hore.",
+  "Properties the automatic check sends to a person appear here.":
+    "Hantida hubinta tooska ahi u dirto qof halkan ayay ka muuqdaan.",
+  "Published before the automatic check": "La daabacay ka hor hubinta tooska ah",
+  "Take off Find a Home": "Ka saar Hel Guri",
+  "Taken off Find a Home": "Waa laga saaray Hel Guri",
+  "Find a Home listing": "Liiska Hel Guri",
+  "Sell a whole property or one unit. When you publish, an automatic check looks at the listing. If all is well it goes on the Marketplace at once, for 60 days, and can be renewed; otherwise a person at Custodian Homes checks it first.":
+    "Iibi hanti dhan ama hal unug. Markaad daabacdo, hubin toos ah ayaa eegta liiska. Haddii wax walba hagaagsan yihiin isla markiiba wuxuu galayaa Suuqa, 60 maalmood, waana la cusboonaysiin karaa; haddii kale qof ka tirsan Custodian Homes ayaa marka hore hubiya.",
+  "An automatic check looks at every listing before it goes on the Marketplace. Your tenants, leases and rent are not affected.":
+    "Hubin toos ah ayaa eegta liis kasta ka hor inta uusan gelin Suuqa. Kiraystayaashaada, heshiisyada iyo kirada wax saameyn ah kuma yeeshaan.",
+  "Homes for sale on the Marketplace appear here, newest first.":
+    "Guryaha iibka ah ee Suuqa ku jira halkan ayay ka muuqdaan, kuwa ugu cusub marka hore.",
+  "Homes for sale the automatic check sends to a person appear here.":
+    "Guryaha iibka ah ee hubinta tooska ahi u dirto qof halkan ayay ka muuqdaan.",
+  Live: "Firfircoon",
+  "Passed the automatic check": "Wuu ka gudbay hubinta tooska ah",
+  "Take this home for sale down": "Ka saar gurigan iibka ah",
+  "Taken off the Marketplace": "Waa laga saaray Suuqa",
+  "Custodian Homes took {title} down{note} You can edit it and submit again.":
+    "Custodian Homes ayaa ka saartay {title}{note} Waad wax ka beddeli kartaa oo mar kale diri kartaa.",
+  "Listing taken down: {title}": "Liiska waa la saaray: {title}",
+  "1 photo could not be checked": "1 sawir lama hubin karin",
+  "1 photo matches a photo on another home": "1 sawir wuxuu la mid yahay sawir guri kale",
+  "Not approved before, so a person checks it again":
+    "Hore looma ansixin, sidaas darteed qof ayaa mar kale hubinaya",
+  "Photos match photos on another home": "Sawirradu waxay la mid yihiin sawirro guri kale",
+  "Some photos could not be checked": "Sawirro qaar lama hubin karin",
+  "The automatic check could not finish": "Hubinta tooska ahi ma dhammaystirmin",
+  "The same photo is used more than once": "Isla sawirka ayaa in ka badan hal mar la isticmaalay",
+  "This home may already be listed": "Gurigan waxaa laga yaabaa in horay loo soo liis gareeyay",
+  "has a WhatsApp or social media contact": "wuxuu leeyahay xiriir WhatsApp ama baraha bulshada",
+  "has a phone number": "wuxuu leeyahay lambar taleefan",
+  "has a website link": "wuxuu leeyahay xiriiriye bog internet",
+  "has an email address": "wuxuu leeyahay cinwaan iimayl",
+  "has emojis or decorative symbols": "wuxuu leeyahay emoji ama calaamado qurxin",
+  "is all in capital letters": "dhammaan waa xarfo waaweyn",
+  "names another property website": "wuxuu xusayaa bog kale oo guryo",
+  "needs at least 3 letters": "waxay u baahan tahay ugu yaraan 3 xaraf",
+  "repeats symbols such as !!": "wuxuu ku celceliyaa calaamado sida !!",
+  "uses words like cheap or urgent": "wuxuu adeegsadaa erayo sida jaban ama degdeg",
+  "{field}: {problem}": "{field}: {problem}",
+  "{n} photos could not be checked": "{n} sawir lama hubin karin",
+  "{n} photos match photos on another home": "{n} sawir waxay la mid yihiin sawirro guri kale",
+  "Custodian Homes took {title} off Find a Home{note} You can edit it and publish it again.":
+    "Custodian Homes ayaa {title} ka saartay Hel Guri{note} Waad wax ka beddeli kartaa oo mar kale daabici kartaa.",
+  "Find a Home listing to review: {title}": "Liiska Hel Guri ee dib u eegis sugaya: {title}",
+  "Not published: {title}": "Lama daabicin: {title}",
+  "On Find a Home: {title}": "Ku jira Hel Guri: {title}",
+  "Open my properties": "Fur hantidayda",
+  "Taken off Find a Home: {title}": "Laga saaray Hel Guri: {title}",
+  "The automatic check sent {title} to Custodian Homes. Please review it.":
+    "Hubinta tooska ahi waxay {title} u dirtay Custodian Homes. Fadlan dib u eeg.",
+  "{title} is now on Find a Home.": "{title} hadda wuxuu ku jiraa Hel Guri.",
+  "{title} was not published on Find a Home{note} You can edit it and publish it again.":
+    "{title} laguma daabicin Hel Guri{note} Waad wax ka beddeli kartaa oo mar kale daabici kartaa.",
+  "Custodian Homes took {title} off the Marketplace{note} You can edit it and send it again.":
+    "Custodian Homes ayaa {title} ka saartay Suuqa{note} Waad wax ka beddeli kartaa oo mar kale diri kartaa.",
+  "Taken off the Marketplace: {title}": "Laga saaray Suuqa: {title}",
+  "Approved — now on Find a Home": "La ansixiyay — hadda wuxuu ku jiraa Hel Guri",
+  "Could not load properties": "Hantida lama soo gelin karin",
+  "Approved — now live": "La ansixiyay — hadda waa firfircoon",
+  "An automatic check publishes listings. Review what it sends to you, spot-check live listings, and manage brokers and owners.":
+    "Hubin toos ah ayaa daabacda liisaska. Dib u eeg waxa ay kuu soo dirto, si kedis ah u hubi liisaska firfircoon, oo maamul dilaaliinta iyo milkiilayaasha.",
+  "Tell the owner why": "U sheeg milkiilaha sababta",
+  "Tell the broker why": "U sheeg dilaalka sababta",
+  "This listing is not live": "Liiskan ma firfircoona",
+  "This property is not on Find a Home": "Hantidani kuma jirto Hel Guri",
+  "This property is not waiting for review": "Hantidani ma sugayso dib u eegis",
+  "Home for sale passed the automatic check": "Guriga iibka ah wuu ka gudbay hubinta tooska ah",
+  "Automatic check sent the home for sale to a person":
+    "Hubinta tooska ahi waxay guriga iibka ah u dirtay qof",
+  "Home for sale taken down": "Guriga iibka ah waa la saaray",
+  "Broker listing passed the automatic check": "Liiska dilaalka wuu ka gudbay hubinta tooska ah",
+  "Automatic check sent the broker listing to a person":
+    "Hubinta tooska ahi waxay liiska dilaalka u dirtay qof",
+  "Broker listing approved": "Liiska dilaalka waa la ansixiyay",
+  "Broker listing not approved": "Liiska dilaalka lama ansixin",
+  "Broker listing taken down": "Liiska dilaalka waa la saaray",
+  "Passed the automatic check for Find a Home": "Wuu ka gudbay hubinta tooska ah ee Hel Guri",
+  "Automatic check sent the property to a person": "Hubinta tooska ahi waxay hantida u dirtay qof",
+  "Approved for Find a Home": "Loo ansixiyay Hel Guri",
+  "Not published on Find a Home": "Laguma daabicin Hel Guri",
+  "The listing changed while it was being checked. Publish it again.": "Liiska ayaa isbeddelay intii la hubinayay. Mar kale daabac.",
 };
