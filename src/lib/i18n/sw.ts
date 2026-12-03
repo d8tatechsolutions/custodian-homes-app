@@ -3486,5 +3486,6 @@ export const SW: Readonly<Record<string, string>> = {
   "Automatic check sent the property to a person": "Ukaguzi wa kiotomatiki umepeleka mali kwa mtu",
   "Approved for Find a Home": "Imeidhinishwa kwa Tafuta Nyumba",
   "Not published on Find a Home": "Haikuchapishwa kwenye Tafuta Nyumba",
-  "The listing changed while it was being checked. Publish it again.": "Tangazo lilibadilika wakati likikaguliwa. Lichapishe tena.",
+  "The listing changed while it was being checked. Publish it again.":
+    "Tangazo lilibadilika wakati likikaguliwa. Lichapishe tena.",
 };
