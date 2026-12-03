@@ -41,7 +41,8 @@ const stubs: Record<
   | "commissionAccrual"
   | "commissionPayout"
   | "task"
-  | "teamMembership",
+  | "teamMembership"
+  | "managerAppointment",
   ModelStub
 > = {
   user: createModelStub(),
@@ -85,6 +86,7 @@ const stubs: Record<
   commissionPayout: createModelStub(),
   task: createModelStub(),
   teamMembership: createModelStub(),
+  managerAppointment: createModelStub(),
 };
 
 /**
@@ -116,6 +118,10 @@ export function resetModelStubs() {
   // Nobody is on a team unless a test says so.
   stubs.teamMembership.find.mockReturnValue(buildQuery([]));
   stubs.teamMembership.findOne.mockReturnValue(buildQuery(null));
+  // No property has a manager unless a test says so (decision 2026-12-03).
+  stubs.managerAppointment.find.mockReturnValue(buildQuery([]));
+  stubs.managerAppointment.findOne.mockReturnValue(buildQuery(null));
+  stubs.managerAppointment.exists.mockResolvedValue(null);
 }
 
 const ALL_ACTIONS = [

@@ -35,6 +35,11 @@ export const NOTIFICATION_TYPES = [
   // Tenancy invitations to members
   "tenancy:request",
   "tenancy:request-decided",
+  // Property managers
+  "manager:appointment",
+  "manager:appointment-decided",
+  "manager:appointment-ended",
+  "manager:remittance",
   "property:claim-decided",
   "property:claim-submitted",
   // Visits

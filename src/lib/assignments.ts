@@ -185,6 +185,16 @@ export async function grantAssignment(
     throw new AssignmentError("forbidden", "Not allowed to grant assignments on this scope");
   }
 
+  // Owner-level access on a property is the owner's to give (a property
+  // manager can't pass their appointment on, decision 2026-12-03).
+  if (
+    input.accessRole === "admin" &&
+    context.actor.role !== "system-admin" &&
+    resource.ownerId !== context.actor.userId
+  ) {
+    throw new AssignmentError("forbidden", "Only the property's owner can give owner-level access");
+  }
+
   const targetMaximum = new Set(roleMaximumActions(input.accessRole));
   const permissions = [...new Set(input.permissions)];
   if (permissions.length === 0) invalid("At least one permission is required");

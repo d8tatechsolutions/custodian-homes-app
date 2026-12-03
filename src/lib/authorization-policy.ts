@@ -112,6 +112,25 @@ export const ADMIN_ACTIONS: PolicyAction[] = [
   "broker:agreement:manage",
 ];
 
+/**
+ * What an appointed property manager may do on someone else's property
+ * (decision 2026-12-03): everything the owner can, except deleting it,
+ * ownership, and broker approvals and agreements, which stay with the owner.
+ * Selling is owner-only by data scope (sale listings belong to the owner).
+ */
+const MANAGER_EXCLUDED: ReadonlySet<PolicyAction> = new Set<PolicyAction>([
+  "property:delete",
+  "ownership:read",
+  "ownership:manage",
+  "broker:authorize",
+  "broker:revoke",
+  "broker:agreement:manage",
+]);
+
+export const MANAGER_PERMISSIONS: PolicyAction[] = ADMIN_ACTIONS.filter(
+  (action) => !MANAGER_EXCLUDED.has(action),
+);
+
 export const CUSTODIAN_ACTIONS: PolicyAction[] = [
   "property:read",
   "property:create",
