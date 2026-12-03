@@ -288,11 +288,10 @@ export async function notifyListingFlagged(listingId: string, count: number): Pr
   }
 }
 
-/** A broker's own listing was submitted for review → platform admins (in-app). */
+/** The automatic check found something on a broker's own listing → platform admins (in-app). */
 export async function notifyBrokerListingSubmitted(listing: {
   _id: unknown;
   title: string;
-  duplicateFlags?: number;
 }): Promise<void> {
   try {
     for (const id of await systemAdminIds()) {
@@ -300,14 +299,11 @@ export async function notifyBrokerListingSubmitted(listing: {
         type: "broker:listing",
         eventId: `broker-listing:${String(listing._id)}:submitted:${Date.now()}`,
         title: `Listing to review: ${listing.title}`,
-        body: `A broker submitted "${listing.title}" for review${listing.duplicateFlags ? ` (${listing.duplicateFlags} possible duplicate photo${listing.duplicateFlags === 1 ? "" : "s"})` : ""}.`,
+        body: `The automatic check sent "${listing.title}" to Custodian Homes. Please review it.`,
         localize: (t) => ({
           title: t("Listing to review: {title}", { title: listing.title }),
-          body: t("A broker submitted {title} for review{flags}.", {
+          body: t("The automatic check sent {title} to Custodian Homes. Please review it.", {
             title: `"${listing.title}"`,
-            flags: listing.duplicateFlags
-              ? ` (${t("{n} possible duplicate photo(s)", { n: listing.duplicateFlags })})`
-              : "",
           }),
         }),
         link: "/dashboard/system-admin/marketplace",
@@ -319,38 +315,63 @@ export async function notifyBrokerListingSubmitted(listing: {
   }
 }
 
-/** Review outcome of a broker's own listing → that broker (email + in-app). */
-export async function notifyBrokerListingReviewed(listing: {
-  _id: unknown;
-  brokerUserId: string;
-  title: string;
-  status: string;
-  reviewNote?: string;
-}): Promise<void> {
+/** Outcome (automatic check or the system admin) → that broker (email + in-app). */
+export async function notifyBrokerListingReviewed(
+  listing: {
+    _id: unknown;
+    brokerUserId: string;
+    title: string;
+    status: string;
+    reviewNote?: string;
+  },
+  options: { takenDown?: boolean } = {},
+): Promise<void> {
   try {
     const approved = listing.status === "approved";
+    const note = listing.reviewNote ? `: ${listing.reviewNote}.` : ".";
+    const quoted = `"${listing.title}"`;
+    const english = approved
+      ? {
+          title: `Listing live: ${listing.title}`,
+          body: `${quoted} is now live on the marketplace for 60 days.`,
+        }
+      : options.takenDown
+        ? {
+            title: `Listing taken down: ${listing.title}`,
+            body: `Custodian Homes took ${quoted} down${note} You can edit it and submit again.`,
+          }
+        : {
+            title: `Listing not approved: ${listing.title}`,
+            body: `${quoted} was not approved${note} You can edit it and submit again.`,
+          };
     await sendMarketplaceNotice(listing.brokerUserId, {
       type: "broker:listing",
       eventId: `broker-listing:${String(listing._id)}:${listing.status}:${Date.now()}`,
-      title: approved ? `Listing live: ${listing.title}` : `Listing not approved: ${listing.title}`,
-      body: approved
-        ? `"${listing.title}" is now live on the marketplace for 60 days.`
-        : `"${listing.title}" was not approved${listing.reviewNote ? `: ${listing.reviewNote}` : "."} You can edit it and submit again.`,
+      ...english,
       localize: (t) =>
         approved
           ? {
               title: t("Listing live: {title}", { title: listing.title }),
-              body: t("{title} is now live on the marketplace for 60 days.", {
-                title: `"${listing.title}"`,
-              }),
+              body: t("{title} is now live on the marketplace for 60 days.", { title: quoted }),
             }
-          : {
-              title: t("Listing not approved: {title}", { title: listing.title }),
-              body: t("{title} was not approved{note} You can edit it and submit again.", {
-                title: `"${listing.title}"`,
-                note: listing.reviewNote ? `: ${listing.reviewNote}.` : ".",
-              }),
-            },
+          : options.takenDown
+            ? {
+                title: t("Listing taken down: {title}", { title: listing.title }),
+                body: t(
+                  "Custodian Homes took {title} down{note} You can edit it and submit again.",
+                  {
+                    title: quoted,
+                    note,
+                  },
+                ),
+              }
+            : {
+                title: t("Listing not approved: {title}", { title: listing.title }),
+                body: t("{title} was not approved{note} You can edit it and submit again.", {
+                  title: quoted,
+                  note,
+                }),
+              },
       link: "/dashboard/broker?tab=own",
       cta: "Open my listings",
       email: true,

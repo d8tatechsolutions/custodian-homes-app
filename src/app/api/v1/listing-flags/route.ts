@@ -1,9 +1,68 @@
+import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { propertyTitleMap } from "@/app/api/v1/_helpers";
 import { requireSystemAdmin } from "@/lib/system-admin-guard";
+import { BrokerListing } from "@/models/BrokerListing";
 import { Listing } from "@/models/Listing";
 import { ListingFlag } from "@/models/ListingFlag";
+import { Property } from "@/models/Property";
+import { SaleListing } from "@/models/SaleListing";
+
+/**
+ * Flags point at listings by key: a rental listing id, or `bl:` (broker
+ * listing), `sl:` (home for sale) or `p:` (property on Find a Home) + id.
+ */
+async function listingNames(
+  keys: string[],
+): Promise<Map<string, { headline: string; state: string }>> {
+  const groups: Record<"listing" | "bl" | "sl" | "p", string[]> = {
+    listing: [],
+    bl: [],
+    sl: [],
+    p: [],
+  };
+  for (const key of keys) {
+    const [prefix, id] = key.includes(":") ? key.split(":") : ["listing", key];
+    if (!isValidObjectId(id)) continue;
+    if (prefix === "bl" || prefix === "sl" || prefix === "p" || prefix === "listing") {
+      groups[prefix].push(id);
+    }
+  }
+  const [rentals, brokers, sales, properties] = await Promise.all([
+    groups.listing.length
+      ? (Listing.find({ _id: { $in: groups.listing } })
+          .select("headline state")
+          .lean() as Promise<{ _id: unknown; headline: string; state: string }[]>)
+      : [],
+    groups.bl.length
+      ? (BrokerListing.find({ _id: { $in: groups.bl } })
+          .select("title status")
+          .lean() as Promise<{ _id: unknown; title: string; status: string }[]>)
+      : [],
+    groups.sl.length
+      ? (SaleListing.find({ _id: { $in: groups.sl } })
+          .select("title status")
+          .lean() as Promise<{ _id: unknown; title: string; status: string }[]>)
+      : [],
+    groups.p.length
+      ? (Property.find({ _id: { $in: groups.p } })
+          .select("title published")
+          .lean() as Promise<{ _id: unknown; title: string; published?: boolean }[]>)
+      : [],
+  ]);
+  const out = new Map<string, { headline: string; state: string }>();
+  for (const r of rentals) out.set(String(r._id), { headline: r.headline, state: r.state });
+  for (const r of brokers) out.set(`bl:${String(r._id)}`, { headline: r.title, state: r.status });
+  for (const r of sales) out.set(`sl:${String(r._id)}`, { headline: r.title, state: r.status });
+  for (const r of properties) {
+    out.set(`p:${String(r._id)}`, {
+      headline: r.title,
+      state: r.published ? "published" : "unpublished",
+    });
+  }
+  return out;
+}
 
 /** Possible duplicate listings for the system-admin (`?status=open|all`). */
 export async function GET(request: NextRequest) {
@@ -23,29 +82,26 @@ export async function GET(request: NextRequest) {
     status: string;
     createdAt: Date;
   }[];
-  const listingIds = [...new Set(flags.flatMap((f) => [f.listingId, f.matchedListingId]))];
-  const listings = (await Listing.find({ _id: { $in: listingIds } })
-    .select("headline state")
-    .lean()) as {
-    _id: unknown;
-    headline: string;
-    state: string;
-  }[];
-  const byId = new Map(listings.map((l) => [String(l._id), l]));
-  const titles = await propertyTitleMap([
-    ...new Set(flags.flatMap((f) => [f.propertyId, f.matchedPropertyId])),
+  const byKey = await listingNames([
+    ...new Set(flags.flatMap((f) => [f.listingId, f.matchedListingId])),
   ]);
+  // Broker listings use their `bl:` key as the property; only real property ids are looked up.
+  const titles = await propertyTitleMap(
+    [...new Set(flags.flatMap((f) => [f.propertyId, f.matchedPropertyId]))].filter((id) =>
+      isValidObjectId(id),
+    ),
+  );
   return NextResponse.json({
     data: flags.map((f) => ({
       ...f,
       _id: String(f._id),
       listing: {
-        headline: byId.get(f.listingId)?.headline ?? "",
-        state: byId.get(f.listingId)?.state ?? "",
+        headline: byKey.get(f.listingId)?.headline ?? "",
+        state: byKey.get(f.listingId)?.state ?? "",
       },
       matchedListing: {
-        headline: byId.get(f.matchedListingId)?.headline ?? "",
-        state: byId.get(f.matchedListingId)?.state ?? "",
+        headline: byKey.get(f.matchedListingId)?.headline ?? "",
+        state: byKey.get(f.matchedListingId)?.state ?? "",
       },
       property: titles.get(f.propertyId) ?? "",
       matchedProperty: titles.get(f.matchedPropertyId) ?? "",
