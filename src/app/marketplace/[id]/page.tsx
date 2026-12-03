@@ -206,9 +206,7 @@ export default function ListingDetailPage() {
 
   const images = listing.media?.length
     ? listing.media.map((m) => m.url)
-    : [
-        "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80",
-      ];
+    : ["/images/property-1.jpg"];
 
   return (
     <MarketingShell>
@@ -218,7 +216,7 @@ export default function ListingDetailPage() {
           className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
-          <T>{"Back to Marketplace"}</T>
+          <T>{"Back to Find a Home"}</T>
         </Link>
 
         {/* Header */}

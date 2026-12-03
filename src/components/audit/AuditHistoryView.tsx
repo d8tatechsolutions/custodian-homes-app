@@ -162,6 +162,7 @@ function EntryCard({
   canAddNotes: boolean;
   onNoteAdded: (entryId: string, note: AuditNoteView) => void;
 }) {
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
   const hasChanges = entry.changes.length > 0;
   const detailsId = `changes-${entry.id}`;
@@ -199,7 +200,7 @@ function EntryCard({
         <>
           <button
             type="button"
-            className="mt-2 inline-flex items-center gap-1 rounded-md text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="mr-4 mt-2 inline-flex items-center gap-1 rounded-md text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-expanded={expanded}
             aria-controls={detailsId}
             onClick={() => setExpanded((v) => !v)}
@@ -207,7 +208,7 @@ function EntryCard({
             <ChevronDown
               className={cn("h-3.5 w-3.5 transition-transform", expanded && "rotate-180")}
             />
-            {expanded ? "Hide details" : `Show details (${entry.changes.length})`}
+            {expanded ? t("Hide details") : t("Show details ({n})", { n: entry.changes.length })}
           </button>
           {expanded && (
             <dl

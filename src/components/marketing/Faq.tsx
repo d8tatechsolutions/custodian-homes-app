@@ -4,7 +4,7 @@ import { T } from "@/components/i18n/T";
 const faqs = [
   {
     q: "How do I find a home on the platform?",
-    a: "Browse the Properties or Marketplace pages, filter by type, location and price, then open a listing to view details and apply.",
+    a: "To rent, browse Find a Home, filter by type, location and price, then open a home to see the details and apply. To buy, see the homes for sale on the Marketplace.",
   },
   {
     q: "Who can use the platform?",

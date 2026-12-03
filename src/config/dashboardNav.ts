@@ -14,6 +14,7 @@ import {
   Heart,
   History,
   Home,
+  HousePlus,
   KeyRound,
   Link2,
   Mail,
@@ -215,6 +216,14 @@ export const buildDashboardNav = (role: Exclude<Role, "tenant">): DashNavItem[] 
 
 export const adminNav: DashNavItem[] = [
   ...buildDashboardNav("admin"),
+  {
+    // Owners sell a property or a unit on the Marketplace (decision 2026-12-02).
+    to: "/dashboard/admin/sales",
+    label: "Homes for sale",
+    icon: HousePlus,
+    group: "properties",
+    releaseFlag: "brokerBids",
+  },
   {
     to: "/dashboard/admin/access",
     label: "Access",

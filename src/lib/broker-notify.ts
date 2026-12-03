@@ -48,7 +48,7 @@ async function roleOf(userId: string): Promise<string> {
   }
 }
 
-async function send(
+export async function sendMarketplaceNotice(
   userId: string,
   notice: {
     type: NotificationType;
@@ -184,7 +184,7 @@ export async function notifyBidEvent(
           }),
         },
       }[event];
-      await send(approverUserId, {
+      await sendMarketplaceNotice(approverUserId, {
         type: "broker:bid",
         eventId,
         ...copy,
@@ -234,7 +234,7 @@ export async function notifyBidEvent(
         }),
       },
     }[event];
-    await send(view.broker.id, {
+    await sendMarketplaceNotice(view.broker.id, {
       type: "broker:bid",
       eventId,
       ...copy,
@@ -252,7 +252,7 @@ export async function notifyBidEvent(
   }
 }
 
-async function systemAdminIds(): Promise<string[]> {
+export async function systemAdminIds(): Promise<string[]> {
   const admins = (await User.find({ role: "system-admin", isActive: true })
     .select("_id")
     .limit(50)
@@ -265,7 +265,7 @@ export async function notifyListingFlagged(listingId: string, count: number): Pr
   try {
     if (count <= 0) return;
     for (const id of await systemAdminIds()) {
-      await send(id, {
+      await sendMarketplaceNotice(id, {
         type: "listing:flagged",
         eventId: `flag:${listingId}:${Date.now()}`,
         title: "Possible duplicate listing photos",
@@ -296,7 +296,7 @@ export async function notifyBrokerListingSubmitted(listing: {
 }): Promise<void> {
   try {
     for (const id of await systemAdminIds()) {
-      await send(id, {
+      await sendMarketplaceNotice(id, {
         type: "broker:listing",
         eventId: `broker-listing:${String(listing._id)}:submitted:${Date.now()}`,
         title: `Listing to review: ${listing.title}`,
@@ -329,7 +329,7 @@ export async function notifyBrokerListingReviewed(listing: {
 }): Promise<void> {
   try {
     const approved = listing.status === "approved";
-    await send(listing.brokerUserId, {
+    await sendMarketplaceNotice(listing.brokerUserId, {
       type: "broker:listing",
       eventId: `broker-listing:${String(listing._id)}:${listing.status}:${Date.now()}`,
       title: approved ? `Listing live: ${listing.title}` : `Listing not approved: ${listing.title}`,
@@ -370,7 +370,7 @@ export async function notifyBrokerEnquiry(input: {
   title: string;
 }): Promise<void> {
   try {
-    await send(input.brokerUserId, {
+    await sendMarketplaceNotice(input.brokerUserId, {
       type: "broker:listing",
       eventId: `broker-enquiry:${input.enquiryId}`,
       title: `New enquiry: ${input.title}`,
@@ -401,7 +401,7 @@ export async function notifyBrokerApplication(input: {
   place: string;
 }): Promise<void> {
   try {
-    await send(input.brokerUserId, {
+    await sendMarketplaceNotice(input.brokerUserId, {
       type: "broker:listing",
       eventId: `broker-application:${input.applicationId}`,
       title: "New application on your listing",

@@ -49,6 +49,10 @@ const TYPE_LABELS: Record<AppNotification["type"], string> = {
   "visit:reminder": "Visit reminder",
   "visit:reserved": "Unit reserved",
   "visit:outcome": "Visit outcome",
+  "sale:listing": "Home for sale",
+  "sale:enquiry": "Buyer enquiry",
+  "sale:broker": "Sale broker",
+  "sale:commission": "Sale commission",
 };
 
 type BadgePropsVariant = "default" | "destructive" | "secondary" | "outline";

@@ -1,0 +1,47 @@
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
+import { type SaleListingDoc, toOwnerSaleListing } from "@/lib/sales";
+import { requireSystemAdmin } from "@/lib/system-admin-guard";
+import { Property } from "@/models/Property";
+import { SaleListing } from "@/models/SaleListing";
+import { User } from "@/models/User";
+
+const STATUSES = new Set(["submitted", "approved", "rejected", "sold", "all"]);
+
+/** System-admin queue of owners' homes for sale (`?status=`), oldest first. */
+export async function GET(request: NextRequest) {
+  const actor = await requireSystemAdmin(request);
+  if (actor instanceof NextResponse) return actor;
+  const raw = request.nextUrl.searchParams.get("status") ?? "submitted";
+  const status = STATUSES.has(raw) ? raw : "submitted";
+  const filter = status === "all" ? {} : { status };
+  const rows = (await SaleListing.find(filter)
+    .sort({ submittedAt: 1, updatedAt: -1 })
+    .limit(300)
+    .lean()) as SaleListingDoc[];
+
+  const [owners, properties] = await Promise.all([
+    User.find({ _id: { $in: [...new Set(rows.map((r) => r.ownerId))] } })
+      .select("name email phone")
+      .lean() as Promise<{ _id: unknown; name?: string; email?: string; phone?: string }[]>,
+    Property.find({ _id: { $in: [...new Set(rows.map((r) => r.propertyId))] } })
+      .select("title location")
+      .lean() as Promise<{ _id: unknown; title?: string; location?: string }[]>,
+  ]);
+  const ownerById = new Map(owners.map((u) => [String(u._id), u]));
+  const propertyById = new Map(properties.map((p) => [String(p._id), p]));
+  return NextResponse.json({
+    data: rows.map((r) => ({
+      ...toOwnerSaleListing(r),
+      owner: {
+        name: ownerById.get(r.ownerId)?.name ?? "",
+        email: ownerById.get(r.ownerId)?.email ?? "",
+        phone: ownerById.get(r.ownerId)?.phone ?? "",
+      },
+      property: {
+        title: propertyById.get(r.propertyId)?.title ?? "",
+        location: propertyById.get(r.propertyId)?.location ?? "",
+      },
+    })),
+  });
+}

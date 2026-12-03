@@ -844,6 +844,28 @@ split into sub-pages for every role.
   box was cut off). History labels, credit sources and the broker empty states are translated;
   the Marketplace deposit line is one sentence with placeholders.
 
+## Marketplace for buying, Find a Home for renting (2026-12-03, client-approved)
+
+- **Marketplace = homes for sale.** It lists owners' homes for sale and brokers' "for sale"
+  listings. Brokers' "for rent" listings moved to Find a Home ("From brokers"). Owners' rental
+  listings are no longer listed on the Marketplace, but their links and broker share links
+  keep working (and keep crediting the broker).
+- **Owners sell** from the new menu link Properties → Homes for sale: a whole property or one
+  unit they own, filled in from the property (photos, rooms, size), price and description
+  added. Custodian Homes (system admin) approves it like broker listings: live 60 days,
+  renewable, an edit sends it back for review. Tenants, leases and rent are not touched.
+- **Buyers** send an enquiry from the listing; it goes to the owner (contacts stay private).
+- **Brokers can help sell** (client: "like rentals"): a broker asks with a % of the final sale
+  price; the owner accepts, counters or rejects; one broker per home; the broker gets a share
+  link and "Listed by <broker>". Buyers who come through the link are credited to the broker,
+  who sees only those buyers.
+- **Sale commission** = rate × final sale price, recorded when the owner marks the home sold
+  and says the broker's buyer bought it. It is paid outside the platform: the owner marks it
+  paid, the broker confirms or disputes, the system admin settles a dispute (amount owed or
+  no commission). It is separate from rental commission.
+- **Terms and Privacy** updated in all three languages (sale clause, enquiries and who sees
+  them); needs the lawyer's review with the rest of the legal text.
+
 ## Still open
 
 - **Home page stats** ("40+ Listings · 95% Happy tenants · 24/7 Care support") are hardcoded:

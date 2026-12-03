@@ -45,9 +45,15 @@ export const AUDIT_TYPE_GROUPS: Record<string, string[]> = {
   tenant: ["tenant"],
   user: ["user"],
   assignment: ["ManagementAssignment"],
-  listing: ["listing", "listing_publisher", "broker_listing"],
+  listing: ["listing", "listing_publisher", "broker_listing", "sale_listing"],
   property: ["Property"],
-  commission: ["commission_accrual", "commission_agreement", "commission_payout", "attribution"],
+  commission: [
+    "commission_accrual",
+    "commission_agreement",
+    "commission_payout",
+    "attribution",
+    "sale_commission",
+  ],
   broker: ["broker_profile", "broker_authorization"],
 };
 
@@ -197,6 +203,23 @@ const ACTION_LABELS: Record<string, string> = {
   "user.code_lookup": "Account looked up by user code",
   "user.role_cutover": "Role changed (migration)",
   "user.role_rollback": "Role change rolled back",
+  "sale_listing.created": "Home for sale created",
+  "sale_listing.edited": "Home for sale edited",
+  "sale_listing.deleted": "Draft home for sale deleted",
+  "sale_listing.withdrawn": "Home taken off the market",
+  "sale_listing.submitted": "Home for sale sent for review",
+  "sale_listing.approved": "Home for sale approved",
+  "sale_listing.rejected": "Home for sale not approved",
+  "sale_listing.renewed": "Home for sale renewed",
+  "sale_listing.sold": "Home marked sold",
+  "sale_listing.broker_appointed": "Broker chosen to sell the home",
+  "sale_listing.broker_ended": "Broker's role ended",
+  "sale_request.placed": "Broker asked to sell the home",
+  "sale_commission.created": "Sale commission recorded",
+  "sale_commission.mark_paid": "Sale commission marked paid",
+  "sale_commission.confirm": "Sale commission payment confirmed",
+  "sale_commission.dispute": "Sale commission disputed",
+  "sale_commission.resolve": "Sale commission dispute settled",
 };
 
 export function auditActionLabel(action: string): string {
