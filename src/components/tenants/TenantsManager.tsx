@@ -13,6 +13,7 @@ import { StatCard } from "@/components/StatCard";
 import { InviteTenantDialog } from "@/components/tenants/InviteTenantDialog";
 import { TenantCreditDialog } from "@/components/tenants/TenantCreditDialog";
 import { TenantDepositDialog } from "@/components/tenants/TenantDepositDialog";
+import { TenantLeaseDialog } from "@/components/tenants/TenantLeaseDialog";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -145,6 +146,7 @@ export const TenantsManager = ({
   const [crediting, setCrediting] = useState<Tenant | null>(null);
   // Deposits: recorded, deductions at move-out, settled (decisions DEP-1..DEP-3).
   const [depositFor, setDepositFor] = useState<Tenant | null>(null);
+  const [leaseFor, setLeaseFor] = useState<Tenant | null>(null);
 
   const assignPropertyId = assigning?.propertyId;
   const {
@@ -549,6 +551,11 @@ export const TenantsManager = ({
                           {t.noAccount && (
                             <Button size="sm" variant="outline" onClick={() => setInviting(t)}>
                               <T>{t.invitedAt ? "Invite again" : "Invite"}</T>
+                            </Button>
+                          )}
+                          {t.unit && (
+                            <Button size="sm" variant="outline" onClick={() => setLeaseFor(t)}>
+                              <T>{"Lease"}</T>
                             </Button>
                           )}
                           <Button size="sm" variant="outline" onClick={() => setDepositFor(t)}>
@@ -980,6 +987,7 @@ export const TenantsManager = ({
       {depositFor && (
         <TenantDepositDialog tenant={depositFor} onClose={() => setDepositFor(null)} />
       )}
+      {leaseFor && <TenantLeaseDialog tenant={leaseFor} onClose={() => setLeaseFor(null)} />}
       {crediting && <TenantCreditDialog tenant={crediting} onClose={() => setCrediting(null)} />}
       <InviteTenantDialog
         tenant={inviting}
