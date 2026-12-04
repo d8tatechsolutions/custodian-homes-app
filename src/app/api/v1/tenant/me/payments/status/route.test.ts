@@ -9,12 +9,20 @@ vi.mock("@/lib/mongoose", () => ({
 }));
 vi.mock("@/lib/notifications", () => ({
   notifyInvoicePaid: vi.fn().mockResolvedValue(true),
+  notifyUser: vi.fn().mockResolvedValue(true),
 }));
 vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
 vi.mock("@/models/ManagementAssignment", () => ({
   ManagementAssignment: getModelStubs().managementAssignment,
 }));
 vi.mock("@/models/Tenant", () => ({ Tenant: getModelStubs().tenant }));
+vi.mock("@/models/InvoicePayment", () => ({
+  InvoicePayment: getModelStubs().invoicePayment,
+  TenantCredit: getModelStubs().tenantCredit,
+}));
+vi.mock("@/models/ManagerAppointment", () => ({
+  ManagerAppointment: getModelStubs().managerAppointment,
+}));
 vi.mock("@/models/Invoice", () => ({ Invoice: getModelStubs().invoice }));
 // serializePayment is real; only the model constructor is stubbed.
 vi.mock("@/models/Payment", async (importOriginal) => {
@@ -226,7 +234,7 @@ describe("GET /api/v1/tenant/me/payments/status", () => {
     expect(notifyInvoicePaidMock).toHaveBeenCalledTimes(1);
   });
 
-  it("200 reports the invoice as unpaid when the verified amount mismatches", async () => {
+  it("200 applies a short online payment as a part payment; the invoice stays unpaid (PAY-1)", async () => {
     user.findById.mockReturnValue(buildQuery(tenantDoc()));
     tenantStub.find.mockReturnValue(buildQuery([{ _id: TENANT_A }]));
     paymentStub.findOne.mockReturnValue(buildQuery(pendingPayment()));
@@ -250,7 +258,12 @@ describe("GET /api/v1/tenant/me/payments/status", () => {
     );
 
     expect(res.status).toBe(200);
-    expect(invoiceStub.findOneAndUpdate).not.toHaveBeenCalled();
+    const [, update] = invoiceStub.findOneAndUpdate.mock.calls[0] as [
+      unknown,
+      { $set: Record<string, unknown> },
+    ];
+    expect(update.$set.amountPaid).toBe(24000);
+    expect(update.$set.status).toBe("pending");
     expect(notifyInvoicePaidMock).not.toHaveBeenCalled();
     const body = await json(res);
     expect((body.data as { payment: Record<string, unknown> }).payment.status).toBe("success");

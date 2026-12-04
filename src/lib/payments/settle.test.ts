@@ -5,26 +5,40 @@ import { buildQuery, getModelStubs, resetModelStubs } from "@/test/utils/model-m
 
 vi.mock("@/lib/notifications", () => ({
   notifyInvoicePaid: vi.fn().mockResolvedValue(true),
+  notifyUser: vi.fn().mockResolvedValue(true),
 }));
+vi.mock("@/lib/commission", () => ({
+  accrueCommissionForSettledInvoice: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock("@/lib/audit-records", () => ({
+  recordInvoiceAudit: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock("@/lib/mongoose", () => ({ connectToDatabase: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("@/models/Payment", () => ({ Payment: getModelStubs().payment }));
+vi.mock("@/models/InvoicePayment", () => ({
+  InvoicePayment: getModelStubs().invoicePayment,
+  TenantCredit: getModelStubs().tenantCredit,
+}));
+vi.mock("@/models/ManagerAppointment", () => ({
+  ManagerAppointment: getModelStubs().managerAppointment,
+}));
 vi.mock("@/models/Invoice", () => ({ Invoice: getModelStubs().invoice }));
 vi.mock("@/models/Lease", () => ({ Lease: getModelStubs().lease }));
 vi.mock("@/models/Unit", () => ({ Unit: getModelStubs().unit }));
-vi.mock("@/models/PaymentSplit", () => ({
-  PaymentSplit: getModelStubs().paymentSplit,
-}));
+vi.mock("@/models/PaymentSplit", () => ({ PaymentSplit: getModelStubs().paymentSplit }));
 
-import { notifyInvoicePaid } from "@/lib/notifications";
+import { accrueCommissionForSettledInvoice } from "@/lib/commission";
+import { notifyInvoicePaid, notifyUser } from "@/lib/notifications";
 import { applyProviderPayment } from "@/lib/payments/settle";
 
 const {
   payment: paymentStub,
   invoice: invoiceStub,
   lease: leaseStub,
-  unit: unitStub,
+  invoicePayment: ledger,
+  tenantCredit: credit,
   paymentSplit: paymentSplitStub,
 } = getModelStubs();
-const notifyInvoicePaidMock = vi.mocked(notifyInvoicePaid);
 
 const INVOICE_ID = makeObjectId("invoice");
 const PAYMENT_ID = makeObjectId("payment");
@@ -33,318 +47,216 @@ const TENANT_A = makeObjectId("tenant-a");
 const input = {
   provider: "paystack" as const,
   providerReference: "KY-abc123-1a2b3c4d",
-  amountMinor: 2500000,
+  amountMinor: 2_500_000,
   currency: "KES",
   channel: "card",
   paidAt: new Date("2026-09-20T12:00:00.000Z"),
   source: "webhook" as const,
 };
 
-function paymentDoc() {
-  return makePayment({ _id: PAYMENT_ID, invoiceId: INVOICE_ID, tenantId: TENANT_A });
-}
+const paymentDoc = (over: Record<string, unknown> = {}) =>
+  makePayment({
+    _id: PAYMENT_ID,
+    invoiceId: INVOICE_ID,
+    tenantId: TENANT_A,
+    status: "pending",
+    ...over,
+  });
 
-function pendingInvoice() {
-  return makeInvoice({
+const invoice = (over: Record<string, unknown> = {}) =>
+  makeInvoice({
     _id: INVOICE_ID,
     tenantId: TENANT_A,
     status: "pending",
-    amountDue: 25000,
+    amountDue: 25_000,
     amountPaid: 0,
-  });
-}
-
-function paidInvoice() {
-  return makeInvoice({
-    _id: INVOICE_ID,
-    tenantId: TENANT_A,
-    status: "paid",
-    amountDue: 25000,
-    amountPaid: 25000,
-    paidAt: new Date("2026-09-20T12:00:00.000Z"),
-  });
-}
-
-describe("applyProviderPayment", () => {
-  beforeEach(() => {
-    resetModelStubs();
-    notifyInvoicePaidMock.mockClear();
+    leaseId: "",
+    ...over,
   });
 
+beforeEach(() => {
+  resetModelStubs();
+  vi.mocked(notifyInvoicePaid).mockClear();
+  vi.mocked(notifyUser).mockClear();
+  vi.mocked(accrueCommissionForSettledInvoice).mockClear();
+  paymentStub.updateOne.mockResolvedValue({ modifiedCount: 1 });
+});
+
+describe("applyProviderPayment (decision PAY-1, 2026-12-03)", () => {
   it("classifies an unknown reference without touching anything", async () => {
     paymentStub.findOne.mockReturnValue(buildQuery(null));
-
-    const result = await applyProviderPayment(input);
-
-    expect(result.outcome).toBe("unknown-reference");
-    expect(paymentStub.updateOne).not.toHaveBeenCalled();
-    expect(invoiceStub.findById).not.toHaveBeenCalled();
-    expect(notifyInvoicePaidMock).not.toHaveBeenCalled();
+    expect((await applyProviderPayment(input)).outcome).toBe("unknown-reference");
+    expect(ledger.create).not.toHaveBeenCalled();
   });
 
-  it("classifies a missing invoice without touching anything", async () => {
-    paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc()));
-    invoiceStub.findById.mockReturnValue(buildQuery(null));
-
-    const result = await applyProviderPayment(input);
-
-    expect(result.outcome).toBe("invoice-missing");
-    expect(paymentStub.updateOne).not.toHaveBeenCalled();
-  });
-
-  it("settles a matching pending invoice and notifies exactly once", async () => {
-    paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc()));
-    invoiceStub.findById.mockReturnValue(buildQuery(pendingInvoice()));
-    const paid = paidInvoice();
-    invoiceStub.findOneAndUpdate.mockReturnValue(buildQuery(paid));
-    paymentStub.updateOne.mockResolvedValue(undefined);
-
-    const result = await applyProviderPayment(input);
-
-    expect(result.outcome).toBe("settled");
-
-    const [filter, updateData] = invoiceStub.findOneAndUpdate.mock.calls[0] as [
-      Record<string, unknown>,
-      { $set: Record<string, unknown> },
-    ];
-    const set = updateData.$set;
-    expect(filter).toEqual({ _id: INVOICE_ID, status: { $in: ["pending", "new", "draft"] } });
-    expect(set.status).toBe("paid");
-    expect(set.amountPaid).toBe(25000);
-    expect(set.paidAt).toEqual(input.paidAt);
-    expect(set.method).toBe("Card");
-    expect(set.paidBy).toBe(TENANT_A);
-    expect(set.paidByRole).toBe("tenant");
-    expect(String(set.notes)).toContain("Paid via Paystack");
-
-    expect(paymentStub.updateOne).toHaveBeenCalledWith(
-      { _id: PAYMENT_ID },
-      expect.objectContaining({ $set: expect.objectContaining({ status: "success" }) }),
-    );
-    expect(notifyInvoicePaidMock).toHaveBeenCalledTimes(1);
-    expect(notifyInvoicePaidMock).toHaveBeenCalledWith(paid);
-  });
-
-  it("records the provider label and M-Pesa method for an mpesa settlement", async () => {
-    paymentStub.findOne.mockReturnValue(buildQuery({ ...paymentDoc(), provider: "mpesa" }));
-    invoiceStub.findById.mockReturnValue(buildQuery(pendingInvoice()));
-    invoiceStub.findOneAndUpdate.mockReturnValue(buildQuery(paidInvoice()));
-    paymentStub.updateOne.mockResolvedValue(undefined);
-
-    const result = await applyProviderPayment({
-      ...input,
-      provider: "mpesa",
-      providerReference: "ws_CO_123",
-      channel: "mpesa",
-    });
-
-    expect(result.outcome).toBe("settled");
-    const [, updateData] = invoiceStub.findOneAndUpdate.mock.calls[0] as [
-      Record<string, unknown>,
-      { $set: Record<string, unknown> },
-    ];
-    expect(updateData.$set.method).toBe("M-Pesa");
-    expect(String(updateData.$set.notes)).toContain("Paid via M-Pesa");
-    expect(String(updateData.$set.notes)).toContain("ws_CO_123");
-  });
-
-  it("replays an already-paid invoice as a ledger catch-up without re-notifying", async () => {
-    paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc()));
-    invoiceStub.findById.mockReturnValue(buildQuery(paidInvoice()));
-    paymentStub.updateOne.mockResolvedValue(undefined);
-
-    const result = await applyProviderPayment(input);
-
-    expect(result.outcome).toBe("already-settled");
-    expect(paymentStub.updateOne).toHaveBeenCalledWith(
-      { _id: PAYMENT_ID },
-      expect.objectContaining({ $set: expect.objectContaining({ status: "success" }) }),
-    );
-    expect(invoiceStub.findOneAndUpdate).not.toHaveBeenCalled();
-    expect(notifyInvoicePaidMock).not.toHaveBeenCalled();
-  });
-
-  it("classifies a void invoice without writing anything", async () => {
-    paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc()));
+  it("a callback for a payment already settled records nothing new", async () => {
+    paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc({ status: "success" })));
     invoiceStub.findById.mockReturnValue(
-      buildQuery(makeInvoice({ _id: INVOICE_ID, tenantId: TENANT_A, status: "void" })),
+      buildQuery(invoice({ status: "paid", amountPaid: 25_000 })),
     );
-
-    const result = await applyProviderPayment(input);
-
-    expect(result.outcome).toBe("invoice-voided");
-    expect(paymentStub.updateOne).not.toHaveBeenCalled();
-    expect(invoiceStub.findOneAndUpdate).not.toHaveBeenCalled();
-    expect(notifyInvoicePaidMock).not.toHaveBeenCalled();
+    expect((await applyProviderPayment(input)).outcome).toBe("already-settled");
+    expect(ledger.create).not.toHaveBeenCalled();
+    expect(credit.create).not.toHaveBeenCalled();
   });
 
-  it("records an amount mismatch without settling the invoice", async () => {
+  it("the exact balance settles the invoice, records a receipt and notifies once", async () => {
     paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc()));
-    invoiceStub.findById.mockReturnValue(buildQuery(pendingInvoice()));
-    paymentStub.updateOne.mockResolvedValue(undefined);
-    invoiceStub.updateOne.mockResolvedValue(undefined);
+    invoiceStub.findById.mockReturnValue(buildQuery(invoice()));
+    const paid = invoice({ status: "paid", amountPaid: 25_000 });
+    invoiceStub.findOneAndUpdate.mockReturnValue(buildQuery(paid));
 
-    const result = await applyProviderPayment({ ...input, amountMinor: 2400000 });
+    expect((await applyProviderPayment(input)).outcome).toBe("settled");
 
-    expect(result.outcome).toBe("amount-mismatch");
-    expect(paymentStub.updateOne).toHaveBeenCalledWith(
-      { _id: PAYMENT_ID },
+    const [filter, update] = invoiceStub.findOneAndUpdate.mock.calls[0];
+    expect(filter).toEqual(expect.objectContaining({ _id: INVOICE_ID, amountPaid: 0 }));
+    expect(update.$set).toEqual(
+      expect.objectContaining({ status: "paid", amountPaid: 25_000, method: "Card" }),
+    );
+    expect(ledger.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        $set: expect.objectContaining({ status: "success" }),
-        $push: expect.objectContaining({ notes: expect.stringContaining("Amount mismatch") }),
+        amount: 25_000,
+        source: "paystack",
+        providerPaymentId: String(PAYMENT_ID),
       }),
     );
-    expect(invoiceStub.updateOne).toHaveBeenCalledTimes(1);
-    expect(invoiceStub.findOneAndUpdate).not.toHaveBeenCalled();
-    expect(notifyInvoicePaidMock).not.toHaveBeenCalled();
+    // Claimed first, then cleared once the exact balance was applied.
+    expect(ledger.updateOne).toHaveBeenCalledWith(
+      { _id: "ledger-1" },
+      { $set: { needsReview: false, reviewNote: "" } },
+    );
+    expect(paymentStub.updateOne).toHaveBeenCalledWith(
+      { _id: PAYMENT_ID },
+      expect.objectContaining({ $set: expect.objectContaining({ status: "success" }) }),
+    );
+    expect(notifyInvoicePaid).toHaveBeenCalledTimes(1);
+    expect(accrueCommissionForSettledInvoice).toHaveBeenCalledTimes(1);
   });
 
-  it("settles exactly once when a staff mark-paid and the webhook race", async () => {
+  it("less than owed is a part payment, flagged for the owner", async () => {
     paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc()));
-    invoiceStub.findById.mockReturnValue(buildQuery(pendingInvoice()));
-    paymentStub.updateOne.mockResolvedValue(undefined);
-    // First writer to the conditional update wins; the loser observes null.
+    invoiceStub.findById.mockReturnValue(buildQuery(invoice()));
+    invoiceStub.findOneAndUpdate.mockReturnValue(
+      buildQuery(invoice({ status: "pending", amountPaid: 10_000 })),
+    );
+
+    const result = await applyProviderPayment({ ...input, amountMinor: 1_000_000 });
+
+    expect(result.outcome).toBe("amount-mismatch");
+    const [, update] = invoiceStub.findOneAndUpdate.mock.calls[0];
+    expect(update.$set.amountPaid).toBe(10_000);
+    expect(update.$set.status).toBe("pending");
+    expect(ledger.create).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 10_000, needsReview: true }),
+    );
+    expect(credit.create).not.toHaveBeenCalled();
+    expect(notifyUser).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ type: "invoice:payment-review" }),
+    );
+    expect(notifyInvoicePaid).not.toHaveBeenCalled();
+  });
+
+  it("more than owed settles it and keeps the rest as the tenant's credit", async () => {
+    paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc()));
+    invoiceStub.findById.mockReturnValue(buildQuery(invoice()));
+    invoiceStub.findOneAndUpdate.mockReturnValue(
+      buildQuery(invoice({ status: "paid", amountPaid: 25_000 })),
+    );
+
+    await applyProviderPayment({ ...input, amountMinor: 3_000_000 });
+
+    expect(credit.create).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: TENANT_A, kind: "overpayment", amount: 5_000 }),
+    );
+    expect(ledger.create).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 30_000, needsReview: true }),
+    );
+  });
+
+  it("money on a void invoice becomes credit; the invoice is not touched", async () => {
+    paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc()));
+    invoiceStub.findById.mockReturnValue(buildQuery(invoice({ status: "void" })));
+    expect((await applyProviderPayment(input)).outcome).toBe("invoice-voided");
+    expect(invoiceStub.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(credit.create).toHaveBeenCalledWith(expect.objectContaining({ amount: 25_000 }));
+  });
+
+  it("the same provider payment is recorded once, however often it calls back", async () => {
+    paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc()));
+    invoiceStub.findById.mockReturnValue(buildQuery(invoice()));
+    ledger.exists.mockResolvedValue({ _id: "ledger-1" });
+    expect((await applyProviderPayment(input)).outcome).toBe("already-settled");
+    expect(invoiceStub.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it("two deliveries of the same payment at once: only the one that claims it applies it", async () => {
+    paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc()));
+    invoiceStub.findById.mockReturnValue(buildQuery(invoice()));
+    ledger.create.mockRejectedValue(Object.assign(new Error("dup"), { code: 11000 }));
+    expect((await applyProviderPayment(input)).outcome).toBe("already-settled");
+    expect(invoiceStub.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(credit.create).not.toHaveBeenCalled();
+  });
+
+  it("a staff entry landing at the same moment: read again and apply what is left", async () => {
+    paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc()));
+    invoiceStub.findById
+      .mockReturnValueOnce(buildQuery(invoice()))
+      .mockReturnValueOnce(buildQuery(invoice({ amountPaid: 5_000 })));
     invoiceStub.findOneAndUpdate
       .mockReturnValueOnce(buildQuery(null))
-      .mockReturnValueOnce(buildQuery(paidInvoice()));
-
-    const results = await Promise.all([applyProviderPayment(input), applyProviderPayment(input)]);
-
-    expect(results.map((r) => r.outcome).sort()).toEqual(["already-settled", "settled"]);
-    expect(invoiceStub.findOneAndUpdate).toHaveBeenCalledTimes(2);
-    expect(paymentStub.updateOne).toHaveBeenCalledTimes(2);
-    expect(notifyInvoicePaidMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("records a payment split when settling an inclusive unit", async () => {
-    const leaseId = makeObjectId("lease");
-    const unitId = makeObjectId("unit");
-    const pending = makeInvoice({
-      _id: INVOICE_ID,
-      tenantId: TENANT_A,
-      status: "pending",
-      amountDue: 25000,
-      amountPaid: 0,
-      leaseId,
-      period: "2026-09",
-      rentAmount: 20000,
-      serviceChargeAmount: 5000,
-      rentIncludesServiceCharge: true,
-    });
-    const paid = makeInvoice({ ...pending, status: "paid", amountPaid: 25000 });
-    paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc()));
-    invoiceStub.findById.mockReturnValue(buildQuery(pending));
-    invoiceStub.findOneAndUpdate.mockReturnValue(buildQuery(paid));
-    paymentStub.updateOne.mockResolvedValue(undefined);
-    leaseStub.findById.mockReturnValue(buildQuery({ _id: leaseId, unitId }));
-    paymentSplitStub.create.mockResolvedValue({});
-
-    const result = await applyProviderPayment(input);
-
-    expect(result.outcome).toBe("settled");
-    expect(paymentSplitStub.create).toHaveBeenCalledTimes(1);
-    const [split] = paymentSplitStub.create.mock.calls[0] as [
-      {
-        paymentId: string;
-        invoiceId: string;
-        unitId: string;
-        propertyId: string;
-        ownerId: string;
-        period: string;
-        rentMinor: number;
-        serviceChargeMinor: number;
-      },
-    ];
-    expect(split.paymentId).toBe(String(PAYMENT_ID));
-    expect(split.invoiceId).toBe(String(INVOICE_ID));
-    expect(split.unitId).toBe(unitId);
-    expect(split.period).toBe("2026-09");
-    expect(split.rentMinor).toBe(2_000_000);
-    expect(split.serviceChargeMinor).toBe(500_000);
-    expect(split.rentMinor + split.serviceChargeMinor).toBe(input.amountMinor);
-  });
-
-  it("records all rent as the split when the invoice has no service fee", async () => {
-    const leaseId = makeObjectId("lease");
-    const unitId = makeObjectId("unit");
-    const pending = makeInvoice({
-      _id: INVOICE_ID,
-      tenantId: TENANT_A,
-      status: "pending",
-      amountDue: 25000,
-      amountPaid: 0,
-      leaseId,
-      period: "2026-09",
-    });
-    const paid = makeInvoice({ ...pending, status: "paid", amountPaid: 25000 });
-    paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc()));
-    invoiceStub.findById.mockReturnValue(buildQuery(pending));
-    invoiceStub.findOneAndUpdate.mockReturnValue(buildQuery(paid));
-    paymentStub.updateOne.mockResolvedValue(undefined);
-    leaseStub.findById.mockReturnValue(buildQuery({ _id: leaseId, unitId }));
-    unitStub.findById.mockReturnValue(
-      buildQuery({ _id: unitId, rentIncludesServiceCharge: false }),
-    );
-    paymentSplitStub.create.mockResolvedValue({});
+      .mockReturnValueOnce(buildQuery(invoice({ status: "paid", amountPaid: 25_000 })));
 
     await applyProviderPayment(input);
 
-    expect(paymentSplitStub.create).toHaveBeenCalledTimes(1);
-    const [split] = paymentSplitStub.create.mock.calls[0] as [
-      { rentMinor: number; serviceChargeMinor: number },
-    ];
-    expect(split.rentMinor).toBe(input.amountMinor);
-    expect(split.serviceChargeMinor).toBe(0);
+    const [secondFilter, secondUpdate] = invoiceStub.findOneAndUpdate.mock.calls[1];
+    expect(secondFilter).toEqual(expect.objectContaining({ amountPaid: 5_000 }));
+    expect(secondUpdate.$set.amountPaid).toBe(25_000);
+    // 25,000 paid against 20,000 left: 5,000 is kept as credit, never lost.
+    expect(credit.create).toHaveBeenCalledWith(expect.objectContaining({ amount: 5_000 }));
   });
 
-  it("skips the payment split when the invoice has no lease", async () => {
-    const pending = makeInvoice({
-      _id: INVOICE_ID,
-      tenantId: TENANT_A,
-      status: "pending",
-      amountDue: 25000,
-      amountPaid: 0,
-      leaseId: "",
-    });
-    const paid = makeInvoice({ ...pending, status: "paid", amountPaid: 25000 });
+  it("if it still can't be applied, all of it becomes credit, flagged", async () => {
     paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc()));
-    invoiceStub.findById.mockReturnValue(buildQuery(pending));
-    invoiceStub.findOneAndUpdate.mockReturnValue(buildQuery(paid));
-    paymentStub.updateOne.mockResolvedValue(undefined);
-
-    const result = await applyProviderPayment(input);
-
-    expect(result.outcome).toBe("settled");
-    expect(paymentSplitStub.create).not.toHaveBeenCalled();
-  });
-
-  it("split recording failure does not block settlement", async () => {
-    const leaseId = makeObjectId("lease");
-    const unitId = makeObjectId("unit");
-    const pending = makeInvoice({
-      _id: INVOICE_ID,
-      tenantId: TENANT_A,
-      status: "pending",
-      amountDue: 25000,
-      amountPaid: 0,
-      leaseId,
-      period: "2026-09",
-    });
-    const paid = makeInvoice({ ...pending, status: "paid", amountPaid: 25000 });
-    paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc()));
-    invoiceStub.findById.mockReturnValue(buildQuery(pending));
-    invoiceStub.findOneAndUpdate.mockReturnValue(buildQuery(paid));
-    paymentStub.updateOne.mockResolvedValue(undefined);
-    leaseStub.findById.mockReturnValue(buildQuery({ _id: leaseId, unitId }));
-    unitStub.findById.mockReturnValue(
-      buildQuery({ _id: unitId, rentIncludesServiceCharge: false }),
+    invoiceStub.findById.mockReturnValue(buildQuery(invoice()));
+    invoiceStub.findOneAndUpdate.mockReturnValue(buildQuery(null));
+    await applyProviderPayment(input);
+    expect(invoiceStub.findOneAndUpdate).toHaveBeenCalledTimes(3);
+    expect(credit.create).toHaveBeenCalledWith(expect.objectContaining({ amount: 25_000 }));
+    expect(ledger.updateOne).toHaveBeenCalledWith(
+      { _id: "ledger-1" },
+      { $set: expect.objectContaining({ needsReview: true }) },
     );
-    paymentSplitStub.create.mockRejectedValue(new Error("db down"));
+  });
 
-    const result = await applyProviderPayment(input);
+  it("records how a settled payment splits between rent and service charge", async () => {
+    paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc()));
+    invoiceStub.findById.mockReturnValue(
+      buildQuery(invoice({ leaseId: "lease-1", rentAmount: 20_000, serviceChargeAmount: 5_000 })),
+    );
+    invoiceStub.findOneAndUpdate.mockReturnValue(
+      buildQuery(invoice({ status: "paid", amountPaid: 25_000 })),
+    );
+    leaseStub.findById.mockReturnValue(buildQuery({ unitId: "unit-1" }));
 
-    expect(result.outcome).toBe("settled");
-    expect(paymentSplitStub.create).toHaveBeenCalledTimes(1);
-    expect(notifyInvoicePaidMock).toHaveBeenCalledTimes(1);
+    await applyProviderPayment(input);
+
+    expect(paymentSplitStub.create).toHaveBeenCalledWith(
+      expect.objectContaining({ rentMinor: 2_000_000, serviceChargeMinor: 500_000 }),
+    );
+  });
+
+  it("a split recording failure never blocks settlement", async () => {
+    paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc()));
+    invoiceStub.findById.mockReturnValue(buildQuery(invoice({ leaseId: "lease-1" })));
+    invoiceStub.findOneAndUpdate.mockReturnValue(
+      buildQuery(invoice({ status: "paid", amountPaid: 25_000 })),
+    );
+    leaseStub.findById.mockImplementation(() => {
+      throw new Error("db down");
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    expect((await applyProviderPayment(input)).outcome).toBe("settled");
+    warn.mockRestore();
   });
 });

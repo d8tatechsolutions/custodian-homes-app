@@ -11,8 +11,16 @@ vi.mock("@/lib/mongoose", () => ({
 }));
 vi.mock("@/lib/notifications", () => ({
   notifyInvoicePaid: vi.fn().mockResolvedValue(true),
+  notifyUser: vi.fn().mockResolvedValue(true),
 }));
 vi.mock("@/models/Payment", () => ({ Payment: getModelStubs().payment }));
+vi.mock("@/models/InvoicePayment", () => ({
+  InvoicePayment: getModelStubs().invoicePayment,
+  TenantCredit: getModelStubs().tenantCredit,
+}));
+vi.mock("@/models/ManagerAppointment", () => ({
+  ManagerAppointment: getModelStubs().managerAppointment,
+}));
 vi.mock("@/models/Invoice", () => ({ Invoice: getModelStubs().invoice }));
 
 import { POST } from "@/app/api/v1/payments/paystack/webhook/route";
@@ -209,7 +217,7 @@ describe("POST /api/v1/payments/paystack/webhook", () => {
       { $set: Record<string, unknown> },
     ];
     const set = updateData.$set;
-    expect(filter).toEqual({ _id: INVOICE_ID, status: { $in: ["pending", "new", "draft"] } });
+    expect(filter).toEqual(expect.objectContaining({ _id: INVOICE_ID, amountPaid: 0 }));
     expect(set.status).toBe("paid");
     expect(set.amountPaid).toBe(25000);
     expect(set.method).toBe("Card");
@@ -228,9 +236,11 @@ describe("POST /api/v1/payments/paystack/webhook", () => {
   });
 
   it("delivering the same charge.success twice settles exactly once", async () => {
-    paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc()));
-    // First delivery finds the pending invoice and settles it; the replay then
-    // sees the paid invoice and takes the catch-up path.
+    // The first delivery settles and marks the payment a success; the replay
+    // finds it settled and records nothing more.
+    paymentStub.findOne
+      .mockReturnValueOnce(buildQuery(paymentDoc()))
+      .mockReturnValueOnce(buildQuery({ ...paymentDoc(), status: "success" }));
     invoiceStub.findById
       .mockReturnValueOnce(buildQuery(pendingInvoice()))
       .mockReturnValueOnce(buildQuery(paidInvoice()));
@@ -243,7 +253,7 @@ describe("POST /api/v1/payments/paystack/webhook", () => {
     expect(first.status).toBe(200);
     expect(second.status).toBe(200);
     expect(invoiceStub.findOneAndUpdate).toHaveBeenCalledTimes(1);
-    expect(paymentStub.updateOne).toHaveBeenCalledTimes(2);
+    expect(paymentStub.updateOne).toHaveBeenCalledTimes(1);
     expect(notifyInvoicePaidMock).toHaveBeenCalledTimes(1);
   });
 });

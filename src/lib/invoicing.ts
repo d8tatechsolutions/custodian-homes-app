@@ -179,13 +179,17 @@ export function canIssue(status: DerivedInvoiceStatus): boolean {
 }
 
 /**
- * Online payment guard — deliberately narrower than `canMarkPaid`: only a
- * stored `pending` invoice with zero balance is payable online (drafts are not
- * payable online, and a partially-paid invoice has no full-settlement charge
- * path in this round).
+ * Online payment guard: an issued, open invoice with something left to pay.
+ * After a part payment (cash, say) the rest can be paid online (decision
+ * PAY-5, 2026-12-03); the charge is always the remaining balance.
  */
-export function canPayOnline(invoice: { status: string; amountPaid: number }): boolean {
-  return isOpenInvoiceStatus(invoice.status) && invoice.amountPaid === 0;
+export function canPayOnline(invoice: {
+  status: string;
+  amountPaid: number;
+  amountDue?: number;
+}): boolean {
+  const left = invoice.amountDue === undefined ? 1 : invoice.amountDue - invoice.amountPaid;
+  return isOpenInvoiceStatus(invoice.status) && left > 0;
 }
 
 /**
