@@ -36,6 +36,17 @@ describe("buildInvoiceForLease", () => {
     });
   });
 
+  it("bills each month at the rent in force that month (TEN-2)", () => {
+    const changed = lease({
+      rentChanges: [
+        { fromAmount: 25000, toAmount: 28000, effectivePeriod: "2026-10", status: "scheduled" },
+      ],
+    });
+    const now = new Date("2026-09-01T00:00:00.000Z");
+    expect(buildInvoiceForLease(changed, "2026-09", now).amountDue).toBe(25000);
+    expect(buildInvoiceForLease(changed, "2026-10", now).amountDue).toBe(28000);
+  });
+
   it("uses the lease rentAmount as amountDue", () => {
     const draft = buildInvoiceForLease(lease({ rentAmount: 45000 }), "2026-09", new Date());
     expect(draft.amountDue).toBe(45000);

@@ -70,6 +70,29 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     );
   }
 
+  const rentChanges =
+    parsed.data.rentAmount !== undefined && parsed.data.rentAmount !== lease.rentAmount;
+  if (rentChanges) {
+    // TEN-2: rent is the owner's or property manager's to set, and once a
+    // month has been billed it changes only with notice (Change rent).
+    const actor = await auditActorFrom(request);
+    if (actor.role !== "admin" && actor.role !== "system-admin") {
+      return NextResponse.json(
+        { error: "Only the owner or the property manager can change the rent" },
+        { status: 403 },
+      );
+    }
+    const waiting = (lease.rentChanges ?? []).some(
+      (c: { status?: string }) => c.status === "scheduled",
+    );
+    if (waiting || (await Invoice.exists({ leaseId: id }))) {
+      return NextResponse.json(
+        { error: "This lease has been billed. Use Change rent so the tenant gets notice." },
+        { status: 409 },
+      );
+    }
+  }
+
   const updateData: Record<string, unknown> = {};
   if (parsed.data.rentAmount !== undefined) updateData.rentAmount = parsed.data.rentAmount;
   if (parsed.data.startDate !== undefined) updateData.startDate = parsed.data.startDate;

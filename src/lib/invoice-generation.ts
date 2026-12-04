@@ -1,4 +1,5 @@
 import { computeDueDate, periodRange } from "@/lib/invoicing";
+import { type RentChangeLike, rentForPeriod } from "@/lib/rent-period";
 import type { ServiceFeeBreakdownItem, UnitServiceFee } from "@/lib/service-fees";
 
 export interface InvoiceLease {
@@ -11,6 +12,8 @@ export interface InvoiceLease {
   unitId?: string;
   billingAccountId?: string;
   rentAmount: number;
+  // TEN-2: a month is billed at the rent in force that month.
+  rentChanges?: RentChangeLike[] | null;
   frequency: string;
   startDate: Date;
   endDate?: Date | null;
@@ -73,7 +76,7 @@ export function buildInvoiceForLease(
   now: Date,
   serviceFee: UnitServiceFee | null = null,
 ): InvoiceDraft {
-  const rentAmount = lease.rentAmount;
+  const rentAmount = rentForPeriod(lease, period);
   let amountDue: number;
   let rentAmountField: number;
   let serviceChargeAmountField: number;

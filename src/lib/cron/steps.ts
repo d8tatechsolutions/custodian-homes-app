@@ -9,6 +9,7 @@ import { runWeeklyDigest } from "@/lib/marketing-digest";
 import { remindUnpaidMoveIns } from "@/lib/move-in";
 import { notifyOverdueInvoices } from "@/lib/notifications";
 import { indexPublishedPhotos } from "@/lib/property-publish";
+import { applyDueRentChanges } from "@/lib/rent-changes";
 import { expireSaleRequests } from "@/lib/sale-requests";
 import { runVisitReminders } from "@/lib/visit-service";
 import { BrokerListing } from "@/models/BrokerListing";
@@ -17,6 +18,12 @@ import { SaleListing } from "@/models/SaleListing";
 /** Ordered list of daily steps. Later phases append their steps here. */
 export function dailySteps(): CronStep[] {
   return [
+    {
+      // TEN-2: a rent change whose month has started becomes the lease rent.
+      // First, so anything billed later in the run uses it.
+      name: "rent-changes",
+      run: async (now) => applyDueRentChanges(now),
+    },
     {
       // Rent overdue reminders for every tenant, not only when someone opens an
       // invoice list. Each invoice is notified once (dedupe key), so a daily run

@@ -147,6 +147,8 @@ const ACTION_LABELS: Record<string, string> = {
   "lease.created": "Lease started",
   "lease.updated": "Lease changed",
   "lease.ended": "Lease ended",
+  "lease.rent_change_scheduled": "Rent change set",
+  "lease.rent_change_cancelled": "Rent change cancelled",
   "lease.deleted": "Lease deleted",
   "tenant.created": "Tenant added",
   "tenant.updated": "Tenant updated",

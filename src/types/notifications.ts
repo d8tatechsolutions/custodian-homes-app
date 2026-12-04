@@ -38,6 +38,7 @@ export type NotificationType =
   | "application:moving-in"
   | "application:decided"
   | "deposit:deductions"
+  | "lease:rent-change"
   | "development:reservation"
   | "development:update"
   | "development:broker"
