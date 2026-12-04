@@ -34,6 +34,12 @@ export interface Invoice {
   paidBy?: string;
   paidByRole?: string;
   overdue: boolean;
+  /** rent, move_in (deposit and first month) or a one-off charge. */
+  kind?: "rent" | "move_in" | "charge";
+  /** The deposit part of amountDue (move-in invoices). */
+  depositAmount?: number;
+  /** Extra lines included in amountDue: balance brought forward, late fee, water. */
+  lines?: Array<{ kind: string; label: string; amount: number }>;
   createdAt?: string;
   updatedAt?: string;
   /**

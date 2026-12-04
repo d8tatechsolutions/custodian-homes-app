@@ -51,7 +51,24 @@ export interface IInvoice {
   rentIncludesServiceCharge: boolean;
   // Staff-only itemized snapshot. Tenant serialization omits this field.
   serviceFeeItems: InvoiceServiceFeeItem[];
+  /**
+   * What the invoice is for (client decisions 2026-12-03): monthly rent, the
+   * move-in invoice (deposit and first month, TEN-1/DEP-1), or a one-off charge.
+   */
+  kind?: "rent" | "move_in" | "charge";
+  /** The deposit part of amountDue (move-in invoices). Never rent, never commission. */
+  depositAmount?: number;
+  /** The application a move-in invoice belongs to. */
+  applicationId?: string;
+  /** Extra lines included in amountDue: balance brought forward, late fee, water. */
+  lines?: InvoiceLine[];
   deletedAt?: Date | null;
+}
+
+export interface InvoiceLine {
+  kind: "brought_forward" | "late_fee" | "water" | "other";
+  label: string;
+  amount: number;
 }
 
 const invoiceSchema = new Schema<IInvoice>(
@@ -104,6 +121,26 @@ const invoiceSchema = new Schema<IInvoice>(
       ],
       default: [],
     },
+    kind: { type: String, enum: ["rent", "move_in", "charge"], default: "rent" },
+    depositAmount: { type: Number, min: 0, default: 0 },
+    applicationId: { type: String, default: "" },
+    lines: {
+      type: [
+        new Schema<InvoiceLine>(
+          {
+            kind: {
+              type: String,
+              enum: ["brought_forward", "late_fee", "water", "other"],
+              required: true,
+            },
+            label: { type: String, required: true, maxlength: 150 },
+            amount: { type: Number, required: true },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
     deletedAt: { type: Date, default: null },
   },
   {
@@ -118,6 +155,10 @@ invoiceSchema.index({ propertyId: 1, period: 1 });
 invoiceSchema.index({ unitId: 1, period: 1 });
 invoiceSchema.index({ status: 1, dueDate: 1 });
 invoiceSchema.index({ ownerId: 1, status: 1 });
+invoiceSchema.index(
+  { applicationId: 1 },
+  { partialFilterExpression: { applicationId: { $gt: "" } } },
+);
 // Invoice numbers are unique among live, issued invoices. Drafts carry no
 // number ("") and are excluded, so any number of draft templates can coexist.
 //

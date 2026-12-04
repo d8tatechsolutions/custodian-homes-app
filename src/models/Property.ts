@@ -120,6 +120,20 @@ const propertySchema = new Schema(
       default: null,
       _id: false,
     },
+    // How tenants are billed here (client decisions 2026-12-03; see lib/property-billing).
+    billing: {
+      dueDay: { type: Number, min: 1, max: 28, default: 5 },
+      prorate: { type: Boolean, default: false },
+      depositMonths: { type: Number, min: 0, max: 12, default: 1 },
+      noticeDays: { type: Number, min: 0, max: 365, default: 30 },
+      rentNoticeDays: { type: Number, min: 0, max: 365, default: 30 },
+      lateFee: {
+        percent: { type: Number, min: 0, max: 100, default: 0 },
+        cap: { type: Number, min: 0, default: 0 },
+        afterDays: { type: Number, min: 0, max: 90, default: 7 },
+      },
+      waterRate: { type: Number, min: 0, default: 0 },
+    },
     // Date the property construction / project was completed.
     dateCompleted: { type: Date, default: null },
     // Baseline purpose of the property; can be overridden at block, floor, unit levels.
