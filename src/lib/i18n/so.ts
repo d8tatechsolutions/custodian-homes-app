@@ -4643,4 +4643,8 @@ export const SO: Readonly<Record<string, string>> = {
   "The password or the code is not right": "Erayga sirta ama koodhku sax ma aha",
   "Too many attempts for this account. Try again later.":
     "Isku dayo aad u badan akoonkan. Mar dambe isku day.",
+  "Confirm your email": "Xaqiiji iimaylkaaga",
+  "Your account's email is not confirmed yet. Confirm it before {date}, or the empty account will be removed.":
+    "Iimaylka akoonkaaga weli lama xaqiijin. Xaqiiji ka hor {date}, haddii kale akoonka madhan waa la tirtiri doonaa.",
+  "Your account": "Akoonkaaga",
 };

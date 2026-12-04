@@ -27,6 +27,8 @@ export interface IUser {
   staffTitle?: "" | "agent";
   /** Owner accounts only: an owner, a property manager or a developer. */
   accountType?: AccountType;
+  /** ACC-4: when an unconfirmed, empty account was reminded it will be removed. */
+  cleanupReminderAt?: Date | null;
   /** ACC-6: two-step sign-in (never selected unless asked for with "+twoFactor"). */
   twoFactor?: {
     enabled?: boolean;
@@ -132,6 +134,8 @@ const userSchema = new Schema<IUser>(
     // (same permissions as a caretaker; label only).
     staffTitle: { type: String, enum: ["", "agent"], default: "" },
     accountType: { type: String, enum: [...ACCOUNT_TYPES], default: "owner" },
+    // ACC-4: reminder before an unconfirmed, empty account is removed.
+    cleanupReminderAt: { type: Date, default: null },
     // ACC-6: two-step sign-in. The secret is encrypted and never selected by default.
     twoFactor: {
       type: new Schema(

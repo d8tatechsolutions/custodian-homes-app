@@ -42,6 +42,7 @@ export type NotificationType =
   | "invoice:receipt"
   | "invoice:charge-dispute"
   | "broker:commission"
+  | "account:cleanup"
   | "application:moving-in"
   | "application:decided"
   | "deposit:deductions"

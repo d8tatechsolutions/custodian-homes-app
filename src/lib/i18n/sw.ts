@@ -4623,4 +4623,8 @@ export const SW: Readonly<Record<string, string>> = {
   "The password or the code is not right": "Nenosiri au nambari si sahihi",
   "Too many attempts for this account. Try again later.":
     "Majaribio mengi mno kwa akaunti hii. Jaribu tena baadaye.",
+  "Confirm your email": "Thibitisha barua pepe yako",
+  "Your account's email is not confirmed yet. Confirm it before {date}, or the empty account will be removed.":
+    "Barua pepe ya akaunti yako bado haijathibitishwa. Ithibitishe kabla ya {date}, la sivyo akaunti tupu itaondolewa.",
+  "Your account": "Akaunti yako",
 };

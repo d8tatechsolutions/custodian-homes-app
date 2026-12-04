@@ -57,6 +57,7 @@ const TYPE_LABELS: Record<AppNotification["type"], string> = {
   "invoice:receipt": "Receipt",
   "invoice:charge-dispute": "Charge disputed",
   "broker:commission": "Commission",
+  "account:cleanup": "Your account",
   "application:moving-in": "Moving in",
   "application:decided": "Application",
   "deposit:deductions": "Deposit",

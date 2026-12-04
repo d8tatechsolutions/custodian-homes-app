@@ -1,3 +1,4 @@
+import { runAccountCleanup } from "@/lib/account-cleanup";
 import { expireBids } from "@/lib/broker-bids";
 import { runCommissionClawbacks } from "@/lib/commission-settlement";
 import type { CronStep } from "@/lib/cron/daily";
@@ -60,6 +61,11 @@ export function dailySteps(): CronStep[] {
       // BRK-1: commission on a tenant who left within 3 months is taken back.
       name: "commission-clawbacks",
       run: async (now) => runCommissionClawbacks(now),
+    },
+    {
+      // ACC-4: unconfirmed, empty accounts: a reminder at 7 days, removed at 30.
+      name: "account-cleanup",
+      run: async (now) => runAccountCleanup(now),
     },
     {
       // Rent overdue reminders for every tenant, not only when someone opens an
