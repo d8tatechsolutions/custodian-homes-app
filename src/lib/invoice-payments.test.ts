@@ -24,6 +24,7 @@ import {
   checkPaymentDate,
   confirmPendingPayment,
   invoiceHasPayments,
+  payOpenInvoicesFrom,
   recordManualPayment,
   recordRefund,
   reversePayment,
@@ -234,5 +235,30 @@ describe("credit and refunds (PAY-1, PAY-8)", () => {
       /more than the tenant's credit/,
     );
     expect(tenantCredit.deleteOne).toHaveBeenCalled();
+  });
+});
+
+describe("paying invoices from a deposit (DEP-3)", () => {
+  it("oldest first, never more than the deposit", async () => {
+    invoiceStub.find.mockReturnValue(
+      buildQuery([
+        invoice({ _id: "old", amountDue: 5_000 }),
+        invoice({ _id: "new", amountDue: 10_000 }),
+      ]),
+    );
+    invoiceStub.findOneAndUpdate
+      .mockReturnValueOnce(buildQuery(invoice({ _id: "old", status: "paid", amountPaid: 5_000 })))
+      .mockReturnValueOnce(buildQuery(invoice({ _id: "new", amountPaid: 3_000 })));
+    const result = await payOpenInvoicesFrom({
+      tenantId: "t1",
+      amount: 8_000,
+      method: "Other",
+      reference: "Taken from the deposit",
+      actor: owner,
+    });
+    expect(result.used).toBe(8_000);
+    expect(invoiceStub.find).toHaveBeenCalledWith(expect.objectContaining({ tenantId: "t1" }));
+    const amounts = ledger.create.mock.calls.map((c) => (c[0] as { amount: number }).amount);
+    expect(amounts).toEqual([5_000, 3_000]);
   });
 });

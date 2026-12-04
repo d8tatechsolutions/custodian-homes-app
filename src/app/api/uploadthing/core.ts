@@ -126,6 +126,28 @@ export const ourFileRouter = {
       key: file.key,
       name: file.name,
     })),
+
+  /** Photos of damage for deposit deductions (decision DEP-2): owner accounts only. */
+  depositEvidence: f({
+    image: { maxFileSize: "4MB", maxFileCount: 6 },
+  })
+    .middleware(async ({ req, files }) => {
+      const auth = await authenticateSession(req);
+      if (!auth) throw new UploadThingError({ code: "FORBIDDEN", message: "Unauthorized" });
+      const rejected = uploadRejection(files, { allowPdf: false });
+      if (rejected) throw new UploadThingError({ code: "BAD_REQUEST", message: rejected });
+      await connectToDatabase();
+      const user = await User.findById(auth.userId).select("isActive role").lean();
+      if (!user?.isActive || (user.role !== "admin" && user.role !== "system-admin"))
+        throw new UploadThingError({ code: "FORBIDDEN", message: "Unauthorized" });
+      return { uploadedBy: auth.userId };
+    })
+    .onUploadComplete(async ({ file, metadata }) => ({
+      uploadedBy: metadata.uploadedBy,
+      ufsUrl: file.ufsUrl,
+      key: file.key,
+      name: file.name,
+    })),
 } satisfies FileRouter;
 
 export type OurFileRouter = typeof ourFileRouter;

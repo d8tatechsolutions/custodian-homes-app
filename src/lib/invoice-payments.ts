@@ -739,3 +739,78 @@ export async function creditHistory(tenantId: string) {
     })),
   };
 }
+
+/**
+ * Pays a tenant's open invoices, oldest first, out of money already held for
+ * them (the deposit at move-out, decision DEP-3). Each invoice gets its own
+ * ledger record. Returns what was used; anything not used is left over.
+ */
+export async function payOpenInvoicesFrom(input: {
+  tenantId: string;
+  amount: number;
+  method: string;
+  reference: string;
+  actor: LedgerActor;
+}): Promise<{ used: number }> {
+  await connectToDatabase();
+  let left = MONEY(input.amount);
+  let used = 0;
+  const open = (await Invoice.find({
+    tenantId: input.tenantId,
+    status: { $in: [...OPEN_INVOICE_STATUSES] },
+    deletedAt: null,
+  })
+    .sort({ dueDate: 1 })
+    .limit(200)
+    .lean()) as InvoiceForPayment[];
+  for (const row of open) {
+    if (left <= 0) break;
+    let invoice: InvoiceForPayment | null = row;
+    for (let attempt = 0; attempt < 3 && invoice; attempt += 1) {
+      const owed = MONEY(invoice.amountDue - (invoice.amountPaid ?? 0));
+      const amount = MONEY(Math.min(owed, left));
+      if (amount <= 0 || !isOpen(invoice.status)) break;
+      const updated = await addToInvoice(invoice, amount, new Date(), input.actor, input.method);
+      if (updated) {
+        await InvoicePayment.create({
+          invoiceId: String(invoice._id),
+          tenantId: invoice.tenantId,
+          propertyId: invoice.propertyId,
+          ownerId: invoice.ownerId,
+          amount,
+          method: input.method,
+          reference: input.reference,
+          paidOn: new Date(),
+          source: "manual",
+          status: "recorded",
+          receiptNumber: await nextReceiptNumber(invoice),
+          recordedByUserId: input.actor.userId,
+          recordedByRole: input.actor.role,
+        });
+        left = MONEY(left - amount);
+        used = MONEY(used + amount);
+        await afterSettled(updated);
+        break;
+      }
+      invoice = (await Invoice.findById(invoice._id).lean()) as InvoiceForPayment | null;
+    }
+  }
+  return { used };
+}
+
+/** What a tenant still owes on issued invoices. */
+export async function outstandingFor(tenantId: string): Promise<number> {
+  await connectToDatabase();
+  const rows = (await Invoice.aggregate([
+    {
+      $match: {
+        tenantId,
+        status: { $in: [...OPEN_INVOICE_STATUSES] },
+        deletedAt: null,
+      },
+    },
+    { $group: { _id: null, due: { $sum: "$amountDue" }, paid: { $sum: "$amountPaid" } } },
+  ])) as { due?: number; paid?: number }[] | undefined;
+  const row = rows?.[0];
+  return MONEY(Math.max(0, (row?.due ?? 0) - (row?.paid ?? 0)));
+}

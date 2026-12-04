@@ -45,6 +45,7 @@ export const NOTIFICATION_TYPES = [
   "invoice:payment-review",
   "application:moving-in",
   "application:decided",
+  "deposit:deductions",
   // Developers
   "development:reservation",
   "development:update",

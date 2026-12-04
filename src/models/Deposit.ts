@@ -47,6 +47,8 @@ const depositSchema = new Schema(
     /** Unpaid rent taken from the deposit when the tenancy ended (DEP-3). */
     debtCovered: { type: Number, min: 0, default: 0 },
     refundedAmount: { type: Number, min: 0, default: 0 },
+    refundMethod: { type: String, default: "", maxlength: 30 },
+    refundReference: { type: String, default: "", trim: true, maxlength: 100 },
     settledAt: { type: Date, default: null },
     settledByUserId: { type: String, default: "" },
     recordedByUserId: { type: String, default: "" },

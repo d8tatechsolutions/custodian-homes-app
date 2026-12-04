@@ -37,6 +37,7 @@ export type NotificationType =
   | "invoice:payment-review"
   | "application:moving-in"
   | "application:decided"
+  | "deposit:deductions"
   | "development:reservation"
   | "development:update"
   | "development:broker"
