@@ -113,7 +113,7 @@ export async function POST(request: NextRequest) {
   if (body.action === "disable") {
     if (twoFactorRequiredFor(user.role)) {
       return NextResponse.json(
-        { error: "System administrators must keep two-step sign-in on" },
+        { error: "Your account must keep two-step sign-in on" },
         { status: 403 },
       );
     }

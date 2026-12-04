@@ -203,7 +203,7 @@ export async function POST(request: Request) {
       }
 
       // ACC-6: with two-step sign-in on, the code comes before the session.
-      // A system administrator who has not set it up must do so now.
+      // A role that must have it (none since 2026-12-04) sets it up now.
       const twoFactor = await twoFactorOf(String(user._id));
       if (twoFactor?.enabled) {
         return NextResponse.json({

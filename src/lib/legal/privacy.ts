@@ -105,7 +105,7 @@ export const PRIVACY: LegalDocs = {
           [
             "every connection is encrypted (HTTPS);",
             "passwords are hashed, and ID numbers and authenticator keys are encrypted;",
-            "you can turn on two-step sign-in (a code from an authenticator app after your password); platform administrators must use it;",
+            "you can turn on two-step sign-in (a code from an authenticator app after your password);",
             "your sign-in is kept in a secure cookie that page scripts cannot read; changing your password signs out every other device;",
             "access is by role, sensitive changes are recorded, and repeated attempts are limited.",
           ],
@@ -250,7 +250,7 @@ export const PRIVACY: LegalDocs = {
           [
             "kila muunganisho umesimbwa (HTTPS);",
             "manenosiri yamehashiwa, na nambari za kitambulisho na funguo za programu za uthibitishaji zimesimbwa;",
-            "unaweza kuwasha kuingia kwa hatua mbili (nambari kutoka programu ya uthibitishaji baada ya nenosiri lako); wasimamizi wa jukwaa lazima wakitumie;",
+            "unaweza kuwasha kuingia kwa hatua mbili (nambari kutoka programu ya uthibitishaji baada ya nenosiri lako);",
             "kuingia kwako huhifadhiwa kwenye kidakuzi salama ambacho hati za ukurasa haziwezi kukisoma; kubadilisha nenosiri lako huondoa kila kifaa kingine;",
             "ufikiaji ni kwa jukumu, mabadiliko nyeti hurekodiwa, na majaribio yanayorudiwa yanadhibitiwa.",
           ],
@@ -395,7 +395,7 @@ export const PRIVACY: LegalDocs = {
           [
             "xiriir kasta waa sir (HTTPS);",
             "erayada sirta waa la hash gareeyay, lambarrada aqoonsiga iyo furayaasha barnaamijyada xaqiijintuna waa sir;",
-            "waxaad shidi kartaa gelitaanka laba-tallaabo (koodh ka yimaada barnaamij xaqiijin kadib erayga sirta); maamulayaasha madashu waa inay isticmaalaan;",
+            "waxaad shidi kartaa gelitaanka laba-tallaabo (koodh ka yimaada barnaamij xaqiijin kadib erayga sirta);",
             "gelitaankaaga waxaa lagu hayaa cookie ammaan ah oo qoraallada bogga aysan akhrin karin; beddelka erayga sirta wuxuu ka saaraa qalab kasta oo kale;",
             "helitaanku waa door ahaan, isbeddelada xasaasiga ah waa la diiwaangeliyaa, isku dayada soo noqnoqdana waa la xaddidaa.",
           ],

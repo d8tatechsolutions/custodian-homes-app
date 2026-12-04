@@ -4618,8 +4618,8 @@ export const SW: Readonly<Record<string, string>> = {
   "Enter the 6-digit code": "Weka nambari ya tarakimu 6",
   "Two-step sign-in is already on": "Kuingia kwa hatua mbili tayari kumewashwa",
   "Two-step sign-in is not on": "Kuingia kwa hatua mbili hakujawashwa",
-  "System administrators must keep two-step sign-in on":
-    "Wasimamizi wa mfumo lazima waache kuingia kwa hatua mbili kukiwa kumewashwa",
+  "Your account must keep two-step sign-in on":
+    "Akaunti yako lazima iache kuingia kwa hatua mbili kukiwa kumewashwa",
   "The password or the code is not right": "Nenosiri au nambari si sahihi",
   "Too many attempts for this account. Try again later.":
     "Majaribio mengi mno kwa akaunti hii. Jaribu tena baadaye.",

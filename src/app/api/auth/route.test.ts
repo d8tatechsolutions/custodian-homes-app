@@ -850,13 +850,13 @@ describe("POST /api/auth — two-step sign-in (ACC-6)", () => {
     expect(res.headers.get("set-cookie") ?? "").not.toContain("ch-session=");
   });
 
-  it("a system administrator without it must set it up first", async () => {
+  it("a system administrator without it signs in with the password alone (optional since 2026-12-04)", async () => {
     user.findOne.mockReturnValue(buildQuery(await account("system-admin")));
     const res = await signin();
     const body = await json(res);
-    expect(body.twoFactorSetupRequired).toBe(true);
-    expect(String(body.qr)).toContain("<svg");
-    expect(res.headers.get("set-cookie") ?? "").not.toContain("ch-session=");
+    expect(body.twoFactorSetupRequired).toBeUndefined();
+    expect(body.twoFactorRequired).toBeUndefined();
+    expect(res.headers.get("set-cookie") ?? "").toContain("ch-session=");
   });
 
   it("the right code then signs in; a wrong one does not", async () => {

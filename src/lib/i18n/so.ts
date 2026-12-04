@@ -4638,8 +4638,8 @@ export const SO: Readonly<Record<string, string>> = {
   "Enter the 6-digit code": "Geli koodhka 6-da god ah",
   "Two-step sign-in is already on": "Gelitaanka laba-tallaabo horey ayuu u shidnaa",
   "Two-step sign-in is not on": "Gelitaanka laba-tallaabo ma shidna",
-  "System administrators must keep two-step sign-in on":
-    "Maamulayaasha nidaamku waa inay gelitaanka laba-tallaabo shidan ku hayaan",
+  "Your account must keep two-step sign-in on":
+    "Akoonkaagu waa inuu gelitaanka laba-tallaabo shidan ku hayaa",
   "The password or the code is not right": "Erayga sirta ama koodhku sax ma aha",
   "Too many attempts for this account. Try again later.":
     "Isku dayo aad u badan akoonkan. Mar dambe isku day.",
