@@ -4234,4 +4234,41 @@ export const SO: Readonly<Record<string, string>> = {
   "Rent change not found": "Beddelka kirada lama helin",
   "Only a change that has not started can be cancelled":
     "Beddel aan weli bilaaban oo keliya ayaa la joojin karaa",
+  "Month to month (no end date)": "Bil ka bil (taariikh dhammaad ma leh)",
+  "New end date": "Taariikhda dhammaadka cusub",
+  "{date}: term set to end on {end}": "{date}: muddada waxaa loo dejiyay inay ku dhammaato {end}",
+  "{date}: changed to month to month": "{date}: waxaa loo beddelay bil ka bil",
+  "Set end date": "Deji taariikhda dhammaadka",
+  "No rent invoices are made after the end date. Renew it, or vacate the unit.":
+    "Wax qaansheeg kiro ah lama sameeyo taariikhda dhammaadka kadib. Cusboonaysii, ama bannee unugga.",
+  "Ends on {date}": "Wuxuu dhammaanayaa {date}",
+  "Ended on {date}": "Wuxuu dhammaaday {date}",
+  "Lease term saved. The tenant has been told.":
+    "Muddada heshiiska waa la kaydiyay. Kiraystaha waa loo sheegay.",
+  "The lease now runs month to month. The tenant has been told.":
+    "Heshiisku hadda waa bil ka bil. Kiraystaha waa loo sheegay.",
+  "Lease renewal": "Cusboonaysiinta heshiiska",
+  "Lease term set or renewed": "Muddada heshiiska waa la dejiyay ama la cusboonaysiiyay",
+  "Lease renewed": "Heshiiska waa la cusboonaysiiyay",
+  "Lease term set": "Muddada heshiiska waa la dejiyay",
+  "Your lease now runs until {date}.": "Heshiiskaagu hadda wuxuu socdaa ilaa {date}.",
+  "Your lease now continues month to month.": "Heshiiskaagu hadda wuxuu u socdaa bil ka bil.",
+  "A lease ends soon": "Heshiis ayaa dhowaan dhammaanaya",
+  "A lease has ended": "Heshiis ayaa dhammaaday",
+  "The lease of {name} ends on {date}. Renew it, or let it end.":
+    "Heshiiska {name} wuxuu dhammaanayaa {date}. Cusboonaysii, ama u daa inuu dhammaado.",
+  "The lease of {name} ended on {date}. No more rent invoices are made for it: renew it, or vacate the unit.":
+    "Heshiiska {name} wuxuu dhammaaday {date}. Qaansheeg kiro ah looma sameeyo mar dambe: cusboonaysii, ama bannee unugga.",
+  "Only the owner or the property manager can change the lease term":
+    "Milkiilaha ama maamulaha hantida oo keliya ayaa beddeli kara muddada heshiiska",
+  "Only an active lease can be renewed": "Heshiis socda oo keliya ayaa la cusboonaysiin karaa",
+  "Choose the end date": "Dooro taariikhda dhammaadka",
+  "The end date must be in the future": "Taariikhda dhammaadku waa inay mustaqbalka ahaataa",
+  "The end date must be after the lease starts":
+    "Taariikhda dhammaadku waa inay ka dambaysaa bilowga heshiiska",
+  "A renewal must end after the current end date":
+    "Cusboonaysiintu waa inay ku dhammaataa taariikhda dhammaadka hadda kadib",
+  "A term can be at most 10 years": "Muddadu waxay noqon kartaa ugu badnaan 10 sano",
+  "The lease already runs month to month": "Heshiisku horey ayuu bil ka bil u ahaa",
+  "The lease changed. Try again.": "Heshiisku wuu isbeddelay. Isku day mar kale.",
 };

@@ -4221,4 +4221,41 @@ export const SW: Readonly<Record<string, string>> = {
   "Rent change not found": "Mabadiliko ya kodi hayakupatikana",
   "Only a change that has not started can be cancelled":
     "Ni mabadiliko ambayo hayajaanza pekee yanayoweza kughairiwa",
+  "Month to month (no end date)": "Mwezi kwa mwezi (bila tarehe ya mwisho)",
+  "New end date": "Tarehe mpya ya mwisho",
+  "{date}: term set to end on {end}": "{date}: muda umewekwa kuisha {end}",
+  "{date}: changed to month to month": "{date}: imebadilishwa kuwa mwezi kwa mwezi",
+  "Set end date": "Weka tarehe ya mwisho",
+  "No rent invoices are made after the end date. Renew it, or vacate the unit.":
+    "Hakuna ankara za kodi zinazotolewa baada ya tarehe ya mwisho. Uhuishe, au ondoa mpangaji kwenye nyumba.",
+  "Ends on {date}": "Unaisha {date}",
+  "Ended on {date}": "Uliisha {date}",
+  "Lease term saved. The tenant has been told.":
+    "Muda wa mkataba umehifadhiwa. Mpangaji ameambiwa.",
+  "The lease now runs month to month. The tenant has been told.":
+    "Mkataba sasa ni wa mwezi kwa mwezi. Mpangaji ameambiwa.",
+  "Lease renewal": "Kuhuisha mkataba",
+  "Lease term set or renewed": "Muda wa mkataba umewekwa au kuhuishwa",
+  "Lease renewed": "Mkataba umehuishwa",
+  "Lease term set": "Muda wa mkataba umewekwa",
+  "Your lease now runs until {date}.": "Mkataba wako sasa unaendelea hadi {date}.",
+  "Your lease now continues month to month.": "Mkataba wako sasa unaendelea mwezi kwa mwezi.",
+  "A lease ends soon": "Mkataba unaisha hivi karibuni",
+  "A lease has ended": "Mkataba umeisha",
+  "The lease of {name} ends on {date}. Renew it, or let it end.":
+    "Mkataba wa {name} unaisha {date}. Uhuishe, au uache uishe.",
+  "The lease of {name} ended on {date}. No more rent invoices are made for it: renew it, or vacate the unit.":
+    "Mkataba wa {name} uliisha {date}. Hakuna ankara zaidi za kodi zinazotolewa kwake: uhuishe, au ondoa mpangaji kwenye nyumba.",
+  "Only the owner or the property manager can change the lease term":
+    "Ni mmiliki au msimamizi wa mali pekee anayeweza kubadilisha muda wa mkataba",
+  "Only an active lease can be renewed": "Ni mkataba unaoendelea pekee unaoweza kuhuishwa",
+  "Choose the end date": "Chagua tarehe ya mwisho",
+  "The end date must be in the future": "Tarehe ya mwisho lazima iwe siku zijazo",
+  "The end date must be after the lease starts":
+    "Tarehe ya mwisho lazima iwe baada ya mkataba kuanza",
+  "A renewal must end after the current end date":
+    "Kuhuisha lazima kuishe baada ya tarehe ya sasa ya mwisho",
+  "A term can be at most 10 years": "Muda unaweza kuwa miaka 10 zaidi",
+  "The lease already runs month to month": "Mkataba tayari ni wa mwezi kwa mwezi",
+  "The lease changed. Try again.": "Mkataba umebadilika. Jaribu tena.",
 };
