@@ -289,7 +289,12 @@ describe("POST /api/v1/move-requests", () => {
       buildRequest("/api/v1/move-requests", {
         method: "POST",
         token: signToken(TENANT_ID),
-        body: { type: "move-out", propertyId: PROP_ID, unitId: makeObjectId("unit") },
+        body: {
+          type: "move-out",
+          propertyId: PROP_ID,
+          unitId: makeObjectId("unit"),
+          requestedDate: new Date(Date.now() + 40 * 86_400_000).toISOString(),
+        },
       }),
     );
     expect(res.status).toBe(201);
@@ -303,6 +308,38 @@ describe("POST /api/v1/move-requests", () => {
       }),
     );
     expect(notifyMoveRequestCreatedMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("a tenant's move-out needs a date with the property's notice (DEP-4)", async () => {
+    user.findById.mockReturnValue(buildQuery(makeUser({ _id: TENANT_ID, role: "tenant" })));
+    property.findById.mockReturnValue(
+      buildQuery({ _id: PROP_ID, ownerId: OWNER_ID, billing: { noticeDays: 60 } }),
+    );
+    tenant.findOne.mockReturnValue(buildQuery({ _id: TENANT_DOC_ID }));
+
+    const noDate = await POST(
+      buildRequest("/api/v1/move-requests", {
+        method: "POST",
+        token: signToken(TENANT_ID),
+        body: { type: "move-out", propertyId: PROP_ID },
+      }),
+    );
+    expect(noDate.status).toBe(400);
+
+    const tooSoon = await POST(
+      buildRequest("/api/v1/move-requests", {
+        method: "POST",
+        token: signToken(TENANT_ID),
+        body: {
+          type: "move-out",
+          propertyId: PROP_ID,
+          requestedDate: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+        },
+      }),
+    );
+    expect(tooSoon.status).toBe(400);
+    expect(((await tooSoon.json()) as { noticeDays?: number }).noticeDays).toBe(60);
+    expect(moverrequest.create).not.toHaveBeenCalled();
   });
 
   it("lets a tenant file by email match and heals the tenancy link", async () => {
@@ -322,7 +359,12 @@ describe("POST /api/v1/move-requests", () => {
       buildRequest("/api/v1/move-requests", {
         method: "POST",
         token: signToken(TENANT_ID),
-        body: { type: "move-out", propertyId: PROP_ID, unitId: makeObjectId("unit") },
+        body: {
+          type: "move-out",
+          propertyId: PROP_ID,
+          unitId: makeObjectId("unit"),
+          requestedDate: new Date(Date.now() + 40 * 86_400_000).toISOString(),
+        },
       }),
     );
     expect(res.status).toBe(201);

@@ -20,6 +20,7 @@ vi.mock("@/lib/mongoose", () => ({
   connectToDatabase: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
+vi.mock("@/models/Property", () => ({ Property: getModelStubs().property }));
 vi.mock("@/models/Tenant", () => ({
   Tenant: getModelStubs().tenant,
   TENANT_SAFE_FIELDS:
@@ -80,6 +81,8 @@ describe("GET /api/v1/tenant/me", () => {
     const json = await res.json();
     expect(Array.isArray(json.data)).toBe(true);
     expect(json.data[0]).toMatchObject({ _id: TENANT_DOC_ID, propertyId: PROP_ID });
+    // The property's notice to move out, default 30 days (decision DEP-4).
+    expect(json.data[0].noticeDays).toBe(30);
   });
 
   it("falls back to an email match and heals the link", async () => {
