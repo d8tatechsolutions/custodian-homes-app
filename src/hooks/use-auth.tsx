@@ -50,6 +50,21 @@ export class AuthError extends Error {
 /** The account exists but its email was never confirmed. */
 export const EMAIL_NOT_VERIFIED = "EMAIL_NOT_VERIFIED";
 
+/**
+ * ACC-6: the password was right; the authenticator code comes next ("verify"),
+ * or, for an account that must have it, setting it up ("setup").
+ */
+export class TwoFactorStep extends Error {
+  constructor(
+    readonly step: "verify" | "setup",
+    readonly challenge: string,
+    readonly setup?: { secret: string; qr: string },
+  ) {
+    super("Two-step sign-in");
+    this.name = "TwoFactorStep";
+  }
+}
+
 function isNotVerified(err: unknown): boolean {
   return err instanceof AuthError && err.code === EMAIL_NOT_VERIFIED;
 }
@@ -67,6 +82,12 @@ interface AuthContextValue {
   loading: boolean;
   refreshFailed: boolean;
   signIn: (identifier: string, password: string) => Promise<AuthUser>;
+  /** ACC-6: finish a sign-in with the authenticator code. */
+  completeTwoFactor: (
+    step: "verify" | "setup",
+    challenge: string,
+    code: string,
+  ) => Promise<{ user: AuthUser; recoveryCodes?: string[] }>;
   signUp: (
     name: string,
     email: string,
@@ -227,6 +248,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         throw new AuthError(data.error || "Sign in failed", data.code, data.email);
       }
       const data = await res.json();
+      if (data.twoFactorRequired) throw new TwoFactorStep("verify", data.challenge);
+      if (data.twoFactorSetupRequired) {
+        throw new TwoFactorStep("setup", data.challenge, { secret: data.secret, qr: data.qr });
+      }
       const signedInUser = data.user as AuthUser;
       sessionEpochRef.current += 1;
       setUser(signedInUser);
@@ -236,13 +261,39 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       toast.success("Welcome back!");
       return signedInUser;
     } catch (err) {
-      // The page shows the "check your inbox" panel for unconfirmed accounts.
-      if (!isNotVerified(err)) {
+      // The page shows the "check your inbox" panel for unconfirmed accounts,
+      // and the code step for two-step sign-in.
+      if (!isNotVerified(err) && !(err instanceof TwoFactorStep)) {
         const message = err instanceof Error ? err.message : "Sign in failed";
         toast.error("Sign in failed", { description: message });
       }
       throw err;
     }
+  };
+
+  const completeTwoFactor = async (
+    step: "verify" | "setup",
+    challenge: string,
+    code: string,
+  ): Promise<{ user: AuthUser; recoveryCodes?: string[] }> => {
+    const res = await fetch("/api/auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...appModeHeaders() },
+      body: JSON.stringify({
+        action: step === "verify" ? "2fa-verify" : "2fa-setup",
+        challenge,
+        code,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new AuthError(data.error || "Sign in failed");
+    const signedInUser = data.user as AuthUser;
+    sessionEpochRef.current += 1;
+    setUser(signedInUser);
+    setRefreshFailed(false);
+    setLoading(false);
+    hadSessionRef.current = true;
+    return { user: signedInUser, recoveryCodes: data.recoveryCodes };
   };
 
   const signUp = (
@@ -357,6 +408,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         loading,
         refreshFailed,
         signIn,
+        completeTwoFactor,
         signUp,
         resendVerification,
         updateProfile,

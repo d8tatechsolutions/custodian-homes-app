@@ -4582,4 +4582,45 @@ export const SW: Readonly<Record<string, string>> = {
     "Weka usomaji uliopita kwa mwezi wa kwanza wa nyumba hii",
   "The reading is lower than the previous one": "Usomaji uko chini kuliko uliopita",
   "This unit already has a reading for that month": "Nyumba hii tayari ina usomaji wa mwezi huo",
+  "Code from your authenticator app": "Nambari kutoka programu yako ya uthibitishaji",
+  "Two-step sign-in": "Kuingia kwa hatua mbili",
+  "{n} recovery codes left": "Nambari {n} za kurejesha zimebaki",
+  "QR code for your authenticator app": "Msimbo QR kwa programu yako ya uthibitishaji",
+  "Or type this key: {key}": "Au andika ufunguo huu: {key}",
+  "Two-step sign-in is on": "Kuingia kwa hatua mbili kumewashwa",
+  "Two-step sign-in is off": "Kuingia kwa hatua mbili kumezimwa",
+  "New recovery codes made": "Nambari mpya za kurejesha zimetengenezwa",
+  On: "Imewashwa",
+  Off: "Imezimwa",
+  "Required for your account": "Inahitajika kwa akaunti yako",
+  "Your recovery codes (shown once)": "Nambari zako za kurejesha (zinaonyeshwa mara moja)",
+  "I have saved them": "Nimezihifadhi",
+  "Turn on": "Washa",
+  "Turn off": "Zima",
+  "Scan this with an authenticator app, then enter the code it shows.":
+    "Skani hii kwa programu ya uthibitishaji, kisha weka nambari inayoonyesha.",
+  "New recovery codes": "Nambari mpya za kurejesha",
+  "Make new codes": "Tengeneza nambari mpya",
+  Code: "Nambari",
+  "Save your recovery codes": "Hifadhi nambari zako za kurejesha",
+  "Set up two-step sign-in": "Weka kuingia kwa hatua mbili",
+  Continue: "Endelea",
+  "After your password, a code from an authenticator app on your phone.":
+    "Baada ya nenosiri lako, nambari kutoka programu ya uthibitishaji kwenye simu yako.",
+  "Each one signs you in once if you lose your phone. Keep them somewhere safe; they are not shown again.":
+    "Kila moja inakuingiza mara moja ukipoteza simu yako. Zihifadhi mahali salama; hazitaonyeshwa tena.",
+  "Your account needs it. Scan this with an authenticator app (Google Authenticator, Microsoft Authenticator or similar), then enter the code it shows.":
+    "Akaunti yako inahitaji hili. Skani hii kwa programu ya uthibitishaji (Google Authenticator, Microsoft Authenticator au nyingine), kisha weka nambari inayoonyesha.",
+  "Enter the 6-digit code from your authenticator app, or one of your recovery codes.":
+    "Weka nambari ya tarakimu 6 kutoka programu yako ya uthibitishaji, au moja ya nambari zako za kurejesha.",
+  "Sign in again: this step has expired": "Ingia tena: hatua hii imepitwa na muda",
+  "That code is not right": "Nambari hiyo si sahihi",
+  "Enter the 6-digit code": "Weka nambari ya tarakimu 6",
+  "Two-step sign-in is already on": "Kuingia kwa hatua mbili tayari kumewashwa",
+  "Two-step sign-in is not on": "Kuingia kwa hatua mbili hakujawashwa",
+  "System administrators must keep two-step sign-in on":
+    "Wasimamizi wa mfumo lazima waache kuingia kwa hatua mbili kukiwa kumewashwa",
+  "The password or the code is not right": "Nenosiri au nambari si sahihi",
+  "Too many attempts for this account. Try again later.":
+    "Majaribio mengi mno kwa akaunti hii. Jaribu tena baadaye.",
 };

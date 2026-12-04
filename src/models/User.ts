@@ -27,6 +27,15 @@ export interface IUser {
   staffTitle?: "" | "agent";
   /** Owner accounts only: an owner, a property manager or a developer. */
   accountType?: AccountType;
+  /** ACC-6: two-step sign-in (never selected unless asked for with "+twoFactor"). */
+  twoFactor?: {
+    enabled?: boolean;
+    secretEnc?: string;
+    pendingSecretEnc?: string;
+    lastStep?: number;
+    recoveryHashes?: string[];
+    enabledAt?: Date | null;
+  } | null;
   /** INV-9: printed on PDF invoices and receipts (owner accounts). */
   invoiceProfile?: {
     businessName?: string;
@@ -123,6 +132,22 @@ const userSchema = new Schema<IUser>(
     // (same permissions as a caretaker; label only).
     staffTitle: { type: String, enum: ["", "agent"], default: "" },
     accountType: { type: String, enum: [...ACCOUNT_TYPES], default: "owner" },
+    // ACC-6: two-step sign-in. The secret is encrypted and never selected by default.
+    twoFactor: {
+      type: new Schema(
+        {
+          enabled: { type: Boolean, default: false },
+          secretEnc: { type: String, default: "" },
+          pendingSecretEnc: { type: String, default: "" },
+          lastStep: { type: Number, default: -1 },
+          recoveryHashes: { type: [String], default: [] },
+          enabledAt: { type: Date, default: null },
+        },
+        { _id: false },
+      ),
+      default: null,
+      select: false,
+    },
     // INV-9: the details printed on PDF invoices and receipts.
     invoiceProfile: {
       businessName: { type: String, default: "", trim: true, maxlength: 120 },

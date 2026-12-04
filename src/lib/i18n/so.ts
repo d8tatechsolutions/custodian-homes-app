@@ -4602,4 +4602,45 @@ export const SO: Readonly<Record<string, string>> = {
     "Geli akhriskii hore ee bisha ugu horreysa unuggan",
   "The reading is lower than the previous one": "Akhrisku wuu ka hooseeyaa kii hore",
   "This unit already has a reading for that month": "Unuggan horey ayuu u lahaa akhris bishaas",
+  "Code from your authenticator app": "Koodhka barnaamijkaaga xaqiijinta",
+  "Two-step sign-in": "Gelitaan laba-tallaabo ah",
+  "{n} recovery codes left": "{n} koodh soo celin ayaa haray",
+  "QR code for your authenticator app": "Koodhka QR ee barnaamijkaaga xaqiijinta",
+  "Or type this key: {key}": "Ama qor furahan: {key}",
+  "Two-step sign-in is on": "Gelitaanka laba-tallaabo waa shidan yahay",
+  "Two-step sign-in is off": "Gelitaanka laba-tallaabo waa dansan yahay",
+  "New recovery codes made": "Koodhad soo celin cusub waa la sameeyay",
+  On: "Shidan",
+  Off: "Dansan",
+  "Required for your account": "Waa lagama maarmaan akoonkaaga",
+  "Your recovery codes (shown once)": "Koodhadhkaaga soo celinta (hal mar ayaa la tusayaa)",
+  "I have saved them": "Waan kaydiyay",
+  "Turn on": "Shid",
+  "Turn off": "Dami",
+  "Scan this with an authenticator app, then enter the code it shows.":
+    "Ku iskaan barnaamij xaqiijin, kadibna geli koodhka uu muujiyo.",
+  "New recovery codes": "Koodhad soo celin cusub",
+  "Make new codes": "Samee koodhad cusub",
+  Code: "Koodh",
+  "Save your recovery codes": "Kaydi koodhadhkaaga soo celinta",
+  "Set up two-step sign-in": "Deji gelitaanka laba-tallaabo",
+  Continue: "Sii wad",
+  "After your password, a code from an authenticator app on your phone.":
+    "Erayga sirta kadib, koodh ka yimaada barnaamijka xaqiijinta ee taleefankaaga.",
+  "Each one signs you in once if you lose your phone. Keep them somewhere safe; they are not shown again.":
+    "Mid kasta hal mar ayuu ku gelinayaa haddii aad taleefankaaga lumiso. Meel ammaan ah ku hay; mar dambe lama tusi doono.",
+  "Your account needs it. Scan this with an authenticator app (Google Authenticator, Microsoft Authenticator or similar), then enter the code it shows.":
+    "Akoonkaagu wuu u baahan yahay. Ku iskaan barnaamij xaqiijin (Google Authenticator, Microsoft Authenticator ama mid la mid ah), kadibna geli koodhka uu muujiyo.",
+  "Enter the 6-digit code from your authenticator app, or one of your recovery codes.":
+    "Geli koodhka 6-da god ah ee barnaamijkaaga xaqiijinta, ama mid ka mid ah koodhadhkaaga soo celinta.",
+  "Sign in again: this step has expired": "Mar kale gal: tallaabadan waqtigeedii waa dhammaaday",
+  "That code is not right": "Koodhkaasi sax ma aha",
+  "Enter the 6-digit code": "Geli koodhka 6-da god ah",
+  "Two-step sign-in is already on": "Gelitaanka laba-tallaabo horey ayuu u shidnaa",
+  "Two-step sign-in is not on": "Gelitaanka laba-tallaabo ma shidna",
+  "System administrators must keep two-step sign-in on":
+    "Maamulayaasha nidaamku waa inay gelitaanka laba-tallaabo shidan ku hayaan",
+  "The password or the code is not right": "Erayga sirta ama koodhku sax ma aha",
+  "Too many attempts for this account. Try again later.":
+    "Isku dayo aad u badan akoonkan. Mar dambe isku day.",
 };

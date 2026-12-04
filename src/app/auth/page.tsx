@@ -9,6 +9,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import AuthLayout from "@/components/AuthLayout";
 import { CountryCodeSelect } from "@/components/account/CountryCodeSelect";
+import { TwoFactorPanel } from "@/components/auth/TwoFactorPanel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,7 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AuthError, EMAIL_NOT_VERIFIED, useAuth } from "@/hooks/use-auth";
+import { AuthError, EMAIL_NOT_VERIFIED, TwoFactorStep, useAuth } from "@/hooks/use-auth";
 import { BRAND } from "@/lib/brand";
 import { useT } from "@/lib/i18n/client";
 import { DEFAULT_COUNTRY, isValidE164, normalizeNationalId, toE164 } from "@/lib/phone";
@@ -82,6 +83,8 @@ const AuthForm = () => {
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   /** "sent": a link just went out. "not-verified": the account is waiting on an older link. */
   const [pendingNotice, setPendingNotice] = useState<"sent" | "not-verified">("sent");
+  // ACC-6: the code step after a right password.
+  const [twoFactor, setTwoFactor] = useState<TwoFactorStep | null>(null);
   const [resending, setResending] = useState(false);
   const [dial, setDial] = useState(DEFAULT_COUNTRY.dial);
 
@@ -115,6 +118,11 @@ const AuthForm = () => {
       // The button keeps its spinner until the dashboard opens.
       window.location.assign(roleRoute[signedInUser.role]);
     } catch (err) {
+      if (err instanceof TwoFactorStep) {
+        setTwoFactor(err);
+        setSubmitting(false);
+        return;
+      }
       // Unconfirmed account: show the inbox panel so they can get a new link.
       if (err instanceof AuthError && err.code === EMAIL_NOT_VERIFIED && err.email) {
         setPendingNotice("not-verified");
@@ -184,7 +192,15 @@ const AuthForm = () => {
               : "Join to find a home, or to manage, run or sell properties."
       }
     >
-      {pendingEmail ? (
+      {twoFactor ? (
+        <div className="rounded-2xl border border-border bg-card p-6">
+          <TwoFactorPanel
+            step={twoFactor}
+            onBack={() => setTwoFactor(null)}
+            onDone={(signedIn) => window.location.assign(roleRoute[signedIn.role])}
+          />
+        </div>
+      ) : pendingEmail ? (
         <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card p-8 text-center">
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
             <MailCheck className="h-6 w-6 text-primary" />

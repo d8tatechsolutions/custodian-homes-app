@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
+import QRCode from "qrcode";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { getAppUrl } from "@/lib/brand";
@@ -20,6 +21,15 @@ import { type Role, roleRoute } from "@/lib/role-routes";
 import { SIGNUP_CHOICES, signupAccount } from "@/lib/roles";
 import { isAppRequest, issueSession } from "@/lib/session";
 import { linkTenantRecords } from "@/lib/tenant-account";
+import {
+  checkSecondFactor,
+  finishSetup,
+  readChallenge,
+  signChallenge,
+  startSetup,
+  twoFactorOf,
+  twoFactorRequiredFor,
+} from "@/lib/two-factor";
 import { withUserCodeRetry } from "@/lib/user-code";
 import { normalizeContactEmail, normalizeContactPhone } from "@/lib/user-identity";
 import { User } from "@/models/User";
@@ -71,6 +81,8 @@ const AUTH_RATE_LIMITS: Record<string, { windowMs: number; limit: number }> = {
   "forgot-password": { windowMs: 15 * 60_000, limit: 3 },
   "reset-password": { windowMs: 15 * 60_000, limit: 10 },
   "verify-email": { windowMs: 15 * 60_000, limit: 10 },
+  "2fa-verify": { windowMs: 15 * 60_000, limit: 10 },
+  "2fa-setup": { windowMs: 15 * 60_000, limit: 10 },
 };
 /** How long after opening its email link an invited account may set its first password. */
 const PASSWORD_SETUP_WINDOW_MS = 30 * 60_000;
@@ -190,29 +202,58 @@ export async function POST(request: Request) {
         );
       }
 
-      // Bind tenant signups to any unbound Tenant rows carrying the same
-      // email (normalised to match signup storage). This heals tenancies
-      // created before the verify-email bind existed or where verification
-      // ran before the Tenant row was added. Phone-only accounts bind by
-      // phone instead.
-      if (user.role === "tenant") {
-        const userId = user._id?.toString() ?? user.id ?? "";
-        if (user.email) {
-          await linkTenantRecords({ email: user.email.trim().toLowerCase(), userId: "" }, userId);
-        } else if (user.phone) {
-          await linkTenantRecords({ phone: user.phone, userId: "" }, userId);
-        }
+      // ACC-6: with two-step sign-in on, the code comes before the session.
+      // A system administrator who has not set it up must do so now.
+      const twoFactor = await twoFactorOf(String(user._id));
+      if (twoFactor?.enabled) {
+        return NextResponse.json({
+          twoFactorRequired: true,
+          challenge: signChallenge(user, "verify"),
+        });
       }
+      if (twoFactorRequiredFor(user.role)) {
+        const setup = await startSetup(user);
+        return NextResponse.json({
+          twoFactorSetupRequired: true,
+          challenge: signChallenge(user, "setup"),
+          secret: setup.secret,
+          qr: await qrSvg(setup.url),
+        });
+      }
+      return completeSignIn(request, user);
+    }
 
-      const response = NextResponse.json({
-        user: {
-          email: user.email,
-          phone: user.phone,
-          name: user.name,
-          role: user.role,
-        },
-      });
-      return issueSession(response, user, { app: isAppRequest(request) });
+    if (action === "2fa-verify" || action === "2fa-setup") {
+      const purpose = action === "2fa-verify" ? "verify" : "setup";
+      const claims = readChallenge(body.challenge, purpose);
+      const code = typeof body.code === "string" ? body.code.slice(0, 20) : "";
+      if (!claims || !code) {
+        return NextResponse.json(
+          { error: "Sign in again: this step has expired" },
+          { status: 401 },
+        );
+      }
+      const accountLimited = await rateLimitAccount(claims.userId, "two-factor");
+      if (accountLimited) return accountLimited;
+      await connectToDatabase();
+      const user = await User.findById(claims.userId).lean();
+      if (!user?.isActive || (user.tokenVersion ?? 0) !== claims.tokenVersion) {
+        return NextResponse.json(
+          { error: "Sign in again: this step has expired" },
+          { status: 401 },
+        );
+      }
+      if (purpose === "verify") {
+        if (!(await checkSecondFactor(String(user._id), code))) {
+          return NextResponse.json({ error: "That code is not right" }, { status: 401 });
+        }
+        return completeSignIn(request, user);
+      }
+      const recoveryCodes = await finishSetup(String(user._id), code);
+      if (!recoveryCodes) {
+        return NextResponse.json({ error: "That code is not right" }, { status: 401 });
+      }
+      return completeSignIn(request, user, { recoveryCodes });
     }
 
     if (action === "signup") {
@@ -606,4 +647,45 @@ export async function POST(request: Request) {
     console.error("Auth error:", _error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
+}
+
+/**
+ * The end of every sign-in (password, then the two-step code when on): link
+ * tenant records and issue the session.
+ */
+async function completeSignIn(
+  request: Request,
+  user: {
+    _id?: unknown;
+    id?: string;
+    role: string;
+    email?: string;
+    phone?: string;
+    name?: string;
+    tokenVersion?: number;
+  },
+  extra: Record<string, unknown> = {},
+) {
+  // Bind tenant signups to any unbound Tenant rows carrying the same email
+  // (normalised to match signup storage). This heals tenancies created before
+  // the verify-email bind existed or where verification ran before the Tenant
+  // row was added. Phone-only accounts bind by phone instead.
+  if (user.role === "tenant") {
+    const userId = user._id?.toString() ?? user.id ?? "";
+    if (user.email) {
+      await linkTenantRecords({ email: user.email.trim().toLowerCase(), userId: "" }, userId);
+    } else if (user.phone) {
+      await linkTenantRecords({ phone: user.phone, userId: "" }, userId);
+    }
+  }
+  const response = NextResponse.json({
+    user: { email: user.email, phone: user.phone, name: user.name, role: user.role },
+    ...extra,
+  });
+  return issueSession(response, user as never, { app: isAppRequest(request) });
+}
+
+/** The authenticator app's QR code, as an SVG. */
+async function qrSvg(url: string): Promise<string> {
+  return QRCode.toString(url, { type: "svg", margin: 1, width: 200 });
 }
