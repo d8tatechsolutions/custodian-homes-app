@@ -4258,4 +4258,24 @@ export const SW: Readonly<Record<string, string>> = {
   "A term can be at most 10 years": "Muda unaweza kuwa miaka 10 zaidi",
   "The lease already runs month to month": "Mkataba tayari ni wa mwezi kwa mwezi",
   "The lease changed. Try again.": "Mkataba umebadilika. Jaribu tena.",
+  "Late fee waived": "Faini ya kuchelewa imeondolewa",
+  "Could not waive the late fee": "Imeshindikana kuondoa faini ya kuchelewa",
+  "Late fee {amount}": "Faini ya kuchelewa {amount}",
+  Waive: "Ondoa",
+  "Part month: {days} of {total} days": "Sehemu ya mwezi: siku {days} kati ya {total}",
+  "Still unpaid from earlier months: {amount}": "Bado haijalipwa kutoka miezi ya awali: {amount}",
+  Water: "Maji",
+  "Brought forward": "Salio lililoletwa",
+  "Late fee added": "Faini ya kuchelewa imeongezwa",
+  "A late fee of {amount} was added to invoice {number}.":
+    "Faini ya kuchelewa ya {amount} imeongezwa kwenye ankara {number}.",
+  "Only the owner or the property manager can waive a late fee":
+    "Ni mmiliki au msimamizi wa mali pekee anayeweza kuondoa faini ya kuchelewa",
+  "This invoice has no late fee": "Ankara hii haina faini ya kuchelewa",
+  "Only an unpaid invoice's late fee can be waived":
+    "Ni faini ya ankara isiyolipwa pekee inayoweza kuondolewa",
+  "Part of the late fee has been paid. Record a credit for the tenant instead.":
+    "Sehemu ya faini ya kuchelewa imelipwa. Badala yake rekodi salio kwa mpangaji.",
+  "The invoice changed. Try again.": "Ankara imebadilika. Jaribu tena.",
+  "Invoice not found": "Ankara haikupatikana",
 };

@@ -4271,4 +4271,24 @@ export const SO: Readonly<Record<string, string>> = {
   "A term can be at most 10 years": "Muddadu waxay noqon kartaa ugu badnaan 10 sano",
   "The lease already runs month to month": "Heshiisku horey ayuu bil ka bil u ahaa",
   "The lease changed. Try again.": "Heshiisku wuu isbeddelay. Isku day mar kale.",
+  "Late fee waived": "Ganaaxa daahitaanka waa laga cafiyay",
+  "Could not waive the late fee": "Lama cafin karo ganaaxa daahitaanka",
+  "Late fee {amount}": "Ganaaxa daahitaanka {amount}",
+  Waive: "Cafi",
+  "Part month: {days} of {total} days": "Qayb bil ah: {days} ka mid ah {total} maalmood",
+  "Still unpaid from earlier months: {amount}": "Weli lama bixin bilihii hore: {amount}",
+  Water: "Biyo",
+  "Brought forward": "La soo wareejiyay",
+  "Late fee added": "Ganaaxa daahitaanka waa lagu daray",
+  "A late fee of {amount} was added to invoice {number}.":
+    "Ganaax daahitaan oo ah {amount} ayaa lagu daray qaansheegta {number}.",
+  "Only the owner or the property manager can waive a late fee":
+    "Milkiilaha ama maamulaha hantida oo keliya ayaa cafin kara ganaaxa daahitaanka",
+  "This invoice has no late fee": "Qaansheegtan ma laha ganaax daahitaan",
+  "Only an unpaid invoice's late fee can be waived":
+    "Ganaaxa qaansheeg aan la bixin oo keliya ayaa la cafin karaa",
+  "Part of the late fee has been paid. Record a credit for the tenant instead.":
+    "Qayb ka mid ah ganaaxa daahitaanka waa la bixiyay. Halkii, u diiwaangeli dheelli kiraystaha.",
+  "The invoice changed. Try again.": "Qaansheegtu way isbeddeshay. Isku day mar kale.",
+  "Invoice not found": "Qaansheegta lama helin",
 };
