@@ -31,7 +31,7 @@ export const TERMS: LegalDocs = {
         heading: "3. Your account and its security",
         body: [
           "Keep your password private. You are responsible for what happens under your account. If you think someone else has used it, change your password (this signs out every other device) and tell us at {email}.",
-          "You can turn on two-step sign-in, which asks for a code from an authenticator app after your password. Platform administrators must use it.",
+          "You can turn on two-step sign-in, which asks for a code from an authenticator app after your password.",
           "A sign-in lasts up to 7 days on the website and 30 days in the installed app, and is renewed while you use it. We may sign you out to protect your account.",
           "An account you created yourself that never confirmed its email and holds no data is reminded after 7 days and removed after 30.",
         ],
@@ -192,7 +192,7 @@ export const TERMS: LegalDocs = {
         heading: "3. Akaunti yako na usalama wake",
         body: [
           "Weka nenosiri lako siri. Unawajibika kwa kinachofanyika chini ya akaunti yako. Ukidhani mtu mwingine ameitumia, badilisha nenosiri (hii inaondoa kila kifaa kingine) na utujulishe kupitia {email}.",
-          "Unaweza kuwasha kuingia kwa hatua mbili, kunakoomba nambari kutoka programu ya uthibitishaji baada ya nenosiri lako. Wasimamizi wa jukwaa lazima wakitumie.",
+          "Unaweza kuwasha kuingia kwa hatua mbili, kunakoomba nambari kutoka programu ya uthibitishaji baada ya nenosiri lako.",
           "Kuingia hudumu hadi siku 7 kwenye tovuti na siku 30 kwenye programu iliyosakinishwa, na huongezwa unapoendelea kutumia. Tunaweza kukutoa ili kulinda akaunti yako.",
           "Akaunti uliyojifungulia ambayo haikuwahi kuthibitisha barua pepe yake na haina data hukumbushwa baada ya siku 7 na huondolewa baada ya siku 30.",
         ],
@@ -353,7 +353,7 @@ export const TERMS: LegalDocs = {
         heading: "3. Akoonkaaga iyo ammaankiisa",
         body: [
           "Erayga sirta ah qarsoodi ka dhig. Adiga ayaa mas'uul ka ah waxa ka dhaca akoonkaaga. Haddii aad u malaynayso in qof kale isticmaalay, beddel erayga sirta (tani waxay ka saaraysaa qalab kasta oo kale) oo noogu sheeg {email}.",
-          "Waxaad shidi kartaa gelitaanka laba-tallaabo, oo erayga sirta kadib weydiinaya koodh ka yimaada barnaamij xaqiijin. Maamulayaasha madashu waa inay isticmaalaan.",
+          "Waxaad shidi kartaa gelitaanka laba-tallaabo, oo erayga sirta kadib weydiinaya koodh ka yimaada barnaamij xaqiijin.",
           "Gelitaanku wuxuu socdaa ilaa 7 maalmood shabakadda iyo 30 maalmood barnaamijka la rakibay, waana la cusboonaysiiyaa inta aad isticmaalayso. Waxaan kaa saari karnaa si aan u ilaalino akoonkaaga.",
           "Akoon aad adigu samaysay oo aan weligii xaqiijin iimaylkiisa oo aan xog lahayn waa la xasuusiyaa 7 maalmood kadib waana la tirtiraa 30 maalmood kadib.",
         ],

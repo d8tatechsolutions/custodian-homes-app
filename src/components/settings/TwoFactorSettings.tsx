@@ -18,8 +18,8 @@ interface Status {
 
 /**
  * Settings → Sign-in & security → Two-step sign-in (client decision ACC-6):
- * a code from an authenticator app after the password. Optional for everyone;
- * system administrators must keep it on.
+ * a code from an authenticator app after the password. Optional for everyone
+ * (a role in `TWO_FACTOR_REQUIRED_ROLES` would have to keep it on; none does).
  */
 export function TwoFactorSettings() {
   const t = useT();

@@ -17,8 +17,11 @@ revert.
 
 - **Sign-up** offers Owner, Property manager, Developer or Member. Tenants, caretakers,
   custodians and agents join only by invitation.
-- **System administrators** are asked to set up two-step sign-in (an authenticator app) the
-  next time they sign in. Have a phone with Google or Microsoft Authenticator ready.
+- **Two-step sign-in is optional for everyone** (project lead's decision, later on
+  2026-12-04). It was first released as required for system administrators; now no role is
+  made to set it up, and anyone who has it on can turn it off in Settings → Sign-in &
+  security (password and a current code needed). Terms and Privacy no longer say
+  administrators must use it (all three languages).
 - **Owner accounts must be verified** before anything they list goes public. Test accounts
   are set up with the script below (only after the project lead's OK).
 - **Monthly invoices are automatic from January 2027** (`AUTO_INVOICES_FROM` in

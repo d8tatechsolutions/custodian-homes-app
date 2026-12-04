@@ -7,7 +7,8 @@ import { User } from "@/models/User";
 
 /**
  * Two-step sign-in with an authenticator app (client decision ACC-6,
- * 2026-12-03): optional for everyone, required for system administrators.
+ * 2026-12-03): optional for everyone, system administrators included
+ * (2026-12-04; see `TWO_FACTOR_REQUIRED_ROLES`).
  *
  * - The app secret is stored encrypted (AES-256-GCM, key derived from the
  *   session secret) and never selected unless asked for (`+twoFactor`).
@@ -212,7 +213,12 @@ export async function disableTwoFactor(userId: string): Promise<void> {
   );
 }
 
-export const TWO_FACTOR_REQUIRED_ROLES = ["system-admin"] as const;
+/**
+ * Roles that must use two-step sign-in. None: the client made it optional for
+ * system administrators too (2026-12-04). A role listed here is asked to set it
+ * up at sign-in and cannot turn it off.
+ */
+export const TWO_FACTOR_REQUIRED_ROLES: readonly string[] = [];
 export function twoFactorRequiredFor(role: string): boolean {
-  return (TWO_FACTOR_REQUIRED_ROLES as readonly string[]).includes(role);
+  return TWO_FACTOR_REQUIRED_ROLES.includes(role);
 }

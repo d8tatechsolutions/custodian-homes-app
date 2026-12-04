@@ -12,7 +12,7 @@ import { useT } from "@/lib/i18n/client";
 /**
  * The second sign-in step (client decision ACC-6): the code from the
  * authenticator app, or a recovery code. For an account that must have it and
- * has not set it up (system administrators), scanning the QR code first; the
+ * has not set it up (a role in `TWO_FACTOR_REQUIRED_ROLES`), scanning the QR code first; the
  * recovery codes are then shown once.
  */
 export function TwoFactorPanel({

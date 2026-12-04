@@ -217,7 +217,8 @@ re-implement them.
   before acting, and time-budgeted when it can be large.
 - Two-step sign-in (`lib/two-factor`, `lib/totp`): `User.twoFactor` is `select: false`;
   read it only with `"+twoFactor"`. Sign-in issues a session only after the code when it is
-  on; system administrators must have it. Never return the secret or recovery codes again.
+  on. It is optional for every role (`TWO_FACTOR_REQUIRED_ROLES` is empty, decision
+  2026-12-04). Never return the secret or recovery codes again.
 - Notices: `notifyUser` with the `"email"` channel and no `email` content sends a plain
   email built from the title and body; pass `attachments` for PDFs.
 
