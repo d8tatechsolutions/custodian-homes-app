@@ -38,7 +38,9 @@ import { matchesQuery } from "@/lib/search";
 import type { Invoice } from "@/types/invoicing";
 import { GenerateMonthDialog } from "./GenerateMonthDialog";
 import { InvoiceFormDialog } from "./InvoiceFormDialog";
+import { InvoicePaymentsDialog } from "./InvoicePaymentsDialog";
 import { InvoiceTable } from "./InvoiceTable";
+import { PaymentsToReview } from "./PaymentsToReview";
 import { RecordPaymentDialog } from "./RecordPaymentDialog";
 import { VoidConfirmDialog } from "./VoidConfirmDialog";
 
@@ -93,6 +95,18 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
   const [editing, setEditing] = useState<Invoice | null>(null);
   const [recording, setRecording] = useState<Invoice | null>(null);
   const [voiding, setVoiding] = useState<Invoice | null>(null);
+  // Every payment on an invoice, and the ones to review (decisions PAY-1/2/4/6).
+  const [paymentsFor, setPaymentsFor] = useState<Invoice | null>(null);
+  const [reviewKey, setReviewKey] = useState(0);
+  const openPaymentsById = async (invoiceId: string) => {
+    const known = invoices.find((i) => i._id === invoiceId);
+    if (known) return setPaymentsFor(known);
+    const res = await fetch(`/api/v1/invoices/${invoiceId}`, { cache: "no-store" }).catch(
+      () => null,
+    );
+    const json = res?.ok ? await res.json().catch(() => ({})) : {};
+    if (json.data) setPaymentsFor(json.data as Invoice);
+  };
   const [deleting, setDeleting] = useState<Invoice | null>(null);
   const [generateOpen, setGenerateOpen] = useState(false);
 
@@ -168,10 +182,17 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
 
   const handleMarkPaid = async (id: string, input: InvoiceMarkPaidInput) => {
     try {
-      await markPaid(id, input);
-      toast.success(t("Payment recorded"), {
-        description: `Recorded via ${input.method ?? "the selected method"}.`,
-      });
+      const saved = await markPaid(id, input);
+      if (saved.pendingConfirmation) {
+        toast.success(t("Recorded. It counts once the owner or manager confirms it."));
+      } else {
+        toast.success(t("Payment recorded"), {
+          description: t("Recorded via {method}.", {
+            method: t(input.method ?? "the selected method"),
+          }),
+        });
+      }
+      setReviewKey((k) => k + 1);
       setRecording(null);
       refetch();
     } catch (err) {
@@ -255,9 +276,14 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
   const renderActions = (invoice: Invoice) => {
     if (invoice.status === "paid") {
       return (
-        <span className="text-xs text-muted-foreground">
-          <T>{invoice.method ?? "Paid"}</T>
-        </span>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <span className="text-xs text-muted-foreground">
+            <T>{invoice.method ?? "Paid"}</T>
+          </span>
+          <Button size="sm" variant="outline" onClick={() => setPaymentsFor(invoice)}>
+            <T>{"Payments"}</T>
+          </Button>
+        </div>
       );
     }
     if (invoice.status === "void") {
@@ -302,9 +328,12 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
         </div>
       );
     }
-    // Issued (Unpaid / Overdue): record a payment or void.
+    // Issued (Unpaid / Overdue): record a payment, see payments, or void.
     return (
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button size="sm" variant="outline" onClick={() => setPaymentsFor(invoice)}>
+          <T>{"Payments"}</T>
+        </Button>
         <Button size="sm" className="rounded-full" onClick={() => setRecording(invoice)}>
           <Plus className="h-4 w-4" />
           <T>{"Record"}</T>
@@ -320,6 +349,14 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
 
   return (
     <>
+      {canManage && (
+        <div className="mb-6">
+          <PaymentsToReview
+            refreshKey={reviewKey}
+            onOpenInvoice={(invoiceId) => void openPaymentsById(invoiceId)}
+          />
+        </div>
+      )}
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-soft">
         <div className="space-y-1.5">
           <div className="text-sm font-medium text-muted-foreground">
@@ -510,6 +547,17 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
         pending={pending}
         onSubmit={handleMarkPaid}
       />
+
+      {paymentsFor && (
+        <InvoicePaymentsDialog
+          invoice={paymentsFor}
+          onClose={() => setPaymentsFor(null)}
+          onChanged={() => {
+            setReviewKey((k) => k + 1);
+            refetch();
+          }}
+        />
+      )}
 
       <VoidConfirmDialog
         open={voiding !== null}

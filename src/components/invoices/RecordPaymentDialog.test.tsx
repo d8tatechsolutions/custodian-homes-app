@@ -73,9 +73,8 @@ describe("RecordPaymentDialog", () => {
         onSubmit={vi.fn()}
       />,
     );
-    // Cash avoids the reference requirement so only the amount guard applies.
-    await user.click(screen.getByRole("combobox"));
-    await user.click(await screen.findByRole("option", { name: "Cash" }));
+    // With a reference given, only the amount guard applies.
+    await user.type(screen.getByLabelText(/Reference/i), "QK12ABC3XY");
 
     const amountInput = screen.getByLabelText(/Amount/i);
     await user.clear(amountInput);
@@ -123,7 +122,7 @@ describe("RecordPaymentDialog", () => {
     expect(screen.queryByText(/transaction reference/i)).not.toBeInTheDocument();
   });
 
-  it("disables submit for a non-cash method without a reference", async () => {
+  it("needs a reference for every method, the receipt number for cash (PAY-2)", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(
@@ -140,11 +139,12 @@ describe("RecordPaymentDialog", () => {
     await user.type(screen.getByLabelText(/Reference/i), "QK12ABC3XY");
     expect(screen.getByRole("button", { name: /Record payment/i })).toBeEnabled();
 
-    // Cash does not require a reference.
+    // Cash needs the receipt number too.
     await user.click(screen.getByRole("combobox"));
     await user.click(await screen.findByRole("option", { name: "Cash" }));
     await user.clear(screen.getByLabelText(/Reference/i));
-    expect(screen.getByRole("button", { name: /Record payment/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Record payment/i })).toBeDisabled();
+    expect(screen.getByText(/receipt number/i)).toBeInTheDocument();
   });
 
   it("submits the extended payload", async () => {

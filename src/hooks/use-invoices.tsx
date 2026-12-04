@@ -140,7 +140,10 @@ export function useInvoiceMutations() {
     }
   };
 
-  const markPaid = async (id: string, input: InvoiceMarkPaidInput = {}): Promise<Invoice> => {
+  const markPaid = async (
+    id: string,
+    input: InvoiceMarkPaidInput = {},
+  ): Promise<Invoice & { pendingConfirmation?: boolean }> => {
     setPending(true);
     try {
       const res = await fetch(`/api/v1/invoices/${id}/mark-paid`, {
@@ -152,7 +155,11 @@ export function useInvoiceMutations() {
       if (!res.ok) {
         throw new Error(json.error || "Failed to record payment");
       }
-      return json.data as Invoice;
+      // A caretaker's cash waits for the owner or manager (decision PAY-2).
+      return {
+        ...(json.data as Invoice),
+        pendingConfirmation: Boolean(json.payment?.pendingConfirmation),
+      };
     } finally {
       setPending(false);
     }
