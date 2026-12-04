@@ -30,7 +30,7 @@ const settings = {
   waterRate: 150,
 };
 
-function signedIn(id: string, role: string, accessRole: string) {
+function signedIn(id: string, role: "admin" | "custodian", accessRole: "admin" | "custodian") {
   user.findById.mockReturnValue(buildQuery(makeUser({ _id: id, role })));
   managementAssignment.find.mockReturnValue(
     buildQuery([
