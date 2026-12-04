@@ -7,6 +7,7 @@ import { TitleCell } from "@/components/common/TitleCell";
 import { DashboardShell } from "@/components/DashboardShell";
 import { T } from "@/components/i18n/T";
 import { ReceiptDialog } from "@/components/invoices/ReceiptDialog";
+import { MyDeposits } from "@/components/payments/MyDeposits";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
@@ -630,6 +631,7 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
         onOpenChange={(open) => !open && setReceipt(null)}
         invoice={receipt}
       />
+      <MyDeposits />
     </DashboardShell>
   );
 }

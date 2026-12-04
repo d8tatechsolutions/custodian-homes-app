@@ -12,6 +12,7 @@ import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { InviteTenantDialog } from "@/components/tenants/InviteTenantDialog";
 import { TenantCreditDialog } from "@/components/tenants/TenantCreditDialog";
+import { TenantDepositDialog } from "@/components/tenants/TenantDepositDialog";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -142,6 +143,8 @@ export const TenantsManager = ({
   const [inviting, setInviting] = useState<Tenant | null>(null);
   // Credit from overpayments, and refunds (decisions PAY-1, PAY-8).
   const [crediting, setCrediting] = useState<Tenant | null>(null);
+  // Deposits: recorded, deductions at move-out, settled (decisions DEP-1..DEP-3).
+  const [depositFor, setDepositFor] = useState<Tenant | null>(null);
 
   const assignPropertyId = assigning?.propertyId;
   const {
@@ -548,6 +551,9 @@ export const TenantsManager = ({
                               <T>{t.invitedAt ? "Invite again" : "Invite"}</T>
                             </Button>
                           )}
+                          <Button size="sm" variant="outline" onClick={() => setDepositFor(t)}>
+                            <T>{"Deposit"}</T>
+                          </Button>
                           <Button size="sm" variant="outline" onClick={() => setCrediting(t)}>
                             <T>{"Credit"}</T>
                           </Button>
@@ -971,6 +977,9 @@ export const TenantsManager = ({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {depositFor && (
+        <TenantDepositDialog tenant={depositFor} onClose={() => setDepositFor(null)} />
+      )}
       {crediting && <TenantCreditDialog tenant={crediting} onClose={() => setCrediting(null)} />}
       <InviteTenantDialog
         tenant={inviting}
