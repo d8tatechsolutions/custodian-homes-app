@@ -38,8 +38,12 @@ export interface Invoice {
   kind?: "rent" | "move_in" | "charge";
   /** The deposit part of amountDue (move-in invoices). */
   depositAmount?: number;
-  /** Extra lines included in amountDue: balance brought forward, late fee, water. */
+  /** Extra lines included in amountDue: late fee (INV-4), water (INV-7). */
   lines?: Array<{ kind: string; label: string; amount: number }>;
+  /** INV-6: still unpaid from earlier months when made (shown, not in amountDue). */
+  broughtForward?: number;
+  /** INV-2: a part month charged by the day. */
+  partMonth?: { days: number; ofDays: number } | null;
   createdAt?: string;
   updatedAt?: string;
   /**

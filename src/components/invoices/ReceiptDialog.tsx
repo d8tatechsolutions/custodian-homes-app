@@ -2,6 +2,7 @@
 
 import { Printer } from "lucide-react";
 import { T } from "@/components/i18n/T";
+import { LINE_WORD } from "@/components/invoices/InvoiceExtras";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -71,6 +72,14 @@ export const ReceiptDialog = ({ open, onOpenChange, invoice }: ReceiptDialogProp
                 </div>
               </>
             )}
+            {(invoice.lines ?? []).map((line, i) => (
+              <div key={`${line.kind}-${i}`} className="flex items-center justify-between">
+                <span className="text-muted-foreground">
+                  <T>{LINE_WORD[line.kind] ?? line.label}</T>
+                </span>
+                <span className="font-medium">{formatKES(line.amount)}</span>
+              </div>
+            ))}
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">
                 <T>{"Invoice amount"}</T>

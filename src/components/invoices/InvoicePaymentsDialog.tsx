@@ -104,6 +104,36 @@ export function InvoicePaymentsDialog({
     }
   };
 
+  // INV-4: the owner side may take a late fee off an unpaid invoice.
+  const lateFee = (invoice.lines ?? []).find((line) => line.kind === "late_fee");
+  const canWaive =
+    canReverse &&
+    lateFee !== undefined &&
+    invoice.status !== "paid" &&
+    invoice.status !== "void" &&
+    invoice.status !== "draft";
+  const waive = async () => {
+    setBusy("late-fee");
+    try {
+      const res = await fetch(`/api/v1/invoices/${invoice._id}/late-fee`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "waive" }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Could not waive the late fee");
+      toast.success(t("Late fee waived"));
+      onChanged();
+      onClose();
+    } catch (err) {
+      toast.error(t("Could not waive the late fee"), {
+        description: err instanceof Error ? t(err.message) : undefined,
+      });
+    } finally {
+      setBusy("");
+    }
+  };
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
@@ -119,6 +149,20 @@ export function InvoicePaymentsDialog({
             })}
           </DialogDescription>
         </DialogHeader>
+        {canWaive && lateFee && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm">
+            <span>{t("Late fee {amount}", { amount: formatKES(lateFee.amount) })}</span>
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              disabled={busy !== ""}
+              onClick={() => void waive()}
+            >
+              <T>{"Waive"}</T>
+            </Button>
+          </div>
+        )}
         {!rows ? (
           <p className="text-sm text-muted-foreground">
             <T>{"Loading…"}</T>

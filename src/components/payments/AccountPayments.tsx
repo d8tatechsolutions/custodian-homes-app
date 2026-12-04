@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { TitleCell } from "@/components/common/TitleCell";
 import { DashboardShell } from "@/components/DashboardShell";
 import { T } from "@/components/i18n/T";
+import { InvoiceExtras } from "@/components/invoices/InvoiceExtras";
 import { ReceiptDialog } from "@/components/invoices/ReceiptDialog";
 import { MyDeposits } from "@/components/payments/MyDeposits";
 import { SearchInput } from "@/components/SearchInput";
@@ -40,7 +41,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { DashNavItem } from "@/config/dashboardNav";
 import { useMyInvoiceMutations, useMyInvoices } from "@/hooks/use-my-invoices";
-import { formatKES, formatPeriod } from "@/lib/format";
+import { formatDate, formatKES, formatPeriod } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import {
   type DerivedInvoiceStatus,
@@ -369,17 +370,14 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
                           </div>
                         </div>
                       )}
+                      <InvoiceExtras invoice={invoice} />
                     </TableCell>
                     <TableCell className="text-muted-foreground">
-                      {new Date(invoice.dueDate).toLocaleDateString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })}
+                      {formatDate(invoice.dueDate)}
                     </TableCell>
                     <TableCell>
                       <Badge className={`${statusClass[invoice.status]} hover:opacity-100`}>
-                        {invoiceStatusLabel(invoice.status)}
+                        {t(invoiceStatusLabel(invoice.status))}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
