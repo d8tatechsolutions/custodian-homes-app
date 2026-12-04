@@ -225,10 +225,13 @@ export const TENANT_ACTIONS = new Set<PolicyAction>([
 
 /**
  * Members (people looking for a home, decision 2026-12-03) hold no tenancy and
- * no assignments: only their own notifications and settings. Visits,
- * applications and saved homes are their own routes with their own checks.
+ * no assignments: their own notifications and settings, and their own invoices
+ * and receipts (a former tenant keeps them; the routes only ever return the
+ * member's own tenant records). Visits, applications and saved homes are their
+ * own routes with their own checks.
  */
 export const MEMBER_ACTIONS = new Set<PolicyAction>([
+  "invoice:read-own",
   "notification:read-own",
   "notification:manage",
   "settings:read",

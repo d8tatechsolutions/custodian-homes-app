@@ -39,7 +39,7 @@ describe("roles (decision 2026-12-03)", () => {
 describe("member permissions", () => {
   const actor = { userId: "m1", role: "member" as const, isActive: true };
 
-  it("only their own notifications and settings", () => {
+  it("their own notifications, settings, and invoices (a former tenant keeps them)", () => {
     for (const action of MEMBER_ACTIONS) {
       expect(evaluatePolicy({ actor, action, assignments: [] }).allowed).toBe(true);
     }
@@ -60,7 +60,6 @@ describe("member permissions", () => {
       "property:edit",
       "tenant:manage",
       "invoice:manage",
-      "invoice:read-own",
       "chat:send",
       "unit:read",
     ] as const) {

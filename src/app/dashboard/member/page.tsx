@@ -58,10 +58,14 @@ export default function MemberDashboard() {
       </div>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        <Button asChild variant="outline" className="h-auto justify-start rounded-2xl p-4">
+        <Button
+          asChild
+          variant="outline"
+          className="h-auto justify-start whitespace-normal rounded-2xl p-4"
+        >
           <Link href="/properties">
-            <Search className="mr-3 h-5 w-5 text-primary" />
-            <span className="text-left">
+            <Search className="mr-3 h-5 w-5 shrink-0 text-primary" />
+            <span className="min-w-0 text-left">
               <span className="block font-medium">
                 <T>{"Find a Home"}</T>
               </span>
@@ -71,10 +75,14 @@ export default function MemberDashboard() {
             </span>
           </Link>
         </Button>
-        <Button asChild variant="outline" className="h-auto justify-start rounded-2xl p-4">
+        <Button
+          asChild
+          variant="outline"
+          className="h-auto justify-start whitespace-normal rounded-2xl p-4"
+        >
           <Link href="/dashboard/member/visits">
-            <CalendarClock className="mr-3 h-5 w-5 text-primary" />
-            <span className="text-left">
+            <CalendarClock className="mr-3 h-5 w-5 shrink-0 text-primary" />
+            <span className="min-w-0 text-left">
               <span className="block font-medium">
                 <T>{"Your visits"}</T>
               </span>
