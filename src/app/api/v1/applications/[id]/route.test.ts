@@ -19,8 +19,16 @@ vi.mock("@/models/ManagementAssignment", () => ({
 vi.mock("@/lib/attributions", () => ({
   confirmAttributionForLease: vi.fn().mockResolvedValue(null),
 }));
+const moveIn = vi.hoisted(() => ({ startMoveIn: vi.fn() }));
+vi.mock("@/lib/move-in", async () => {
+  const { MoveInError } = await vi.importActual<typeof import("@/lib/move-in")>("@/lib/move-in");
+  return { MoveInError, startMoveIn: moveIn.startMoveIn };
+});
+vi.mock("@/lib/notifications", () => ({ notifyUser: vi.fn().mockResolvedValue(true) }));
 
 import { DELETE, PATCH } from "@/app/api/v1/applications/[id]/route";
+import { MoveInError } from "@/lib/move-in";
+import { notifyUser } from "@/lib/notifications";
 
 const { user, application, tenant, unit, lease, property, managementAssignment } = getModelStubs();
 
@@ -30,7 +38,6 @@ const CARETAKER_ID = makeObjectId("caretaker");
 const TENANT_ID = makeObjectId("tenant");
 const TENANT_DOC_ID = makeObjectId("tenant-doc");
 const PROP_ID = makeObjectId("prop");
-const OTHER_PROP_ID = makeObjectId("other-prop");
 const UNIT_ID = makeObjectId("unit");
 const APP_ID = makeObjectId("app");
 
@@ -79,6 +86,15 @@ function authTenant() {
 describe("PATCH /api/v1/applications/[id]", () => {
   beforeEach(() => {
     resetModelStubs();
+    vi.mocked(notifyUser).mockClear();
+    moveIn.startMoveIn.mockReset();
+    moveIn.startMoveIn.mockResolvedValue({
+      invoiceId: "inv-move-in",
+      amountDue: 90_000,
+      reservedUntil: new Date("2026-12-11T00:00:00Z"),
+    });
+    application.updateOne.mockResolvedValue({ modifiedCount: 1 });
+    application.find.mockReturnValue(buildQuery([]));
     property.findOne.mockReturnValue(buildQuery({ _id: PROP_ID, lifecycleState: "active" }));
     unit.findById.mockReturnValue(
       buildQuery(makeUnit({ _id: UNIT_ID, propertyId: PROP_ID, status: "available" })),
@@ -278,32 +294,12 @@ describe("PATCH /api/v1/applications/[id]", () => {
     expect(tenant.updateOne).not.toHaveBeenCalled();
   });
 
-  it("allocates the requested unit on approval", async () => {
+  it("approving with a unit holds it and sends the move-in invoice; nobody moves in yet (TEN-1)", async () => {
     authOwner();
     const doc = appDoc({ unitId: UNIT_ID });
     application.findById.mockResolvedValue(doc);
-
-    const tenantDoc = {
-      _id: TENANT_DOC_ID,
-      email: "amina@home.co",
-      userId: TENANT_ID,
-      propertyId: PROP_ID,
-      ownerId: OWNER_ID,
-      status: "pending",
-    };
-    const unitDoc = makeUnit({ _id: UNIT_ID, propertyId: PROP_ID, status: "available" });
-    const claimed = { ...unitDoc, status: "occupied", tenantId: TENANT_ID };
-
     tenant.findOne.mockReturnValue(buildQuery(null));
     tenant.create.mockResolvedValue({ _id: TENANT_DOC_ID });
-    tenant.findById.mockReturnValue(buildQuery(tenantDoc));
-    unit.findById.mockReturnValue(buildQuery(unitDoc));
-    unit.findOneAndUpdate.mockReturnValue(buildQuery(claimed));
-    unit.updateMany.mockResolvedValue({ modifiedCount: 0 });
-    tenant.updateOne.mockResolvedValue({ modifiedCount: 1 });
-    lease.findOne.mockReturnValue(buildQuery(null));
-    property.findById.mockReturnValue(buildQuery({ price: 45000 }));
-    lease.create.mockResolvedValue({ _id: makeObjectId("lease"), unitId: UNIT_ID });
 
     const res = await PATCH(
       buildRequest(`/api/v1/applications/${APP_ID}`, {
@@ -316,37 +312,30 @@ describe("PATCH /api/v1/applications/[id]", () => {
 
     expect(res.status).toBe(200);
     expect(doc.status).toBe("approved");
-    expect(doc.save).toHaveBeenCalled();
-    expect(unit.findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: UNIT_ID, status: "available", deletedAt: null },
-      { $addToSet: { tenantId: TENANT_ID }, $set: { status: "occupied" } },
-      { returnDocument: "after" },
+    expect(moveIn.startMoveIn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: String(TENANT_DOC_ID),
+        application: expect.objectContaining({
+          unitId: String(UNIT_ID),
+          applicantUserId: TENANT_ID,
+        }),
+      }),
     );
-    expect(lease.create).toHaveBeenCalledWith(
-      expect.objectContaining({ unitId: UNIT_ID, status: "active" }),
+    expect((doc as unknown as { moveIn: { status: string } }).moveIn.status).toBe(
+      "awaiting_payment",
     );
+    // Not occupied and no lease until the move-in invoice is paid.
+    expect(unit.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(lease.create).not.toHaveBeenCalled();
   });
 
-  it("keeps the application pending when the unit is taken", async () => {
+  it("keeps the application pending when the move-in can't start (the unit is taken)", async () => {
     authOwner();
     const doc = appDoc({ unitId: UNIT_ID });
     application.findById.mockResolvedValue(doc);
-
-    const tenantDoc = {
-      _id: TENANT_DOC_ID,
-      email: "amina@home.co",
-      userId: TENANT_ID,
-      propertyId: PROP_ID,
-      ownerId: OWNER_ID,
-      status: "pending",
-    };
-    const unitDoc = makeUnit({ _id: UNIT_ID, propertyId: PROP_ID, status: "occupied" });
-
     tenant.findOne.mockReturnValue(buildQuery(null));
     tenant.create.mockResolvedValue({ _id: TENANT_DOC_ID });
-    tenant.findById.mockReturnValue(buildQuery(tenantDoc));
-    unit.findById.mockReturnValue(buildQuery(unitDoc));
-    unit.findOneAndUpdate.mockReturnValue(buildQuery(null));
+    moveIn.startMoveIn.mockRejectedValue(new MoveInError("That unit is no longer vacant", 409));
 
     const res = await PATCH(
       buildRequest(`/api/v1/applications/${APP_ID}`, {
@@ -360,28 +349,17 @@ describe("PATCH /api/v1/applications/[id]", () => {
     expect(res.status).toBe(409);
     expect(doc.status).toBe("pending");
     expect(doc.save).not.toHaveBeenCalled();
-    expect(lease.create).not.toHaveBeenCalled();
+    // The claim is released so it can be approved again.
+    expect(application.updateOne).toHaveBeenLastCalledWith(
+      { _id: APP_ID },
+      { $set: { "moveIn.status": "none" } },
+    );
   });
 
-  it("rejects a unit belonging to another property", async () => {
+  it("a double click never starts two move-ins", async () => {
     authOwner();
-    const doc = appDoc({ unitId: UNIT_ID });
-    application.findById.mockResolvedValue(doc);
-
-    const tenantDoc = {
-      _id: TENANT_DOC_ID,
-      email: "amina@home.co",
-      userId: TENANT_ID,
-      propertyId: PROP_ID,
-      ownerId: OWNER_ID,
-      status: "pending",
-    };
-    const unitDoc = makeUnit({ _id: UNIT_ID, propertyId: OTHER_PROP_ID, status: "available" });
-
-    tenant.findOne.mockReturnValue(buildQuery(null));
-    tenant.create.mockResolvedValue({ _id: TENANT_DOC_ID });
-    tenant.findById.mockReturnValue(buildQuery(tenantDoc));
-    unit.findById.mockReturnValue(buildQuery(unitDoc));
+    application.findById.mockResolvedValue(appDoc({ unitId: UNIT_ID }));
+    application.updateOne.mockResolvedValue({ modifiedCount: 0 });
 
     const res = await PATCH(
       buildRequest(`/api/v1/applications/${APP_ID}`, {
@@ -392,9 +370,38 @@ describe("PATCH /api/v1/applications/[id]", () => {
       withParams(APP_ID),
     );
 
-    expect(res.status).toBe(422);
-    expect(doc.status).toBe("pending");
-    expect(doc.save).not.toHaveBeenCalled();
+    expect(res.status).toBe(409);
+    expect(moveIn.startMoveIn).not.toHaveBeenCalled();
+  });
+
+  it("the other open applications for the same unit are declined and told (TEN-4)", async () => {
+    authOwner();
+    application.findById.mockResolvedValue(appDoc({ unitId: UNIT_ID }));
+    tenant.findOne.mockReturnValue(buildQuery(null));
+    tenant.create.mockResolvedValue({ _id: TENANT_DOC_ID });
+    const OTHER_APP = makeObjectId("other-app");
+    const OTHER_USER = makeObjectId("other-user");
+    application.find.mockReturnValue(
+      buildQuery([{ _id: OTHER_APP, applicantUserId: OTHER_USER, propertyId: PROP_ID }]),
+    );
+
+    await PATCH(
+      buildRequest(`/api/v1/applications/${APP_ID}`, {
+        method: "PATCH",
+        token: signToken(OWNER_ID),
+        body: { status: "approved" },
+      }),
+      withParams(APP_ID),
+    );
+
+    expect(application.updateOne).toHaveBeenCalledWith(
+      { _id: OTHER_APP, status: "pending" },
+      { $set: expect.objectContaining({ status: "rejected" }) },
+    );
+    expect(notifyUser).toHaveBeenCalledWith(
+      OTHER_USER,
+      expect.objectContaining({ type: "application:decided", link: `/properties/${PROP_ID}` }),
+    );
   });
 
   it("is idempotent when re-approving an already approved application", async () => {

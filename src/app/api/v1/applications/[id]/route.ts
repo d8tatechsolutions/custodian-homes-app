@@ -2,10 +2,10 @@ import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
-import { becomeTenant } from "@/lib/account-role";
-import { AllocationError, allocateUnit } from "@/lib/allocation";
 import { connectToDatabase } from "@/lib/mongoose";
 import { asSoftDeleteModel } from "@/lib/mongoose-soft-delete";
+import { MoveInError, startMoveIn } from "@/lib/move-in";
+import { notifyUser } from "@/lib/notifications";
 import { authenticate, requirePermission } from "@/lib/permissions";
 import { isHomeSeeker } from "@/lib/roles";
 import { applicationDecisionInput } from "@/lib/schemas/application";
@@ -55,30 +55,58 @@ export async function PATCH(request: NextRequest, ctx: RouteContext) {
   const isFirstApproval = parsed.data.status === "approved" && previousStatus !== "approved";
 
   if (isFirstApproval) {
-    // Approving admits the applicant as a tenant, then (when the application
-    // carries a unit) occupies that unit and opens the lease in one request.
-    // Both steps run before the decision is written: a failed allocation leaves
-    // the application pending so the manager can pick another unit.
-    const tenantId = await admitApprovedApplicant(application);
-
+    // Approving admits the applicant as a tenant record. With a unit, the unit
+    // is held for them and a move-in invoice (deposit and first month) is
+    // issued; they move in when it is paid (decisions TEN-1, DEP-1). Both run
+    // before the decision is written: a failure leaves the application pending.
     if (application.unitId) {
+      // Claim the move-in first so a double click never issues two invoices.
+      const claim = await Application.updateOne(
+        {
+          _id: application._id,
+          status: { $ne: "approved" },
+          "moveIn.status": { $in: ["none", null] },
+        },
+        { $set: { "moveIn.status": "awaiting_payment" } },
+      );
+      if ((claim?.modifiedCount ?? 0) === 0) {
+        return NextResponse.json(
+          { error: "This application is already being approved" },
+          { status: 409 },
+        );
+      }
+      const tenantId = await admitApprovedApplicant(application);
       try {
-        await allocateUnit({
+        const moveIn = await startMoveIn({
+          application: {
+            _id: application._id,
+            unitId: String(application.unitId),
+            propertyId: application.propertyId,
+            ownerId: application.ownerId,
+            applicantUserId: application.applicantUserId,
+          },
           tenantId,
-          unitId: String(application.unitId),
-          applicationId: String(application._id),
         });
+        // Kept on the document that is saved below, so the answer shows it too.
+        application.moveIn = {
+          status: "awaiting_payment",
+          invoiceId: moveIn.invoiceId,
+          reservedUntil: moveIn.reservedUntil,
+          movedInAt: null,
+        };
       } catch (error) {
-        if (error instanceof AllocationError) {
+        await Application.updateOne(
+          { _id: application._id },
+          { $set: { "moveIn.status": "none" } },
+        );
+        if (error instanceof MoveInError) {
           return NextResponse.json({ error: error.message }, { status: error.status });
         }
         throw error;
       }
+    } else {
+      await admitApprovedApplicant(application);
     }
-    // A member whose application is approved becomes a tenant (decision
-    // 2026-12-03); only after the unit was taken, so a refused allocation
-    // leaves them a member.
-    await becomeTenant(application.applicantUserId);
   }
 
   // Persist the decision last.
@@ -87,6 +115,13 @@ export async function PATCH(request: NextRequest, ctx: RouteContext) {
   application.decidedById = auth.userId;
   application.decidedAt = new Date();
   await application.save();
+
+  await tellApplicant(application, parsed.data.status, parsed.data.decisionNote ?? "");
+  // One home, one tenant: the other open applications for this unit are
+  // declined and told so (decision TEN-4).
+  if (isFirstApproval && application.unitId) {
+    await declineOthersForUnit(application);
+  }
 
   return NextResponse.json({ data: application.toObject() });
 }
@@ -167,4 +202,75 @@ export async function DELETE(request: NextRequest, ctx: RouteContext) {
 
   await asSoftDeleteModel(Application).softDeleteById(id);
   return NextResponse.json({ data: { _id: id } });
+}
+
+/** Tells the applicant what was decided (approvals with a unit get the move-in notice instead). */
+async function tellApplicant(
+  application: { _id: unknown; applicantUserId: string; propertyId: string; unitId?: string },
+  status: string,
+  note: string,
+) {
+  if (status === "approved" && application.unitId) return;
+  const approved = status === "approved";
+  await notifyUser(application.applicantUserId, {
+    type: "application:decided",
+    title: approved ? "Application approved" : "Application not accepted",
+    body: approved
+      ? "Your application was approved. The property team will contact you about moving in."
+      : `Your application was not accepted.${note ? ` ${note}` : ""}`,
+    localize: (t) => ({
+      title: t(approved ? "Application approved" : "Application not accepted"),
+      body: approved
+        ? t("Your application was approved. The property team will contact you about moving in.")
+        : `${t("Your application was not accepted.")}${note ? ` ${note}` : ""}`,
+    }),
+    data: { eventId: `${String(application._id)}:${status}` },
+    link: `/properties/${application.propertyId}`,
+    channels: ["in-app", "email"],
+  }).catch((error) => console.error("[applications] decision notice failed", error));
+}
+
+async function declineOthersForUnit(application: {
+  _id: unknown;
+  unitId?: string;
+  propertyId: string;
+}) {
+  const others = (await Application.find({
+    _id: { $ne: application._id },
+    unitId: application.unitId,
+    status: "pending",
+    deletedAt: null,
+  })
+    .select("_id applicantUserId propertyId")
+    .lean()) as { _id: unknown; applicantUserId: string; propertyId: string }[];
+  const note = "Another applicant was accepted for this home.";
+  for (const other of others) {
+    const result = await Application.updateOne(
+      { _id: other._id, status: "pending" },
+      {
+        $set: {
+          status: "rejected",
+          decisionNote: note,
+          decidedAt: new Date(),
+          decidedById: "system",
+        },
+      },
+    );
+    if ((result?.modifiedCount ?? 0) === 0) continue;
+    await notifyUser(other.applicantUserId, {
+      type: "application:decided",
+      title: "Home no longer available",
+      body: "Another applicant was accepted for this home. Other homes in the same building may still be free.",
+      localize: (t) => ({
+        title: t("Home no longer available"),
+        body: t(
+          "Another applicant was accepted for this home. Other homes in the same building may still be free.",
+        ),
+      }),
+      data: { eventId: `${String(other._id)}:rejected` },
+      // Same building first: its page lists the units still free.
+      link: `/properties/${other.propertyId}`,
+      channels: ["in-app", "email"],
+    }).catch((error) => console.error("[applications] decline notice failed", error));
+  }
 }

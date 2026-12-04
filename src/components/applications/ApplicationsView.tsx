@@ -12,6 +12,14 @@ import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -26,12 +34,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
 import type { DashNavItem } from "@/config/dashboardNav";
 import {
   type ApplicationStatus,
   useApplicationMutations,
   useApplications,
 } from "@/hooks/use-applications";
+import type { Application } from "@/lib/applications";
 import { APPLICATION_STATUSES } from "@/lib/domain-enums";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
@@ -75,10 +85,38 @@ export function ApplicationsView({ nav, roleName, canDecide = true }: Props) {
     ),
   );
 
+  // Letting an approved applicant go before they paid (decision TEN-1).
+  const [cancelling, setCancelling] = useState<Application | null>(null);
+  const [reason, setReason] = useState("");
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const cancelMoveIn = async () => {
+    if (!cancelling) return;
+    setCancelBusy(true);
+    try {
+      const res = await fetch(`/api/v1/applications/${cancelling.id}/move-in`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancel", reason: reason.trim() }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Could not cancel the move-in");
+      toast.success(t("Move-in cancelled. The unit is free again."));
+      setCancelling(null);
+      setReason("");
+      refetch();
+    } catch (err) {
+      toast.error(t("Could not cancel the move-in"), {
+        description: err instanceof Error ? t(err.message) : undefined,
+      });
+    } finally {
+      setCancelBusy(false);
+    }
+  };
+
   const act = async (id: string, status: ApplicationStatus) => {
     try {
       await decide(id, status);
-      toast.success(`Application ${status}`);
+      toast.success(t(status === "approved" ? "Application approved" : "Application not accepted"));
       refetch();
     } catch (err) {
       toast.error(t("Could not update application"), {
@@ -238,14 +276,14 @@ export function ApplicationsView({ nav, roleName, canDecide = true }: Props) {
                           <Button
                             size="sm"
                             disabled={pending}
-                            title={
+                            title={t(
                               a.unitId
-                                ? "Approve the application and move the applicant into the requested unit."
-                                : "Choose a unit before approving so the applicant is moved in."
-                            }
+                                ? "Approve: the unit is held for them and a move-in invoice (deposit and first month) is sent. They move in when it is paid."
+                                : "Approve without a unit: assign one from Tenants to move them in.",
+                            )}
                             onClick={() => act(a.id, "approved")}
                           >
-                            <T>{a.unitId ? "Approve & move in" : "Admit"}</T>
+                            <T>{a.unitId ? "Approve" : "Admit"}</T>
                           </Button>
                           <Button
                             size="sm"
@@ -256,9 +294,23 @@ export function ApplicationsView({ nav, roleName, canDecide = true }: Props) {
                             <T>{"Reject"}</T>
                           </Button>
                         </div>
+                      ) : a.moveInStatus === "awaiting_payment" ? (
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          <span className="text-xs text-muted-foreground">
+                            <T>{"Waiting for the move-in payment"}</T>
+                          </span>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={pending}
+                            onClick={() => setCancelling(a)}
+                          >
+                            <T>{"Cancel move-in"}</T>
+                          </Button>
+                        </div>
                       ) : (
                         <span className="text-xs text-muted-foreground">
-                          <T>{"Decided"}</T>
+                          <T>{a.moveInStatus === "moved_in" ? "Moved in" : "Decided"}</T>
                         </span>
                       )}
                     </TableCell>
@@ -269,6 +321,43 @@ export function ApplicationsView({ nav, roleName, canDecide = true }: Props) {
           </TableBody>
         </Table>
       </div>
+      <Dialog
+        open={cancelling !== null}
+        onOpenChange={(open) => !open && !cancelBusy && setCancelling(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              <T>{"Cancel move-in?"}</T>
+            </DialogTitle>
+            <DialogDescription>
+              {t(
+                "{name} has not paid the move-in invoice yet. The unit is released and the invoice voided.",
+                {
+                  name: cancelling?.applicantName ?? "",
+                },
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <Textarea
+            value={reason}
+            maxLength={500}
+            placeholder={t("Reason (the applicant sees this)")}
+            onChange={(e) => setReason(e.target.value)}
+          />
+          <DialogFooter className="gap-2">
+            <Button variant="outline" disabled={cancelBusy} onClick={() => setCancelling(null)}>
+              <T>{"Back"}</T>
+            </Button>
+            <Button
+              disabled={cancelBusy || reason.trim().length < 3}
+              onClick={() => void cancelMoveIn()}
+            >
+              <T>{"Cancel move-in"}</T>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </DashboardShell>
   );
 }

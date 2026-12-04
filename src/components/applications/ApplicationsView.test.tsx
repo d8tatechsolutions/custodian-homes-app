@@ -110,12 +110,12 @@ describe("ApplicationsView search", () => {
     expect(cell).toHaveAttribute("colspan", "8");
   });
 
-  it("labels approve as Approve & move in when a unit is requested, Admit when not", () => {
+  it("labels approve as Approve when a unit is requested (move-in after payment), Admit when not", () => {
     mocks.applications.push(...rows);
     render(<ApplicationsView nav={[]} roleName="Owner" />);
 
-    expect(screen.getByRole("button", { name: "Approve & move in" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Admit" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve & move in" })).not.toBeInTheDocument();
   });
 });

@@ -17,6 +17,8 @@ export interface Application {
   submittedAt: string;
   decidedAt?: string;
   decisionNote?: string;
+  /** After approval with a unit: waiting for the move-in invoice, moved in, or cancelled. */
+  moveInStatus?: "none" | "awaiting_payment" | "moved_in" | "cancelled";
 }
 
 /** The raw document returned by `GET /api/v1/applications`. */
@@ -34,6 +36,7 @@ export interface ApplicationDoc {
   decisionNote?: string;
   decidedAt?: string;
   createdAt: string;
+  moveIn?: { status?: Application["moveInStatus"] };
 }
 
 export function toApplication(doc: ApplicationDoc): Application {
@@ -51,5 +54,6 @@ export function toApplication(doc: ApplicationDoc): Application {
     submittedAt: doc.createdAt,
     decidedAt: doc.decidedAt,
     decisionNote: doc.decisionNote,
+    moveInStatus: doc.moveIn?.status ?? "none",
   };
 }
