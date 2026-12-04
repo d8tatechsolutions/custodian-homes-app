@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { TitleCell } from "@/components/common/TitleCell";
 import { DashboardShell } from "@/components/DashboardShell";
 import { T } from "@/components/i18n/T";
+import { ChargeDetails } from "@/components/invoices/ChargeDetails";
 import { InvoiceExtras } from "@/components/invoices/InvoiceExtras";
 import { ReceiptDialog } from "@/components/invoices/ReceiptDialog";
 import { MyDeposits } from "@/components/payments/MyDeposits";
@@ -371,6 +372,7 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
                         </div>
                       )}
                       <InvoiceExtras invoice={invoice} />
+                      <ChargeDetails invoice={invoice} side="tenant" onChanged={refetch} />
                     </TableCell>
                     <TableCell className="text-muted-foreground">
                       {formatDate(invoice.dueDate)}

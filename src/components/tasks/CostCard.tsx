@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { taskActions } from "@/hooks/use-maintenance";
+import { formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { MAX_TASK_ATTACHMENTS, TASK_PAYER_LABELS, type TaskPayer } from "@/lib/maintenance/enums";
 import { isActiveStatus } from "@/lib/maintenance/status";
@@ -102,6 +103,10 @@ export function CostCard({
   const [payMethod, setPayMethod] = useState(cost?.vendorPayment?.method ?? "");
   const [payRef, setPayRef] = useState(cost?.vendorPayment?.reference ?? "");
   const [busy, setBusy] = useState<string | null>(null);
+  const [billReason, setBillReason] = useState("");
+  const [overrunNote, setOverrunNote] = useState("");
+  const overrun = cost?.overrun ?? null;
+  const isOverrunApprover = overrun?.approverUserId === currentUserId;
 
   useEffect(() => {
     setLabour({ amount: cost?.labourAmount ?? "", currency: "KES" });
@@ -347,6 +352,89 @@ export function CostCard({
           </div>
         </section>
 
+        {/* TSK-1: more than 10% over the quote needs the approver's OK. */}
+        {overrun ? (
+          <section
+            className={`space-y-2 rounded-xl border p-3 text-sm ${
+              overrun.status === "pending"
+                ? "border-warning/40 bg-warning/10"
+                : overrun.status === "rejected"
+                  ? "border-destructive/40 bg-destructive/5"
+                  : "border-border"
+            }`}
+          >
+            <p>
+              {t("Final cost {amount}, more than 10% over the quote of {quote}.", {
+                amount: formatKES(overrun.amount),
+                quote: formatKES(overrun.quoteAmount),
+              })}{" "}
+              <T>
+                {overrun.status === "pending"
+                  ? "Waiting for approval."
+                  : overrun.status === "approved"
+                    ? "Approved."
+                    : "Not approved."}
+              </T>
+            </p>
+            {overrun.status === "rejected" && overrun.note ? (
+              <p className="text-destructive">
+                <T>{"Reason:"}</T> {overrun.note}
+              </p>
+            ) : null}
+            {overrun.status === "pending" && isOverrunApprover ? (
+              <div className="space-y-2">
+                <Textarea
+                  rows={2}
+                  maxLength={1000}
+                  value={overrunNote}
+                  placeholder={t("Note (required when rejecting)")}
+                  onChange={(e) => setOverrunNote(e.target.value)}
+                  aria-label={t("Decision note")}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    className="rounded-full"
+                    disabled={busy !== null}
+                    onClick={() =>
+                      void run(
+                        "overrun-approve",
+                        () =>
+                          taskActions.approval(task._id, {
+                            target: "overrun",
+                            decision: "approve",
+                            note: overrunNote,
+                          }),
+                        "Cost approved",
+                      )
+                    }
+                  >
+                    <T>{"Approve"}</T>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="rounded-full"
+                    disabled={busy !== null || !overrunNote.trim()}
+                    onClick={() =>
+                      void run(
+                        "overrun-reject",
+                        () =>
+                          taskActions.approval(task._id, {
+                            target: "overrun",
+                            decision: "reject",
+                            note: overrunNote,
+                          }),
+                        "Cost rejected",
+                      )
+                    }
+                  >
+                    <T>{"Reject"}</T>
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+
         <PhotoUploader
           label="Receipts"
           accept="documents"
@@ -421,20 +509,37 @@ export function CostCard({
                 ) : null}
               </p>
             ) : isSupervisor ? (
-              <Button
-                className="rounded-full"
-                disabled={busy !== null || actual <= 0}
-                title={actual <= 0 ? "Save the actual cost first" : undefined}
-                onClick={() =>
-                  void run("bill", () => taskActions.billTenant(task._id), "Draft invoice created")
-                }
-              >
-                {busy === "bill" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                <T>{"Bill tenant"}</T>{" "}
-                <span className="ml-1 opacity-80">
-                  (<Money amount={actual} showConverted={false} />)
-                </span>
-              </Button>
+              <div className="space-y-2">
+                <Textarea
+                  rows={2}
+                  maxLength={500}
+                  value={billReason}
+                  placeholder={t("Why the tenant pays (they see this with the photos)")}
+                  onChange={(e) => setBillReason(e.target.value)}
+                  aria-label={t("Why the tenant pays")}
+                />
+                <p className="text-xs text-muted-foreground">
+                  <T>{"The tenant can dispute the charge for 7 days after it is issued."}</T>
+                </p>
+                <Button
+                  className="rounded-full"
+                  disabled={busy !== null || actual <= 0 || billReason.trim().length < 5}
+                  title={actual <= 0 ? "Save the actual cost first" : undefined}
+                  onClick={() =>
+                    void run(
+                      "bill",
+                      () => taskActions.billTenant(task._id, { reason: billReason.trim() }),
+                      "Draft invoice created",
+                    )
+                  }
+                >
+                  {busy === "bill" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                  <T>{"Bill tenant"}</T>{" "}
+                  <span className="ml-1 opacity-80">
+                    (<Money amount={actual} showConverted={false} />)
+                  </span>
+                </Button>
+              </div>
             ) : null
           ) : null}
         </section>

@@ -65,6 +65,24 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       );
     }
   }
+  // TSK-2: the tenant sees why and the photos, and has 7 days to dispute.
+  const photos = [...(task.photosBefore ?? []), ...(task.photosAfter ?? [])]
+    .map((p) => p.url)
+    .filter(Boolean)
+    .slice(0, 10);
+  if (photos.length === 0) {
+    return NextResponse.json(
+      { error: "Add a photo of the damage or repair before billing the tenant" },
+      { status: 400 },
+    );
+  }
+  const overrunStatus = task.cost?.overrun?.status;
+  if (overrunStatus === "pending" || overrunStatus === "rejected") {
+    return NextResponse.json(
+      { error: "The cost over the quote has not been approved yet" },
+      { status: 409 },
+    );
+  }
   const amount = parsed.data.amount ?? actualCost(task.cost);
   if (!(amount > 0)) {
     return NextResponse.json(
@@ -137,6 +155,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     dueDate: computeDueDate(period),
     issuedAt: null,
     notes: `${label} (maintenance task)`,
+    kind: "charge",
+    charge: { reason: parsed.data.reason, photos, taskId: String(task._id) },
     rentAmount: 0,
     serviceChargeAmount: amount,
     rentIncludesServiceCharge: false,
