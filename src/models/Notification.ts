@@ -47,6 +47,7 @@ export const NOTIFICATION_TYPES = [
   "application:decided",
   "deposit:deductions",
   "lease:rent-change",
+  "lease:renewal",
   // Developers
   "development:reservation",
   "development:update",

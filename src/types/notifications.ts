@@ -39,6 +39,7 @@ export type NotificationType =
   | "application:decided"
   | "deposit:deductions"
   | "lease:rent-change"
+  | "lease:renewal"
   | "development:reservation"
   | "development:update"
   | "development:broker"

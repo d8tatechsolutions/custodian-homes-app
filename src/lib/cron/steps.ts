@@ -3,6 +3,7 @@ import type { CronStep } from "@/lib/cron/daily";
 import { runInstalmentReminders } from "@/lib/developments";
 import { isBrokerBidsEnabled, isTasksV2Enabled } from "@/lib/feature-flags";
 import { refreshUsdKesRate } from "@/lib/fx";
+import { runLeaseRenewalReminders } from "@/lib/lease-renewals";
 import { runTaskReminders } from "@/lib/maintenance/notify";
 import { runDueSchedules } from "@/lib/maintenance/schedules";
 import { runWeeklyDigest } from "@/lib/marketing-digest";
@@ -23,6 +24,11 @@ export function dailySteps(): CronStep[] {
       // First, so anything billed later in the run uses it.
       name: "rent-changes",
       run: async (now) => applyDueRentChanges(now),
+    },
+    {
+      // TEN-3: leases ending in 60 days, and ones that ended without renewal.
+      name: "lease-renewals",
+      run: async (now) => runLeaseRenewalReminders(now),
     },
     {
       // Rent overdue reminders for every tenant, not only when someone opens an

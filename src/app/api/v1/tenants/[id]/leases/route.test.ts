@@ -11,6 +11,9 @@ vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
 vi.mock("@/models/Tenant", () => ({ Tenant: getModelStubs().tenant }));
 vi.mock("@/models/Lease", () => ({ Lease: getModelStubs().lease }));
 vi.mock("@/models/Property", () => ({ Property: getModelStubs().property }));
+vi.mock("@/models/ManagerAppointment", () => ({
+  ManagerAppointment: getModelStubs().managerAppointment,
+}));
 vi.mock("@/models/ManagementAssignment", () => ({
   ManagementAssignment: getModelStubs().managementAssignment,
 }));
@@ -137,5 +140,31 @@ describe("a tenant's leases and rent changes (TEN-2)", () => {
     expect(lease.updateOne).toHaveBeenCalledWith(expect.objectContaining({ _id: LEASE_ID }), {
       $push: { rentChanges: expect.objectContaining({ toAmount: 22_000 }) },
     });
+  });
+
+  it("renews the term to a later date (TEN-3)", async () => {
+    const next = `${new Date().getUTCFullYear() + 2}-01-31`;
+    signedIn(OWNER_ID, "admin");
+    lease.findOne.mockReturnValue(
+      buildQuery({ ...leaseRow, endDate: new Date("2027-01-31T00:00:00.000Z") }),
+    );
+    const res = await post(signToken(OWNER_ID), {
+      action: "set-term",
+      leaseId: LEASE_ID,
+      endDate: next,
+    });
+    expect(res.status).toBe(200);
+    expect((await res.json()).data).toEqual({ endDate: `${next}T00:00:00.000Z` });
+  });
+
+  it("a malformed end date is refused before anything is read", async () => {
+    signedIn(OWNER_ID, "admin");
+    const res = await post(signToken(OWNER_ID), {
+      action: "set-term",
+      leaseId: LEASE_ID,
+      endDate: { $gt: "" },
+    });
+    expect(res.status).toBe(400);
+    expect(lease.updateOne).not.toHaveBeenCalled();
   });
 });

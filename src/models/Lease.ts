@@ -14,8 +14,31 @@ export interface ILease {
   status: "active" | "ended";
   notes?: string;
   rentChanges?: IRentChange[];
+  renewals?: ILeaseRenewal[];
+  /** The end date the 60-day renewal reminder was sent for (TEN-3). */
+  renewalReminderFor?: Date | null;
+  /** The end date the "ends today" reminder was sent for (TEN-3). */
+  endReminderFor?: Date | null;
   deletedAt?: Date | null;
 }
+
+/** A lease term set or renewed (client decision TEN-3). `null` = month to month. */
+export interface ILeaseRenewal {
+  _id?: unknown;
+  previousEndDate: Date | null;
+  newEndDate: Date | null;
+  byUserId: string;
+  createdAt?: Date;
+}
+
+const renewalSchema = new Schema<ILeaseRenewal>(
+  {
+    previousEndDate: { type: Date, default: null },
+    newEndDate: { type: Date, default: null },
+    byUserId: { type: String, required: true },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } },
+);
 
 /**
  * A rent change (client decision TEN-2): set by the owner or property manager
@@ -72,6 +95,9 @@ const leaseSchema = new Schema<ILease>(
     status: { type: String, enum: ["active", "ended"], default: "active" },
     notes: { type: String },
     rentChanges: { type: [rentChangeSchema], default: [] },
+    renewals: { type: [renewalSchema], default: [] },
+    renewalReminderFor: { type: Date, default: null },
+    endReminderFor: { type: Date, default: null },
     deletedAt: { type: Date, default: null },
   },
   {
@@ -99,6 +125,8 @@ leaseSchema.index(
 );
 // The daily step that applies rent changes once their month starts.
 leaseSchema.index({ "rentChanges.status": 1, "rentChanges.effectivePeriod": 1 });
+// The daily renewal reminders: active leases ending soon.
+leaseSchema.index({ status: 1, endDate: 1 });
 softDeletePlugin(leaseSchema);
 
 export type LeaseDocument = InferSchemaType<ILease>;

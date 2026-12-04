@@ -6,6 +6,7 @@ import { readJsonBody } from "@/app/api/v1/_helpers";
 import { auditActorFrom } from "@/lib/audit-actor";
 import { auditRequest, recordAudit } from "@/lib/audit-records";
 import { currentPeriod, PERIOD_REGEX } from "@/lib/invoicing";
+import { LeaseTermError, setLeaseTerm } from "@/lib/lease-renewals";
 import { connectToDatabase } from "@/lib/mongoose";
 import { requirePermission } from "@/lib/permissions";
 import { rateLimit } from "@/lib/rate-limit";
@@ -53,7 +54,15 @@ interface LeaseRow {
   endDate?: Date | null;
   status: string;
   rentChanges?: RentChangeLike[];
+  renewals?: Array<{
+    _id?: unknown;
+    previousEndDate?: Date | null;
+    newEndDate?: Date | null;
+    createdAt?: Date | null;
+  }>;
 }
+
+const iso = (d?: Date | null) => (d ? new Date(d).toISOString() : null);
 
 /**
  * A tenant's active leases with their rent, the change waiting (if any) and
@@ -65,7 +74,7 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
   const tenant = await loadTenant(request, id);
   if (tenant instanceof NextResponse) return tenant;
   const leases = (await Lease.find({ tenantId: id, status: "active", deletedAt: null })
-    .select("_id propertyId unitId rentAmount startDate endDate status rentChanges")
+    .select("_id propertyId unitId rentAmount startDate endDate status rentChanges renewals")
     .sort({ startDate: -1 })
     .limit(20)
     .lean()) as LeaseRow[];
@@ -78,11 +87,17 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
         id: String(lease._id),
         unitId: lease.unitId ?? "",
         rent: rentForPeriod(lease, period),
-        startDate: lease.startDate ? new Date(lease.startDate).toISOString() : null,
-        endDate: lease.endDate ? new Date(lease.endDate).toISOString() : null,
+        startDate: iso(lease.startDate),
+        endDate: iso(lease.endDate),
         rentNoticeDays: noticeDays,
         earliestPeriod: earliestRentChangePeriod(now, noticeDays),
         rentChanges: rentChangeViews(lease),
+        renewals: [...(lease.renewals ?? [])].reverse().map((r) => ({
+          id: String(r._id ?? ""),
+          previousEndDate: iso(r.previousEndDate),
+          newEndDate: iso(r.newEndDate),
+          createdAt: iso(r.createdAt),
+        })),
       };
     }),
   );
@@ -103,9 +118,21 @@ const actionInput = z.discriminatedUnion("action", [
     leaseId: objectId,
     changeId: objectId,
   }),
+  z.object({
+    action: z.literal("set-term"),
+    leaseId: objectId,
+    // "YYYY-MM-DD", or null to run month to month.
+    endDate: z.union([z.null(), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the end date")]),
+  }),
 ]);
 
-/** Owner and property manager only (checked in `lib/rent-changes`). */
+const AUDIT_ACTION = {
+  "change-rent": "lease.rent_change_scheduled",
+  "cancel-rent-change": "lease.rent_change_cancelled",
+  "set-term": "lease.term_set",
+} as const;
+
+/** Owner and property manager only (checked in `lib/rent-changes` and `lib/lease-renewals`). */
 export async function POST(request: NextRequest, ctx: RouteContext) {
   const limited = await rateLimit(request, { windowMs: 60_000, limit: 20 });
   if (limited instanceof NextResponse) return limited;
@@ -122,8 +149,13 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
   const body = parsed.data;
   // The lease must be this tenant's.
   const before = (await Lease.findOne({ _id: body.leaseId, tenantId: id, deletedAt: null })
-    .select("propertyId unitId rentAmount")
-    .lean()) as { propertyId?: string; unitId?: string; rentAmount?: number } | null;
+    .select("propertyId unitId rentAmount endDate")
+    .lean()) as {
+    propertyId?: string;
+    unitId?: string;
+    rentAmount?: number;
+    endDate?: Date | null;
+  } | null;
   if (!before) return NextResponse.json({ error: "Lease not found" }, { status: 404 });
   const actor = await auditActorFrom(request);
   let result: unknown = null;
@@ -136,8 +168,14 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
         effectivePeriod: body.effectivePeriod,
         reason: body.reason,
       });
-    } else {
+    } else if (body.action === "cancel-rent-change") {
       await cancelRentChange({ leaseId: body.leaseId, changeId: body.changeId, actor });
+    } else {
+      result = await setLeaseTerm({
+        leaseId: body.leaseId,
+        actor,
+        endDate: body.endDate ? new Date(`${body.endDate}T00:00:00.000Z`) : null,
+      });
     }
   } catch (error) {
     if (error instanceof RentChangeError) {
@@ -146,20 +184,25 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
         { status: error.status },
       );
     }
+    if (error instanceof LeaseTermError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     throw error;
   }
   await recordAudit({
     actor,
-    action:
-      body.action === "change-rent" ? "lease.rent_change_scheduled" : "lease.rent_change_cancelled",
+    action: AUDIT_ACTION[body.action],
     entityType: "lease",
     entityId: body.leaseId,
     scope: { propertyId: before.propertyId ?? "", unitId: before.unitId ?? "" },
-    before: { rentAmount: before.rentAmount ?? 0 },
+    before:
+      body.action === "set-term"
+        ? { endDate: iso(before.endDate) }
+        : { rentAmount: before.rentAmount ?? 0 },
     after:
-      body.action === "change-rent"
-        ? { ...(result as Record<string, unknown>) }
-        : { cancelledChangeId: body.changeId },
+      body.action === "cancel-rent-change"
+        ? { cancelledChangeId: body.changeId }
+        : { ...(result as Record<string, unknown>) },
     request: auditRequest(request),
   });
   return NextResponse.json({ data: result ?? { ok: true } });

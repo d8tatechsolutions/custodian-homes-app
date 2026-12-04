@@ -54,6 +54,7 @@ const TYPE_LABELS: Record<AppNotification["type"], string> = {
   "application:decided": "Application",
   "deposit:deductions": "Deposit",
   "lease:rent-change": "Rent change",
+  "lease:renewal": "Lease renewal",
   "development:reservation": "Reservation",
   "development:update": "Project update",
   "development:broker": "Development",
