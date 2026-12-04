@@ -4289,4 +4289,297 @@ export const SW: Readonly<Record<string, string>> = {
   "Install the app": "Sakinisha programu",
   "Open it from your phone’s home screen, like any other app.":
     "Ifungue kutoka skrini ya mwanzo ya simu yako, kama programu nyingine yoyote.",
+  "Invalid commission id": "Kitambulisho cha kamisheni si sahihi",
+  "Failed to approve commission": "Imeshindikana kuidhinisha kamisheni",
+  "Add the payment reference": "Weka kumbukumbu ya malipo",
+  "Invalid invoice id": "Kitambulisho cha ankara si sahihi",
+  "Only a draft can be issued": "Ni rasimu pekee inayoweza kutolewa",
+  "Set an amount greater than zero before issuing": "Weka kiasi zaidi ya sifuri kabla ya kutoa",
+  "Cannot issue an invoice for a future month": "Huwezi kutoa ankara ya mwezi ujao",
+  "This draft was already issued": "Rasimu hii tayari imetolewa",
+  "An invoice for this lease and month has already been issued":
+    "Ankara ya mkataba huu na mwezi huu tayari imetolewa",
+  "Could not reserve a unique invoice number": "Imeshindikana kupata nambari ya kipekee ya ankara",
+  "Invalid generate payload": "Maelezo ya kutengeneza si sahihi",
+  "Cannot generate invoices for future periods": "Huwezi kutengeneza ankara za miezi ijayo",
+  "Invalid invoice payload": "Maelezo ya ankara si sahihi",
+  "Cannot bill a future month": "Huwezi kutoza mwezi ujao",
+  "Invoice already exists for this lease and period":
+    "Ankara tayari ipo kwa mkataba huu na kipindi hiki",
+  "Upload the logo here": "Pakia nembo hapa",
+  "Enter the meter reading": "Weka usomaji wa mita",
+  "Invalid task id": "Kitambulisho cha kazi si sahihi",
+  "Task not found": "Kazi haikupatikana",
+  "No extra cost is waiting for approval": "Hakuna gharama ya ziada inayosubiri kuidhinishwa",
+  "Only the property's approver can decide on this cost":
+    "Ni mwidhinishaji wa mali pekee anayeweza kuamua gharama hii",
+  "This cost was already decided": "Gharama hii tayari imeamuliwa",
+  "Nothing is waiting for approval on this task":
+    "Hakuna kinachosubiri kuidhinishwa kwenye kazi hii",
+  "Only the owner or custodian can bill a tenant":
+    "Ni mmiliki au mlezi pekee anayeweza kumtoza mpangaji",
+  "Set 'Who pays' to Tenant first": "Weka 'Nani analipa' kuwa Mpangaji kwanza",
+  "The tenant has already been billed for this task": "Mpangaji tayari ametozwa kwa kazi hii",
+  "Add a photo of the damage or repair before billing the tenant":
+    "Ongeza picha ya uharibifu au matengenezo kabla ya kumtoza mpangaji",
+  "The cost over the quote has not been approved yet":
+    "Gharama inayozidi makadirio bado haijaidhinishwa",
+  "Record the actual cost (or enter an amount) first":
+    "Rekodi gharama halisi (au weka kiasi) kwanza",
+  "That tenant is not linked to this task": "Mpangaji huyo hajaunganishwa na kazi hii",
+  "No tenant is linked to this task (link a complaint or set a unit with a lease)":
+    "Hakuna mpangaji aliyeunganishwa na kazi hii (unganisha lalamiko au weka nyumba yenye mkataba)",
+  "Choose which tenant to bill": "Chagua mpangaji wa kutoza",
+  "Invalid cost details": "Maelezo ya gharama si sahihi",
+  "Only the owner or custodian can set who pays or record service provider payments":
+    "Ni mmiliki au mlezi pekee anayeweza kuweka nani analipa au kurekodi malipo ya mtoa huduma",
+  "Reopen the task before recording costs": "Fungua kazi tena kabla ya kurekodi gharama",
+  "The tenant has already been billed; void that invoice before changing who pays":
+    "Mpangaji tayari ametozwa; batilisha ankara hiyo kabla ya kubadilisha nani analipa",
+  "The cost is more than 10% over the quote. Add the receipt first.":
+    "Gharama imezidi makadirio kwa zaidi ya 10%. Ongeza risiti kwanza.",
+  "This property has no one who can approve costs":
+    "Mali hii haina mtu anayeweza kuidhinisha gharama",
+  "Add the payment reference or the provider's receipt":
+    "Ongeza kumbukumbu ya malipo au risiti ya mtoa huduma",
+  "Nothing to update": "Hakuna cha kusasisha",
+  "Invalid id": "Kitambulisho si sahihi",
+  "Payment reference (M-Pesa code or bank reference)?":
+    "Kumbukumbu ya malipo (nambari ya M-Pesa au ya benki)?",
+  "Broker confirmed": "Dalali amethibitisha",
+  "Action failed": "Kitendo kimeshindikana",
+  "Marked paid. The broker will confirm.": "Imewekwa kama imelipwa. Dalali atathibitisha.",
+  "Commission restored": "Kamisheni imerejeshwa",
+  "Payout batch created": "Kundi la malipo limeundwa",
+  "Payout executed": "Malipo yamefanyika",
+  "Payout marked failed": "Malipo yamewekwa kama yameshindikana",
+  "Owner's reference: {ref}": "Kumbukumbu ya mmiliki: {ref}",
+  "What is wrong with the payment?": "Kuna tatizo gani na malipo?",
+  "It arrived": "Imefika",
+  "Not received": "Haijapokelewa",
+  "Failed to update profile": "Imeshindikana kusasisha wasifu",
+  "Failed to generate link": "Imeshindikana kutengeneza kiungo",
+  "Failed to accept agreement": "Imeshindikana kukubali makubaliano",
+  "Thank you. Marked as received.": "Asante. Imewekwa kama imepokelewa.",
+  "Dispute sent to the owner.": "Pingamizi limetumwa kwa mmiliki.",
+  "Why:": "Kwa nini:",
+  "You can dispute this charge until {date}.": "Unaweza kupinga tozo hili hadi {date}.",
+  "Disputed: waiting for the owner or manager.": "Imepingwa: inasubiri mmiliki au msimamizi.",
+  "Dispute accepted: the charge was cancelled.": "Pingamizi limekubaliwa: tozo limeghairiwa.",
+  "Dispute looked at: the charge stays.": "Pingamizi limeangaliwa: tozo linabaki.",
+  "Dispute this charge": "Pinga tozo hili",
+  "Keep the charge": "Bakiza tozo",
+  "Cancel the charge": "Ghairi tozo",
+  "The charge stays. The tenant has been told.": "Tozo linabaki. Mpangaji ameambiwa.",
+  "Charge cancelled. The tenant has been told.": "Tozo limeghairiwa. Mpangaji ameambiwa.",
+  "Invoice (PDF)": "Ankara (PDF)",
+  "Receipt (PDF)": "Risiti (PDF)",
+  "Rent reminder": "Kikumbusho cha kodi",
+  "Overdue rent": "Kodi iliyochelewa",
+  "New invoice": "Ankara mpya",
+  "Charge disputed": "Tozo limepingwa",
+  "Network error": "Hitilafu ya mtandao",
+  "Amount due": "Kiasi kinachodaiwa",
+  "No bills match your search.": "Hakuna ankara zinazolingana na utafutaji wako.",
+  "You have no past payments yet.": "Bado huna malipo ya awali.",
+  "Approve the request on your phone to complete the payment.":
+    "Idhinisha ombi kwenye simu yako ili kukamilisha malipo.",
+  "No units yet": "Bado hakuna nyumba",
+  "Failed to save structure": "Imeshindikana kuhifadhi muundo",
+  "Water readings": "Usomaji wa maji",
+  "Each unit's meter reading for the month, charged on the tenant's invoice.":
+    "Usomaji wa mita wa kila nyumba kwa mwezi, unatozwa kwenye ankara ya mpangaji.",
+  "Enter readings": "Weka usomaji",
+  "Reading saved: {amount}": "Usomaji umehifadhiwa: {amount}",
+  "Could not save the reading": "Imeshindikana kuhifadhi usomaji",
+  "Could not load the readings": "Imeshindikana kupakia usomaji",
+  "Charged at {rate} per cubic metre on the tenant's invoice.":
+    "Inatozwa {rate} kwa mita moja ya ujazo kwenye ankara ya mpangaji.",
+  "Enter each unit's meter reading for the month.":
+    "Weka usomaji wa mita wa kila nyumba kwa mwezi.",
+  "Previous reading": "Usomaji uliopita",
+  "Previous: {n}": "Uliopita: {n}",
+  "This month's reading": "Usomaji wa mwezi huu",
+  Now: "Sasa",
+  "{units} m³, {amount}": "{units} m³, {amount}",
+  "{from} → {to}: {units} m³, {amount}": "{from} → {to}: {units} m³, {amount}",
+  "On the invoice": "Iko kwenye ankara",
+  "Waiting for the invoice": "Inasubiri ankara",
+  "This property has no units yet.": "Mali hii bado haina nyumba.",
+  "Invoice details saved": "Maelezo ya ankara yamehifadhiwa",
+  "Could not save the details": "Imeshindikana kuhifadhi maelezo",
+  "Your logo": "Nembo yako",
+  Logo: "Nembo",
+  "Change logo": "Badilisha nembo",
+  "Upload logo": "Pakia nembo",
+  "Uploading…": "Inapakia…",
+  "PNG or JPEG, up to 2 MB. Shown at the top of invoices and receipts.":
+    "PNG au JPEG, hadi MB 2. Inaonyeshwa juu ya ankara na risiti.",
+  "Business name": "Jina la biashara",
+  "KRA PIN (optional)": "KRA PIN (si lazima)",
+  Address: "Anwani",
+  "Empty fields are left off. Without a business name, your account name is used.":
+    "Sehemu tupu haziwekwi. Bila jina la biashara, jina la akaunti yako linatumika.",
+  "Invoice details": "Maelezo ya ankara",
+  "Your name, contact details and logo on the invoices and receipts tenants get.":
+    "Jina lako, mawasiliano na nembo kwenye ankara na risiti wanazopata wapangaji.",
+  "Final cost {amount}, more than 10% over the quote of {quote}.":
+    "Gharama ya mwisho {amount}, zaidi ya 10% juu ya makadirio ya {quote}.",
+  "Waiting for approval.": "Inasubiri kuidhinishwa.",
+  "Approved.": "Imeidhinishwa.",
+  "Not approved.": "Haijaidhinishwa.",
+  "Why the tenant pays (they see this with the photos)":
+    "Kwa nini mpangaji analipa (ataona hili pamoja na picha)",
+  "Why the tenant pays": "Kwa nini mpangaji analipa",
+  "The tenant can dispute the charge for 7 days after it is issued.":
+    "Mpangaji anaweza kupinga tozo kwa siku 7 baada ya kutolewa.",
+  "Provider paid": "Mtoa huduma amelipwa",
+  "Add a reason to reject": "Weka sababu ya kukataa",
+  "New quote": "Makadirio mapya",
+  "Save the actual cost first": "Hifadhi gharama halisi kwanza",
+  "Costs in": "Gharama zimewekwa",
+  "Not paid": "Haijalipwa",
+  "Cost approved": "Gharama imeidhinishwa",
+  "Cost rejected": "Gharama imekataliwa",
+  "Quote saved": "Makadirio yamehifadhiwa",
+  "Costs saved": "Gharama zimehifadhiwa",
+  "Draft invoice created": "Rasimu ya ankara imeundwa",
+  "Marked unpaid": "Imewekwa kama haijalipwa",
+  "Service provider marked paid": "Mtoa huduma amewekwa kama amelipwa",
+  "Billed: {how}": "Inatozwa: {how}",
+  "How often rent is billed": "Kodi inatozwa mara ngapi",
+  "Billing changed. The tenant has been told.": "Utozaji umebadilishwa. Mpangaji ameambiwa.",
+  "Charge dispute answered": "Pingamizi la tozo limejibiwa",
+  "Commission marked paid": "Kamisheni imewekwa kama imelipwa",
+  "Commission receipt confirmed": "Upokeaji wa kamisheni umethibitishwa",
+  "Commission payment disputed": "Malipo ya kamisheni yamepingwa",
+  "Water reading recorded": "Usomaji wa maji umerekodiwa",
+  "How rent is billed changed": "Jinsi kodi inavyotozwa imebadilishwa",
+  "Every month": "Kila mwezi",
+  "Every 3 months": "Kila miezi 3",
+  "Every 6 months": "Kila miezi 6",
+  "Every year": "Kila mwaka",
+  "Dispute answered": "Pingamizi limejibiwa",
+  "Only an unpaid charge can be disputed": "Ni tozo lisilolipwa pekee linaloweza kupingwa",
+  "The 7 days to dispute this charge have passed": "Siku 7 za kupinga tozo hili zimepita",
+  "This charge was already disputed": "Tozo hili tayari limepingwa",
+  "Only the owner or the property manager can decide":
+    "Ni mmiliki au msimamizi wa mali pekee anayeweza kuamua",
+  "No dispute is waiting on this charge": "Hakuna pingamizi linalosubiri kwenye tozo hili",
+  "Something was paid on this invoice. Record a credit for the tenant instead.":
+    "Kitu kimelipwa kwenye ankara hii. Badala yake rekodi salio kwa mpangaji.",
+  "The tenant disputes the repair charge on invoice {number}.":
+    "Mpangaji anapinga tozo la matengenezo kwenye ankara {number}.",
+  "Your dispute was accepted: the charge on invoice {number} is cancelled.":
+    "Pingamizi lako limekubaliwa: tozo kwenye ankara {number} limeghairiwa.",
+  "Your dispute was looked at: the charge on invoice {number} stays.":
+    "Pingamizi lako limeangaliwa: tozo kwenye ankara {number} linabaki.",
+  "Commission paid": "Kamisheni imelipwa",
+  "Commission disputed": "Kamisheni imepingwa",
+  "Commission taken back": "Kamisheni imerudishwa",
+  "This is commission owed back, not owed to the broker":
+    "Hii ni kamisheni inayodaiwa kurudishwa, si inayodaiwa na dalali",
+  "Only commission that is due can be marked paid (the tenant must have paid first)":
+    "Ni kamisheni inayodaiwa pekee inayoweza kuwekwa kama imelipwa (mpangaji lazima alipe kwanza)",
+  "The commission changed. Try again.": "Kamisheni imebadilika. Jaribu tena.",
+  "Nothing is waiting for your answer here": "Hakuna kinachosubiri jibu lako hapa",
+  "Say what is wrong with the payment": "Sema kuna tatizo gani na malipo",
+  "Only the system administrator can restore commission":
+    "Ni msimamizi wa mfumo pekee anayeweza kurejesha kamisheni",
+  "Only an automatic claw-back can be undone":
+    "Ni urejeshaji wa kiotomatiki pekee unaoweza kutenduliwa",
+  "The owner marked {amount} commission as paid (reference {reference}). Confirm it arrived.":
+    "Mmiliki ameweka kamisheni ya {amount} kama imelipwa (kumbukumbu {reference}). Thibitisha imefika.",
+  "The broker says the commission payment did not arrive as marked.":
+    "Dalali anasema malipo ya kamisheni hayakufika kama yalivyowekwa.",
+  "The tenant left within 3 months, so the {amount} commission is to be returned to the owner.":
+    "Mpangaji aliondoka ndani ya miezi 3, kwa hiyo kamisheni ya {amount} inapaswa kurudishwa kwa mmiliki.",
+  "The tenant left within 3 months, so the {amount} commission is cancelled.":
+    "Mpangaji aliondoka ndani ya miezi 3, kwa hiyo kamisheni ya {amount} imeghairiwa.",
+  "Restored by the system administrator": "Imerejeshwa na msimamizi wa mfumo",
+  "Commission accrual not found": "Kamisheni haikupatikana",
+  "No USD/KES exchange rate is available to pay USD commission":
+    "Hakuna kiwango cha ubadilishaji USD/KES cha kulipa kamisheni ya USD",
+  "No approved commission accruals are ready for payout":
+    "Hakuna kamisheni zilizoidhinishwa zilizo tayari kulipwa",
+  "Payout total is below the configured minimum threshold":
+    "Jumla ya malipo iko chini ya kiwango cha chini kilichowekwa",
+  "Commission payouts are disabled (shadow mode)":
+    "Malipo ya kamisheni yamezimwa (hali ya majaribio)",
+  "Commission payout not found": "Malipo ya kamisheni hayakupatikana",
+  "A paid payout is immutable": "Malipo yaliyolipwa hayawezi kubadilishwa",
+  "This accrual has already been reversed": "Kamisheni hii tayari imerudishwa",
+  "Only administrators can approve commission":
+    "Ni wasimamizi pekee wanaoweza kuidhinisha kamisheni",
+  "Only a system administrator can create payouts":
+    "Ni msimamizi wa mfumo pekee anayeweza kuunda malipo",
+  "Only a system administrator can execute payouts":
+    "Ni msimamizi wa mfumo pekee anayeweza kutekeleza malipo",
+  "Only a system administrator can fail a payout":
+    "Ni msimamizi wa mfumo pekee anayeweza kuweka malipo kama yameshindikana",
+  "Only a system administrator can claw back commission":
+    "Ni msimamizi wa mfumo pekee anayeweza kurudisha kamisheni",
+  "Invoice {number} for {amount} is due on {date}. The PDF is attached.":
+    "Ankara {number} ya {amount} inadaiwa {date}. PDF imeambatishwa.",
+  "We received {amount}. Your receipt {number} is attached.":
+    "Tumepokea {amount}. Risiti yako {number} imeambatishwa.",
+  "Rent (part month: {days} of {total} days)":
+    "Kodi (sehemu ya mwezi: siku {days} kati ya {total})",
+  "Service charge": "Ada ya huduma",
+  "Paid so far": "Kilicholipwa hadi sasa",
+  Balance: "Salio",
+  "Still unpaid from earlier months": "Bado haijalipwa kutoka miezi ya awali",
+  "Pay in the app under Payments, or as your landlord tells you. Thank you.":
+    "Lipa kwenye programu chini ya Malipo, au kama mwenye nyumba anavyokuelekeza. Asante.",
+  "Paid by": "Imelipwa kwa",
+  "Still to pay on this invoice": "Bado kulipwa kwenye ankara hii",
+  "Thank you for your payment.": "Asante kwa malipo yako.",
+  "Amount exceeds the outstanding balance": "Kiasi kinazidi salio linalodaiwa",
+  "Invoice was updated by another request": "Ankara imesasishwa na ombi lingine",
+  "Invoice is void": "Ankara imebatilishwa",
+  "Invoice is already paid": "Ankara tayari imelipwa",
+  "Issue the draft before recording a payment": "Toa rasimu kabla ya kurekodi malipo",
+  "Being applied": "Inawekwa",
+  "Credit from an earlier payment": "Salio kutoka malipo ya awali",
+  "KRA PIN": "KRA PIN",
+  INVOICE: "ANKARA",
+  RECEIPT: "RISITI",
+  "Billed to": "Imetozwa kwa",
+  Total: "Jumla",
+  "Made with {brand}": "Imetengenezwa na {brand}",
+  "Overdue rent today": "Kodi iliyochelewa leo",
+  "Rent due soon": "Kodi inadaiwa hivi karibuni",
+  "Rent due today": "Kodi inadaiwa leo",
+  "Rent still unpaid": "Kodi bado haijalipwa",
+  "Overdue invoices: {count}, {amount} unpaid in all.":
+    "Ankara zilizochelewa: {count}, {amount} hazijalipwa kwa jumla.",
+  "Invoice {number} for {amount} is due on {date}.": "Ankara {number} ya {amount} inadaiwa {date}.",
+  "Invoice {number} for {amount} is due today.": "Ankara {number} ya {amount} inadaiwa leo.",
+  "Invoice {number} for {amount} was due on {date} and is still unpaid.":
+    "Ankara {number} ya {amount} ilidaiwa {date} na bado haijalipwa.",
+  "How your rent is billed": "Jinsi kodi yako inavyotozwa",
+  "Only the owner or the property manager can change how rent is billed":
+    "Ni mmiliki au msimamizi wa mali pekee anayeweza kubadilisha jinsi kodi inavyotozwa",
+  "Choose how often rent is billed": "Chagua kodi itozwe mara ngapi",
+  "Only an active lease can be changed": "Ni mkataba unaoendelea pekee unaoweza kubadilishwa",
+  "Rent is already billed that way": "Kodi tayari inatozwa hivyo",
+  "Your rent is now billed: {how}, starting {month}.":
+    "Kodi yako sasa inatozwa: {how}, kuanzia {month}.",
+  "Files must be uploaded through the app": "Faili lazima zipakiwe kupitia programu",
+  "Pick who the task is assigned to": "Chagua kazi inapewa nani",
+  "Enter how many times it repeats": "Weka inajirudia mara ngapi",
+  "The end date must be on or after the start date":
+    "Tarehe ya mwisho lazima iwe siku ya kuanza au baadaye",
+  "Use a valid date (YYYY-MM-DD)": "Tumia tarehe sahihi (YYYY-MM-DD)",
+  "Enter the quoted amount": "Weka kiasi cha makadirio",
+  "Say why the tenant pays for this": "Sema kwa nini mpangaji analipia hili",
+  "Phone is required": "Simu inahitajika",
+  "A reading can't be for a future month": "Usomaji hauwezi kuwa wa mwezi ujao",
+  "Upload the meter photo here": "Pakia picha ya mita hapa",
+  "Water is not metered here. The owner sets a water rate in Billing settings first.":
+    "Maji hayapimwi kwa mita hapa. Mmiliki anaweka bei ya maji kwenye Mipangilio ya utozaji kwanza.",
+  "Enter the previous reading for this unit's first month":
+    "Weka usomaji uliopita kwa mwezi wa kwanza wa nyumba hii",
+  "The reading is lower than the previous one": "Usomaji uko chini kuliko uliopita",
+  "This unit already has a reading for that month": "Nyumba hii tayari ina usomaji wa mwezi huo",
 };

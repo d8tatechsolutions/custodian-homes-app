@@ -4303,4 +4303,303 @@ export const SO: Readonly<Record<string, string>> = {
   "Install the app": "Rakib barnaamijka",
   "Open it from your phone’s home screen, like any other app.":
     "Ka fur shaashadda hore ee taleefankaaga, sida barnaamij kasta oo kale.",
+  "Invalid commission id": "Aqoonsiga guddiga waa khalad",
+  "Failed to approve commission": "Lama ansixin karo guddiga",
+  "Add the payment reference": "Ku dar tixraaca lacag bixinta",
+  "Invalid invoice id": "Aqoonsiga qaansheegta waa khalad",
+  "Only a draft can be issued": "Qabyo keliya ayaa la soo saari karaa",
+  "Set an amount greater than zero before issuing": "Deji qaddar ka badan eber ka hor soo saarista",
+  "Cannot issue an invoice for a future month": "Lama soo saari karo qaansheeg bil mustaqbal ah",
+  "This draft was already issued": "Qabyadan horey ayaa loo soo saaray",
+  "An invoice for this lease and month has already been issued":
+    "Qaansheeg heshiiskan iyo bishan horey ayaa loo soo saaray",
+  "Could not reserve a unique invoice number": "Lama heli karo lambar qaansheeg oo gaar ah",
+  "Invalid generate payload": "Xogta samaynta waa khalad",
+  "Cannot generate invoices for future periods": "Lama samayn karo qaansheegyo bilaha mustaqbalka",
+  "Invalid invoice payload": "Xogta qaansheegta waa khalad",
+  "Cannot bill a future month": "Lama qaansheegi karo bil mustaqbal ah",
+  "Invoice already exists for this lease and period":
+    "Qaansheeg horey ayuu ugu jiray heshiiskan iyo muddadan",
+  "Upload the logo here": "Halkan ku soo geli astaanta",
+  "Enter the meter reading": "Geli akhriska mitirka",
+  "Invalid task id": "Aqoonsiga hawsha waa khalad",
+  "Task not found": "Hawsha lama helin",
+  "No extra cost is waiting for approval": "Ma jiro kharash dheeraad ah oo sugaya ansixin",
+  "Only the property's approver can decide on this cost":
+    "Ansixiyaha hantida oo keliya ayaa go'aamin kara kharashkan",
+  "This cost was already decided": "Kharashkan horey ayaa loo go'aamiyay",
+  "Nothing is waiting for approval on this task": "Waxba ma sugayaan ansixin hawshan",
+  "Only the owner or custodian can bill a tenant":
+    "Milkiilaha ama ilaaliyaha oo keliya ayaa qaansheegi kara kiraystaha",
+  "Set 'Who pays' to Tenant first": "Marka hore u deji 'Yaa bixinaya' Kiraystaha",
+  "The tenant has already been billed for this task":
+    "Kiraystaha horey ayaa loogu qaansheegay hawshan",
+  "Add a photo of the damage or repair before billing the tenant":
+    "Ku dar sawirka waxyeelada ama dayactirka ka hor qaansheegista kiraystaha",
+  "The cost over the quote has not been approved yet":
+    "Kharashka ka badan qiimeynta weli lama ansixin",
+  "Record the actual cost (or enter an amount) first":
+    "Marka hore diiwaangeli kharashka dhabta ah (ama geli qaddar)",
+  "That tenant is not linked to this task": "Kiraystahaas kuma xirna hawshan",
+  "No tenant is linked to this task (link a complaint or set a unit with a lease)":
+    "Kirayste kuma xirna hawshan (ku xir cabasho ama deji unug leh heshiis)",
+  "Choose which tenant to bill": "Dooro kiraystaha la qaansheegayo",
+  "Invalid cost details": "Faahfaahinta kharashka waa khalad",
+  "Only the owner or custodian can set who pays or record service provider payments":
+    "Milkiilaha ama ilaaliyaha oo keliya ayaa dejin kara cidda bixinaysa ama diiwaangelin kara lacagaha bixiyaha adeegga",
+  "Reopen the task before recording costs": "Dib u fur hawsha ka hor diiwaangelinta kharashaadka",
+  "The tenant has already been billed; void that invoice before changing who pays":
+    "Kiraystaha horey ayaa loo qaansheegay; buri qaansheegtaas ka hor beddelka cidda bixinaysa",
+  "The cost is more than 10% over the quote. Add the receipt first.":
+    "Kharashku wuxuu ka badan yahay qiimeynta in ka badan 10%. Marka hore ku dar rasiidka.",
+  "This property has no one who can approve costs":
+    "Hantidan ma laha qof ansixin kara kharashaadka",
+  "Add the payment reference or the provider's receipt":
+    "Ku dar tixraaca lacag bixinta ama rasiidka bixiyaha",
+  "Nothing to update": "Waxba lama cusboonaysiinayo",
+  "Invalid id": "Aqoonsi khalad ah",
+  "Payment reference (M-Pesa code or bank reference)?":
+    "Tixraaca lacag bixinta (koodhka M-Pesa ama tixraaca bangiga)?",
+  "Broker confirmed": "Dilaalku wuu xaqiijiyay",
+  "Action failed": "Ficilku wuu fashilmay",
+  "Marked paid. The broker will confirm.":
+    "Waxaa lagu calaamadeeyay la bixiyay. Dilaalku wuu xaqiijin doonaa.",
+  "Commission restored": "Guddiga waa la soo celiyay",
+  "Payout batch created": "Kooxda lacag bixinta waa la sameeyay",
+  "Payout executed": "Lacag bixinta waa la fuliyay",
+  "Payout marked failed": "Lacag bixinta waxaa lagu calaamadeeyay fashil",
+  "Owner's reference: {ref}": "Tixraaca milkiilaha: {ref}",
+  "What is wrong with the payment?": "Maxaa khaldan lacag bixinta?",
+  "It arrived": "Way timid",
+  "Not received": "Lama helin",
+  "Failed to update profile": "Lama cusboonaysiin karo astaanta",
+  "Failed to generate link": "Lama samayn karo xiriirka",
+  "Failed to accept agreement": "Lama aqbali karo heshiiska",
+  "Thank you. Marked as received.": "Mahadsanid. Waxaa lagu calaamadeeyay la helay.",
+  "Dispute sent to the owner.": "Diidmada waxaa loo diray milkiilaha.",
+  "Why:": "Sababta:",
+  "You can dispute this charge until {date}.": "Waad diidi kartaa lacagtan ilaa {date}.",
+  "Disputed: waiting for the owner or manager.": "La diiday: sugaya milkiilaha ama maamulaha.",
+  "Dispute accepted: the charge was cancelled.":
+    "Diidmada waa la aqbalay: lacagta waa la joojiyay.",
+  "Dispute looked at: the charge stays.": "Diidmada waa la eegay: lacagtu way sii jirtaa.",
+  "Dispute this charge": "Diid lacagtan",
+  "Keep the charge": "Hay lacagta",
+  "Cancel the charge": "Jooji lacagta",
+  "The charge stays. The tenant has been told.":
+    "Lacagtu way sii jirtaa. Kiraystaha waa loo sheegay.",
+  "Charge cancelled. The tenant has been told.":
+    "Lacagta waa la joojiyay. Kiraystaha waa loo sheegay.",
+  "Invoice (PDF)": "Qaansheeg (PDF)",
+  "Receipt (PDF)": "Rasiid (PDF)",
+  "Rent reminder": "Xasuusin kiro",
+  "Overdue rent": "Kiro dib u dhacday",
+  "New invoice": "Qaansheeg cusub",
+  "Charge disputed": "Lacagta waa la diiday",
+  "Network error": "Cilad shabakad",
+  "Amount due": "Qaddarka la rabo",
+  "No bills match your search.": "Ma jiraan biilal ku habboon raadintaada.",
+  "You have no past payments yet.": "Weli ma lihid lacag bixin hore.",
+  "Approve the request on your phone to complete the payment.":
+    "Ka ansixi codsiga taleefankaaga si aad u dhammaystirto lacag bixinta.",
+  "No units yet": "Weli ma jiraan unugyo",
+  "Failed to save structure": "Lama kaydin karo dhismaha",
+  "Water readings": "Akhriska biyaha",
+  "Each unit's meter reading for the month, charged on the tenant's invoice.":
+    "Akhriska mitirka unug kasta bishii, waxaa lagu dallacaa qaansheegta kiraystaha.",
+  "Enter readings": "Geli akhrisyada",
+  "Reading saved: {amount}": "Akhriska waa la kaydiyay: {amount}",
+  "Could not save the reading": "Lama kaydin karo akhriska",
+  "Could not load the readings": "Lama soo rari karo akhrisyada",
+  "Charged at {rate} per cubic metre on the tenant's invoice.":
+    "Waxaa lagu dallacaa {rate} mitir kuul kasta qaansheegta kiraystaha.",
+  "Enter each unit's meter reading for the month.": "Geli akhriska mitirka unug kasta bishii.",
+  "Previous reading": "Akhriskii hore",
+  "Previous: {n}": "Hore: {n}",
+  "This month's reading": "Akhriska bishan",
+  Now: "Hadda",
+  "{units} m³, {amount}": "{units} m³, {amount}",
+  "{from} → {to}: {units} m³, {amount}": "{from} → {to}: {units} m³, {amount}",
+  "On the invoice": "Waxay ku jirtaa qaansheegta",
+  "Waiting for the invoice": "Sugaya qaansheegta",
+  "This property has no units yet.": "Hantidan weli ma laha unugyo.",
+  "Invoice details saved": "Faahfaahinta qaansheegta waa la kaydiyay",
+  "Could not save the details": "Lama kaydin karo faahfaahinta",
+  "Your logo": "Astaantaada",
+  Logo: "Astaan",
+  "Change logo": "Beddel astaanta",
+  "Upload logo": "Soo geli astaanta",
+  "Uploading…": "Waa la soo gelinayaa…",
+  "PNG or JPEG, up to 2 MB. Shown at the top of invoices and receipts.":
+    "PNG ama JPEG, ilaa 2 MB. Waxay ka muuqataa korka qaansheegyada iyo rasiidyada.",
+  "Business name": "Magaca ganacsiga",
+  "KRA PIN (optional)": "KRA PIN (ikhtiyaari)",
+  Address: "Cinwaan",
+  "Empty fields are left off. Without a business name, your account name is used.":
+    "Meelaha bannaan lama daabaco. Haddii aan magac ganacsi jirin, magaca akoonkaaga ayaa la isticmaalaa.",
+  "Invoice details": "Faahfaahinta qaansheegta",
+  "Your name, contact details and logo on the invoices and receipts tenants get.":
+    "Magacaaga, xiriirkaaga iyo astaantaada qaansheegyada iyo rasiidyada kiraystayaashu helaan.",
+  "Final cost {amount}, more than 10% over the quote of {quote}.":
+    "Kharashka kama dambeysta {amount}, in ka badan 10% qiimeynta {quote}.",
+  "Waiting for approval.": "Sugaya ansixin.",
+  "Approved.": "Waa la ansixiyay.",
+  "Not approved.": "Lama ansixin.",
+  "Why the tenant pays (they see this with the photos)":
+    "Sababta kiraystuhu u bixinayo (wuxuu arkayaa sawirada la socda)",
+  "Why the tenant pays": "Sababta kiraystuhu u bixinayo",
+  "The tenant can dispute the charge for 7 days after it is issued.":
+    "Kiraystuhu wuu diidi karaa lacagta 7 maalmood kadib marka la soo saaro.",
+  "Provider paid": "Bixiyaha waa la bixiyay",
+  "Add a reason to reject": "Ku dar sabab diidmo",
+  "New quote": "Qiimeyn cusub",
+  "Save the actual cost first": "Marka hore kaydi kharashka dhabta ah",
+  "Costs in": "Kharashaadka waa la geliyay",
+  "Not paid": "Lama bixin",
+  "Cost approved": "Kharashka waa la ansixiyay",
+  "Cost rejected": "Kharashka waa la diiday",
+  "Quote saved": "Qiimeynta waa la kaydiyay",
+  "Costs saved": "Kharashaadka waa la kaydiyay",
+  "Draft invoice created": "Qabyo qaansheeg waa la sameeyay",
+  "Marked unpaid": "Waxaa lagu calaamadeeyay aan la bixin",
+  "Service provider marked paid": "Bixiyaha adeegga waxaa lagu calaamadeeyay la bixiyay",
+  "Billed: {how}": "Qaansheegid: {how}",
+  "How often rent is billed": "Inta jeer kirada la qaansheego",
+  "Billing changed. The tenant has been told.":
+    "Qaansheegidda waa la beddelay. Kiraystaha waa loo sheegay.",
+  "Charge dispute answered": "Diidmada lacagta waa laga jawaabay",
+  "Commission marked paid": "Guddiga waxaa lagu calaamadeeyay la bixiyay",
+  "Commission receipt confirmed": "Helitaanka guddiga waa la xaqiijiyay",
+  "Commission payment disputed": "Lacag bixinta guddiga waa la diiday",
+  "Water reading recorded": "Akhriska biyaha waa la diiwaangeliyay",
+  "How rent is billed changed": "Habka kirada loo qaansheego waa la beddelay",
+  "Every month": "Bil kasta",
+  "Every 3 months": "3 bilood kasta",
+  "Every 6 months": "6 bilood kasta",
+  "Every year": "Sannad kasta",
+  "Dispute answered": "Diidmada waa laga jawaabay",
+  "Only an unpaid charge can be disputed": "Lacag aan la bixin oo keliya ayaa la diidi karaa",
+  "The 7 days to dispute this charge have passed":
+    "7-da maalmood ee diidmada lacagtan way dhammaatay",
+  "This charge was already disputed": "Lacagtan horey ayaa loo diiday",
+  "Only the owner or the property manager can decide":
+    "Milkiilaha ama maamulaha hantida oo keliya ayaa go'aamin kara",
+  "No dispute is waiting on this charge": "Ma jirto diidmo sugaysa lacagtan",
+  "Something was paid on this invoice. Record a credit for the tenant instead.":
+    "Wax baa lagu bixiyay qaansheegtan. Halkii, u diiwaangeli dheelli kiraystaha.",
+  "The tenant disputes the repair charge on invoice {number}.":
+    "Kiraystuhu wuxuu diidayaa lacagta dayactirka ee qaansheegta {number}.",
+  "Your dispute was accepted: the charge on invoice {number} is cancelled.":
+    "Diidmadaada waa la aqbalay: lacagta qaansheegta {number} waa la joojiyay.",
+  "Your dispute was looked at: the charge on invoice {number} stays.":
+    "Diidmadaada waa la eegay: lacagta qaansheegta {number} way sii jirtaa.",
+  "Commission paid": "Guddiga waa la bixiyay",
+  "Commission disputed": "Guddiga waa la diiday",
+  "Commission taken back": "Guddiga dib baa loo qaaday",
+  "This is commission owed back, not owed to the broker":
+    "Kani waa guddi dib loogu celinayo, ma aha mid dilaalka lagu leeyahay",
+  "Only commission that is due can be marked paid (the tenant must have paid first)":
+    "Guddiga la gaaray oo keliya ayaa lagu calaamadeyn karaa la bixiyay (kiraystuhu waa inuu marka hore bixiyaa)",
+  "The commission changed. Try again.": "Guddigu wuu isbeddelay. Isku day mar kale.",
+  "Nothing is waiting for your answer here": "Halkan waxba ma sugayaan jawaabtaada",
+  "Say what is wrong with the payment": "Sheeg waxa ka khaldan lacag bixinta",
+  "Only the system administrator can restore commission":
+    "Maamulaha nidaamka oo keliya ayaa soo celin kara guddiga",
+  "Only an automatic claw-back can be undone": "Dib-u-qaadis toos ah oo keliya ayaa la burin karaa",
+  "The owner marked {amount} commission as paid (reference {reference}). Confirm it arrived.":
+    "Milkiilaha wuxuu guddiga {amount} u calaamadeeyay la bixiyay (tixraac {reference}). Xaqiiji inay timid.",
+  "The broker says the commission payment did not arrive as marked.":
+    "Dilaalku wuxuu leeyahay lacagta guddigu ma iman sidii loo calaamadeeyay.",
+  "The tenant left within 3 months, so the {amount} commission is to be returned to the owner.":
+    "Kiraystuhu wuxuu ka baxay 3 bilood gudahood, sidaas darteed guddiga {amount} waa in loo celiyaa milkiilaha.",
+  "The tenant left within 3 months, so the {amount} commission is cancelled.":
+    "Kiraystuhu wuxuu ka baxay 3 bilood gudahood, sidaas darteed guddiga {amount} waa la joojiyay.",
+  "Restored by the system administrator": "Waxaa soo celiyay maamulaha nidaamka",
+  "Commission accrual not found": "Guddiga lama helin",
+  "No USD/KES exchange rate is available to pay USD commission":
+    "Ma jiro sicir sarif USD/KES oo lagu bixiyo guddiga USD",
+  "No approved commission accruals are ready for payout":
+    "Ma jiro guddi la ansixiyay oo diyaar u ah bixin",
+  "Payout total is below the configured minimum threshold":
+    "Wadarta lacag bixintu way ka hooseysaa xadka ugu yar ee la dejiyay",
+  "Commission payouts are disabled (shadow mode)":
+    "Lacag bixinta guddiga waa la damiyay (hab tijaabo)",
+  "Commission payout not found": "Lacag bixinta guddiga lama helin",
+  "A paid payout is immutable": "Lacag bixin la bixiyay lama beddeli karo",
+  "This accrual has already been reversed": "Guddigan horey ayaa dib loogu celiyay",
+  "Only administrators can approve commission": "Maamulayaasha oo keliya ayaa ansixin kara guddiga",
+  "Only a system administrator can create payouts":
+    "Maamulaha nidaamka oo keliya ayaa samayn kara lacag bixinno",
+  "Only a system administrator can execute payouts":
+    "Maamulaha nidaamka oo keliya ayaa fulin kara lacag bixinno",
+  "Only a system administrator can fail a payout":
+    "Maamulaha nidaamka oo keliya ayaa calaamadeyn kara lacag bixin fashilantay",
+  "Only a system administrator can claw back commission":
+    "Maamulaha nidaamka oo keliya ayaa dib u qaadi kara guddiga",
+  "Invoice {number} for {amount} is due on {date}. The PDF is attached.":
+    "Qaansheegta {number} ee {amount} waxay ku egtahay {date}. PDF-ka waa lagu lifaaqay.",
+  "We received {amount}. Your receipt {number} is attached.":
+    "Waxaan helnay {amount}. Rasiidkaaga {number} waa lagu lifaaqay.",
+  "Rent (part month: {days} of {total} days)":
+    "Kiro (qayb bil ah: {days} ka mid ah {total} maalmood)",
+  "Service charge": "Khidmadda adeegga",
+  "Paid so far": "Inta la bixiyay ilaa hadda",
+  Balance: "Haraa",
+  "Still unpaid from earlier months": "Weli lama bixin bilihii hore",
+  "Pay in the app under Payments, or as your landlord tells you. Thank you.":
+    "Ku bixi barnaamijka qaybta Lacag bixinta, ama sida mulkiilaha kuu sheego. Mahadsanid.",
+  "Paid by": "Waxaa lagu bixiyay",
+  "Still to pay on this invoice": "Weli in la bixiyo qaansheegtan",
+  "Thank you for your payment.": "Mahadsanid lacag bixintaada.",
+  "Amount exceeds the outstanding balance": "Qaddarku wuu ka badan yahay haraaga la rabo",
+  "Invoice was updated by another request": "Qaansheegta waxaa cusboonaysiiyay codsi kale",
+  "Invoice is void": "Qaansheegta waa la buriyay",
+  "Invoice is already paid": "Qaansheegta horey ayaa loo bixiyay",
+  "Issue the draft before recording a payment":
+    "Soo saar qabyada ka hor diiwaangelinta lacag bixin",
+  "Being applied": "Waa la dabaqayaa",
+  "Credit from an earlier payment": "Dheelli lacag bixin hore",
+  "KRA PIN": "KRA PIN",
+  INVOICE: "QAANSHEEG",
+  RECEIPT: "RASIID",
+  "Billed to": "Loo qaansheegay",
+  Total: "Wadarta",
+  "Made with {brand}": "Waxaa lagu sameeyay {brand}",
+  "Overdue rent today": "Kiro dib u dhacday maanta",
+  "Rent due soon": "Kiro dhowaan la rabo",
+  "Rent due today": "Kiro maanta la rabo",
+  "Rent still unpaid": "Kiro weli aan la bixin",
+  "Overdue invoices: {count}, {amount} unpaid in all.":
+    "Qaansheegyo dib u dhacay: {count}, {amount} aan la bixin wadar ahaan.",
+  "Invoice {number} for {amount} is due on {date}.":
+    "Qaansheegta {number} ee {amount} waxay ku egtahay {date}.",
+  "Invoice {number} for {amount} is due today.":
+    "Qaansheegta {number} ee {amount} maanta ayay ku egtahay.",
+  "Invoice {number} for {amount} was due on {date} and is still unpaid.":
+    "Qaansheegta {number} ee {amount} waxay ku egeyd {date} weli lama bixin.",
+  "How your rent is billed": "Sida kiradaada loo qaansheego",
+  "Only the owner or the property manager can change how rent is billed":
+    "Milkiilaha ama maamulaha hantida oo keliya ayaa beddeli kara habka kirada loo qaansheego",
+  "Choose how often rent is billed": "Dooro inta jeer kirada la qaansheego",
+  "Only an active lease can be changed": "Heshiis socda oo keliya ayaa la beddeli karaa",
+  "Rent is already billed that way": "Kirada horey ayaa sidaas loo qaansheegaa",
+  "Your rent is now billed: {how}, starting {month}.":
+    "Kiradaada hadda waxaa loo qaansheegaa: {how}, laga bilaabo {month}.",
+  "Files must be uploaded through the app": "Faylasha waa in barnaamijka lagu soo geliyaa",
+  "Pick who the task is assigned to": "Dooro cidda hawsha loo xilsaarayo",
+  "Enter how many times it repeats": "Geli inta jeer ay soo noqonayso",
+  "The end date must be on or after the start date":
+    "Taariikhda dhammaadku waa inay la mid tahay ama ka dambaysaa taariikhda bilowga",
+  "Use a valid date (YYYY-MM-DD)": "Isticmaal taariikh sax ah (YYYY-MM-DD)",
+  "Enter the quoted amount": "Geli qaddarka qiimeynta",
+  "Say why the tenant pays for this": "Sheeg sababta kiraystuhu u bixinayo tan",
+  "Phone is required": "Taleefan waa lagama maarmaan",
+  "A reading can't be for a future month": "Akhrisku ma noqon karo bil mustaqbal ah",
+  "Upload the meter photo here": "Halkan ku soo geli sawirka mitirka",
+  "Water is not metered here. The owner sets a water rate in Billing settings first.":
+    "Biyaha halkan mitir laguma cabbiro. Milkiilaha marka hore wuxuu dejiyaa sicirka biyaha Dejinta qaansheegidda.",
+  "Enter the previous reading for this unit's first month":
+    "Geli akhriskii hore ee bisha ugu horreysa unuggan",
+  "The reading is lower than the previous one": "Akhrisku wuu ka hooseeyaa kii hore",
+  "This unit already has a reading for that month": "Unuggan horey ayuu u lahaa akhris bishaas",
 };
