@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { formatDate, formatKES } from "@/lib/format";
@@ -35,6 +36,19 @@ interface LeaseView {
   rentNoticeDays: number;
   earliestPeriod: string;
   rentChanges: RentChangeView[];
+  renewals: Array<{
+    id: string;
+    previousEndDate: string | null;
+    newEndDate: string | null;
+    createdAt: string | null;
+  }>;
+}
+
+const DAY_MS = 86_400_000;
+
+/** A stored day (UTC midnight) shown as that same day wherever the reader is. */
+function dayName(iso: string | null): string {
+  return iso ? formatDate(`${iso.slice(0, 10)}T12:00:00.000Z`) : "—";
 }
 
 const STATUS_WORD: Record<RentChangeView["status"], string> = {
@@ -94,7 +108,8 @@ export function TenantLeaseDialog({
     void load();
   }, [load]);
 
-  const send = async (body: Record<string, unknown>, done: string) => {
+  /** True when saved. */
+  const send = async (body: Record<string, unknown>, done: string): Promise<boolean> => {
     setBusy(true);
     try {
       const res = await fetch(`/api/v1/tenants/${tenant._id}/leases`, {
@@ -108,10 +123,12 @@ export function TenantLeaseDialog({
       setEditing("");
       setForm({ amount: "", period: "", reason: "" });
       await load();
+      return true;
     } catch (err) {
       toast.error(t("Could not save"), {
         description: err instanceof Error ? t(err.message) : undefined,
       });
+      return false;
     } finally {
       setBusy(false);
     }
@@ -160,12 +177,26 @@ export function TenantLeaseDialog({
                     <span className="text-xs text-muted-foreground">
                       {lease.endDate
                         ? t("{start} to {end}", {
-                            start: formatDate(lease.startDate),
-                            end: formatDate(lease.endDate),
+                            start: dayName(lease.startDate),
+                            end: dayName(lease.endDate),
                           })
-                        : t("Since {date}", { date: formatDate(lease.startDate) })}
+                        : t("Since {date}", { date: dayName(lease.startDate) })}
                     </span>
                   </div>
+
+                  <LeaseTerm
+                    lease={lease}
+                    canChange={canChange}
+                    busy={busy}
+                    onSave={(endDate) =>
+                      send(
+                        { action: "set-term", leaseId: lease.id, endDate },
+                        endDate
+                          ? "Lease term saved. The tenant has been told."
+                          : "The lease now runs month to month. The tenant has been told.",
+                      )
+                    }
+                  />
 
                   {waiting ? (
                     <div className="space-y-2 rounded-xl border border-warning/40 bg-warning/10 p-3">
@@ -333,5 +364,127 @@ export function TenantLeaseDialog({
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * TEN-3: when the lease ends. The owner side renews it to a later date or lets
+ * it run month to month; they are reminded 60 days before the end.
+ */
+function LeaseTerm({
+  lease,
+  canChange,
+  busy,
+  onSave,
+}: {
+  lease: LeaseView;
+  canChange: boolean;
+  busy: boolean;
+  onSave: (endDate: string | null) => Promise<boolean>;
+}) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [date, setDate] = useState("");
+  const [monthToMonth, setMonthToMonth] = useState(false);
+
+  const end = lease.endDate ? new Date(lease.endDate) : null;
+  const endingSoon = end !== null && end.getTime() - Date.now() <= 60 * DAY_MS;
+  const ended = end !== null && end.getTime() < Date.now() - DAY_MS;
+  const tomorrow = new Date(Date.now() + DAY_MS).toISOString().slice(0, 10);
+  const dayAfterEnd = end ? new Date(end.getTime() + DAY_MS).toISOString().slice(0, 10) : "";
+  const min = dayAfterEnd > tomorrow ? dayAfterEnd : tomorrow;
+  const valid = monthToMonth || (date !== "" && date >= min);
+
+  return (
+    <div
+      className={`space-y-2 rounded-xl border p-3 ${
+        endingSoon ? "border-warning/40 bg-warning/10" : "border-border"
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span>
+          {end
+            ? t(ended ? "Ended on {date}" : "Ends on {date}", { date: dayName(lease.endDate) })
+            : t("Month to month (no end date)")}
+        </span>
+        {canChange && !open && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="rounded-full"
+            onClick={() => {
+              setOpen(true);
+              setDate("");
+              setMonthToMonth(false);
+            }}
+          >
+            <T>{end ? "Renew" : "Set end date"}</T>
+          </Button>
+        )}
+      </div>
+      {ended && (
+        <p className="text-xs text-muted-foreground">
+          <T>{"No rent invoices are made after the end date. Renew it, or vacate the unit."}</T>
+        </p>
+      )}
+      {open && (
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <Label htmlFor={`term-${lease.id}`}>{t("New end date")}</Label>
+            <Input
+              id={`term-${lease.id}`}
+              type="date"
+              min={min}
+              value={date}
+              disabled={monthToMonth}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          </div>
+          {end && (
+            <div className="flex items-center justify-between gap-3">
+              <Label htmlFor={`m2m-${lease.id}`}>{t("Month to month (no end date)")}</Label>
+              <Switch
+                id={`m2m-${lease.id}`}
+                checked={monthToMonth}
+                onCheckedChange={setMonthToMonth}
+              />
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+            <Button
+              variant="outline"
+              className="rounded-full"
+              disabled={busy}
+              onClick={() => setOpen(false)}
+            >
+              <T>{"Back"}</T>
+            </Button>
+            <Button
+              className="rounded-full"
+              disabled={busy || !valid}
+              onClick={() =>
+                void onSave(monthToMonth ? null : date).then((ok) => ok && setOpen(false))
+              }
+            >
+              <T>{"Save"}</T>
+            </Button>
+          </div>
+        </div>
+      )}
+      {lease.renewals.length > 0 && (
+        <ul className="space-y-1 text-xs text-muted-foreground">
+          {lease.renewals.map((r) => (
+            <li key={r.id}>
+              {r.newEndDate
+                ? t("{date}: term set to end on {end}", {
+                    date: dayName(r.createdAt),
+                    end: dayName(r.newEndDate),
+                  })
+                : t("{date}: changed to month to month", { date: dayName(r.createdAt) })}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
