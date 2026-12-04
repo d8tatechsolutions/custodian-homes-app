@@ -304,6 +304,20 @@ function assertRole(actor: CommissionActor, allowed: Role[], message: string) {
   }
 }
 
+/** The property's owner, or its manager while appointed. */
+export async function ownsOrManages(userId: string, propertyId: string): Promise<boolean> {
+  if (!userId || !propertyId) return false;
+  const { Property } = await import("@/models/Property");
+  const { ManagerAppointment } = await import("@/models/ManagerAppointment");
+  const property = (await Property.findById(propertyId).select("ownerId").lean()) as {
+    ownerId?: string;
+  } | null;
+  if (property?.ownerId === userId) return true;
+  return Boolean(
+    await ManagerAppointment.exists({ propertyId, managerUserId: userId, status: "active" }),
+  );
+}
+
 export async function approveAccrual(actor: CommissionActor, accrualId: string) {
   await connectToDatabase();
   assertRole(actor, ["admin", "system-admin"], "Only administrators can approve commission");
@@ -312,6 +326,11 @@ export async function approveAccrual(actor: CommissionActor, accrualId: string) 
     accrualId,
   ).lean()) as Lean<CommissionAccrualDocument> | null;
   if (!accrual) throw new Error("Commission accrual not found");
+  // An owner approves only commission on a property they own or manage; for
+  // anyone else it does not exist (no approving other owners' commission by id).
+  if (actor.role === "admin" && !(await ownsOrManages(actor.userId, accrual.propertyId ?? ""))) {
+    throw new Error("Commission accrual not found");
+  }
   if (accrual.status !== "eligible") {
     throw new Error(`Only eligible accruals can be approved (current: ${accrual.status})`);
   }

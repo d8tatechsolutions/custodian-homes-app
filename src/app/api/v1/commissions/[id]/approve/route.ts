@@ -6,9 +6,12 @@ import { approveAccrual } from "@/lib/commission";
 import { connectToDatabase } from "@/lib/mongoose";
 import type { Role } from "@/lib/permissions";
 import { publicErrorMessage } from "@/lib/public-error";
+import { rateLimit } from "@/lib/rate-limit";
 import { User } from "@/models/User";
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const limited = await rateLimit(request, { windowMs: 60_000, limit: 30 });
+  if (limited instanceof NextResponse) return limited;
   const auth = await authenticateSession(request);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
