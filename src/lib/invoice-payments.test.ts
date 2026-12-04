@@ -20,15 +20,17 @@ vi.mock("@/models/ManagerAppointment", () => ({
 }));
 
 import {
+  applyCreditToInvoice,
   checkPaymentDate,
   confirmPendingPayment,
   invoiceHasPayments,
   recordManualPayment,
+  recordRefund,
   reversePayment,
 } from "@/lib/invoice-payments";
 import { notifyInvoicePaid, notifyUser } from "@/lib/notifications";
 
-const { invoice: invoiceStub, invoicePayment: ledger } = getModelStubs();
+const { invoice: invoiceStub, invoicePayment: ledger, tenantCredit } = getModelStubs();
 
 const invoice = (over: Record<string, unknown> = {}) => ({
   _id: "inv-1",
@@ -178,5 +180,59 @@ describe("voiding (PAY-7)", () => {
     expect(await invoiceHasPayments({ _id: "inv-1", amountPaid: 0 })).toBe(true);
     ledger.exists.mockResolvedValue(null);
     expect(await invoiceHasPayments({ _id: "inv-1", amountPaid: 0 })).toBe(false);
+  });
+});
+
+describe("credit and refunds (PAY-1, PAY-8)", () => {
+  it("credit pays what it can of a new invoice", async () => {
+    tenantCredit.aggregate
+      .mockResolvedValueOnce([{ total: 3_000 }])
+      .mockResolvedValueOnce([{ total: 0 }]);
+    invoiceStub.findOneAndUpdate.mockReturnValue(buildQuery(invoice({ amountPaid: 3_000 })));
+    const result = await applyCreditToInvoice(invoice());
+    expect(result.applied).toBe(3_000);
+    expect(tenantCredit.create).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "applied", amount: -3_000 }),
+    );
+    expect(ledger.create).toHaveBeenCalledWith(
+      expect.objectContaining({ source: "credit", amount: 3_000 }),
+    );
+  });
+
+  it("the same credit is never spent twice: if the balance went below zero, undo", async () => {
+    // Someone else spends it each time: 3,000 before our write, below zero after.
+    let wrote = false;
+    tenantCredit.create.mockImplementation(async () => {
+      wrote = true;
+      return { _id: "credit-x" };
+    });
+    tenantCredit.aggregate.mockImplementation(async () => {
+      const total = wrote ? -3_000 : 3_000;
+      wrote = false;
+      return [{ total }];
+    });
+    const result = await applyCreditToInvoice(invoice());
+    expect(result.applied).toBe(0);
+    expect(tenantCredit.deleteOne).toHaveBeenCalledTimes(3);
+    expect(invoiceStub.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it("only the owner or manager records a refund, never more than the credit", async () => {
+    const base = {
+      tenantId: "t1",
+      ownerId: "o1",
+      propertyId: "p1",
+      amount: 1_000,
+      method: "M-Pesa",
+      reason: "Moved out",
+    };
+    await expect(
+      recordRefund({ ...base, actor: { userId: "c1", role: "custodian" } }),
+    ).rejects.toThrow(/owner or the property manager/);
+    tenantCredit.aggregate.mockResolvedValueOnce([{ total: -500 }]);
+    await expect(recordRefund({ ...base, actor: owner })).rejects.toThrow(
+      /more than the tenant's credit/,
+    );
+    expect(tenantCredit.deleteOne).toHaveBeenCalled();
   });
 });

@@ -9,6 +9,7 @@ import {
 import { invoiceInScope } from "@/app/api/v1/invoices/_scope";
 import { recordInvoiceAudit } from "@/lib/audit-records";
 import { nextInvoiceNumber } from "@/lib/invoice-numbering";
+import { applyCreditToInvoice } from "@/lib/invoice-payments";
 import {
   canIssue,
   computeDueDate,
@@ -102,8 +103,17 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         invoice,
         updated,
       );
+      // The tenant's credit (an earlier overpayment) pays what it can of the new
+      // invoice (decision PAY-1). Best-effort: the invoice is issued either way.
+      let result = updated;
+      try {
+        const credited = await applyCreditToInvoice(updated as never);
+        if (credited.applied > 0) result = credited.invoice as typeof updated;
+      } catch (error) {
+        console.error(`[invoicing] credit could not be applied invoice=${id}`, error);
+      }
       return NextResponse.json({
-        data: serializeInvoice(updated, now, { includeServiceFeeItems: true }),
+        data: serializeInvoice(result, now, { includeServiceFeeItems: true }),
       });
     } catch (error) {
       if (isInvoiceNumberCollision(error)) continue;

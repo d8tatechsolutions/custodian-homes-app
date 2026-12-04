@@ -137,6 +137,8 @@ export function resetModelStubs() {
   }));
   stubs.invoicePayment.updateOne.mockResolvedValue({ modifiedCount: 1 });
   stubs.tenantCredit.find.mockReturnValue(buildQuery([]));
+  stubs.tenantCredit.aggregate.mockResolvedValue([]);
+  stubs.tenantCredit.deleteOne.mockResolvedValue({ deletedCount: 1 });
   stubs.tenantCredit.create.mockImplementation(async (doc: Record<string, unknown>) => ({
     _id: "credit-1",
     ...doc,

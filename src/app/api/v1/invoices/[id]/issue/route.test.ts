@@ -21,6 +21,14 @@ vi.mock("@/models/Invoice", async () => {
   const { getModelStubs: get } = await import("@/test/utils/model-mocks");
   return { Invoice: get().invoice };
 });
+vi.mock("@/models/InvoicePayment", async () => {
+  const { getModelStubs: get } = await import("@/test/utils/model-mocks");
+  return { InvoicePayment: get().invoicePayment, TenantCredit: get().tenantCredit };
+});
+vi.mock("@/models/ManagerAppointment", async () => {
+  const { getModelStubs: get } = await import("@/test/utils/model-mocks");
+  return { ManagerAppointment: get().managerAppointment };
+});
 vi.mock("@/models/ManagementAssignment", async () => {
   const { getModelStubs: get } = await import("@/test/utils/model-mocks");
   return { ManagementAssignment: get().managementAssignment };

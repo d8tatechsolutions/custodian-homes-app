@@ -429,10 +429,12 @@ export async function invoicePayments(invoiceId: string) {
 /** A tenant's credit balance (overpayments less what was used or refunded). */
 export async function creditBalance(tenantId: string): Promise<number> {
   await connectToDatabase();
-  const rows = (await TenantCredit.find({ tenantId }).select("amount").lean()) as {
-    amount: number;
-  }[];
-  return MONEY(rows.reduce((sum, r) => sum + r.amount, 0));
+  // Summed by the database: every movement counts, however long the history.
+  const rows = (await TenantCredit.aggregate([
+    { $match: { tenantId } },
+    { $group: { _id: null, total: { $sum: "$amount" } } },
+  ])) as { total?: number }[] | undefined;
+  return MONEY(rows?.[0]?.total ?? 0);
 }
 
 /**
@@ -598,4 +600,133 @@ export async function paymentsToReview(scope: { ownerIds?: string[]; propertyIds
 export async function clearReview(id: string) {
   await connectToDatabase();
   await InvoicePayment.updateOne({ _id: id, needsReview: true }, { $set: { needsReview: false } });
+}
+
+/**
+ * Uses a tenant's credit (overpayments) on a newly issued invoice. The credit
+ * row is written first and the balance checked after, so two invoices issued
+ * at the same moment can never spend the same credit twice.
+ */
+export async function applyCreditToInvoice(
+  invoice: InvoiceForPayment,
+): Promise<{ applied: number; invoice: InvoiceForPayment }> {
+  await connectToDatabase();
+  let current = invoice;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const balance = await creditBalance(current.tenantId);
+    const due = MONEY(current.amountDue - (current.amountPaid ?? 0));
+    const amount = MONEY(Math.min(balance, due));
+    if (amount <= 0 || !isOpen(current.status)) return { applied: 0, invoice: current };
+    const row = (await TenantCredit.create({
+      tenantId: current.tenantId,
+      ownerId: current.ownerId,
+      propertyId: current.propertyId,
+      kind: "applied",
+      amount: -amount,
+      invoiceId: String(current._id),
+      byUserId: "system",
+    })) as { _id: unknown };
+    if ((await creditBalance(current.tenantId)) < -0.001) {
+      // Someone spent it at the same moment: undo and look again.
+      await TenantCredit.deleteOne({ _id: row._id });
+      continue;
+    }
+    const system = { userId: "system", role: "system" };
+    const updated = await addToInvoice(current, amount, new Date(), system, "Credit");
+    if (!updated) {
+      await TenantCredit.deleteOne({ _id: row._id });
+      const fresh = (await Invoice.findById(current._id).lean()) as InvoiceForPayment | null;
+      if (!fresh) return { applied: 0, invoice: current };
+      current = fresh;
+      continue;
+    }
+    await InvoicePayment.create({
+      invoiceId: String(current._id),
+      tenantId: current.tenantId,
+      propertyId: current.propertyId,
+      ownerId: current.ownerId,
+      amount,
+      method: "Credit",
+      reference: "Credit from an earlier payment",
+      paidOn: new Date(),
+      source: "credit",
+      status: "recorded",
+      receiptNumber: await nextReceiptNumber(current),
+      recordedByUserId: "system",
+      recordedByRole: "system",
+    });
+    await afterSettled(updated);
+    return { applied: amount, invoice: updated };
+  }
+  return { applied: 0, invoice: current };
+}
+
+/**
+ * PAY-8: money given back to a tenant out of their credit, recorded by the
+ * owner or property manager (or the system administrator) with how and why.
+ * Paid outside the platform; this is the record.
+ */
+export async function recordRefund(input: {
+  tenantId: string;
+  ownerId: string;
+  propertyId: string;
+  actor: LedgerActor;
+  amount: number;
+  method: string;
+  reference?: string;
+  reason: string;
+  kind?: "refund" | "deposit_refund";
+}): Promise<{ balance: number }> {
+  if (input.actor.role !== "admin" && input.actor.role !== "system-admin") {
+    throw new PaymentRecordError("Only the owner or the property manager can record a refund", 403);
+  }
+  await connectToDatabase();
+  const amount = MONEY(input.amount);
+  if (amount <= 0) throw new PaymentRecordError("Enter the amount", 400);
+  const row = (await TenantCredit.create({
+    tenantId: input.tenantId,
+    ownerId: input.ownerId,
+    propertyId: input.propertyId,
+    kind: input.kind ?? "refund",
+    amount: -amount,
+    method: input.method,
+    reference: input.reference ?? "",
+    reason: input.reason,
+    byUserId: input.actor.userId,
+  })) as { _id: unknown };
+  const balance = await creditBalance(input.tenantId);
+  if (balance < -0.001) {
+    await TenantCredit.deleteOne({ _id: row._id });
+    throw new PaymentRecordError("The refund is more than the tenant's credit", 400);
+  }
+  return { balance };
+}
+
+/** A tenant's credit: the balance and every movement, newest first. */
+export async function creditHistory(tenantId: string) {
+  await connectToDatabase();
+  const rows = (await TenantCredit.find({ tenantId })
+    .sort({ createdAt: -1 })
+    .limit(200)
+    .lean()) as {
+    _id: unknown;
+    kind: string;
+    amount: number;
+    method?: string;
+    reference?: string;
+    reason?: string;
+    createdAt?: Date;
+  }[];
+  return {
+    balance: await creditBalance(tenantId),
+    entries: rows.map((r) => ({
+      id: String(r._id),
+      kind: r.kind,
+      amount: r.amount,
+      method: r.method ?? "",
+      reference: r.reference ?? "",
+      reason: r.reason ?? "",
+      createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : null,
+    })),
+  };
 }
