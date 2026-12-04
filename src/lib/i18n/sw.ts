@@ -4173,4 +4173,52 @@ export const SW: Readonly<Record<string, string>> = {
   "Only the owner or the property manager can change billing settings":
     "Mmiliki au msimamizi wa mali pekee ndiye anaweza kubadilisha mipangilio ya ankara",
   "Check the settings": "Kagua mipangilio",
+  "Lease: {name}": "Mkataba wa upangaji: {name}",
+  "{amount} a month": "{amount} kwa mwezi",
+  "{start} to {end}": "{start} hadi {end}",
+  "Since {date}": "Tangu {date}",
+  "Changes to {amount} from {month}.": "Inabadilika kuwa {amount} kuanzia {month}.",
+  "New rent (KES a month)": "Kodi mpya (KES kwa mwezi)",
+  "Starts in": "Inaanza",
+  "This property gives {days} days' notice of a rent change, so the earliest month is {month}.":
+    "Mali hii inatoa notisi ya siku {days} kabla ya kubadilisha kodi, kwa hiyo mwezi wa mapema zaidi ni {month}.",
+  "Reason (the tenant sees it)": "Sababu (mpangaji ataiona)",
+  "{from} to {to}, from {month}": "{from} hadi {to}, kuanzia {month}",
+  "The rent, changes waiting and earlier changes.":
+    "Kodi, mabadiliko yanayosubiri na mabadiliko ya awali.",
+  "No active lease. A lease starts when the tenant is given a unit.":
+    "Hakuna mkataba unaoendelea. Mkataba huanza mpangaji anapopewa nyumba.",
+  "Cancel the change": "Ghairi mabadiliko",
+  "Change rent": "Badilisha kodi",
+  "Set new rent": "Weka kodi mpya",
+  "Rent change set. The tenant has been told.": "Mabadiliko ya kodi yamewekwa. Mpangaji ameambiwa.",
+  "Rent change cancelled. The tenant has been told.":
+    "Mabadiliko ya kodi yameghairiwa. Mpangaji ameambiwa.",
+  "In force": "Inatumika",
+  "Rent change": "Mabadiliko ya kodi",
+  "Rent change set": "Mabadiliko ya kodi yamewekwa",
+  "Rent change cancelled": "Mabadiliko ya kodi yameghairiwa",
+  "Your rent is changing": "Kodi yako inabadilika",
+  "Your rent changes from {from} to {to} a month, starting {date}.":
+    "Kodi yako inabadilika kutoka {from} hadi {to} kwa mwezi, kuanzia {date}.",
+  "The change to {to} a month from {date} is cancelled. Your rent stays {from}.":
+    "Mabadiliko kuwa {to} kwa mwezi kuanzia {date} yameghairiwa. Kodi yako inabaki {from}.",
+  "Only the owner or the property manager can change the rent":
+    "Ni mmiliki au msimamizi wa mali pekee anayeweza kubadilisha kodi",
+  "This lease has been billed. Use Change rent so the tenant gets notice.":
+    "Mkataba huu tayari umetozwa. Tumia Badilisha kodi ili mpangaji apate notisi.",
+  "Enter the new rent": "Weka kodi mpya",
+  "Choose the month the new rent starts": "Chagua mwezi kodi mpya inaanza",
+  "Lease not found": "Mkataba haukupatikana",
+  "Only an active lease can have its rent changed":
+    "Ni mkataba unaoendelea pekee unaoweza kubadilishiwa kodi",
+  "A rent change is already waiting. Cancel it first.":
+    "Tayari kuna mabadiliko ya kodi yanayosubiri. Yaghairi kwanza.",
+  "The new rent can only start after the notice period":
+    "Kodi mpya inaweza kuanza tu baada ya muda wa notisi",
+  "The lease ends before then": "Mkataba unaisha kabla ya hapo",
+  "That is the rent already": "Hiyo tayari ndiyo kodi",
+  "Rent change not found": "Mabadiliko ya kodi hayakupatikana",
+  "Only a change that has not started can be cancelled":
+    "Ni mabadiliko ambayo hayajaanza pekee yanayoweza kughairiwa",
 };

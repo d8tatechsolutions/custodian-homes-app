@@ -4185,4 +4185,53 @@ export const SO: Readonly<Record<string, string>> = {
   "Only the owner or the property manager can change billing settings":
     "Milkiilaha ama maamulaha hantida oo keliya ayaa beddeli kara dejinta biilasha",
   "Check the settings": "Hubi dejinta",
+  "Lease: {name}": "Heshiiska kirada: {name}",
+  "{amount} a month": "{amount} bishii",
+  "{start} to {end}": "{start} ilaa {end}",
+  "Since {date}": "Laga bilaabo {date}",
+  "Changes to {amount} from {month}.": "Waxay noqonaysaa {amount} laga bilaabo {month}.",
+  "New rent (KES a month)": "Kirada cusub (KES bishii)",
+  "Starts in": "Waxay bilaabanaysaa",
+  "This property gives {days} days' notice of a rent change, so the earliest month is {month}.":
+    "Hantidan waxay bixisaa ogeysiis {days} maalmood ah ka hor beddelka kirada, sidaas darteed bisha ugu horreysa waa {month}.",
+  "Reason (the tenant sees it)": "Sababta (kiraystaha ayaa arkaya)",
+  "{from} to {to}, from {month}": "{from} ilaa {to}, laga bilaabo {month}",
+  "The rent, changes waiting and earlier changes.":
+    "Kirada, beddelaadyada sugaya iyo beddelaadyadii hore.",
+  "No active lease. A lease starts when the tenant is given a unit.":
+    "Ma jiro heshiis socda. Heshiisku wuxuu bilaabmaa marka kiraystaha la siiyo unug.",
+  "Cancel the change": "Jooji beddelka",
+  "Change rent": "Beddel kirada",
+  "Set new rent": "Deji kirada cusub",
+  "Rent change set. The tenant has been told.":
+    "Beddelka kirada waa la dejiyay. Kiraystaha waa loo sheegay.",
+  "Rent change cancelled. The tenant has been told.":
+    "Beddelka kirada waa la joojiyay. Kiraystaha waa loo sheegay.",
+  "In force": "Wuu dhaqan galay",
+  "Rent change": "Beddelka kirada",
+  "Rent change set": "Beddelka kirada waa la dejiyay",
+  "Rent change cancelled": "Beddelka kirada waa la joojiyay",
+  "Your rent is changing": "Kiradaadu way isbeddelaysaa",
+  "Your rent changes from {from} to {to} a month, starting {date}.":
+    "Kiradaadu waxay ka beddelmaysaa {from} una beddelmaysaa {to} bishii, laga bilaabo {date}.",
+  "The change to {to} a month from {date} is cancelled. Your rent stays {from}.":
+    "Beddelka {to} bishii ee laga bilaabayay {date} waa la joojiyay. Kiradaadu waxay ahaanaysaa {from}.",
+  "Only the owner or the property manager can change the rent":
+    "Milkiilaha ama maamulaha hantida oo keliya ayaa beddeli kara kirada",
+  "This lease has been billed. Use Change rent so the tenant gets notice.":
+    "Heshiiskan waa la qaansheegay. Isticmaal Beddel kirada si kiraystaha u helo ogeysiis.",
+  "Enter the new rent": "Geli kirada cusub",
+  "Choose the month the new rent starts": "Dooro bisha ay kirada cusubi bilaabanayso",
+  "Lease not found": "Heshiiska lama helin",
+  "Only an active lease can have its rent changed":
+    "Heshiis socda oo keliya ayaa kirada loo beddeli karaa",
+  "A rent change is already waiting. Cancel it first.":
+    "Beddel kiro ayaa horey u sugaya. Marka hore jooji.",
+  "The new rent can only start after the notice period":
+    "Kirada cusubi waxay bilaabmi kartaa oo keliya marka uu dhammaado muddada ogeysiisku",
+  "The lease ends before then": "Heshiisku wuu dhammaanayaa intaas ka hor",
+  "That is the rent already": "Taasi horey ayay u ahayd kirada",
+  "Rent change not found": "Beddelka kirada lama helin",
+  "Only a change that has not started can be cancelled":
+    "Beddel aan weli bilaaban oo keliya ayaa la joojin karaa",
 };
