@@ -90,6 +90,8 @@ interface CommissionView {
   taxMinor: number;
   netMinor: number;
   status: string;
+  ownerPaidReference?: string;
+  brokerConfirmedAt?: string | null;
 }
 
 const scopeLabel = (scopeType: string) =>
@@ -741,6 +743,9 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                             >
                               <T>{c.status ?? ""}</T>
                             </Badge>
+                            {c.status === "paid" && !c.brokerConfirmedAt ? (
+                              <CommissionAnswer id={c._id} reference={c.ownerPaidReference} />
+                            ) : null}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -1009,5 +1014,55 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
         </Tabs>
       </div>
     </DashboardShell>
+  );
+}
+
+/** BRK-3: the broker confirms the owner's payment arrived, or disputes it. */
+function CommissionAnswer({ id, reference }: { id: string; reference?: string }) {
+  const t = useT();
+  const [done, setDone] = useState("");
+  const send = async (body: Record<string, unknown>, ok: string) => {
+    const res = await fetch(`/api/v1/commissions/${id}/settle`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast.error(t(json.error || "Could not save"));
+      return;
+    }
+    toast.success(t(ok));
+    setDone(ok);
+  };
+  if (done) return null;
+  return (
+    <div className="mt-2 space-y-1 text-xs">
+      {reference ? (
+        <p className="text-muted-foreground">{t("Owner's reference: {ref}", { ref: reference })}</p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          className="h-7 rounded-full"
+          onClick={() => void send({ action: "confirm" }, "Thank you. Marked as received.")}
+        >
+          <T>{"It arrived"}</T>
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-7 rounded-full"
+          onClick={() => {
+            const reason = window.prompt(t("What is wrong with the payment?"));
+            if (reason && reason.trim().length >= 5) {
+              void send({ action: "dispute", reason: reason.trim() }, "Dispute sent to the owner.");
+            }
+          }}
+        >
+          <T>{"Not received"}</T>
+        </Button>
+      </div>
+    </div>
   );
 }
