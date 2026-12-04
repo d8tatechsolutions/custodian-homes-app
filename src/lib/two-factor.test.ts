@@ -43,7 +43,12 @@ describe("authenticator codes (ACC-6)", () => {
     const enc = encryptSecret(SECRET);
     expect(enc).not.toContain(SECRET);
     expect(decryptSecret(enc)).toBe(SECRET);
-    expect(decryptSecret(`${enc.slice(0, -2)}xx`)).toBeNull();
+    // Flip a whole byte of the encrypted data (editing the last base64 characters
+    // could leave the bytes unchanged, since the final character's low bits are ignored).
+    const [iv, tag, data] = enc.split(".");
+    const bytes = Buffer.from(data, "base64url");
+    bytes[0] ^= 0xff;
+    expect(decryptSecret([iv, tag, bytes.toString("base64url")].join("."))).toBeNull();
   });
 
   it("a challenge works only for its own step", () => {
