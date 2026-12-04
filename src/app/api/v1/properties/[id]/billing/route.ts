@@ -85,7 +85,15 @@ export async function PUT(request: NextRequest, ctx: RouteContext) {
     );
   }
   const before = billingFor(property as never);
-  await Property.updateOne({ _id: id }, { $set: { billing: parsed.data } });
+  // INV-4: a late fee applies only to invoices falling due after it was turned
+  // on, never to ones already overdue.
+  const lateFeeFrom =
+    parsed.data.lateFee.percent > 0
+      ? before.lateFee.percent > 0 && before.lateFeeFrom
+        ? before.lateFeeFrom
+        : new Date()
+      : null;
+  await Property.updateOne({ _id: id }, { $set: { billing: { ...parsed.data, lateFeeFrom } } });
   await writeAuditEvent({
     actor: { userId: auth?.userId ?? "", role: user?.role ?? "" },
     action: "property.billing_updated",

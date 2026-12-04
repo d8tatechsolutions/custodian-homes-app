@@ -76,9 +76,49 @@ describe("property billing settings (decisions 2026-12-03)", () => {
       withParams(PROPERTY_ID),
     );
     expect(res.status).toBe(200);
+    // Turning the late fee on dates it: only invoices due after it get one (INV-4).
     expect(property.updateOne).toHaveBeenCalledWith(
       { _id: PROPERTY_ID },
-      { $set: { billing: settings } },
+      { $set: { billing: { ...settings, lateFeeFrom: expect.any(Date) } } },
+    );
+  });
+
+  it("keeps the date the late fee was turned on, and clears it when turned off", async () => {
+    signedIn(OWNER_ID, "admin", "admin");
+    const since = new Date("2026-06-01T00:00:00.000Z");
+    property.findById.mockReturnValue(
+      buildQuery({
+        _id: PROPERTY_ID,
+        ownerId: OWNER_ID,
+        billing: { lateFee: { percent: 5, cap: 0, afterDays: 7 }, lateFeeFrom: since },
+      }),
+    );
+    const put = (body: unknown) =>
+      PUT(
+        buildRequest(`/api/v1/properties/${PROPERTY_ID}/billing`, {
+          method: "PUT",
+          token: signToken(OWNER_ID),
+          body,
+        }),
+        withParams(PROPERTY_ID),
+      );
+    await put(settings);
+    expect(property.updateOne).toHaveBeenLastCalledWith(
+      { _id: PROPERTY_ID },
+      { $set: { billing: { ...settings, lateFeeFrom: since } } },
+    );
+    await put({ ...settings, lateFee: { percent: 0, cap: 0, afterDays: 7 } });
+    expect(property.updateOne).toHaveBeenLastCalledWith(
+      { _id: PROPERTY_ID },
+      {
+        $set: {
+          billing: {
+            ...settings,
+            lateFee: { percent: 0, cap: 0, afterDays: 7 },
+            lateFeeFrom: null,
+          },
+        },
+      },
     );
   });
 

@@ -144,6 +144,7 @@ const ACTION_LABELS: Record<string, string> = {
   "invoice.payment_recorded": "Payment recorded by hand",
   "invoice.paid_online": "Online payment received",
   "invoice.online_payment_mismatch": "Online payment of the wrong amount (not applied)",
+  "invoice.late_fee_waived": "Late fee waived",
   "lease.created": "Lease started",
   "lease.updated": "Lease changed",
   "lease.ended": "Lease ended",

@@ -4,6 +4,7 @@ import { runInstalmentReminders } from "@/lib/developments";
 import { isBrokerBidsEnabled, isTasksV2Enabled } from "@/lib/feature-flags";
 import { refreshUsdKesRate } from "@/lib/fx";
 import { runAutomaticInvoices } from "@/lib/invoice-run";
+import { applyLateFees } from "@/lib/late-fees";
 import { runLeaseRenewalReminders } from "@/lib/lease-renewals";
 import { runTaskReminders } from "@/lib/maintenance/notify";
 import { runDueSchedules } from "@/lib/maintenance/schedules";
@@ -36,6 +37,11 @@ export function dailySteps(): CronStep[] {
       // After rent-changes, so a new rent is billed from its first month.
       name: "monthly-invoices",
       run: async (now) => runAutomaticInvoices(now),
+    },
+    {
+      // INV-4: the late fee on rent invoices overdue past the property’s days.
+      name: "late-fees",
+      run: async (now) => applyLateFees(now),
     },
     {
       // Rent overdue reminders for every tenant, not only when someone opens an

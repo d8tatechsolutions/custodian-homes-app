@@ -132,6 +132,9 @@ const propertySchema = new Schema(
         cap: { type: Number, min: 0, default: 0 },
         afterDays: { type: Number, min: 0, max: 90, default: 7 },
       },
+      // INV-4: late fees apply only to invoices falling due after this (set
+      // by the server when the owner turns the fee on).
+      lateFeeFrom: { type: Date, default: null },
       waterRate: { type: Number, min: 0, default: 0 },
     },
     // Date the property construction / project was completed.

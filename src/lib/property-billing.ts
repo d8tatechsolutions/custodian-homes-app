@@ -18,6 +18,8 @@ export interface PropertyBilling {
   noticeDays: number;
   rentNoticeDays: number;
   lateFee: { percent: number; cap: number; afterDays: number };
+  /** Set by the server when the late fee is turned on: only invoices due after it get one. */
+  lateFeeFrom?: Date | string | null;
   waterRate: number;
 }
 

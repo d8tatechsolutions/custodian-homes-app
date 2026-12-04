@@ -35,6 +35,7 @@ export type NotificationType =
   | "manager:remittance"
   | "account:verification"
   | "invoice:payment-review"
+  | "invoice:late-fee"
   | "application:moving-in"
   | "application:decided"
   | "deposit:deductions"

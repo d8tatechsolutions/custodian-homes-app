@@ -43,6 +43,7 @@ export const NOTIFICATION_TYPES = [
   // Account verification
   "account:verification",
   "invoice:payment-review",
+  "invoice:late-fee",
   "application:moving-in",
   "application:decided",
   "deposit:deductions",
