@@ -7,7 +7,7 @@ export const leaseInput = z.object({
   propertyId: z.string().regex(hex24),
   unitId: z.string().regex(hex24),
   rentAmount: z.coerce.number().positive(),
-  frequency: z.enum(["monthly"]).default("monthly"),
+  frequency: z.enum(["monthly", "quarterly", "half-yearly", "yearly"]).default("monthly"),
   startDate: z.coerce.date(),
   endDate: z.coerce.date().optional(),
   status: z.enum(["active", "ended"]).default("active"),

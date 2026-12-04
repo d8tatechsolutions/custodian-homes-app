@@ -1,3 +1,4 @@
+import { addMonths, cycleMonths, startsCycle } from "@/lib/billing-cycle";
 import { computeDueDate, periodRange, rentDueDate } from "@/lib/invoicing";
 import { type RentChangeLike, rentForPeriod } from "@/lib/rent-period";
 import type { ServiceFeeBreakdownItem, UnitServiceFee } from "@/lib/service-fees";
@@ -15,6 +16,8 @@ export interface InvoiceLease {
   // TEN-2: a month is billed at the rent in force that month.
   rentChanges?: RentChangeLike[] | null;
   frequency: string;
+  /** INV-8: the month the billing cycle counts from. */
+  billingFrom?: string | null;
   startDate: Date;
   endDate?: Date | null;
   status?: string;
@@ -48,6 +51,10 @@ export interface InvoiceDraft {
   partMonth?: { days: number; ofDays: number } | null;
   /** INV-6: still unpaid from earlier months when this one was made (shown, not added). */
   broughtForward?: number;
+  /** INV-8: months of rent covered (3 for a quarter). */
+  months?: number;
+  /** INV-9: emailed to the tenant with its PDF once made. */
+  emailQueued?: boolean;
 }
 
 /**
@@ -118,25 +125,44 @@ export function buildInvoiceForLease(
   serviceFee: UnitServiceFee | null = null,
   terms: RentTerms | null = null,
 ): InvoiceDraft {
-  let rentAmount = rentForPeriod(lease, period);
+  // INV-8: a quarterly, 6-monthly or yearly lease is billed for every month
+  // of its cycle at once; a month is a share of 1 (by the day when the
+  // property prorates a part month, INV-2) and 0 after the lease has ended.
+  const cycle = cycleMonths(lease.frequency);
+  let rentAmount = 0;
+  let share = 0;
+  let monthsBilled = 0;
   let partMonth: InvoiceDraft["partMonth"] = null;
-  if (terms?.prorate) {
-    const covered = leaseDaysIn(lease, period);
-    if (covered.days > 0 && covered.days < covered.ofDays) {
-      const share = covered.days / covered.ofDays;
-      partMonth = covered;
-      rentAmount = Math.round(rentAmount * share);
-      if (serviceFee && !serviceFee.rentIncludesServiceCharge) {
-        const breakdown = serviceFee.breakdown.map((item) => ({
-          ...item,
-          amount: Math.round(item.amount * share),
-        }));
-        serviceFee = {
-          ...serviceFee,
-          breakdown,
-          total: breakdown.reduce((sum, item) => sum + item.amount, 0),
-        };
-      }
+  for (let i = 0; i < cycle; i += 1) {
+    const month = addMonths(period, i);
+    const covered = leaseDaysIn(lease, month);
+    if (covered.days <= 0) continue;
+    const part =
+      terms?.prorate && covered.days < covered.ofDays ? covered.days / covered.ofDays : 1;
+    if (part < 1 && cycle === 1) partMonth = covered;
+    rentAmount += Math.round(rentForPeriod(lease, month) * part);
+    share += part;
+    monthsBilled += 1;
+  }
+  if (monthsBilled === 0) {
+    // Not covered at all (should not be planned): bill the month as before.
+    rentAmount = rentForPeriod(lease, period);
+    share = 1;
+    monthsBilled = 1;
+  }
+  if (serviceFee && share !== 1) {
+    if (serviceFee.rentIncludesServiceCharge) {
+      // Inclusive rent: the total above already carries it.
+    } else {
+      const breakdown = serviceFee.breakdown.map((item) => ({
+        ...item,
+        amount: Math.round(item.amount * share),
+      }));
+      serviceFee = {
+        ...serviceFee,
+        breakdown,
+        total: breakdown.reduce((sum, item) => sum + item.amount, 0),
+      };
     }
   }
   let amountDue: number;
@@ -185,6 +211,7 @@ export function buildInvoiceForLease(
     rentIncludesServiceCharge,
     serviceFeeItems,
     partMonth,
+    months: monthsBilled,
   };
 }
 
@@ -224,10 +251,6 @@ export function generateForPeriod(input: {
       skipped.push({ leaseId, reason: "already-generated" });
       continue;
     }
-    if (lease.frequency !== "monthly") {
-      skipped.push({ leaseId, reason: "non-monthly" });
-      continue;
-    }
     if (
       lease.status === "ended" ||
       (lease.endDate != null && lease.endDate.getTime() < periodStart.getTime())
@@ -237,6 +260,11 @@ export function generateForPeriod(input: {
     }
     if (lease.startDate.getTime() > periodEnd.getTime()) {
       skipped.push({ leaseId, reason: "future" });
+      continue;
+    }
+    // INV-8: only the first month of each billing cycle is billed.
+    if (!startsCycle(lease, input.period)) {
+      skipped.push({ leaseId, reason: "non-monthly" });
       continue;
     }
     toCreate.push(

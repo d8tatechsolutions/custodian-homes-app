@@ -1,4 +1,5 @@
 import { accrueCommissionForSettledInvoice } from "@/lib/commission";
+import { sendReceiptEmail, soon } from "@/lib/document-emails";
 import { ISSUED_INVOICE_STATUS, OPEN_INVOICE_STATUSES } from "@/lib/invoicing";
 import { connectToDatabase } from "@/lib/mongoose";
 import { notifyInvoicePaid, notifyUser } from "@/lib/notifications";
@@ -253,6 +254,7 @@ export async function recordManualPayment(input: ManualPaymentInput): Promise<{
     recordedByRole: actor.role,
   })) as { _id: unknown };
   await afterSettled(updated);
+  emailReceipt(String(created._id));
   return { paymentId: String(created._id), pendingConfirmation: false, invoice: updated };
 }
 
@@ -311,6 +313,7 @@ export async function confirmPendingPayment(id: string, actor: LedgerActor) {
     throw new PaymentRecordError("Invoice was updated by another request. Try again.", 409);
   }
   await afterSettled(updated);
+  emailReceipt(String(entry._id));
   return updated;
 }
 
@@ -525,6 +528,7 @@ export async function recordOnlinePayment(input: {
       ? `Paid KES ${input.amount} online; KES ${credit} more than owed is kept as credit.`
       : `Paid KES ${input.amount} online; KES ${MONEY(remaining - applied)} is still owed.`;
   await InvoicePayment.updateOne({ _id: claim._id }, { $set: { needsReview: !exact, reviewNote } });
+  emailReceipt(String(claim._id));
   if (credit > 0) {
     await TenantCredit.create({
       tenantId: invoice.tenantId,
@@ -813,4 +817,9 @@ export async function outstandingFor(tenantId: string): Promise<number> {
   ])) as { due?: number; paid?: number }[] | undefined;
   const row = rows?.[0];
   return MONEY(Math.max(0, (row?.due ?? 0) - (row?.paid ?? 0)));
+}
+
+/** INV-9: the tenant gets the PDF receipt by email, after the response. */
+function emailReceipt(paymentId: string): void {
+  soon(() => sendReceiptEmail(paymentId));
 }

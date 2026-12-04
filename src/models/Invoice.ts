@@ -70,6 +70,31 @@ export interface IInvoice {
   broughtForward?: number;
   /** INV-2: a month the lease only partly covered, charged by the day. */
   partMonth?: { days: number; ofDays: number } | null;
+  /** INV-8: months of rent this invoice covers (3 for a quarter). */
+  months?: number;
+  /** INV-5: reminders already sent to the tenant ("before", "due", "overdue-1".."overdue-4"). */
+  remindersSent?: string[];
+  /**
+   * TSK-2: a charge to the tenant (a repair they pay for): why, the photos, and
+   * the 7 days after it is issued in which they may dispute it.
+   */
+  charge?: {
+    reason: string;
+    photos: string[];
+    taskId?: string;
+    disputeUntil?: Date | null;
+    dispute?: {
+      status: "open" | "upheld" | "dropped";
+      reason: string;
+      at: Date;
+      decidedBy?: string;
+      decidedAt?: Date | null;
+      note?: string;
+    } | null;
+  } | null;
+  /** INV-9: waiting to be emailed to the tenant with its PDF. */
+  emailQueued?: boolean;
+  emailedAt?: Date | null;
   deletedAt?: Date | null;
 }
 
@@ -150,6 +175,36 @@ const invoiceSchema = new Schema<IInvoice>(
       default: [],
     },
     broughtForward: { type: Number, min: 0, default: 0 },
+    months: { type: Number, min: 1, max: 12, default: 1 },
+    remindersSent: { type: [String], default: [] },
+    charge: {
+      type: new Schema(
+        {
+          reason: { type: String, default: "", maxlength: 500 },
+          photos: { type: [String], default: [] },
+          taskId: { type: String, default: "" },
+          disputeUntil: { type: Date, default: null },
+          dispute: {
+            type: new Schema(
+              {
+                status: { type: String, enum: ["open", "upheld", "dropped"], required: true },
+                reason: { type: String, default: "", maxlength: 1000 },
+                at: { type: Date, required: true },
+                decidedBy: { type: String, default: "" },
+                decidedAt: { type: Date, default: null },
+                note: { type: String, default: "", maxlength: 1000 },
+              },
+              { _id: false },
+            ),
+            default: null,
+          },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
+    emailQueued: { type: Boolean, default: false },
+    emailedAt: { type: Date, default: null },
     partMonth: {
       type: new Schema({ days: Number, ofDays: Number }, { _id: false }),
       default: null,
@@ -167,6 +222,8 @@ invoiceSchema.index({ tenantId: 1 });
 invoiceSchema.index({ propertyId: 1, period: 1 });
 invoiceSchema.index({ unitId: 1, period: 1 });
 invoiceSchema.index({ status: 1, dueDate: 1 });
+// INV-9: the email queue.
+invoiceSchema.index({ emailQueued: 1, _id: 1 }, { partialFilterExpression: { emailQueued: true } });
 invoiceSchema.index({ ownerId: 1, status: 1 });
 invoiceSchema.index(
   { applicationId: 1 },

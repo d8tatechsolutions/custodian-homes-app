@@ -12,6 +12,7 @@ import {
   resolveBillingAccountForLease,
   resolveBillingAccountForOwner,
 } from "@/lib/billing-accounts";
+import { sendInvoiceEmail, soon } from "@/lib/document-emails";
 import { buildInvoiceForLease } from "@/lib/invoice-generation";
 import { nextInvoiceNumber } from "@/lib/invoice-numbering";
 import { rentTermsFor } from "@/lib/invoice-run";
@@ -382,6 +383,8 @@ export async function POST(request: NextRequest) {
         // A date chosen on the form wins; otherwise the lease’s due day.
         dueDate: parsed.data.dueDate ? due.dueDate : (derived.dueDate ?? due.dueDate),
         partMonth: derived.partMonth ?? null,
+        // INV-9: an invoice issued at once is emailed with its PDF.
+        emailQueued: !isDraft,
         issuedAt: isDraft ? null : now,
         method: parsed.data.method,
         notes: parsed.data.notes,
@@ -394,6 +397,7 @@ export async function POST(request: NextRequest) {
       if (!created) {
         return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
       }
+      if (!isDraft) soon(() => sendInvoiceEmail(String(invoice._id)));
       await recordInvoiceAudit(
         request,
         { userId: actor.userId, role: actor.role },

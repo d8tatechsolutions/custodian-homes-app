@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 import { InstallAppSettings } from "@/components/settings/InstallAppSettings";
+import { InvoiceDetailsSettings } from "@/components/settings/InvoiceDetailsSettings";
 import {
   LanguageSection,
   NotificationsSection,
@@ -40,6 +41,8 @@ function Body({ role, section }: { role: SettingsRole; section: SettingsSectionK
       return <VerificationSettings />;
     case "app":
       return <InstallAppSettings />;
+    case "invoice":
+      return <InvoiceDetailsSettings />;
     default:
       return null;
   }

@@ -8,6 +8,7 @@ import {
 } from "@/app/api/v1/_helpers";
 import { invoiceInScope } from "@/app/api/v1/invoices/_scope";
 import { recordInvoiceAudit } from "@/lib/audit-records";
+import { sendInvoiceEmail, soon } from "@/lib/document-emails";
 import { nextInvoiceNumber } from "@/lib/invoice-numbering";
 import { applyCreditToInvoice } from "@/lib/invoice-payments";
 import {
@@ -88,6 +89,12 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
             invoiceNumber,
             issuedAt: now,
             dueDate: invoice.dueDate ?? computeDueDate(invoice.period),
+            // INV-9: emailed to the tenant with its PDF.
+            emailQueued: true,
+            // TSK-2: a repair charge can be disputed for 7 days from now.
+            ...(invoice.kind === "charge" && invoice.charge
+              ? { "charge.disputeUntil": new Date(now.getTime() + 7 * 86_400_000) }
+              : {}),
           },
         },
         { returnDocument: "after", runValidators: true },
@@ -103,6 +110,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         invoice,
         updated,
       );
+      soon(() => sendInvoiceEmail(id));
       // The tenant's credit (an earlier overpayment) pays what it can of the new
       // invoice (decision PAY-1). Best-effort: the invoice is issued either way.
       let result = updated;

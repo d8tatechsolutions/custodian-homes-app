@@ -5,7 +5,9 @@ import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { auditActorFrom } from "@/lib/audit-actor";
 import { auditRequest, recordAudit } from "@/lib/audit-records";
+import { LEASE_FREQUENCIES } from "@/lib/billing-cycle";
 import { currentPeriod, PERIOD_REGEX } from "@/lib/invoicing";
+import { LeaseFrequencyError, setLeaseFrequency } from "@/lib/lease-frequency";
 import { LeaseTermError, setLeaseTerm } from "@/lib/lease-renewals";
 import { connectToDatabase } from "@/lib/mongoose";
 import { requirePermission } from "@/lib/permissions";
@@ -54,6 +56,8 @@ interface LeaseRow {
   endDate?: Date | null;
   status: string;
   rentChanges?: RentChangeLike[];
+  frequency?: string;
+  billingFrom?: string;
   renewals?: Array<{
     _id?: unknown;
     previousEndDate?: Date | null;
@@ -74,7 +78,9 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
   const tenant = await loadTenant(request, id);
   if (tenant instanceof NextResponse) return tenant;
   const leases = (await Lease.find({ tenantId: id, status: "active", deletedAt: null })
-    .select("_id propertyId unitId rentAmount startDate endDate status rentChanges renewals")
+    .select(
+      "_id propertyId unitId rentAmount startDate endDate status rentChanges renewals frequency billingFrom",
+    )
     .sort({ startDate: -1 })
     .limit(20)
     .lean()) as LeaseRow[];
@@ -92,6 +98,7 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
         rentNoticeDays: noticeDays,
         earliestPeriod: earliestRentChangePeriod(now, noticeDays),
         rentChanges: rentChangeViews(lease),
+        frequency: lease.frequency ?? "monthly",
         renewals: [...(lease.renewals ?? [])].reverse().map((r) => ({
           id: String(r._id ?? ""),
           previousEndDate: iso(r.previousEndDate),
@@ -119,6 +126,11 @@ const actionInput = z.discriminatedUnion("action", [
     changeId: objectId,
   }),
   z.object({
+    action: z.literal("set-frequency"),
+    leaseId: objectId,
+    frequency: z.enum(LEASE_FREQUENCIES),
+  }),
+  z.object({
     action: z.literal("set-term"),
     leaseId: objectId,
     // "YYYY-MM-DD", or null to run month to month.
@@ -130,6 +142,7 @@ const AUDIT_ACTION = {
   "change-rent": "lease.rent_change_scheduled",
   "cancel-rent-change": "lease.rent_change_cancelled",
   "set-term": "lease.term_set",
+  "set-frequency": "lease.frequency_set",
 } as const;
 
 /** Owner and property manager only (checked in `lib/rent-changes` and `lib/lease-renewals`). */
@@ -170,6 +183,12 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
       });
     } else if (body.action === "cancel-rent-change") {
       await cancelRentChange({ leaseId: body.leaseId, changeId: body.changeId, actor });
+    } else if (body.action === "set-frequency") {
+      result = await setLeaseFrequency({
+        leaseId: body.leaseId,
+        actor,
+        frequency: body.frequency,
+      });
     } else {
       result = await setLeaseTerm({
         leaseId: body.leaseId,
@@ -184,7 +203,7 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
         { status: error.status },
       );
     }
-    if (error instanceof LeaseTermError) {
+    if (error instanceof LeaseTermError || error instanceof LeaseFrequencyError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
     throw error;

@@ -148,6 +148,32 @@ export const ourFileRouter = {
       key: file.key,
       name: file.name,
     })),
+
+  /** The logo on PDF invoices and receipts (INV-9): owner accounts, PNG or JPEG only. */
+  invoiceLogo: f({
+    image: { maxFileSize: "2MB", maxFileCount: 1 },
+  })
+    .middleware(async ({ req, files }) => {
+      const auth = await authenticateSession(req);
+      if (!auth) throw new UploadThingError({ code: "FORBIDDEN", message: "Unauthorized" });
+      const rejected = uploadRejection(files, { allowPdf: false });
+      if (rejected) throw new UploadThingError({ code: "BAD_REQUEST", message: rejected });
+      // The PDF library reads PNG and JPEG only.
+      if (files.some((file) => file.type !== "image/png" && file.type !== "image/jpeg")) {
+        throw new UploadThingError({ code: "BAD_REQUEST", message: "Use a PNG or JPEG logo" });
+      }
+      await connectToDatabase();
+      const user = await User.findById(auth.userId).select("isActive role").lean();
+      if (!user?.isActive || user.role !== "admin")
+        throw new UploadThingError({ code: "FORBIDDEN", message: "Unauthorized" });
+      return { uploadedBy: auth.userId };
+    })
+    .onUploadComplete(async ({ file, metadata }) => ({
+      uploadedBy: metadata.uploadedBy,
+      ufsUrl: file.ufsUrl,
+      key: file.key,
+      name: file.name,
+    })),
 } satisfies FileRouter;
 
 export type OurFileRouter = typeof ourFileRouter;

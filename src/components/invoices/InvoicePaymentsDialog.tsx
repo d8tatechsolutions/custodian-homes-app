@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { T } from "@/components/i18n/T";
+import { ChargeDetails } from "@/components/invoices/ChargeDetails";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -149,6 +150,24 @@ export function InvoicePaymentsDialog({
             })}
           </DialogDescription>
         </DialogHeader>
+        <ChargeDetails
+          invoice={invoice}
+          side={canReverse ? "owner" : "staff"}
+          onChanged={() => {
+            onChanged();
+            onClose();
+          }}
+        />
+        {invoice.invoiceNumber ? (
+          <a
+            href={`/api/v1/invoices/${invoice._id}/pdf`}
+            target="_blank"
+            rel="noopener"
+            className="self-start text-sm font-medium text-primary underline"
+          >
+            <T>{"Invoice (PDF)"}</T>
+          </a>
+        ) : null}
         {canWaive && lateFee && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm">
             <span>{t("Late fee {amount}", { amount: formatKES(lateFee.amount) })}</span>
@@ -185,6 +204,16 @@ export function InvoicePaymentsDialog({
                   {row.receiptNumber} · {t(row.method)} · {formatDate(row.paidOn)}
                   {row.reference ? ` · ${row.reference}` : ""}
                 </p>
+                {row.status === "recorded" ? (
+                  <a
+                    href={`/api/v1/invoice-payments/${row.id}/receipt`}
+                    target="_blank"
+                    rel="noopener"
+                    className="mt-1 inline-block text-xs font-medium text-primary underline"
+                  >
+                    <T>{"Receipt (PDF)"}</T>
+                  </a>
+                ) : null}
                 {row.reversalReason ? (
                   <p className="mt-1 text-xs text-destructive">{row.reversalReason}</p>
                 ) : null}

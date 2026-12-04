@@ -1,6 +1,7 @@
 "use client";
 
-import { Printer } from "lucide-react";
+import { FileDown, Printer } from "lucide-react";
+import { useEffect, useState } from "react";
 import { T } from "@/components/i18n/T";
 import { LINE_WORD } from "@/components/invoices/InvoiceExtras";
 import { Button } from "@/components/ui/button";
@@ -124,6 +125,7 @@ export const ReceiptDialog = ({ open, onOpenChange, invoice }: ReceiptDialogProp
                 <span className="text-right">{invoice.paymentDescription}</span>
               </div>
             )}
+            <ReceiptLinks invoiceId={invoice._id} />
             {invoice.notes && (
               <div className="flex items-start justify-between gap-6">
                 <span className="text-muted-foreground">
@@ -147,3 +149,43 @@ export const ReceiptDialog = ({ open, onOpenChange, invoice }: ReceiptDialogProp
     </Dialog>
   );
 };
+
+/** INV-9: the invoice and each payment's receipt as PDFs (tenant side). */
+function ReceiptLinks({ invoiceId }: { invoiceId: string }) {
+  const [receipts, setReceipts] = useState<
+    Array<{ id: string; receiptNumber: string; status: string }>
+  >([]);
+  useEffect(() => {
+    let ignore = false;
+    fetch(`/api/v1/tenant/me/invoices/${invoiceId}/receipts`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { data: [] }))
+      .then((json) => !ignore && setReceipts(Array.isArray(json.data) ? json.data : []))
+      .catch(() => undefined);
+    return () => {
+      ignore = true;
+    };
+  }, [invoiceId]);
+  const link = "inline-flex items-center gap-1 text-sm font-medium text-primary underline";
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-border pt-3">
+      <a href={`/api/v1/invoices/${invoiceId}/pdf`} target="_blank" rel="noopener" className={link}>
+        <FileDown className="h-4 w-4" aria-hidden="true" />
+        <T>{"Invoice (PDF)"}</T>
+      </a>
+      {receipts
+        .filter((r) => r.status === "recorded")
+        .map((r) => (
+          <a
+            key={r.id}
+            href={`/api/v1/invoice-payments/${r.id}/receipt`}
+            target="_blank"
+            rel="noopener"
+            className={link}
+          >
+            <FileDown className="h-4 w-4" aria-hidden="true" />
+            {r.receiptNumber}
+          </a>
+        ))}
+    </div>
+  );
+}

@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody, resolveInvoiceActor } from "@/app/api/v1/_helpers";
 import { auditRequest, recordAudit } from "@/lib/audit-records";
+import { runQueuedInvoiceEmails, soon } from "@/lib/document-emails";
 import { generateInvoices } from "@/lib/invoice-run";
 import { currentPeriod } from "@/lib/invoicing";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -98,6 +99,9 @@ export async function POST(request: NextRequest) {
     period,
     now,
   });
+
+  // INV-9: the new invoices go out by email right after this response.
+  if (created > 0) soon(() => runQueuedInvoiceEmails(25_000));
 
   console.info(
     `[invoicing] generate actor=${actor.userId} role=${actor.role} period=${period} created=${created} skipped=${skippedCount}`,

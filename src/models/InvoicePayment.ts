@@ -46,6 +46,8 @@ const invoicePaymentSchema = new Schema(
     /** For staff to look at: an online amount that did not match (PAY-1). */
     needsReview: { type: Boolean, default: false },
     reviewNote: { type: String, default: "", maxlength: 500 },
+    /** INV-9: when the PDF receipt was emailed (claimed once). */
+    receiptEmailedAt: { type: Date, default: null },
   },
   { timestamps: true },
 );

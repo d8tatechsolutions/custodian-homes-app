@@ -7,6 +7,7 @@ import { connectToDatabase } from "@/lib/mongoose";
 import { DAY_IN_MS, notifyLeaseExpiry } from "@/lib/notifications";
 import { billingFor } from "@/lib/property-billing";
 import { loadServiceFeesForUnits, type UnitServiceFee } from "@/lib/service-fees";
+import { attachWaterReadings } from "@/lib/water-readings";
 import { Invoice } from "@/models/Invoice";
 import { Lease } from "@/models/Lease";
 import { Property } from "@/models/Property";
@@ -132,6 +133,8 @@ export async function generateInvoices(input: {
   );
   for (const draft of toCreate) {
     draft.broughtForward = owedBefore.get(draft.tenantId) ?? 0;
+    // INV-9: emailed to the tenant with its PDF.
+    draft.emailQueued = true;
   }
 
   const billingLookup = await loadBillingAccountLookup({
@@ -213,6 +216,15 @@ export async function generateInvoices(input: {
       created += failure.insertedDocs?.length ?? chunk.length - writeErrors.length;
       createdDocs.push(...(failure.insertedDocs ?? []));
       skippedCount += writeErrors.length;
+    }
+  }
+
+  // INV-7: water readings waiting for this unit and tenant go on first.
+  for (const doc of createdDocs) {
+    try {
+      await attachWaterReadings(doc as never);
+    } catch (error) {
+      console.error(`[invoicing] water could not be added invoice=${String(doc._id)}`, error);
     }
   }
 

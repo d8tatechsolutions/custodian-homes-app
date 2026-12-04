@@ -25,6 +25,7 @@ import {
   validateBlocks,
 } from "@/components/property/PropertyStructureEditor";
 import { PropertyUnitsTable } from "@/components/property/PropertyUnitsTable";
+import { WaterReadingsDialog } from "@/components/property/WaterReadingsDialog";
 import { StatCard } from "@/components/StatCard";
 import { ServiceFeesManager } from "@/components/service-fees/ServiceFeesManager";
 import { Button } from "@/components/ui/button";
@@ -84,11 +85,19 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
   const [unitsRefreshKey, setUnitsRefreshKey] = useState(0);
   const { user } = useAuth();
   const [billingOpen, setBillingOpen] = useState(false);
+  const [waterOpen, setWaterOpen] = useState(false);
   // Caretakers and agents only see what their privileges allow; the server checks again.
   // "Edit property" covers status and structure; "Manage units" covers fees and unit actions.
   const caretakerPrivileges = user?.role === "caretaker" ? (user.privileges ?? []) : null;
   const canEditProperty = !caretakerPrivileges || caretakerPrivileges.includes("edit_property");
   const canManageUnits = !caretakerPrivileges || caretakerPrivileges.includes("manage_units");
+  // INV-7: meter readings are entered by whoever manages invoices here.
+  const canEnterWater =
+    (user?.role === "admin" ||
+      user?.role === "system-admin" ||
+      user?.role === "custodian" ||
+      user?.role === "caretaker") &&
+    (!caretakerPrivileges || caretakerPrivileges.includes("manage_invoices"));
 
   const loadCounts = useCallback(async () => {
     try {
@@ -255,6 +264,27 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
           )}
           {billingOpen && (
             <BillingSettingsDialog propertyId={propertyId} onClose={() => setBillingOpen(false)} />
+          )}
+
+          {property && canEnterWater && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+              <div>
+                <p className="font-medium">
+                  <T>{"Water readings"}</T>
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  <T>
+                    {"Each unit's meter reading for the month, charged on the tenant's invoice."}
+                  </T>
+                </p>
+              </div>
+              <Button variant="outline" className="rounded-full" onClick={() => setWaterOpen(true)}>
+                <T>{"Enter readings"}</T>
+              </Button>
+            </div>
+          )}
+          {waterOpen && (
+            <WaterReadingsDialog propertyId={propertyId} onClose={() => setWaterOpen(false)} />
           )}
 
           <section className="space-y-3">

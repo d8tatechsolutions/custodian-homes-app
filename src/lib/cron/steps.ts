@@ -1,8 +1,11 @@
 import { expireBids } from "@/lib/broker-bids";
+import { runCommissionClawbacks } from "@/lib/commission-settlement";
 import type { CronStep } from "@/lib/cron/daily";
 import { runInstalmentReminders } from "@/lib/developments";
+import { runQueuedInvoiceEmails } from "@/lib/document-emails";
 import { isBrokerBidsEnabled, isTasksV2Enabled } from "@/lib/feature-flags";
 import { refreshUsdKesRate } from "@/lib/fx";
+import { runInvoiceReminders } from "@/lib/invoice-reminders";
 import { runAutomaticInvoices } from "@/lib/invoice-run";
 import { applyLateFees } from "@/lib/late-fees";
 import { runLeaseRenewalReminders } from "@/lib/lease-renewals";
@@ -42,6 +45,21 @@ export function dailySteps(): CronStep[] {
       // INV-4: the late fee on rent invoices overdue past the property’s days.
       name: "late-fees",
       run: async (now) => applyLateFees(now),
+    },
+    {
+      // INV-5: reminders before, on and after the due date; owners' daily summary.
+      name: "invoice-reminders",
+      run: async (now) => runInvoiceReminders(now),
+    },
+    {
+      // INV-9: PDF invoices still waiting to be emailed.
+      name: "invoice-emails",
+      run: async () => runQueuedInvoiceEmails(15_000),
+    },
+    {
+      // BRK-1: commission on a tenant who left within 3 months is taken back.
+      name: "commission-clawbacks",
+      run: async (now) => runCommissionClawbacks(now),
     },
     {
       // Rent overdue reminders for every tenant, not only when someone opens an

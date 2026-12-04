@@ -24,6 +24,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
+import { FREQUENCY_WORD, LEASE_FREQUENCIES, type LeaseFrequency } from "@/lib/billing-cycle";
 import { formatDate, formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { nextPeriod, type RentChangeView } from "@/lib/rent-period";
@@ -36,6 +37,7 @@ interface LeaseView {
   rentNoticeDays: number;
   earliestPeriod: string;
   rentChanges: RentChangeView[];
+  frequency: LeaseFrequency;
   renewals: Array<{
     id: string;
     previousEndDate: string | null;
@@ -183,6 +185,18 @@ export function TenantLeaseDialog({
                         : t("Since {date}", { date: dayName(lease.startDate) })}
                     </span>
                   </div>
+
+                  <BillingCycle
+                    lease={lease}
+                    canChange={canChange}
+                    busy={busy}
+                    onSave={(frequency) =>
+                      send(
+                        { action: "set-frequency", leaseId: lease.id, frequency },
+                        "Billing changed. The tenant has been told.",
+                      )
+                    }
+                  />
 
                   <LeaseTerm
                     lease={lease}
@@ -484,6 +498,59 @@ function LeaseTerm({
             </li>
           ))}
         </ul>
+      )}
+    </div>
+  );
+}
+
+/**
+ * INV-8: how often rent is billed. The rent stays the monthly amount; a
+ * longer cycle bills its months together, starting after the months already
+ * billed.
+ */
+function BillingCycle({
+  lease,
+  canChange,
+  busy,
+  onSave,
+}: {
+  lease: LeaseView;
+  canChange: boolean;
+  busy: boolean;
+  onSave: (frequency: LeaseFrequency) => Promise<boolean>;
+}) {
+  const t = useT();
+  const [choice, setChoice] = useState<LeaseFrequency>(lease.frequency ?? "monthly");
+  const current = lease.frequency ?? "monthly";
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3">
+      <span className="text-muted-foreground">
+        {t("Billed: {how}", { how: t(FREQUENCY_WORD[current]) })}
+      </span>
+      {canChange && (
+        <div className="flex items-center gap-2">
+          <Select value={choice} onValueChange={(v) => setChoice(v as LeaseFrequency)}>
+            <SelectTrigger className="h-8 w-40" aria-label={t("How often rent is billed")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LEASE_FREQUENCIES.map((f) => (
+                <SelectItem key={f} value={f}>
+                  {t(FREQUENCY_WORD[f])}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            size="sm"
+            variant="outline"
+            className="rounded-full"
+            disabled={busy || choice === current}
+            onClick={() => void onSave(choice)}
+          >
+            <T>{"Save"}</T>
+          </Button>
+        </div>
       )}
     </div>
   );

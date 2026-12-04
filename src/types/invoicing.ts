@@ -44,6 +44,13 @@ export interface Invoice {
   broughtForward?: number;
   /** INV-2: a part month charged by the day. */
   partMonth?: { days: number; ofDays: number } | null;
+  /** TSK-2: a repair charge: why, photos, and the dispute. */
+  charge?: {
+    reason: string;
+    photos: string[];
+    disputeUntil?: string | null;
+    dispute?: { status: "open" | "upheld" | "dropped"; reason: string; note?: string } | null;
+  } | null;
   createdAt?: string;
   updatedAt?: string;
   /**

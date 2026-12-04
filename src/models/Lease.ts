@@ -8,7 +8,10 @@ export interface ILease {
   unitId: string;
   billingAccountId?: string;
   rentAmount: number;
-  frequency: "monthly";
+  /** INV-8: how often rent is billed (the rent stays the monthly amount). */
+  frequency: "monthly" | "quarterly" | "half-yearly" | "yearly";
+  /** INV-8: the month the current billing cycle counts from (set when it changes). */
+  billingFrom?: string;
   startDate: Date;
   endDate?: Date;
   status: "active" | "ended";
@@ -89,7 +92,12 @@ const leaseSchema = new Schema<ILease>(
     // Billing account responsible for issuing rent invoices for this lease.
     billingAccountId: { type: String, default: "" },
     rentAmount: { type: Number, required: true, min: 0 },
-    frequency: { type: String, enum: ["monthly"], default: "monthly" },
+    frequency: {
+      type: String,
+      enum: ["monthly", "quarterly", "half-yearly", "yearly"],
+      default: "monthly",
+    },
+    billingFrom: { type: String, default: "" },
     startDate: { type: Date, required: true },
     endDate: { type: Date },
     status: { type: String, enum: ["active", "ended"], default: "active" },

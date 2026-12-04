@@ -27,6 +27,15 @@ export interface IUser {
   staffTitle?: "" | "agent";
   /** Owner accounts only: an owner, a property manager or a developer. */
   accountType?: AccountType;
+  /** INV-9: printed on PDF invoices and receipts (owner accounts). */
+  invoiceProfile?: {
+    businessName?: string;
+    address?: string;
+    phone?: string;
+    email?: string;
+    taxPin?: string;
+    logoUrl?: string;
+  };
   verification?: {
     status: "none" | "pending" | "verified" | "rejected";
     legalName?: string;
@@ -114,6 +123,15 @@ const userSchema = new Schema<IUser>(
     // (same permissions as a caretaker; label only).
     staffTitle: { type: String, enum: ["", "agent"], default: "" },
     accountType: { type: String, enum: [...ACCOUNT_TYPES], default: "owner" },
+    // INV-9: the details printed on PDF invoices and receipts.
+    invoiceProfile: {
+      businessName: { type: String, default: "", trim: true, maxlength: 120 },
+      address: { type: String, default: "", trim: true, maxlength: 300 },
+      phone: { type: String, default: "", trim: true, maxlength: 40 },
+      email: { type: String, default: "", trim: true, maxlength: 200 },
+      taxPin: { type: String, default: "", trim: true, maxlength: 40 },
+      logoUrl: { type: String, default: "", trim: true, maxlength: 500 },
+    },
     /**
      * Owner accounts (owners, managers, developers) are checked by Custodian
      * Homes before anything they list goes public (decision 2026-12-03).

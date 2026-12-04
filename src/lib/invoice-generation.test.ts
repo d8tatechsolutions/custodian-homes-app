@@ -186,6 +186,32 @@ describe("generateForPeriod", () => {
     expect(result.skipped).toEqual([{ leaseId: "l1", reason: "owning-tenant" }]);
   });
 
+  it("bills a quarterly lease once a quarter, for its 3 months (INV-8)", () => {
+    const quarterly = lease({ _id: "q1", frequency: "quarterly", rentAmount: 20000 });
+    const october = generateForPeriod({
+      leases: [quarterly],
+      existing: [],
+      period: "2026-10",
+      now: new Date(),
+    });
+    expect(october.toCreate[0]).toMatchObject({ amountDue: 60000, months: 3 });
+    // The quarter ends with the lease: only the months it covers are billed.
+    const ending = buildInvoiceForLease(
+      lease({ frequency: "quarterly", rentAmount: 20000, endDate: new Date("2026-11-30") }),
+      "2026-10",
+      new Date(),
+    );
+    expect(ending).toMatchObject({ amountDue: 40000, months: 2 });
+    // Counted from billingFrom after the cycle changed.
+    const moved = generateForPeriod({
+      leases: [lease({ _id: "y1", frequency: "yearly", billingFrom: "2026-09" })],
+      existing: [],
+      period: "2026-09",
+      now: new Date(),
+    });
+    expect(moved.toCreate[0]).toMatchObject({ amountDue: 300000, months: 12 });
+  });
+
   it("skips non-monthly leases", () => {
     const result = generateForPeriod({
       leases: [lease({ _id: "l1", frequency: "quarterly" })],
