@@ -18,6 +18,7 @@ import { notifyOverdueInvoices } from "@/lib/notifications";
 import { indexPublishedPhotos } from "@/lib/property-publish";
 import { applyDueRentChanges } from "@/lib/rent-changes";
 import { expireSaleRequests } from "@/lib/sale-requests";
+import { runTenantRetention } from "@/lib/tenant-retention";
 import { runVisitReminders } from "@/lib/visit-service";
 import { BrokerListing } from "@/models/BrokerListing";
 import { SaleListing } from "@/models/SaleListing";
@@ -66,6 +67,11 @@ export function dailySteps(): CronStep[] {
       // ACC-4: unconfirmed, empty accounts: a reminder at 7 days, removed at 30.
       name: "account-cleanup",
       run: async (now) => runAccountCleanup(now),
+    },
+    {
+      // OPS-3: tenant records 7 years after the tenant left are anonymised.
+      name: "tenant-retention",
+      run: async (now) => runTenantRetention(now),
     },
     {
       // Rent overdue reminders for every tenant, not only when someone opens an
