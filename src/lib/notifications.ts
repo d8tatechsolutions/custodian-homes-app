@@ -4,6 +4,8 @@ import {
   createInvoicePaidContent,
   createLeaseExpiryContent,
   createOverdueContent,
+  createSimpleNoticeContent,
+  type EmailAttachment,
   isEmailConfigured,
   sanitizeHeader,
   sendNotificationEmail,
@@ -11,6 +13,7 @@ import {
 import { formatKES, formatPeriod } from "@/lib/format";
 import { isLanguage, type Language, translatorFor } from "@/lib/i18n";
 import type { Translate } from "@/lib/i18n/plain";
+import { isInAppPath } from "@/lib/in-app-path";
 import { type RecipientPreferences, wantsEmail, wantsSms } from "@/lib/notification-preferences";
 import { isSmsConfigured, sendSms, smsText } from "@/lib/sms";
 import { Invoice } from "@/models/Invoice";
@@ -67,6 +70,8 @@ export interface NotifyEmailInput {
 }
 
 export interface NotifyUserInput {
+  /** Files sent with the email, e.g. a PDF invoice (INV-9). */
+  attachments?: EmailAttachment[];
   type: NotificationType;
   title: string;
   body: string;
@@ -120,7 +125,13 @@ export async function notifyUser(userId: string, input: NotifyUserInput): Promis
     const localized = input.localize?.(translatorFor(language));
     const title = localized?.title ?? input.title;
     const body = localized?.body ?? input.body;
-    const email = input.email ? { ...input.email, ...(localized?.email ?? {}) } : undefined;
+    // A notice that lists email but brings no email of its own gets a plain
+    // one: its title, its text and a button to its page, in their language.
+    const email = input.email
+      ? { ...input.email, ...(localized?.email ?? {}) }
+      : channels.includes("email")
+        ? simpleEmail(title, body, input.link, translatorFor(language))
+        : undefined;
 
     let created: { _id: unknown } | null = null;
     try {
@@ -160,7 +171,12 @@ export async function notifyUser(userId: string, input: NotifyUserInput): Promis
       if (!to) {
         console.warn(`[notifications] no recipient email for userId=${userId}; email skipped`);
       } else {
-        const sent = await sendNotificationEmail({ ...email, to, language });
+        const sent = await sendNotificationEmail({
+          ...email,
+          to,
+          language,
+          attachments: input.attachments,
+        });
         if (sent) {
           await Notification.updateOne(
             { _id: created?._id, emailSentAt: null },
@@ -1210,3 +1226,23 @@ export async function notifyUnitAvailable(
 }
 
 export { DAY_IN_MS };
+
+function simpleEmail(
+  title: string,
+  body: string,
+  link: string | undefined,
+  t: Translate,
+): NotifyEmailInput {
+  const base = getAppUrl();
+  const linkUrl = link && isInAppPath(link) ? `${base}${link}` : `${base}/dashboard`;
+  return {
+    subjectPrefix: `${title} - ${BRAND.name}`,
+    content: createSimpleNoticeContent(body, t),
+    text: `${t("Hi there,")}
+
+${body}
+
+${linkUrl}`,
+    linkUrl,
+  };
+}
