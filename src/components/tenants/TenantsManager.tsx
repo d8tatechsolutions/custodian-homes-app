@@ -11,6 +11,7 @@ import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { InviteTenantDialog } from "@/components/tenants/InviteTenantDialog";
+import { TenantCreditDialog } from "@/components/tenants/TenantCreditDialog";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -139,6 +140,8 @@ export const TenantsManager = ({
   const [assignUnitId, setAssignUnitId] = useState("");
   const [vacating, setVacating] = useState<Tenant | null>(null);
   const [inviting, setInviting] = useState<Tenant | null>(null);
+  // Credit from overpayments, and refunds (decisions PAY-1, PAY-8).
+  const [crediting, setCrediting] = useState<Tenant | null>(null);
 
   const assignPropertyId = assigning?.propertyId;
   const {
@@ -545,6 +548,9 @@ export const TenantsManager = ({
                               <T>{t.invitedAt ? "Invite again" : "Invite"}</T>
                             </Button>
                           )}
+                          <Button size="sm" variant="outline" onClick={() => setCrediting(t)}>
+                            <T>{"Credit"}</T>
+                          </Button>
                           <Button size="sm" variant="outline" onClick={() => openEdit(t)}>
                             <T>{"Edit"}</T>
                           </Button>
@@ -965,6 +971,7 @@ export const TenantsManager = ({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {crediting && <TenantCreditDialog tenant={crediting} onClose={() => setCrediting(null)} />}
       <InviteTenantDialog
         tenant={inviting}
         onClose={() => setInviting(null)}

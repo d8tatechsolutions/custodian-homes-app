@@ -4027,4 +4027,21 @@ export const SO: Readonly<Record<string, string>> = {
   "This invoice has payments on it. Reverse them before voiding it.":
     "Qaansheegtan lacag-bixinno ayay leedahay. Dib u celi ka hor intaadan burin.",
   "Give a reason": "Sheeg sabab",
+  Credit: "Dheeraad",
+  "Refund recorded": "Celinta waa la diiwaangeliyay",
+  "Could not record the refund": "Celinta lama diiwaangelin karin",
+  "Balance {amount}": "Haraaga {amount}",
+  "No credit yet.": "Weli dheeraad ma jiro.",
+  "Record a refund": "Diiwaangeli celin",
+  "Record refund": "Diiwaangeli celinta",
+  "Paid more than owed": "Waxaa la bixiyay in ka badan deynta",
+  "Used on an invoice": "Waxaa lagu isticmaalay qaansheeg",
+  Refunded: "Waa la celiyay",
+  "Deposit refunded": "Dhigaalka waa la celiyay",
+  "Money paid beyond what was owed. It is used on the tenant's next invoice automatically, or you can refund it.":
+    "Lacag la bixiyay oo ka badan deynta. Si toos ah ayaa loogu isticmaalaa qaansheegta xigta ee kireystaha, ama waad celin kartaa.",
+  "Only the owner or the property manager can record a refund":
+    "Milkiilaha ama maamulaha hantida oo keliya ayaa diiwaangelin kara celin",
+  "The refund is more than the tenant's credit": "Celintu way ka badan tahay dheeraadka kireystaha",
+  Cheque: "Jeeg",
 };

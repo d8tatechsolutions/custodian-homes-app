@@ -4019,4 +4019,21 @@ export const SW: Readonly<Record<string, string>> = {
   "This invoice has payments on it. Reverse them before voiding it.":
     "Ankara hii ina malipo. Yarudishe kabla ya kuibatilisha.",
   "Give a reason": "Toa sababu",
+  Credit: "Salio",
+  "Refund recorded": "Urejeshaji umerekodiwa",
+  "Could not record the refund": "Imeshindikana kurekodi urejeshaji",
+  "Balance {amount}": "Salio {amount}",
+  "No credit yet.": "Bado hakuna salio.",
+  "Record a refund": "Rekodi urejeshaji",
+  "Record refund": "Rekodi urejeshaji",
+  "Paid more than owed": "Imelipwa zaidi ya deni",
+  "Used on an invoice": "Imetumika kwenye ankara",
+  Refunded: "Imerejeshwa",
+  "Deposit refunded": "Amana imerejeshwa",
+  "Money paid beyond what was owed. It is used on the tenant's next invoice automatically, or you can refund it.":
+    "Pesa zilizolipwa zaidi ya deni. Hutumika kwenye ankara inayofuata ya mpangaji kiotomatiki, au unaweza kuzirejesha.",
+  "Only the owner or the property manager can record a refund":
+    "Mmiliki au msimamizi wa mali pekee ndiye anaweza kurekodi urejeshaji",
+  "The refund is more than the tenant's credit": "Urejeshaji ni zaidi ya salio la mpangaji",
+  Cheque: "Hundi",
 };
