@@ -4044,4 +4044,43 @@ export const SO: Readonly<Record<string, string>> = {
     "Milkiilaha ama maamulaha hantida oo keliya ayaa diiwaangelin kara celin",
   "The refund is more than the tenant's credit": "Celintu way ka badan tahay dheeraadka kireystaha",
   Cheque: "Jeeg",
+  "Your application was approved. The property team will contact you about moving in.":
+    "Codsigaaga waa la ansixiyay. Kooxda hantida ayaa kula soo xiriiri doonta ku saabsan degitaanka.",
+  "Your application was not accepted.": "Codsigaaga lama aqbalin.",
+  "Application not accepted": "Codsiga lama aqbalin",
+  "Another applicant was accepted for this home. Other homes in the same building may still be free.":
+    "Codsade kale ayaa loo aqbalay gurigan. Guryo kale oo isla dhismahan ku jira ayaa laga yaabaa inay weli bannaan yihiin.",
+  "Move-in cancelled. The unit is free again.":
+    "Degitaanka waa la joojiyay. Qolku mar kale waa bannaan yahay.",
+  "Could not cancel the move-in": "Degitaanka lama joojin karin",
+  "{name} has not paid the move-in invoice yet. The unit is released and the invoice voided.":
+    "{name} weli ma bixin qaansheegta degitaanka. Qolka waa la sii daayaa qaansheegtana waa la buriyaa.",
+  "Reason (the applicant sees this)": "Sababta (codsaduhu wuu arkayaa)",
+  Admit: "Aqbal",
+  "Waiting for the move-in payment": "Waxay sugaysaa lacag-bixinta degitaanka",
+  "Cancel move-in": "Jooji degitaanka",
+  "Cancel move-in?": "Ma joojinaysaa degitaanka?",
+  "Application approved": "Codsiga waa la ansixiyay",
+  "Your application was approved. Pay KES {amount} (deposit and first month) by {date} to move in; the home is held for you until then.":
+    "Codsigaaga waa la ansixiyay. Bixi KES {amount} (dhigaalka iyo bisha koowaad) ilaa {date} si aad u degto; gurigu adiga ayaa laguu hayaa ilaa markaas.",
+  "Move-in needs you": "Degitaanku wuu kuu baahan yahay",
+  "A move-in invoice was paid but the unit could not be occupied. Please check the unit on the Applications page.":
+    "Qaansheegta degitaanka waa la bixiyay laakiin qolka lama dagi karin. Fadlan ka hubi qolka bogga Codsiyada.",
+  "Welcome home": "Ku soo dhowow gurigaaga",
+  "Your payment is in and the home is yours. Your lease has started.":
+    "Lacagtaada waa la helay gurigana waa kaaga. Heshiiskaaga kirada wuu bilaabmay.",
+  "Move-in cancelled": "Degitaanka waa la joojiyay",
+  "Move-in not paid yet": "Degitaanka weli lama bixin",
+  "{name} has not paid the move-in invoice and the hold has ended. Wait longer or cancel the move-in on the Applications page.":
+    "{name} ma bixin qaansheegta degitaanka muddadii haynta-na way dhammaatay. Sug wax dheeraad ah ama ka jooji degitaanka bogga Codsiyada.",
+  "Moving in": "Degitaan",
+  "Approve: the unit is held for them and a move-in invoice (deposit and first month) is sent. They move in when it is paid.":
+    "Ansixi: qolka iyaga ayaa loo hayaa waxaana loo diraa qaansheeg degitaan (dhigaalka iyo bisha koowaad). Way degayaan marka la bixiyo.",
+  "Approve without a unit: assign one from Tenants to move them in.":
+    "Ansixi qol la'aan: ka sii qol bogga Kireystayaasha si ay u degaan.",
+  "This applicant is not waiting to move in": "Codsadahan ma sugayo inuu dego",
+  "Money was paid on the move-in invoice. Reverse or refund it before cancelling.":
+    "Lacag ayaa lagu bixiyay qaansheegta degitaanka. Dib u celi ka hor intaadan joojin.",
+  "That unit is held for someone else at the moment": "Qolkaas hadda qof kale ayaa loo hayaa",
+  "This application is already being approved": "Codsigan horey ayaa loo ansixinayaa",
 };

@@ -4036,4 +4036,43 @@ export const SW: Readonly<Record<string, string>> = {
     "Mmiliki au msimamizi wa mali pekee ndiye anaweza kurekodi urejeshaji",
   "The refund is more than the tenant's credit": "Urejeshaji ni zaidi ya salio la mpangaji",
   Cheque: "Hundi",
+  "Your application was approved. The property team will contact you about moving in.":
+    "Ombi lako limeidhinishwa. Timu ya mali itawasiliana nawe kuhusu kuhamia.",
+  "Your application was not accepted.": "Ombi lako halikukubaliwa.",
+  "Application not accepted": "Ombi halikukubaliwa",
+  "Another applicant was accepted for this home. Other homes in the same building may still be free.":
+    "Mwombaji mwingine amekubaliwa kwa nyumba hii. Nyumba nyingine katika jengo hilohilo bado zinaweza kuwa wazi.",
+  "Move-in cancelled. The unit is free again.": "Kuhamia kumeghairiwa. Chumba kiko wazi tena.",
+  "Could not cancel the move-in": "Imeshindikana kughairi kuhamia",
+  "{name} has not paid the move-in invoice yet. The unit is released and the invoice voided.":
+    "{name} bado hajalipa ankara ya kuhamia. Chumba kinaachiliwa na ankara inabatilishwa.",
+  "Reason (the applicant sees this)": "Sababu (mwombaji ataiona)",
+  Admit: "Kubali",
+  "Waiting for the move-in payment": "Inasubiri malipo ya kuhamia",
+  "Cancel move-in": "Ghairi kuhamia",
+  "Cancel move-in?": "Ghairi kuhamia?",
+  "Application approved": "Ombi limeidhinishwa",
+  "Your application was approved. Pay KES {amount} (deposit and first month) by {date} to move in; the home is held for you until then.":
+    "Ombi lako limeidhinishwa. Lipa KES {amount} (amana na mwezi wa kwanza) kufikia {date} ili kuhamia; nyumba imeshikiliwa kwa ajili yako hadi wakati huo.",
+  "Move-in needs you": "Kuhamia kunakuhitaji",
+  "A move-in invoice was paid but the unit could not be occupied. Please check the unit on the Applications page.":
+    "Ankara ya kuhamia imelipwa lakini chumba hakikuweza kukaliwa. Tafadhali kagua chumba kwenye ukurasa wa Maombi.",
+  "Welcome home": "Karibu nyumbani",
+  "Your payment is in and the home is yours. Your lease has started.":
+    "Malipo yako yamepokelewa na nyumba ni yako. Mkataba wako wa upangaji umeanza.",
+  "Move-in cancelled": "Kuhamia kumeghairiwa",
+  "Move-in not paid yet": "Kuhamia bado hakujalipwa",
+  "{name} has not paid the move-in invoice and the hold has ended. Wait longer or cancel the move-in on the Applications page.":
+    "{name} hajalipa ankara ya kuhamia na muda wa kushikilia umekwisha. Subiri zaidi au ghairi kuhamia kwenye ukurasa wa Maombi.",
+  "Moving in": "Kuhamia",
+  "Approve: the unit is held for them and a move-in invoice (deposit and first month) is sent. They move in when it is paid.":
+    "Idhinisha: chumba kinashikiliwa kwa ajili yao na ankara ya kuhamia (amana na mwezi wa kwanza) inatumwa. Wanahamia ikilipwa.",
+  "Approve without a unit: assign one from Tenants to move them in.":
+    "Idhinisha bila chumba: wape chumba kwenye Wapangaji ili wahamie.",
+  "This applicant is not waiting to move in": "Mwombaji huyu hasubiri kuhamia",
+  "Money was paid on the move-in invoice. Reverse or refund it before cancelling.":
+    "Pesa zimelipwa kwenye ankara ya kuhamia. Zirudishe au urejeshe kabla ya kughairi.",
+  "That unit is held for someone else at the moment":
+    "Chumba hicho kimeshikiliwa kwa ajili ya mtu mwingine kwa sasa",
+  "This application is already being approved": "Ombi hili tayari linaidhinishwa",
 };
