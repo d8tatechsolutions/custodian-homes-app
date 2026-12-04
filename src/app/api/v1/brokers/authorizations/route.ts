@@ -16,7 +16,7 @@ const authorizeSchema = z.object({
   scopeId: z.string().min(1, "scopeId is required"),
   propertyId: z.string().min(1, "propertyId is required"),
   validTo: z.string().datetime().optional().nullable(),
-  notes: z.string().optional(),
+  notes: z.string().max(2000).optional(),
 });
 
 export async function GET(request: NextRequest) {

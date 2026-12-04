@@ -583,6 +583,7 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
               <Input
                 id="unit-name"
                 value={form.name}
+                maxLength={120}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
               />
             </div>

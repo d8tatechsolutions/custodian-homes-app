@@ -31,7 +31,7 @@ const INVITE_EMAIL_WARNING =
 const custodianInviteSchema = z
   .object({
     email: z.string().trim().toLowerCase().email().optional(),
-    name: z.string().trim().min(1).optional(),
+    name: z.string().max(120).trim().min(1).optional(),
     phone: z.string().optional(),
     // Only meaningful for system-admin invites (bind to a specific owner).
     ownerId: z.string().trim().optional(),

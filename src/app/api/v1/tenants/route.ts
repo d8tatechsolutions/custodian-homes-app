@@ -118,13 +118,13 @@ async function attachUnitHints<T extends { userId?: string; _id?: unknown }>(row
 
 const tenantInput = z
   .object({
-    name: z.string().trim().min(1),
+    name: z.string().max(120).trim().min(1),
     email: z.string().trim().toLowerCase().email().optional(),
     phone: z.string().optional(),
     propertyId: z.string().regex(/^[0-9a-fA-F]{24}$/),
     type: z.enum(["residential", "commercial", "owning"]).default("residential"),
     status: z.enum(["active", "pending", "rejected"]).optional(),
-    notes: z.string().optional(),
+    notes: z.string().max(2000).optional(),
     /** Doesn't use the platform: no account is made and nothing is sent. */
     noAccount: z.boolean().optional(),
   })

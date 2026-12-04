@@ -13,11 +13,11 @@ import { Property } from "@/models/Property";
 import { TENANT_SAFE_FIELDS, Tenant } from "@/models/Tenant";
 
 const tenantUpdate = z.object({
-  name: z.string().trim().min(1).optional(),
+  name: z.string().max(120).trim().min(1).optional(),
   email: z.string().trim().toLowerCase().email().or(z.literal("")).optional(),
   phone: z.string().optional(),
   type: z.enum(["residential", "commercial", "owning"]).optional(),
-  notes: z.string().optional(),
+  notes: z.string().max(2000).optional(),
   status: z.enum(["active", "pending", "rejected"]).optional(),
   propertyId: z
     .string()

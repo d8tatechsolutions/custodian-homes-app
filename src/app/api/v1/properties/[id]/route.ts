@@ -41,7 +41,7 @@ import { Unit } from "@/models/Unit";
 import { User } from "@/models/User";
 
 const propertyUpdate = z.object({
-  title: z.string().trim().min(1).optional(),
+  title: z.string().max(150).trim().min(1).optional(),
   type: z.string().trim().min(1).optional(),
   location: z.string().trim().min(1).optional(),
   price: z.coerce.number().nonnegative().optional(),
@@ -59,7 +59,7 @@ const propertyUpdate = z.object({
   published: z.boolean().optional(),
   caretakerIds: z.array(z.string()).optional(),
   custodianIds: z.array(z.string()).optional(),
-  description: z.string().optional(),
+  description: z.string().max(5000).optional(),
 });
 
 export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {

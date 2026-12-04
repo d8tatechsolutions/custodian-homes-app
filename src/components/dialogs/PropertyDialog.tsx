@@ -340,6 +340,7 @@ export const PropertyDialog = ({
               id="property-title"
               placeholder={t("e.g. Sunlit Studio in Kilimani")}
               {...register("title")}
+              maxLength={150}
             />
             {errors.title && <p className="text-xs text-destructive">{errors.title.message}</p>}
           </div>
@@ -432,6 +433,7 @@ export const PropertyDialog = ({
               rows={3}
               placeholder={t("A short description of the property…")}
               {...register("description")}
+              maxLength={5000}
             />
           </div>
 

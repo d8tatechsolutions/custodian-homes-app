@@ -60,7 +60,7 @@ export const taskV2CreateFields = z.object({
 });
 
 export const taskV2UpdateFields = z.object({
-  title: z.string().trim().min(1).max(200).optional(),
+  title: z.string().trim().min(1).max(150).optional(),
   priority: z.enum(TASK_PRIORITIES).optional(),
   notes: z.string().trim().max(2000).optional(),
   dueDate: day.optional(),
@@ -166,7 +166,7 @@ export const vendorUpdate = z.object({
 export const scheduleInput = z
   .object({
     propertyId: id.min(1),
-    title: z.string().trim().min(1).max(200),
+    title: z.string().trim().min(1).max(150),
     category: z.string().trim().max(60).optional().default(""),
     priority: z.enum(TASK_PRIORITIES).optional().default("medium"),
     notes: z.string().trim().max(2000).optional().default(""),

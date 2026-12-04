@@ -35,7 +35,7 @@ export const invoiceInput = z
      */
     status: z.enum(["draft", "pending", "new"]).optional(),
     method: z.enum(INVOICE_METHODS).optional(),
-    notes: z.string().optional(),
+    notes: z.string().max(2000).optional(),
   })
   .superRefine((data, ctx) => {
     if (
@@ -109,7 +109,7 @@ export const invoiceUpdate = z
     period: dateString.optional(),
     dueDate: dueDateString.optional(),
     method: z.enum(INVOICE_METHODS).optional(),
-    notes: z.string().optional(),
+    notes: z.string().max(2000).optional(),
   })
   .superRefine((data, ctx) => {
     if (
@@ -150,7 +150,7 @@ export const invoiceMarkPaidInput = z
     paidAt: z.iso.datetime().optional(),
     description: z.string().max(500).optional(),
     reference: z.string().max(100).optional(),
-    notes: z.string().optional(),
+    notes: z.string().max(2000).optional(),
   })
   .superRefine((data, ctx) => {
     if (data.method && data.method !== "Cash" && !data.reference?.trim()) {

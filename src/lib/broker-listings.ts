@@ -20,7 +20,7 @@ const uploadUrl = z
 /** Draft fields; everything may be incomplete until submission. */
 export const brokerListingInput = z.object({
   purpose: z.enum(["rent", "sale"]),
-  title: z.string().trim().min(3, "Add a title").max(160),
+  title: z.string().trim().min(3, "Add a title").max(150),
   description: z.string().trim().max(5000).optional().default(""),
   propertyType: z.string().trim().max(60).optional().default(""),
   county: z.string().trim().min(2, "Choose the county").max(80),

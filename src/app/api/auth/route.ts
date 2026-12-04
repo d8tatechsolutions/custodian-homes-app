@@ -46,7 +46,7 @@ const signInSchema = z
   .refine((data) => data.identifier || data.email, "Email or phone required");
 
 const signUpSchema = z.object({
-  name: z.string().min(2, "Tell us your name"),
+  name: z.string().max(120).min(2, "Tell us your name"),
   email: z.string().email("Enter a valid email"),
   password: z.string().min(8, "At least 8 characters"),
   // Tenants, custodians and caretakers join by invitation only (decision 2026-12-03).
@@ -66,7 +66,7 @@ const signUpSchema = z.object({
 });
 
 const signUpWithVerificationSchema = signUpSchema.extend({
-  name: z.string().min(2),
+  name: z.string().max(120).min(2),
 });
 
 /**

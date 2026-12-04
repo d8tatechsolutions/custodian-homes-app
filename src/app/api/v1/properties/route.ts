@@ -84,7 +84,7 @@ const ADMIN_PROPERTY_CREATOR_PERMISSIONS = [
 ];
 
 const propertyInput = z.object({
-  title: z.string().trim().min(1),
+  title: z.string().max(150).trim().min(1),
   type: z.string().trim().min(1).optional(),
   location: z.string().trim().min(1),
   price: z.coerce.number().nonnegative(),
@@ -103,7 +103,7 @@ const propertyInput = z.object({
   caretakerIds: z.array(z.string()).optional(),
   custodianIds: z.array(z.string()).optional(),
   targetOwnerId: z.string().optional(),
-  description: z.string().optional(),
+  description: z.string().max(5000).optional(),
   blocks: propertyBlocksInput.optional(),
 });
 

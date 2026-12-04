@@ -123,7 +123,10 @@ export async function POST(request: NextRequest) {
   const user = await User.findById(auth.userId).select("role isActive email").lean();
   if (!user?.isActive) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!isHomeSeeker(user.role)) {
-    return NextResponse.json({ error: "Only member and tenant accounts can apply for a home" }, { status: 403 });
+    return NextResponse.json(
+      { error: "Only member and tenant accounts can apply for a home" },
+      { status: 403 },
+    );
   }
 
   const property = await Property.findById(parsed.data.propertyId)

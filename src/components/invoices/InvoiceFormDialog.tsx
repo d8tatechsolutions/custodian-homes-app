@@ -476,6 +476,7 @@ export const InvoiceFormDialog = ({
               rows={2}
               placeholder={t("Internal note (optional)…")}
               value={form.notes}
+              maxLength={2000}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
             />
           </div>

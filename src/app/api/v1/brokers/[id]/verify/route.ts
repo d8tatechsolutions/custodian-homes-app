@@ -11,7 +11,7 @@ import { User } from "@/models/User";
 
 const verifySchema = z.object({
   decision: z.enum(["verified", "rejected", "suspended"]),
-  notes: z.string().optional(),
+  notes: z.string().max(2000).optional(),
 });
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

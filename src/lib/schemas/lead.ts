@@ -16,7 +16,7 @@ export type LeadInput = z.infer<typeof leadInput>;
 
 export const leadUpdateInput = z.object({
   status: z.enum(LEAD_STATUSES).optional(),
-  notes: z.string().trim().optional(),
+  notes: z.string().max(2000).trim().optional(),
   source: z.string().trim().optional(),
 });
 

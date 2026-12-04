@@ -614,6 +614,7 @@ export const TenantsManager = ({
                 id="tenant-name"
                 placeholder={t("e.g. Amina Otieno")}
                 value={form.name}
+                maxLength={120}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
               />
               {formErrors.name && (
@@ -777,6 +778,7 @@ export const TenantsManager = ({
                 rows={2}
                 placeholder={t("Optional notes about this tenant…")}
                 value={form.notes}
+                maxLength={2000}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
               />
             </div>

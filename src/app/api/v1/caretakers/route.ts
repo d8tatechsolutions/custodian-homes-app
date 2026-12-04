@@ -33,7 +33,7 @@ const INVITE_EMAIL_WARNING =
 const caretakerInviteSchema = z
   .object({
     email: z.string().trim().toLowerCase().email().optional(),
-    name: z.string().trim().min(1).optional(),
+    name: z.string().max(120).trim().min(1).optional(),
     phone: z.string().optional(),
     privileges: z.array(z.enum(CARETAKER_PRIVILEGES)).optional(),
     // Only meaningful for system-admin invites (bind to a specific owner).

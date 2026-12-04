@@ -31,7 +31,7 @@ export const firstIssue = (error: { issues: { message: string }[] }) =>
 
 /** Fields a developer sets on a project. */
 export const developmentFields = {
-  name: z.string().trim().min(3, "Give the project a name").max(150),
+  name: z.string().trim().min(3, "Give the project a name").max(120),
   description: z.string().trim().max(5000).optional(),
   location: z.string().trim().max(200).optional(),
   photos: z.array(z.string().trim().max(500)).max(30).optional(),

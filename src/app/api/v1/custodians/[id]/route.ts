@@ -17,7 +17,7 @@ interface RouteContext {
 }
 
 const custodianUpdateSchema = z.object({
-  name: z.string().trim().min(1).optional(),
+  name: z.string().max(120).trim().min(1).optional(),
   phone: z.string().trim().optional(),
   privileges: z.array(z.enum(CUSTODIAN_PRIVILEGES)).optional(),
 });

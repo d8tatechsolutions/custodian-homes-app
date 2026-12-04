@@ -17,7 +17,10 @@ export async function GET(request: NextRequest) {
   const auth = await authenticateSession(request);
   if (!auth) return NextResponse.json({ error: "Sign in to book a visit" }, { status: 401 });
   if (!isHomeSeeker(auth.role)) {
-    return NextResponse.json({ error: "Only member and tenant accounts can book visits" }, { status: 403 });
+    return NextResponse.json(
+      { error: "Only member and tenant accounts can book visits" },
+      { status: 403 },
+    );
   }
   const params = request.nextUrl.searchParams;
   const propertyId = params.get("propertyId") ?? "";
