@@ -3,8 +3,9 @@ import {
   buildInvoiceForLease,
   generateForPeriod,
   type InvoiceLease,
+  leaseDaysIn,
 } from "@/lib/invoice-generation";
-import { computeDueDate } from "@/lib/invoicing";
+import { computeDueDate, rentDueDate } from "@/lib/invoicing";
 
 function lease(overrides: Partial<InvoiceLease> = {}): InvoiceLease {
   return {
@@ -282,5 +283,93 @@ describe("generateForPeriod", () => {
     });
     expect(result.toCreate).toHaveLength(1);
     expect(result.toCreate[0].dueDate.toISOString()).toBe("2028-03-05T00:00:00.000Z");
+  });
+});
+
+describe("due day and part months (INV-1, INV-2)", () => {
+  const now = new Date("2026-09-01T00:00:00.000Z");
+
+  it("rent is due on the property’s day of the same month, never before the lease starts", () => {
+    expect(rentDueDate("2026-09", 1)).toEqual(new Date("2026-09-01T00:00:00.000Z"));
+    expect(rentDueDate("2026-09", 28)).toEqual(new Date("2026-09-28T00:00:00.000Z"));
+    // Out-of-range days are kept to 1..28.
+    expect(rentDueDate("2026-02", 31)).toEqual(new Date("2026-02-28T00:00:00.000Z"));
+    expect(rentDueDate("2026-09", 5, new Date("2026-09-17T10:00:00.000Z"))).toEqual(
+      new Date("2026-09-17T00:00:00.000Z"),
+    );
+    const draft = buildInvoiceForLease(lease(), "2026-09", now, null, {
+      dueDay: 10,
+      prorate: false,
+    });
+    expect(draft.dueDate).toEqual(new Date("2026-09-10T00:00:00.000Z"));
+  });
+
+  it("days covered in a month", () => {
+    expect(leaseDaysIn({ startDate: new Date("2026-09-21") }, "2026-09")).toEqual({
+      days: 10,
+      ofDays: 30,
+    });
+    expect(
+      leaseDaysIn(
+        { startDate: new Date("2026-01-01"), endDate: new Date("2026-09-10") },
+        "2026-09",
+      ),
+    ).toEqual({ days: 10, ofDays: 30 });
+    expect(leaseDaysIn({ startDate: new Date("2026-01-01") }, "2026-09")).toEqual({
+      days: 30,
+      ofDays: 30,
+    });
+  });
+
+  it("a part month is charged by the day only when the property says so", () => {
+    const movedIn = lease({ startDate: new Date("2026-09-21T00:00:00.000Z"), rentAmount: 30000 });
+    const full = buildInvoiceForLease(movedIn, "2026-09", now, null, {
+      dueDay: 5,
+      prorate: false,
+    });
+    expect(full.amountDue).toBe(30000);
+    expect(full.partMonth).toBeNull();
+
+    const part = buildInvoiceForLease(movedIn, "2026-09", now, null, { dueDay: 5, prorate: true });
+    expect(part.amountDue).toBe(10000);
+    expect(part.partMonth).toEqual({ days: 10, ofDays: 30 });
+  });
+
+  it("an itemized service fee is charged for the same days", () => {
+    const movedIn = lease({ startDate: new Date("2026-09-16T00:00:00.000Z"), rentAmount: 30000 });
+    const fee = {
+      total: 3000,
+      breakdown: [
+        { itemId: "a", label: "Garbage", amount: 1000 },
+        { itemId: "b", label: "Security", amount: 2000 },
+      ],
+      rentIncludesServiceCharge: false,
+      rentSharePercent: 100,
+      serviceChargeSharePercent: 0,
+    };
+    const part = buildInvoiceForLease(movedIn, "2026-09", now, fee as never, {
+      dueDay: 5,
+      prorate: true,
+    });
+    // 15 of 30 days.
+    expect(part.rentAmount).toBe(15000);
+    expect(part.serviceChargeAmount).toBe(1500);
+    expect(part.amountDue).toBe(16500);
+    expect(part.serviceFeeItems.map((i) => i.amount)).toEqual([500, 1000]);
+  });
+
+  it("the planner uses each property’s terms", () => {
+    const result = generateForPeriod({
+      leases: [lease({ _id: "a", propertyId: "p1" }), lease({ _id: "b", propertyId: "p2" })],
+      existing: [],
+      period: "2026-09",
+      now,
+      termsByPropertyId: new Map([["p1", { dueDay: 1, prorate: false }]]),
+    });
+    expect(result.toCreate.map((d) => d.dueDate.toISOString().slice(0, 10))).toEqual([
+      "2026-09-01",
+      // No terms given: the older rule.
+      computeDueDate("2026-09").toISOString().slice(0, 10),
+    ]);
   });
 });

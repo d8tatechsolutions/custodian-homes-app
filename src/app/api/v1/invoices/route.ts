@@ -14,6 +14,7 @@ import {
 } from "@/lib/billing-accounts";
 import { buildInvoiceForLease } from "@/lib/invoice-generation";
 import { nextInvoiceNumber } from "@/lib/invoice-numbering";
+import { rentTermsFor } from "@/lib/invoice-run";
 import {
   currentPeriod,
   ISSUED_INVOICE_STATUS,
@@ -220,6 +221,9 @@ export async function POST(request: NextRequest) {
     serviceChargeAmount: number;
     rentIncludesServiceCharge: boolean;
     serviceFeeItems: Array<{ itemId: string; label: string; amount: number }>;
+    // Lease invoices: the property’s due day (INV-1) and part month (INV-2).
+    dueDate?: Date;
+    partMonth?: { days: number; ofDays: number } | null;
   };
 
   if (parsed.data.leaseId) {
@@ -255,7 +259,13 @@ export async function POST(request: NextRequest) {
     const fee: UnitServiceFee | null = lease.unitId
       ? await loadServiceFeeForUnit(String(lease.unitId))
       : null;
-    const draft = buildInvoiceForLease(lease, period, now, fee);
+    const draft = buildInvoiceForLease(
+      lease,
+      period,
+      now,
+      fee,
+      await rentTermsFor(String(lease.propertyId)),
+    );
     const billingFields = billingFieldsFromAccount(
       await resolveBillingAccountForLease({
         billingAccountId: lease.billingAccountId,
@@ -277,6 +287,8 @@ export async function POST(request: NextRequest) {
       serviceChargeAmount: draft.serviceChargeAmount,
       rentIncludesServiceCharge: draft.rentIncludesServiceCharge,
       serviceFeeItems: draft.serviceFeeItems,
+      dueDate: draft.dueDate,
+      partMonth: draft.partMonth ?? null,
     };
   } else {
     const tenantId = parsed.data.tenantId;
@@ -367,7 +379,9 @@ export async function POST(request: NextRequest) {
         amountDue: derived.amountDue,
         amountPaid: 0,
         status,
-        dueDate: due.dueDate,
+        // A date chosen on the form wins; otherwise the lease’s due day.
+        dueDate: parsed.data.dueDate ? due.dueDate : (derived.dueDate ?? due.dueDate),
+        partMonth: derived.partMonth ?? null,
         issuedAt: isDraft ? null : now,
         method: parsed.data.method,
         notes: parsed.data.notes,

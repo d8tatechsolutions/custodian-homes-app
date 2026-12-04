@@ -60,8 +60,16 @@ export interface IInvoice {
   depositAmount?: number;
   /** The application a move-in invoice belongs to. */
   applicationId?: string;
-  /** Extra lines included in amountDue: balance brought forward, late fee, water. */
+  /** Extra lines included in amountDue: late fee, water. */
   lines?: InvoiceLine[];
+  /**
+   * INV-6: what the tenant still owed from earlier months when this invoice
+   * was made. Shown on the invoice; not part of amountDue (those invoices
+   * stay open and are paid on their own).
+   */
+  broughtForward?: number;
+  /** INV-2: a month the lease only partly covered, charged by the day. */
+  partMonth?: { days: number; ofDays: number } | null;
   deletedAt?: Date | null;
 }
 
@@ -140,6 +148,11 @@ const invoiceSchema = new Schema<IInvoice>(
         ),
       ],
       default: [],
+    },
+    broughtForward: { type: Number, min: 0, default: 0 },
+    partMonth: {
+      type: new Schema({ days: Number, ofDays: Number }, { _id: false }),
+      default: null,
     },
     deletedAt: { type: Date, default: null },
   },

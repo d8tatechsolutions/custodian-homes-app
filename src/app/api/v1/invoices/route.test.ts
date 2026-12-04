@@ -1,7 +1,7 @@
 /** @vitest-environment node */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { formatInvoiceNumber } from "@/lib/invoice-numbering";
-import { computeDueDate, currentPeriod, deriveStatus } from "@/lib/invoicing";
+import { currentPeriod, deriveStatus, rentDueDate } from "@/lib/invoicing";
 import { buildRequest, signToken } from "@/test/utils/api-request";
 import { makeInvoice, makeLease, makeObjectId, makeTenant, makeUser } from "@/test/utils/factories";
 import { buildQuery, getModelStubs, resetModelStubs } from "@/test/utils/model-mocks";
@@ -62,6 +62,7 @@ const {
   unit: unitStub,
   billingAccount: billingAccountStub,
   unitBillingAssignment: unitBillingAssignmentStub,
+  property: propertyStub,
 } = getModelStubs();
 const notifyOverdueInvoicesMock = vi.mocked(notifyOverdueInvoices);
 
@@ -464,6 +465,8 @@ describe("GET /api/v1/invoices", () => {
 describe("POST /api/v1/invoices", () => {
   beforeEach(() => {
     resetModelStubs();
+    // A property that never set billing terms: the defaults (INV-1, INV-2).
+    propertyStub.findById.mockReturnValue(buildQuery(null));
     billingAccountStub.find.mockReturnValue(buildQuery([]));
     billingAccountStub.findOne.mockReturnValue(buildQuery(null));
     unitStub.find.mockReturnValue(buildQuery([]));
@@ -673,7 +676,8 @@ describe("POST /api/v1/invoices", () => {
         amountPaid: 0,
         // R1 writers still emit the legacy stored value for "Unpaid".
         status: "pending",
-        dueDate: computeDueDate(expectedPeriod),
+        // INV-1: the property's due day (default the 5th) of the same month.
+        dueDate: rentDueDate(expectedPeriod, 5, inScopeLease().startDate),
       }),
     );
     const body = await json(res);
