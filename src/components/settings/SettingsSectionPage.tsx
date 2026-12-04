@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import { InstallAppSettings } from "@/components/settings/InstallAppSettings";
 import {
   LanguageSection,
   NotificationsSection,
@@ -37,6 +38,8 @@ function Body({ role, section }: { role: SettingsRole; section: SettingsSectionK
       return <TeamSection />;
     case "verification":
       return <VerificationSettings />;
+    case "app":
+      return <InstallAppSettings />;
     default:
       return null;
   }

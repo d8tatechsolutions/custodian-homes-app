@@ -30,4 +30,10 @@ describe("settings sections", () => {
     const business = SETTINGS_SECTIONS.broker.find((s) => s.key === "business");
     expect(business && sectionHref("broker", business)).toBe("/dashboard/broker/profile");
   });
+
+  it("every signed-in account can install the app from Settings", () => {
+    for (const role of Object.keys(SETTINGS_SECTIONS) as Array<keyof typeof SETTINGS_SECTIONS>) {
+      expect(findSection(role, "app")).not.toBeNull();
+    }
+  });
 });

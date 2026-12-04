@@ -6,6 +6,7 @@ import {
   Languages,
   type LucideIcon,
   ShieldCheck,
+  Smartphone,
   User,
   Users,
 } from "lucide-react";
@@ -27,7 +28,8 @@ export type SettingsSectionKey =
   | "payments"
   | "team"
   | "business"
-  | "verification";
+  | "verification"
+  | "app";
 
 export interface SettingsSection {
   key: SettingsSectionKey;
@@ -80,6 +82,12 @@ const VERIFICATION: SettingsSection = {
   description: "Your documents, checked before anything you list goes public.",
   icon: BadgeCheck,
 };
+const APP: SettingsSection = {
+  key: "app",
+  title: "Install the app",
+  description: "Open it from your phone’s home screen, like any other app.",
+  icon: Smartphone,
+};
 const BUSINESS: SettingsSection = {
   key: "business",
   title: "Business profile",
@@ -90,13 +98,13 @@ const BUSINESS: SettingsSection = {
 
 /** Which sections each account type has, in the order they are listed. */
 export const SETTINGS_SECTIONS: Record<SettingsRole, SettingsSection[]> = {
-  admin: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, VERIFICATION, PAYMENTS],
-  custodian: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, TEAM],
-  caretaker: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, TEAM],
-  tenant: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE],
-  member: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE],
-  broker: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, BUSINESS],
-  "system-admin": [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE],
+  admin: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, VERIFICATION, PAYMENTS, APP],
+  custodian: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, TEAM, APP],
+  caretaker: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, TEAM, APP],
+  tenant: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, APP],
+  member: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, APP],
+  broker: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, BUSINESS, APP],
+  "system-admin": [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, APP],
 };
 
 export const ROLE_DISPLAY: Record<SettingsRole, string> = {
