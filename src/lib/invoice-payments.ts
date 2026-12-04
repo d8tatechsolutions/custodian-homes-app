@@ -117,6 +117,15 @@ async function addToInvoice(
 
 async function afterSettled(invoice: InvoiceForPayment & { status: string }) {
   if (invoice.status !== "paid") return;
+  // A paid move-in invoice moves the tenant in (decision TEN-1).
+  if ((invoice as { kind?: string }).kind === "move_in") {
+    try {
+      const { completeMoveIn } = await import("@/lib/move-in");
+      await completeMoveIn(invoice as never);
+    } catch (error) {
+      console.error(`[move-in] could not move in invoice=${String(invoice._id)}`, error);
+    }
+  }
   try {
     await notifyInvoicePaid(invoice as never);
   } catch (error) {

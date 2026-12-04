@@ -50,6 +50,8 @@ const TYPE_LABELS: Record<AppNotification["type"], string> = {
   "manager:remittance": "Money sent on",
   "account:verification": "Account verification",
   "invoice:payment-review": "Payment to review",
+  "application:moving-in": "Moving in",
+  "application:decided": "Application",
   "development:reservation": "Reservation",
   "development:update": "Project update",
   "development:broker": "Development",

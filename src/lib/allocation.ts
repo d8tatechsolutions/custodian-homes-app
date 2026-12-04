@@ -1,4 +1,4 @@
-import { settleAccountRole } from "@/lib/account-role";
+import { becomeTenant, settleAccountRole } from "@/lib/account-role";
 import { confirmAttributionForLease } from "@/lib/attributions";
 import { markListingLetForUnit } from "@/lib/listings";
 import { notifyUnitAvailable } from "@/lib/notifications";
@@ -163,6 +163,9 @@ export async function allocateUnit(
         notes: input.notes,
       });
     }
+
+    // Living here now: a member becomes a tenant (decision 2026-12-03).
+    if (occupantUserId !== String(tenant._id)) await becomeTenant(occupantUserId);
 
     const updatedTenant = (await Tenant.findById(tenant._id).lean()) as TenantRef;
 

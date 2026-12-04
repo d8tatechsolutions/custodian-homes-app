@@ -6,6 +6,7 @@ import { refreshUsdKesRate } from "@/lib/fx";
 import { runTaskReminders } from "@/lib/maintenance/notify";
 import { runDueSchedules } from "@/lib/maintenance/schedules";
 import { runWeeklyDigest } from "@/lib/marketing-digest";
+import { remindUnpaidMoveIns } from "@/lib/move-in";
 import { notifyOverdueInvoices } from "@/lib/notifications";
 import { indexPublishedPhotos } from "@/lib/property-publish";
 import { expireSaleRequests } from "@/lib/sale-requests";
@@ -98,6 +99,11 @@ export function dailySteps(): CronStep[] {
         if (!isBrokerBidsEnabled()) return { skipped: "BROKER_BIDS_ENABLED is off" };
         return expireSaleRequests(now);
       },
+    },
+    {
+      // Approved applicants who have not paid the move-in invoice by the end of the hold.
+      name: "unpaid-move-ins",
+      run: async (now) => remindUnpaidMoveIns(now),
     },
     {
       // Buyers' payment plans with developers: before, on and after the due date.
