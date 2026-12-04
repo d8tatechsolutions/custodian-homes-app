@@ -3965,4 +3965,58 @@ export const SW: Readonly<Record<string, string>> = {
   "Project update": "Taarifa ya mradi",
   Development: "Mradi",
   Reservation: "Uhifadhi",
+  "Recorded. It counts once the owner or manager confirms it.":
+    "Imerekodiwa. Itahesabiwa mmiliki au msimamizi akiithibitisha.",
+  "Recorded via {method}.": "Imerekodiwa kupitia {method}.",
+  "the selected method": "njia iliyochaguliwa",
+  "Enter the receipt number you gave for this cash payment.":
+    "Weka nambari ya risiti uliyotoa kwa malipo haya ya pesa taslimu.",
+  "Enter the {method} transaction reference, for example the M-Pesa confirmation code.":
+    "Weka kumbukumbu ya muamala wa {method}, kwa mfano nambari ya uthibitisho ya M-Pesa.",
+  "(required)": "(lazima)",
+  "(optional)": "(si lazima)",
+  "Could not update the payment": "Imeshindikana kusasisha malipo",
+  "{paid} of {due} paid": "{paid} kati ya {due} zimelipwa",
+  "Reason (kept in the history)": "Sababu (inahifadhiwa kwenye historia)",
+  "No payments recorded yet.": "Bado hakuna malipo yaliyorekodiwa.",
+  "Reverse payment": "Rudisha malipo",
+  "Decline entry": "Kataa rekodi",
+  "Mark as looked at": "Weka alama kuwa imeangaliwa",
+  "Marked as looked at": "Imewekwa alama kuwa imeangaliwa",
+  Reverse: "Rudisha",
+  "Payments to review": "Malipo ya kukagua",
+  "Payment to review": "Malipo ya kukagua",
+  "Cash to confirm": "Pesa taslimu ya kuthibitisha",
+  "Amount did not match": "Kiasi hakikulingana",
+  "Cash payment to confirm": "Malipo ya pesa taslimu ya kuthibitisha",
+  "A caretaker recorded KES {amount} in cash (receipt {receipt}). Confirm it so it counts.":
+    "Mtunzaji amerekodi KES {amount} kwa pesa taslimu (risiti {receipt}). Ithibitishe ili ihesabiwe.",
+  "Paid KES {paid} online; KES {extra} more than owed is kept as credit.":
+    "Imelipwa KES {paid} mtandaoni; KES {extra} zaidi ya deni zimehifadhiwa kama salio.",
+  "Paid KES {paid} online; KES {left} is still owed.":
+    "Imelipwa KES {paid} mtandaoni; KES {left} bado inadaiwa.",
+  Counted: "Imehesabiwa",
+  "Waiting for confirmation": "Inasubiri uthibitisho",
+  "Not confirmed": "Haijathibitishwa",
+  "Entry declined": "Rekodi imekataliwa",
+  "Payment reversed": "Malipo yamerudishwa",
+  "Enter the receipt number for a cash payment":
+    "Weka nambari ya risiti kwa malipo ya pesa taslimu",
+  "A payment can't be dated in the future": "Malipo hayawezi kuwa na tarehe ya baadaye",
+  "A payment can't be dated before the invoice": "Malipo hayawezi kuwa na tarehe kabla ya ankara",
+  "Enter the date it was paid": "Weka tarehe iliyolipwa",
+  "A caretaker's cash is confirmed by the owner or manager":
+    "Pesa taslimu ya mtunzaji huthibitishwa na mmiliki au msimamizi",
+  "This payment is not waiting for confirmation": "Malipo haya hayasubiri uthibitisho",
+  "The invoice no longer owes this much. Decline this entry instead.":
+    "Ankara haidai kiasi hiki tena. Kataa rekodi hii badala yake.",
+  "Invoice was updated by another request. Try again.":
+    "Ankara imesasishwa na ombi lingine. Jaribu tena.",
+  "Only the owner or the property manager can reverse a payment":
+    "Mmiliki au msimamizi wa mali pekee ndiye anaweza kurudisha malipo",
+  "Only a counted payment can be reversed": "Ni malipo yaliyohesabiwa pekee yanayoweza kurudishwa",
+  "Payment not found": "Malipo hayakupatikana",
+  "This invoice has payments on it. Reverse them before voiding it.":
+    "Ankara hii ina malipo. Yarudishe kabla ya kuibatilisha.",
+  "Give a reason": "Toa sababu",
 };

@@ -3971,4 +3971,60 @@ export const SO: Readonly<Record<string, string>> = {
   "Project update": "Warbixinta mashruuca",
   Development: "Mashruuc",
   Reservation: "Dalab",
+  "Recorded. It counts once the owner or manager confirms it.":
+    "Waa la diiwaangeliyay. Waa la xisaabin doonaa marka milkiilaha ama maamuluhu xaqiijiyo.",
+  "Recorded via {method}.": "Waxaa lagu diiwaangeliyay {method}.",
+  "the selected method": "habka la doortay",
+  "Enter the receipt number you gave for this cash payment.":
+    "Geli lambarka rasiidka aad siisay lacag-bixintan caddaanka ah.",
+  "Enter the {method} transaction reference, for example the M-Pesa confirmation code.":
+    "Geli tixraaca macaamilka {method}, tusaale koodka xaqiijinta M-Pesa.",
+  "(required)": "(waajib)",
+  "(optional)": "(ikhtiyaari)",
+  "Could not update the payment": "Lacag-bixinta lama cusboonaysiin karin",
+  "{paid} of {due} paid": "{paid} ka mid ah {due} ayaa la bixiyay",
+  "Reason (kept in the history)": "Sababta (waxaa lagu hayaa taariikhda)",
+  "No payments recorded yet.": "Weli lacag-bixin lama diiwaangelin.",
+  "Reverse payment": "Dib u celi lacag-bixinta",
+  "Decline entry": "Diid diiwaanka",
+  "Mark as looked at": "Calaamadee in la eegay",
+  "Marked as looked at": "Waxaa lagu calaamadeeyay in la eegay",
+  Reverse: "Dib u celi",
+  "Payments to review": "Lacag-bixinnada la eegayo",
+  "Payment to review": "Lacag-bixin la eegayo",
+  "Cash to confirm": "Lacag caddaan ah oo la xaqiijinayo",
+  "Amount did not match": "Qaddarku ma waafaqin",
+  "Cash payment to confirm": "Lacag-bixin caddaan ah oo la xaqiijinayo",
+  "A caretaker recorded KES {amount} in cash (receipt {receipt}). Confirm it so it counts.":
+    "Ilaaliye ayaa diiwaangeliyay KES {amount} caddaan ah (rasiid {receipt}). Xaqiiji si loo xisaabiyo.",
+  "Paid KES {paid} online; KES {extra} more than owed is kept as credit.":
+    "Waxaa online lagu bixiyay KES {paid}; KES {extra} oo ka badan deynta waxaa loo hayaa dheeraad.",
+  "Paid KES {paid} online; KES {left} is still owed.":
+    "Waxaa online lagu bixiyay KES {paid}; KES {left} weli waa lagu leeyahay.",
+  Counted: "La xisaabiyay",
+  "Waiting for confirmation": "Waxay sugaysaa xaqiijin",
+  "Not confirmed": "Lama xaqiijin",
+  "Entry declined": "Diiwaanka waa la diiday",
+  "Payment reversed": "Lacag-bixinta dib ayaa loo celiyay",
+  "Enter the receipt number for a cash payment":
+    "Geli lambarka rasiidka lacag-bixinta caddaanka ah",
+  "A payment can't be dated in the future": "Lacag-bixin ma yeelan karto taariikh mustaqbal ah",
+  "A payment can't be dated before the invoice":
+    "Lacag-bixin ma yeelan karto taariikh ka horreysa qaansheegta",
+  "Enter the date it was paid": "Geli taariikhda la bixiyay",
+  "A caretaker's cash is confirmed by the owner or manager":
+    "Lacagta caddaanka ah ee ilaaliyaha waxaa xaqiijiya milkiilaha ama maamulaha",
+  "This payment is not waiting for confirmation": "Lacag-bixintan ma sugayso xaqiijin",
+  "The invoice no longer owes this much. Decline this entry instead.":
+    "Qaansheegtu hadda kuma leh qaddarkan. Bedelkeeda diid diiwaankan.",
+  "Invoice was updated by another request. Try again.":
+    "Qaansheegta waxaa cusboonaysiiyay codsi kale. Isku day mar kale.",
+  "Only the owner or the property manager can reverse a payment":
+    "Milkiilaha ama maamulaha hantida oo keliya ayaa dib u celin kara lacag-bixin",
+  "Only a counted payment can be reversed":
+    "Lacag-bixin la xisaabiyay oo keliya ayaa dib loo celin karaa",
+  "Payment not found": "Lacag-bixinta lama helin",
+  "This invoice has payments on it. Reverse them before voiding it.":
+    "Qaansheegtan lacag-bixinno ayay leedahay. Dib u celi ka hor intaadan burin.",
+  "Give a reason": "Sheeg sabab",
 };
