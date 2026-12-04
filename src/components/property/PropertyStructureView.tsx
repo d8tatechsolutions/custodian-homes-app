@@ -16,6 +16,7 @@ import { toast } from "sonner";
 
 import { DashboardShell } from "@/components/DashboardShell";
 import { T } from "@/components/i18n/T";
+import { BillingSettingsDialog } from "@/components/property/BillingSettingsDialog";
 import { PropertyStatusControl } from "@/components/property/PropertyStatusControl";
 import {
   PropertyStructureEditor,
@@ -82,6 +83,7 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
   const [editing, setEditing] = useState(false);
   const [unitsRefreshKey, setUnitsRefreshKey] = useState(0);
   const { user } = useAuth();
+  const [billingOpen, setBillingOpen] = useState(false);
   // Caretakers and agents only see what their privileges allow; the server checks again.
   // "Edit property" covers status and structure; "Manage units" covers fees and unit actions.
   const caretakerPrivileges = user?.role === "caretaker" ? (user.privileges ?? []) : null;
@@ -229,6 +231,30 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
 
           {property && canEditProperty && (
             <PropertyStatusControl property={property} onChange={setProperty} />
+          )}
+
+          {/* Billing rules are money decisions: the owner or property manager (decisions 2026-12-03). */}
+          {property && (user?.role === "admin" || user?.role === "system-admin") && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+              <div>
+                <p className="font-medium">
+                  <T>{"Billing settings"}</T>
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  <T>{"Due day, deposit, notice, late fee and water rate for this property."}</T>
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                className="rounded-full"
+                onClick={() => setBillingOpen(true)}
+              >
+                <T>{"Billing settings"}</T>
+              </Button>
+            </div>
+          )}
+          {billingOpen && (
+            <BillingSettingsDialog propertyId={propertyId} onClose={() => setBillingOpen(false)} />
           )}
 
           <section className="space-y-3">

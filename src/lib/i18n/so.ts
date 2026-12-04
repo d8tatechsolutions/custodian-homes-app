@@ -4145,4 +4145,44 @@ export const SO: Readonly<Record<string, string>> = {
     "Kireystuhu weli wuxuu haystaa waqti uu ku murmo ka-jarista",
   "This deposit is already settled": "Dhigaalkan horey ayaa loo dhammeeyay",
   "Say what you disagree with": "Sheeg waxa aad ku diiddan tahay",
+  "Billing settings": "Dejinta biilasha",
+  "Due day, deposit, notice, late fee and water rate for this property.":
+    "Maalinta bixinta, dhigaalka, ogeysiiska, ganaaxa dib-u-dhaca iyo qiimaha biyaha ee hantidan.",
+  "Move-out date": "Taariikhda guuritaanka",
+  "This property asks for {days} days' notice. To leave sooner, talk to your property manager.":
+    "Hantidan waxay u baahan tahay ogeysiis {days} maalmood ah. Si aad hore u baxdo, la hadal maamulaha hantidaada.",
+  Application: "Codsi",
+  "Billing settings saved": "Dejinta biilasha waa la kaydiyay",
+  "Could not save the settings": "Dejinta lama kaydin karin",
+  "Charge part months by the day": "Qayb bil ah ku qaad maalin-maalin",
+  "How tenants of this property are billed. Changes apply to new invoices.":
+    "Sida kireystayaasha hantidan loogu biilo. Isbeddelladu waxay khuseeyaan qaansheegaha cusub.",
+  "Off: a tenant moving in or out mid-month pays the whole month.":
+    "Dansan: kireyste soo dega ama ka guura bartamaha bisha wuxuu bixiyaa bisha oo dhan.",
+  "Late fee": "Ganaaxa dib-u-dhaca",
+  "Rent due day": "Maalinta kirada la bixinayo",
+  "Day of the month rent for that month is due (1 to 28).":
+    "Maalinta bisha ee kirada bishaas la bixinayo (1 ilaa 28).",
+  "Deposit (months of rent)": "Dhigaal (bilo kiro ah)",
+  "Billed before move-in, unless the unit's listing says otherwise.":
+    "Waxaa la qaadaa ka hor degitaanka, haddii aanu liiska qolku sheegin wax kale.",
+  "Notice to move out (days)": "Ogeysiiska guuritaanka (maalmo)",
+  "Tenants must give at least this much notice.":
+    "Kireystayaashu waa inay bixiyaan ugu yaraan ogeysiiskan.",
+  "Notice before a rent change (days)": "Ogeysiis ka hor beddelka kirada (maalmo)",
+  "A new rent starts no sooner than this.": "Kiro cusub kama hor bilaabanto muddadan.",
+  "Percent of the unpaid balance": "Boqolleyda haraaga aan la bixin",
+  "0 means no late fee.": "0 waxay ka dhigan tahay ganaax ma jiro.",
+  "At most (KES)": "Ugu badnaan (KES)",
+  "0 means no limit.": "0 waxay ka dhigan tahay xad ma jiro.",
+  "Days after the due date": "Maalmo ka dib taariikhda bixinta",
+  "Added once, after this many days.": "Hal mar ayaa lagu daraa, maalmahan ka dib.",
+  "Water rate (KES per cubic metre)": "Qiimaha biyaha (KES halkii mitir kuyuub)",
+  "0 means water is not metered here.": "0 waxay ka dhigan tahay biyaha halkan lama cabbiro.",
+  "Choose the day you will move out": "Dooro maalinta aad guurayso",
+  "Give at least the notice this property asks for. Talk to your property manager to leave sooner.":
+    "Bixi ugu yaraan ogeysiiska hantidan u baahan tahay. La hadal maamulaha hantidaada si aad hore u baxdo.",
+  "Only the owner or the property manager can change billing settings":
+    "Milkiilaha ama maamulaha hantida oo keliya ayaa beddeli kara dejinta biilasha",
+  "Check the settings": "Hubi dejinta",
 };

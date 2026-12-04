@@ -4134,4 +4134,43 @@ export const SW: Readonly<Record<string, string>> = {
   "The tenant still has time to dispute the deductions": "Mpangaji bado ana muda wa kupinga makato",
   "This deposit is already settled": "Amana hii tayari imemalizwa",
   "Say what you disagree with": "Sema unachopinga",
+  "Billing settings": "Mipangilio ya ankara",
+  "Due day, deposit, notice, late fee and water rate for this property.":
+    "Siku ya malipo, amana, notisi, ada ya kuchelewa na bei ya maji kwa mali hii.",
+  "Move-out date": "Tarehe ya kuhama",
+  "This property asks for {days} days' notice. To leave sooner, talk to your property manager.":
+    "Mali hii inahitaji notisi ya siku {days}. Ili kuondoka mapema, ongea na msimamizi wa mali yako.",
+  Application: "Ombi",
+  "Billing settings saved": "Mipangilio ya ankara imehifadhiwa",
+  "Could not save the settings": "Imeshindikana kuhifadhi mipangilio",
+  "Charge part months by the day": "Toza sehemu ya mwezi kwa siku",
+  "How tenants of this property are billed. Changes apply to new invoices.":
+    "Jinsi wapangaji wa mali hii wanavyotozwa. Mabadiliko yanahusu ankara mpya.",
+  "Off: a tenant moving in or out mid-month pays the whole month.":
+    "Imezimwa: mpangaji anayehamia au kuhama katikati ya mwezi analipa mwezi mzima.",
+  "Late fee": "Ada ya kuchelewa",
+  "Rent due day": "Siku ya kulipa kodi",
+  "Day of the month rent for that month is due (1 to 28).":
+    "Siku ya mwezi ambayo kodi ya mwezi huo inadaiwa (1 hadi 28).",
+  "Deposit (months of rent)": "Amana (miezi ya kodi)",
+  "Billed before move-in, unless the unit's listing says otherwise.":
+    "Inatozwa kabla ya kuhamia, isipokuwa tangazo la chumba linasema vinginevyo.",
+  "Notice to move out (days)": "Notisi ya kuhama (siku)",
+  "Tenants must give at least this much notice.": "Wapangaji lazima watoe angalau notisi hii.",
+  "Notice before a rent change (days)": "Notisi kabla ya kubadilisha kodi (siku)",
+  "A new rent starts no sooner than this.": "Kodi mpya haianzi kabla ya muda huu.",
+  "Percent of the unpaid balance": "Asilimia ya salio lisilolipwa",
+  "0 means no late fee.": "0 inamaanisha hakuna ada ya kuchelewa.",
+  "At most (KES)": "Isizidi (KES)",
+  "0 means no limit.": "0 inamaanisha hakuna kikomo.",
+  "Days after the due date": "Siku baada ya tarehe ya malipo",
+  "Added once, after this many days.": "Inaongezwa mara moja, baada ya siku hizi.",
+  "Water rate (KES per cubic metre)": "Bei ya maji (KES kwa mita ya ujazo)",
+  "0 means water is not metered here.": "0 inamaanisha maji hayapimwi kwa mita hapa.",
+  "Choose the day you will move out": "Chagua siku utakayohama",
+  "Give at least the notice this property asks for. Talk to your property manager to leave sooner.":
+    "Toa angalau notisi inayohitajika na mali hii. Ongea na msimamizi wa mali yako ili kuondoka mapema.",
+  "Only the owner or the property manager can change billing settings":
+    "Mmiliki au msimamizi wa mali pekee ndiye anaweza kubadilisha mipangilio ya ankara",
+  "Check the settings": "Kagua mipangilio",
 };
