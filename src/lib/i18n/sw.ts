@@ -4278,4 +4278,15 @@ export const SW: Readonly<Record<string, string>> = {
     "Sehemu ya faini ya kuchelewa imelipwa. Badala yake rekodi salio kwa mpangaji.",
   "The invoice changed. Try again.": "Ankara imebadilika. Jaribu tena.",
   "Invoice not found": "Ankara haikupatikana",
+  "You are using the app. It updates itself.": "Unatumia programu. Inajisasisha yenyewe.",
+  "The app is for phones and tablets": "Programu ni ya simu na tableti",
+  "Open this page on your phone, signed in, to add {app} to its home screen.":
+    "Fungua ukurasa huu kwenye simu yako ukiwa umeingia, ili kuongeza {app} kwenye skrini yake ya mwanzo.",
+  "This page is open inside another app. Open it in Chrome or Safari to install {app}.":
+    "Ukurasa huu umefunguliwa ndani ya programu nyingine. Ufungue kwenye Chrome au Safari ili kusakinisha {app}.",
+  "Already on this phone? Open it from your home screen.":
+    "Tayari iko kwenye simu hii? Ifungue kutoka skrini ya mwanzo.",
+  "Install the app": "Sakinisha programu",
+  "Open it from your phone’s home screen, like any other app.":
+    "Ifungue kutoka skrini ya mwanzo ya simu yako, kama programu nyingine yoyote.",
 };

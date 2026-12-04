@@ -4291,4 +4291,16 @@ export const SO: Readonly<Record<string, string>> = {
     "Qayb ka mid ah ganaaxa daahitaanka waa la bixiyay. Halkii, u diiwaangeli dheelli kiraystaha.",
   "The invoice changed. Try again.": "Qaansheegtu way isbeddeshay. Isku day mar kale.",
   "Invoice not found": "Qaansheegta lama helin",
+  "You are using the app. It updates itself.":
+    "Waxaad isticmaalaysaa barnaamijka. Isagaa is cusboonaysiiya.",
+  "The app is for phones and tablets": "Barnaamijku waa taleefannada iyo tablet-yada",
+  "Open this page on your phone, signed in, to add {app} to its home screen.":
+    "Ku fur boggan taleefankaaga adigoo soo galay, si aad {app} ugu darto shaashadda hore.",
+  "This page is open inside another app. Open it in Chrome or Safari to install {app}.":
+    "Boggan wuxuu ku furan yahay barnaamij kale. Ku fur Chrome ama Safari si aad u rakibto {app}.",
+  "Already on this phone? Open it from your home screen.":
+    "Horey ma ugu jirtaa taleefankan? Ka fur shaashadda hore.",
+  "Install the app": "Rakib barnaamijka",
+  "Open it from your phone’s home screen, like any other app.":
+    "Ka fur shaashadda hore ee taleefankaaga, sida barnaamij kasta oo kale.",
 };
