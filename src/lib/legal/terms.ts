@@ -24,27 +24,32 @@ export const TERMS: LegalDocs = {
         heading: "2. Who can use it",
         body: [
           "You must be at least 18 years old and able to enter into a binding agreement.",
-          "Give accurate information and keep it up to date. One account is for one person. Accounts created by an owner for their team or tenants become yours once you open the invitation.",
+          "Give accurate information and keep it up to date. One account is for one person. When you sign up you choose Owner, Property manager, Developer or Member. Tenants, caretakers, custodians and agents join by invitation from an owner's side; an invited account becomes yours once you open the invitation. A member becomes a tenant when an owner gives them a tenancy, and returns to being a member when it ends.",
         ],
       },
       {
         heading: "3. Your account and its security",
         body: [
           "Keep your password private. You are responsible for what happens under your account. If you think someone else has used it, change your password (this signs out every other device) and tell us at {email}.",
+          "You can turn on two-step sign-in, which asks for a code from an authenticator app after your password. Platform administrators must use it.",
           "A sign-in lasts up to 7 days on the website and 30 days in the installed app, and is renewed while you use it. We may sign you out to protect your account.",
+          "An account you created yourself that never confirmed its email and holds no data is reminded after 7 days and removed after 30.",
         ],
       },
       {
         heading: "4. Roles",
         body: [
           [
-            "Tenants find homes, apply, book visits, pay rent and raise requests.",
+            "Members look for homes, save them, book visits and apply. A member becomes a tenant when an owner gives them a tenancy.",
+            "Tenants pay rent, see their invoices and receipts, and raise requests.",
             "Owners list and manage their properties and decide who on their team can do what.",
+            "Property managers run properties for an owner who appoints them, with the permissions the owner allows. If the owner chooses, rent is paid to the manager's account and the manager sends the owner statements.",
+            "Developers list projects, take reservations, run payment plans and hand homes over to buyers.",
             "Custodians, caretakers and agents work on an owner's properties with the permissions the owner gives them.",
             "Brokers market properties they have been authorized for and earn the commission agreed with the owner.",
-            "Platform administrators run the Platform, check listings and claims, and help resolve disputes.",
+            "Platform administrators run the Platform, check owners, listings and claims, and help resolve disputes.",
           ],
-          "Owners are responsible for what their team does on their properties.",
+          "Owners, property managers and developers are checked by us before anything they list goes public. Owners are responsible for what their team does on their properties.",
         ],
       },
       {
@@ -58,15 +63,18 @@ export const TERMS: LegalDocs = {
       {
         heading: "6. Applications, leases and rent",
         body: [
-          "Applying for a home does not create a tenancy. A tenancy starts only when the landlord approves it and the lease is in place.",
+          "Applying for a home does not create a tenancy. When the owner's side approves an application, the unit is held for 7 days and a first invoice (the deposit and the first rent) is sent; the tenancy starts when it is paid. If it is not paid in time, the hold ends.",
+          "Each property sets its billing terms: the day rent is due, whether a part month is charged by the day, the deposit, the notice to move out (30 days unless set otherwise), the notice before a rent change (30 days unless set otherwise), a late fee (a percentage of what is unpaid, with a limit, which the owner's side may waive) and, where water is metered, the water rate. Rent invoices are made each month (or each quarter, half year or year, as the lease says), sent with a PDF copy, and reminders follow before and after the due date. Unpaid amounts from earlier months are shown on the next invoice.",
+          "Only the owner or property manager can change the rent, from a month at least the notice away; the tenant is told. Leases can be renewed or continue month to month.",
+          "Deposits: when a tenant leaves, unpaid rent is taken from the deposit first. Other deductions are listed with photos where damage is claimed, and the tenant has 7 days to dispute them before the rest is refunded.",
           "Leases, invoices, receipts and balances shown on the Platform are records of the agreement between tenant and landlord. Questions or disputes about rent, deposits, repairs or the condition of a home are for the tenant and landlord to settle; we can show them the records we hold.",
         ],
       },
       {
         heading: "7. Payments",
         body: [
-          "Rent is paid to the landlord, never to us. Where a landlord has set it up, tenants can pay by M-Pesa or card through Paystack into the landlord's own accounts; the payment provider's terms also apply. Other payments are recorded by the landlord's team.",
-          "A payment counts as received when the provider confirms it or the landlord records it. Refunds are between tenant and landlord. We are not responsible for a provider's delays or outages, but we keep the record of what happened.",
+          "Rent is paid to the landlord (or to their property manager where the owner chose that), never to us. Where it has been set up, tenants can pay by M-Pesa or card through Paystack into those accounts; the payment provider's terms also apply. Other payments are recorded by the landlord's team, each with its own receipt; cash a caretaker records counts once the owner or manager confirms it.",
+          "A payment counts as received when the provider confirms it or the landlord's side records it. Paying more than is owed leaves a credit, which pays the next invoice or is refunded by the landlord. A recorded payment can be reversed only by the owner or manager, with a reason. We are not responsible for a provider's delays or outages, but we keep the record of what happened.",
         ],
       },
       {
@@ -85,15 +93,17 @@ export const TERMS: LegalDocs = {
       {
         heading: "9. Brokers and commission",
         body: [
-          "Brokers market a property only after the owner authorizes them, on the commission terms they both accept. For rentals, commission is earned only on rent that is actually collected, at the agreed rate. It is paid after approval, with tax withheld where the law requires.",
+          "Brokers market a property only after the owner authorizes them, on the commission terms they both accept. For rentals, commission is earned only on rent that is actually collected, at the agreed rate, and falls due after the tenant's first payment. The owner pays the broker directly and marks it paid; the broker confirms it arrived. If the tenant leaves within 3 months, the commission is taken back (cancelled, or returned to the owner if already paid); a platform administrator can override this.",
           "When a tenant arrives through a broker's link, the Platform records who gets the credit. If that is disputed, a platform administrator decides on the evidence, and the earlier record is kept.",
           "Homes for sale: an owner may list a property or a unit they own on the Marketplace once we have checked it. The sale itself (price, contracts, transfer and payment) is agreed between buyer and seller outside the Platform, and {brand} is not a party to it. If a broker helps sell a home, their commission is the agreed percentage of the final sale price. It is owed when the owner marks the home sold to a buyer the broker brought, and the owner pays it to the broker directly. A platform administrator settles any dispute about it on the evidence.",
+          "Each party is responsible for its own taxes on commission.",
         ],
       },
       {
         heading: "10. Maintenance and tasks",
         body: [
-          "Requests go to the property's team, who may assign them to staff or outside service providers. Costs above an owner's approval limit wait for the owner's decision.",
+          "Requests go to the property's team, who may assign them to staff or outside service providers. Costs above an owner's approval limit wait for the owner's decision, and a final cost more than 10% over the quote needs a receipt and approval. A service provider is marked paid only with a payment reference or receipt.",
+          "When a tenant is charged for a repair, the charge comes with the reason and photos, and the tenant has 7 days to dispute it; the owner or manager then keeps or cancels it.",
           "The Platform is not an emergency service. If anyone is in danger, call the emergency services first.",
         ],
       },
@@ -175,27 +185,32 @@ export const TERMS: LegalDocs = {
         heading: "2. Nani anaweza kulitumia",
         body: [
           "Ni lazima uwe na umri wa angalau miaka 18 na uweze kuingia katika mkataba unaokufunga kisheria.",
-          "Toa taarifa sahihi na uzisasishe. Akaunti moja ni ya mtu mmoja. Akaunti zinazofunguliwa na mmiliki kwa ajili ya timu yake au wapangaji zinakuwa zako mara unapofungua mwaliko.",
+          "Toa taarifa sahihi na uzisasishe. Akaunti moja ni ya mtu mmoja. Unapojisajili unachagua Mmiliki, Msimamizi wa mali, Msanidi au Mwanachama. Wapangaji, walinzi, wasimamizi na mawakala hujiunga kwa mwaliko kutoka upande wa mmiliki; akaunti ya mwaliko inakuwa yako mara unapofungua mwaliko. Mwanachama anakuwa mpangaji mmiliki anapompa upangaji, na anarudi kuwa mwanachama upangaji unapoisha.",
         ],
       },
       {
         heading: "3. Akaunti yako na usalama wake",
         body: [
           "Weka nenosiri lako siri. Unawajibika kwa kinachofanyika chini ya akaunti yako. Ukidhani mtu mwingine ameitumia, badilisha nenosiri (hii inaondoa kila kifaa kingine) na utujulishe kupitia {email}.",
+          "Unaweza kuwasha kuingia kwa hatua mbili, kunakoomba nambari kutoka programu ya uthibitishaji baada ya nenosiri lako. Wasimamizi wa jukwaa lazima wakitumie.",
           "Kuingia hudumu hadi siku 7 kwenye tovuti na siku 30 kwenye programu iliyosakinishwa, na huongezwa unapoendelea kutumia. Tunaweza kukutoa ili kulinda akaunti yako.",
+          "Akaunti uliyojifungulia ambayo haikuwahi kuthibitisha barua pepe yake na haina data hukumbushwa baada ya siku 7 na huondolewa baada ya siku 30.",
         ],
       },
       {
         heading: "4. Majukumu",
         body: [
           [
-            "Wapangaji hutafuta nyumba, huomba, hupanga ziara, hulipa kodi na hutuma maombi.",
+            "Wanachama hutafuta nyumba, huzihifadhi, hupanga ziara na huomba. Mwanachama anakuwa mpangaji mmiliki anapompa upangaji.",
+            "Wapangaji hulipa kodi, huona ankara na risiti zao, na hutuma maombi.",
             "Wamiliki hutangaza na kusimamia mali zao na huamua nani katika timu yao anaweza kufanya nini.",
+            "Wasimamizi wa mali huendesha mali kwa niaba ya mmiliki anayewateua, kwa ruhusa anazoruhusu mmiliki. Mmiliki akichagua, kodi hulipwa kwenye akaunti ya msimamizi na msimamizi humtumia mmiliki taarifa.",
+            "Wasanidi hutangaza miradi, hupokea uhifadhi, huendesha mipango ya malipo na hukabidhi nyumba kwa wanunuzi.",
             "Wasimamizi, walinzi na mawakala hufanya kazi kwenye mali za mmiliki kwa ruhusa anazowapa mmiliki.",
             "Madalali hutangaza mali walizoidhinishiwa na hupata kamisheni waliyokubaliana na mmiliki.",
-            "Wasimamizi wa jukwaa huendesha jukwaa, hukagua matangazo na madai, na husaidia kutatua mizozo.",
+            "Wasimamizi wa jukwaa huendesha jukwaa, hukagua wamiliki, matangazo na madai, na husaidia kutatua mizozo.",
           ],
-          "Wamiliki wanawajibika kwa kile timu yao inachofanya kwenye mali zao.",
+          "Wamiliki, wasimamizi wa mali na wasanidi hukaguliwa nasi kabla chochote wanachotangaza hakijaonekana kwa umma. Wamiliki wanawajibika kwa kile timu yao inachofanya kwenye mali zao.",
         ],
       },
       {
@@ -209,15 +224,18 @@ export const TERMS: LegalDocs = {
       {
         heading: "6. Maombi, mikataba ya upangaji na kodi",
         body: [
-          "Kuomba nyumba hakuanzishi upangaji. Upangaji huanza tu mwenye nyumba anapouidhinisha na mkataba upo.",
+          "Kuomba nyumba hakuanzishi upangaji. Upande wa mmiliki unapoidhinisha ombi, chumba hushikiliwa kwa siku 7 na ankara ya kwanza (amana na kodi ya kwanza) hutumwa; upangaji huanza inapolipwa. Isipolipwa kwa wakati, ushikiliaji huisha.",
+          "Kila mali huweka masharti yake ya utozaji: siku kodi inapodaiwa, kama sehemu ya mwezi inatozwa kwa siku, amana, notisi ya kuhama (siku 30 isipowekwa vinginevyo), notisi kabla ya kubadilisha kodi (siku 30 isipowekwa vinginevyo), faini ya kuchelewa (asilimia ya kisichalipwa, yenye kikomo, ambayo upande wa mmiliki unaweza kuisamehe) na, pale maji yanapopimwa kwa mita, bei ya maji. Ankara za kodi hutengenezwa kila mwezi (au kila robo mwaka, nusu mwaka au mwaka, kama mkataba unavyosema), hutumwa pamoja na nakala ya PDF, na vikumbusho hufuata kabla na baada ya siku ya kulipa. Kiasi kisicholipwa cha miezi iliyopita huonyeshwa kwenye ankara inayofuata.",
+          "Ni mmiliki au msimamizi wa mali pekee anayeweza kubadilisha kodi, kuanzia mwezi ulio angalau umbali wa notisi; mpangaji huambiwa. Mikataba inaweza kuhuishwa au kuendelea mwezi kwa mwezi.",
+          "Amana: mpangaji anapoondoka, kodi isiyolipwa huchukuliwa kwenye amana kwanza. Makato mengine huorodheshwa pamoja na picha pale uharibifu unapodaiwa, na mpangaji ana siku 7 kuyapinga kabla salio halijarejeshwa.",
           "Mikataba, ankara, risiti na salio vinavyoonyeshwa kwenye jukwaa ni kumbukumbu za makubaliano kati ya mpangaji na mwenye nyumba. Maswali au mizozo kuhusu kodi, amana, matengenezo au hali ya nyumba ni ya mpangaji na mwenye nyumba kutatua; tunaweza kuwaonyesha kumbukumbu tulizonazo.",
         ],
       },
       {
         heading: "7. Malipo",
         body: [
-          "Kodi hulipwa kwa mwenye nyumba, kamwe si kwetu. Pale mwenye nyumba ameweka mipangilio, wapangaji wanaweza kulipa kwa M-Pesa au kadi kupitia Paystack moja kwa moja kwenye akaunti za mwenye nyumba; masharti ya mtoa huduma wa malipo pia yanatumika. Malipo mengine hurekodiwa na timu ya mwenye nyumba.",
-          "Malipo huhesabiwa kuwa yamepokelewa mtoa huduma anapoyathibitisha au mwenye nyumba anapoyarekodi. Kurejesha pesa ni kati ya mpangaji na mwenye nyumba. Hatuwajibiki kwa ucheleweshaji au hitilafu za mtoa huduma, lakini tunahifadhi kumbukumbu ya kilichotokea.",
+          "Kodi hulipwa kwa mwenye nyumba (au kwa msimamizi wake wa mali pale mmiliki alipochagua hivyo), kamwe si kwetu. Pale imewekwa, wapangaji wanaweza kulipa kwa M-Pesa au kadi kupitia Paystack kwenye akaunti hizo; masharti ya mtoa huduma wa malipo pia yanatumika. Malipo mengine hurekodiwa na timu ya mwenye nyumba, kila moja na risiti yake; pesa taslimu zinazorekodiwa na mlinzi huhesabiwa mmiliki au msimamizi anapozithibitisha.",
+          "Malipo huhesabiwa kuwa yamepokelewa mtoa huduma anapoyathibitisha au upande wa mwenye nyumba unapoyarekodi. Kulipa zaidi ya kinachodaiwa huacha salio, linalolipa ankara inayofuata au hurejeshwa na mwenye nyumba. Malipo yaliyorekodiwa yanaweza kurudishwa nyuma na mmiliki au msimamizi pekee, kwa sababu. Hatuwajibiki kwa ucheleweshaji au hitilafu za mtoa huduma, lakini tunahifadhi kumbukumbu ya kilichotokea.",
         ],
       },
       {
@@ -236,15 +254,17 @@ export const TERMS: LegalDocs = {
       {
         heading: "9. Madalali na kamisheni",
         body: [
-          "Madalali hutangaza mali tu baada ya mmiliki kuwaidhinisha, kwa masharti ya kamisheni ambayo wote wawili wamekubali. Kwa nyumba za kupangisha, kamisheni hupatikana tu kwa kodi iliyokusanywa kweli, kwa kiwango kilichokubaliwa. Hulipwa baada ya kuidhinishwa, na kodi ya serikali hukatwa pale sheria inapotaka.",
+          "Madalali hutangaza mali tu baada ya mmiliki kuwaidhinisha, kwa masharti ya kamisheni ambayo wote wawili wamekubali. Kwa nyumba za kupangisha, kamisheni hupatikana tu kwa kodi iliyokusanywa kweli, kwa kiwango kilichokubaliwa, na inadaiwa baada ya malipo ya kwanza ya mpangaji. Mmiliki humlipa dalali moja kwa moja na huiweka kama imelipwa; dalali huthibitisha imefika. Mpangaji akiondoka ndani ya miezi 3, kamisheni hurudishwa (hughairiwa, au hurejeshwa kwa mmiliki kama ilishalipwa); msimamizi wa jukwaa anaweza kubatilisha hili.",
           "Mpangaji anapofika kupitia kiungo cha dalali, jukwaa hurekodi nani anapata sifa hiyo. Kukiwa na mzozo, msimamizi wa jukwaa huamua kwa kuzingatia ushahidi, na kumbukumbu ya awali huhifadhiwa.",
           "Nyumba zinazouzwa: mmiliki anaweza kutangaza Sokoni mali au chumba anachomiliki baada ya sisi kukikagua. Mauzo yenyewe (bei, mikataba, uhamisho na malipo) yanakubaliwa kati ya mnunuzi na muuzaji nje ya jukwaa, na {brand} si sehemu ya makubaliano hayo. Dalali akisaidia kuuza nyumba, kamisheni yake ni asilimia iliyokubaliwa ya bei ya mwisho ya mauzo. Inadaiwa mmiliki anapoweka nyumba kuwa imeuzwa kwa mnunuzi aliyeletwa na dalali, na mmiliki humlipa dalali moja kwa moja. Msimamizi wa jukwaa hutatua mzozo wowote kuhusu kamisheni hiyo kwa kuzingatia ushahidi.",
+          "Kila upande unawajibika kwa kodi zake za serikali kwenye kamisheni.",
         ],
       },
       {
         heading: "10. Matengenezo na kazi",
         body: [
-          "Maombi huenda kwa timu ya mali, ambayo inaweza kuyakabidhi kwa wafanyakazi au watoa huduma wa nje. Gharama zinazozidi kikomo cha idhini cha mmiliki husubiri uamuzi wa mmiliki.",
+          "Maombi huenda kwa timu ya mali, ambayo inaweza kuyakabidhi kwa wafanyakazi au watoa huduma wa nje. Gharama zinazozidi kikomo cha idhini cha mmiliki husubiri uamuzi wa mmiliki, na gharama ya mwisho inayozidi makadirio kwa zaidi ya 10% inahitaji risiti na idhini. Mtoa huduma huwekwa kama amelipwa tu kukiwa na kumbukumbu ya malipo au risiti.",
+          "Mpangaji anapotozwa kwa matengenezo, tozo huja na sababu na picha, na mpangaji ana siku 7 kulipinga; mmiliki au msimamizi kisha hulibakiza au kulighairi.",
           "Jukwaa si huduma ya dharura. Ikiwa mtu yeyote yuko hatarini, piga simu huduma za dharura kwanza.",
         ],
       },
@@ -325,28 +345,33 @@ export const TERMS: LegalDocs = {
       {
         heading: "2. Cidda isticmaali karta",
         body: [
-          "Waa inaad jirtaa ugu yaraan 18 sano oo aad geli kartaa heshiis sharci ah.",
-          "Bixi xog sax ah oo cusbooneysii. Hal akoon waxaa iska leh hal qof. Akoonnada uu milkiile u sameeyo kooxdiisa ama kiraystayaashiisa waxay noqdaan kuwaaga marka aad furto martiqaadka.",
+          "Waa inaad tahay ugu yaraan 18 sano oo aad geli kartaa heshiis ku waajibinaya.",
+          "Bixi macluumaad sax ah oo cusboonaysii. Hal akoon waa hal qof. Markaad is diiwaangelinayso waxaad dooranaysaa Milkiile, Maamule hanti, Horumariye ama Xubin. Kiraystayaasha, ilaaliyayaasha, mas'uuliyiinta iyo wakiilada waxay ku soo biiraan martiqaad ka yimid dhinaca milkiilaha; akoon martiqaad ahi wuxuu noqdaa kaaga marka aad furto martiqaadka. Xubintu waxay noqotaa kirayste marka milkiiluhu siiyo kiro, waxayna ku noqotaa xubin marka ay dhammaato.",
         ],
       },
       {
         heading: "3. Akoonkaaga iyo ammaankiisa",
         body: [
-          "Furahaaga sirta qarso. Adiga ayaa mas'uul ka ah waxa ka dhaca akoonkaaga. Haddii aad u malaynayso in qof kale isticmaalay, beddel furaha sirta (tani waxay ka saaraysaa qalab kasta oo kale) oo noogu soo sheeg {email}.",
-          "Galitaanku wuxuu socdaa ilaa 7 maalmood bogga internetka iyo 30 maalmood barnaamijka la rakibay, waana la cusbooneysiiyaa inta aad isticmaalayso. Waxaan kaa saari karnaa si aan u ilaalino akoonkaaga.",
+          "Erayga sirta ah qarsoodi ka dhig. Adiga ayaa mas'uul ka ah waxa ka dhaca akoonkaaga. Haddii aad u malaynayso in qof kale isticmaalay, beddel erayga sirta (tani waxay ka saaraysaa qalab kasta oo kale) oo noogu sheeg {email}.",
+          "Waxaad shidi kartaa gelitaanka laba-tallaabo, oo erayga sirta kadib weydiinaya koodh ka yimaada barnaamij xaqiijin. Maamulayaasha madashu waa inay isticmaalaan.",
+          "Gelitaanku wuxuu socdaa ilaa 7 maalmood shabakadda iyo 30 maalmood barnaamijka la rakibay, waana la cusboonaysiiyaa inta aad isticmaalayso. Waxaan kaa saari karnaa si aan u ilaalino akoonkaaga.",
+          "Akoon aad adigu samaysay oo aan weligii xaqiijin iimaylkiisa oo aan xog lahayn waa la xasuusiyaa 7 maalmood kadib waana la tirtiraa 30 maalmood kadib.",
         ],
       },
       {
         heading: "4. Doorarka",
         body: [
           [
-            "Kiraystayaashu waxay helaan guryo, codsadaan, qorsheeyaan booqashooyin, bixiyaan kiro oo gudbiyaan codsiyo.",
-            "Milkiilayaashu waxay soo bandhigaan oo maamulaan hantidooda waxayna go'aamiyaan cidda kooxdooda ka mid ah waxa ay samayn karto.",
-            "Maamulayaasha, ilaaliyayaasha iyo wakiillada waxay ka shaqeeyaan hantida milkiilaha iyagoo leh ogolaanshaha uu siiyo.",
-            "Dilaaliintu waxay suuq-geeyaan hantida loo ogolaaday waxayna helaan komishanka lala heshiiyay milkiilaha.",
-            "Maamulayaasha madashu waxay wadaan madasha, hubiyaan liisaska iyo sheegashooyinka, waxayna caawiyaan xallinta khilaafaadka.",
+            "Xubnuhu waxay raadiyaan guryo, kaydiyaan, ballansadaan booqashooyin oo codsadaan. Xubintu waxay noqotaa kirayste marka milkiiluhu siiyo kiro.",
+            "Kiraystayaashu waxay bixiyaan kirada, arkaan qaansheegyadooda iyo rasiidyadooda, oo soo diraan codsiyo.",
+            "Milkiilayaashu waxay soo bandhigaan oo maareeyaan hantidooda oo go'aamiyaan cidda kooxdooda waxa ay samayn karto.",
+            "Maamulayaasha hantidu waxay hanti u maamulaan milkiile magacaabay, iyagoo leh oggolaanshaha milkiiluhu bixiyo. Haddii milkiiluhu doorto, kirada waxaa lagu bixiyaa akoonka maamulaha, maamuluhuna wuxuu milkiilaha u diraa warbixinno.",
+            "Horumariyayaashu waxay soo bandhigaan mashaariic, qaataan ballansasho, maamulaan qorshayaal lacag bixin oo guryaha u wareejiyaan iibsadayaasha.",
+            "Mas'uuliyiinta, ilaaliyayaasha iyo wakiiladu waxay ka shaqeeyaan hantida milkiilaha iyagoo leh oggolaanshaha uu siiyo.",
+            "Dilaaliintu waxay suuq geeyaan hantida loo oggolaaday oo helaan komishanka lagu heshiiyay milkiilaha.",
+            "Maamulayaasha madashu waxay maamulaan madasha, hubiyaan milkiilayaasha, liisaska iyo sheegashooyinka, oo ka caawiyaan xallinta khilaafaadka.",
           ],
-          "Milkiilayaashu waxay mas'uul ka yihiin waxa kooxdoodu ka sameeyaan hantidooda.",
+          "Milkiilayaasha, maamulayaasha hantida iyo horumariyayaasha waan hubinnaa ka hor inta aan wax ay soo bandhigaan dadweynaha u muuqan. Milkiilayaashu waxay mas'uul ka yihiin waxa kooxdoodu ka samayso hantidooda.",
         ],
       },
       {
@@ -360,15 +385,18 @@ export const TERMS: LegalDocs = {
       {
         heading: "6. Codsiyada, heshiisyada kirada iyo kirada",
         body: [
-          "Codsashada guri ma abuurto kiro. Kiradu waxay bilaabataa oo keliya marka milkiiluhu ansixiyo oo heshiisku jiro.",
-          "Heshiisyada, qaansheegyada, rasiidhada iyo haraaga madasha ka muuqda waa diiwaanno heshiiska u dhexeeya kiraystaha iyo milkiilaha. Su'aalaha ama khilaafaadka ku saabsan kirada, dammaanadda, dayactirka ama xaaladda guriga waxaa xalliya kiraystaha iyo milkiilaha; waxaan tusi karnaa diiwaannada aan hayno.",
+          "Codsiga guri ma abuurayo kiro. Marka dhinaca milkiiluhu ansixiyo codsi, unugga waxaa la hayaa 7 maalmood waxaana la diraa qaansheegta koowaad (dammaanadda iyo kirada koowaad); kiradu waxay bilaabantaa marka la bixiyo. Haddii aan waqtigeeda la bixin, haynta way dhammaanaysaa.",
+          "Hanti kastaa waxay dejisaa shuruudaheeda qaansheegidda: maalinta kirada la rabo, in qayb bil ah maalin-maalin loo dallaco, dammaanadda, ogeysiiska guuritaanka (30 maalmood haddii aan si kale loo dejin), ogeysiiska ka hor beddelka kirada (30 maalmood haddii aan si kale loo dejin), ganaax daahitaan (boqolkiiba wixii aan la bixin, xad leh, oo dhinaca milkiiluhu cafin karo) iyo, meesha biyaha mitir lagu cabbiro, sicirka biyaha. Qaansheegyada kirada waxaa la sameeyaa bil kasta (ama rubuc kasta, nus sannad ama sannad, sida heshiisku sheego), waxaa loo diraa nuqul PDF ah, xasuusinnona waxay yimaadaan ka hor iyo kadib maalinta la rabo. Lacagaha aan la bixin ee bilihii hore waxay ka muuqdaan qaansheegta xigta.",
+          "Milkiilaha ama maamulaha hantida oo keliya ayaa beddeli kara kirada, laga bilaabo bil ugu yaraan ogeysiiska u jirta; kiraystaha waa loo sheegayaa. Heshiisyada waa la cusboonaysiin karaa ama way sii socon karaan bil ka bil.",
+          "Dammaanad: marka kiraystuhu baxo, kirada aan la bixin ayaa marka hore laga qaadaa dammaanadda. Goynta kale waxaa lagu liis gareeyaa sawiro meesha waxyeelo la sheegto, kiraystuhuna wuxuu haystaa 7 maalmood uu ku diido ka hor inta aan haraaga loo celin.",
+          "Heshiisyada, qaansheegyada, rasiidyada iyo haraagga ka muuqda madasha waa diiwaanka heshiiska u dhexeeya kiraystaha iyo milkiilaha. Su'aalaha ama khilaafaadka ku saabsan kirada, dammaanadda, dayactirka ama xaaladda guriga waxaa xalliya kiraystaha iyo milkiilaha; waxaan tusi karnaa diiwaanka aan hayno.",
         ],
       },
       {
         heading: "7. Lacag bixinta",
         body: [
-          "Kirada waxaa la siiyaa milkiilaha, weligeed annaga lama siiyo. Meesha milkiiluhu dejiyay, kiraystayaashu waxay ku bixin karaan M-Pesa ama kaar iyagoo maraya Paystack si toos ah akoonnada milkiilaha; shuruudaha bixiyaha lacagtu sidoo kale way khuseeyaan. Lacagaha kale waxaa diiwaangeliya kooxda milkiilaha.",
-          "Lacagi waxay noqotaa mid la helay marka bixiyuhu xaqiijiyo ama milkiiluhu diiwaangeliyo. Lacag celintu waxay u dhexaysaa kiraystaha iyo milkiilaha. Mas'uul kama nihin dib u dhaca ama cilladaha bixiyaha, laakiin waxaan haynaa diiwaanka waxa dhacay.",
+          "Kirada waxaa loo bixiyaa milkiilaha (ama maamulahiisa hantida meesha milkiiluhu doortay), weligeed annaga nalooma bixiyo. Meesha la dejiyay, kiraystayaashu waxay ku bixin karaan M-Pesa ama kaar iyagoo maraya Paystack akoonnadaas; shuruudaha bixiyaha lacag bixintu sidoo kale way khuseeyaan. Lacag bixinnada kale waxaa diiwaangeliya kooxda milkiilaha, mid walbana rasiidkiisa; lacag caddaan ah oo ilaaliye diiwaangeliyay waxay tirsantaa marka milkiilaha ama maamuluhu xaqiijiyo.",
+          "Lacag bixintu waxay tirsantaa in la helay marka bixiyuhu xaqiijiyo ama dhinaca milkiiluhu diiwaangeliyo. Bixinta wax ka badan inta la rabo waxay reebaysaa dheelli, oo bixisa qaansheegta xigta ama milkiiluhu dib u celiyo. Lacag la diiwaangeliyay waxaa dib u celin kara milkiilaha ama maamulaha oo keliya, sabab leh. Mas'uul kama nihin dib u dhaca ama hakadka bixiyaha, laakiin waan haynaa diiwaanka waxa dhacay.",
         ],
       },
       {
@@ -387,16 +415,18 @@ export const TERMS: LegalDocs = {
       {
         heading: "9. Dilaaliinta iyo komishanka",
         body: [
-          "Dilaaliintu waxay suuq-geeyaan hanti oo keliya kadib marka milkiiluhu u ogolaado, iyadoo la raacayo shuruudaha komishanka ay labadooduba aqbaleen. Guryaha kirada, komishanka waxaa laga helaa oo keliya kirada dhab ahaan la ururiyay, heerka la isku raacay. Waxaa la bixiyaa kadib ansixinta, canshuurtana waa laga jaraa meesha sharcigu dalbado.",
-          "Marka kirayste ka yimaado xiriiriyaha dilaal, madashu waxay diiwaangelisaa cidda hesha mahadda. Haddii taas lagu muransan yahay, maamulaha madasha ayaa go'aamiya isagoo eegaya caddaynta, diiwaankii horena waa la hayaa.",
-          "Guryaha iibka ah: milkiiluhu wuxuu Suuqa ku soo bandhigi karaa hanti ama qol uu leeyahay kadib marka aan hubinno. Iibka laftiisa (qiimaha, heshiisyada, wareejinta iyo lacag-bixinta) waxaa ku heshiiya iibsadaha iyo iibiyaha meel ka baxsan madasha, {brand}-na qayb kama aha. Haddii dilaal ka caawiyo iibinta guri, komishankiisu waa boqolkiiba la isku raacay ee qiimaha ugu dambeeya ee iibka. Waxaa lagu leeyahay marka milkiiluhu guriga u calaamadeeyo inuu u iibiyay iibsade uu dilaalku keenay, milkiiluhuna si toos ah ayuu dilaalka u siiyaa. Maamulaha madasha ayaa xalliya khilaaf kasta oo arrintaas ku saabsan isagoo eegaya caddaynta.",
+          "Dilaaliintu waxay suuq geeyaan hanti oo keliya kadib marka milkiiluhu u oggolaado, shuruudaha komishanka ay labaduba aqbaleen. Kirooyinka, komishanka waxaa la kasbadaa oo keliya kirada dhab ahaan la ururiyay, heerka lagu heshiiyay, wuxuuna yimaadaa kadib lacag bixinta koowaad ee kiraystaha. Milkiiluhu si toos ah ayuu dilaalka u bixiyaa oo u calaamadeeyaa la bixiyay; dilaalku wuu xaqiijiyaa inay timid. Haddii kiraystuhu ka baxo 3 bilood gudahood, komishanka dib baa loo qaadaa (waa la joojiyaa, ama milkiilaha ayaa loo celiyaa haddii horey loo bixiyay); maamulaha madashu wuu burin karaa tan.",
+          "Marka kirayste ku yimaado xiriirka dilaalka, madashu waxay diiwaangelisaa cidda helaysa abaalka. Haddii lagu khilaafo, maamulaha madashu wuxuu go'aamiyaa caddaynta, diiwaankii horena waa la hayaa.",
+          "Guryaha iibka ah: milkiiluhu wuxuu Suuqa ku soo bandhigi karaa hanti ama unug uu leeyahay kadib marka aan hubinno. Iibka laftiisa (qiimaha, heshiisyada, wareejinta iyo lacag bixinta) waxaa lagu heshiiyaa iibsadaha iyo iibiyaha dibadda madasha, {brand}-na qayb kama aha. Haddii dilaal ka caawiyo iibinta guri, komishankiisu waa boqolkiiba lagu heshiiyay ee qiimaha iibka ugu dambeeya. Wuxuu waajib noqdaa marka milkiiluhu guriga u calaamadeeyo in loo iibiyay iibsade dilaalku keenay, milkiiluhuna si toos ah ayuu dilaalka ugu bixiyaa. Maamulaha madashu wuxuu xalliyaa khilaaf kasta oo arrintaas ku saabsan isagoo eegaya caddaynta.",
+          "Dhinac walba wuxuu mas'uul ka yahay canshuurihiisa komishanka.",
         ],
       },
       {
         heading: "10. Dayactirka iyo hawlaha",
         body: [
-          "Codsiyada waxaa loo diraa kooxda hantida, oo u xilsaari karta shaqaale ama bixiyayaal adeeg oo dibadeed. Kharashyada ka badan xadka ansixinta milkiilaha waxay sugaan go'aanka milkiilaha.",
-          "Madashu ma aha adeeg degdeg ah. Haddii qof khatar ku jiro, marka hore wac adeegyada gargaarka degdegga ah.",
+          "Codsiyadu waxay aadaan kooxda hantida, oo u xilsaari karta shaqaale ama bixiyayaal adeeg oo dibadda ah. Kharashyada ka badan xadka oggolaanshaha milkiilaha waxay sugayaan go'aanka milkiilaha, kharash kama dambays ah oo qiimeynta ka badan in ka badan 10% wuxuu u baahan yahay rasiid iyo ansixin. Bixiyaha adeegga waxaa lagu calaamadeeyaa la bixiyay oo keliya iyadoo jirto tixraac lacag bixin ama rasiid.",
+          "Marka kirayste lagu dallaco dayactir, lacagtu waxay la timaadaa sababta iyo sawirada, kiraystuhuna wuxuu haystaa 7 maalmood uu ku diido; milkiilaha ama maamuluhu markaas way hayaan ama joojiyaan.",
+          "Madashu ma aha adeeg degdeg ah. Haddii qof khatar ku jiro, marka hore wac adeegyada degdegga.",
         ],
       },
       {

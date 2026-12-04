@@ -74,6 +74,7 @@ export async function GET(request: Request) {
         role: user.role,
         privileges: user.privileges ?? [],
         staffTitle: user.staffTitle ?? "",
+        accountType: user.role === "admin" ? (user.accountType ?? "owner") : "",
         managedByOwnerId:
           user.role === "custodian" || user.role === "caretaker"
             ? ((await getManagedOwnerId(String(user._id))) ?? "")
@@ -96,7 +97,13 @@ export async function GET(request: Request) {
     // session, always an app session (Android shares cookies with Chrome).
     const app = isAppRequest(request) || claims.app === true;
     // A session under the cookie's old name is moved to the new name now.
-    if (legacy || shouldRenewSession(claims, app)) {
+    // A role change (member ⇄ tenant, a team request accepted) is carried into
+    // the session at once, so routes that read the role from it agree.
+    if (
+      legacy ||
+      shouldRenewSession(claims, app) ||
+      (claims.role !== undefined && claims.role !== user.role)
+    ) {
       issueSession(response, user, { app });
     }
     return response;

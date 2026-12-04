@@ -11,6 +11,9 @@ import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { InviteTenantDialog } from "@/components/tenants/InviteTenantDialog";
+import { TenantCreditDialog } from "@/components/tenants/TenantCreditDialog";
+import { TenantDepositDialog } from "@/components/tenants/TenantDepositDialog";
+import { TenantLeaseDialog } from "@/components/tenants/TenantLeaseDialog";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -139,6 +142,11 @@ export const TenantsManager = ({
   const [assignUnitId, setAssignUnitId] = useState("");
   const [vacating, setVacating] = useState<Tenant | null>(null);
   const [inviting, setInviting] = useState<Tenant | null>(null);
+  // Credit from overpayments, and refunds (decisions PAY-1, PAY-8).
+  const [crediting, setCrediting] = useState<Tenant | null>(null);
+  // Deposits: recorded, deductions at move-out, settled (decisions DEP-1..DEP-3).
+  const [depositFor, setDepositFor] = useState<Tenant | null>(null);
+  const [leaseFor, setLeaseFor] = useState<Tenant | null>(null);
 
   const assignPropertyId = assigning?.propertyId;
   const {
@@ -257,7 +265,14 @@ export const TenantsManager = ({
         if (result?.temporaryPassword) {
           setCredentials({ phone: phone ?? "", password: result.temporaryPassword });
         }
-        toast.success(t("Tenant added"), { description: t("{name} was added.", { name }) });
+        toast.success(t("Tenant added"), {
+          description: result?.invitationSent
+            ? t(
+                "{name} has an account: they were sent an invitation and become the tenant when they accept.",
+                { name },
+              )
+            : t("{name} was added.", { name }),
+        });
       }
       setDialogOpen(false);
       refetch();
@@ -538,6 +553,17 @@ export const TenantsManager = ({
                               <T>{t.invitedAt ? "Invite again" : "Invite"}</T>
                             </Button>
                           )}
+                          {t.unit && (
+                            <Button size="sm" variant="outline" onClick={() => setLeaseFor(t)}>
+                              <T>{"Lease"}</T>
+                            </Button>
+                          )}
+                          <Button size="sm" variant="outline" onClick={() => setDepositFor(t)}>
+                            <T>{"Deposit"}</T>
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => setCrediting(t)}>
+                            <T>{"Credit"}</T>
+                          </Button>
                           <Button size="sm" variant="outline" onClick={() => openEdit(t)}>
                             <T>{"Edit"}</T>
                           </Button>
@@ -588,6 +614,7 @@ export const TenantsManager = ({
                 id="tenant-name"
                 placeholder={t("e.g. Amina Otieno")}
                 value={form.name}
+                maxLength={120}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
               />
               {formErrors.name && (
@@ -751,6 +778,7 @@ export const TenantsManager = ({
                 rows={2}
                 placeholder={t("Optional notes about this tenant…")}
                 value={form.notes}
+                maxLength={2000}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
               />
             </div>
@@ -958,6 +986,11 @@ export const TenantsManager = ({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {depositFor && (
+        <TenantDepositDialog tenant={depositFor} onClose={() => setDepositFor(null)} />
+      )}
+      {leaseFor && <TenantLeaseDialog tenant={leaseFor} onClose={() => setLeaseFor(null)} />}
+      {crediting && <TenantCreditDialog tenant={crediting} onClose={() => setCrediting(null)} />}
       <InviteTenantDialog
         tenant={inviting}
         onClose={() => setInviting(null)}

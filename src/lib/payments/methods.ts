@@ -66,8 +66,12 @@ export const MANUAL_INVOICE_METHODS = INVOICE_METHODS;
  * Cash needs no proof of payment; every other manual sub-method must carry a
  * transaction code/reference so the payment can be reconciled.
  */
-export function manualMethodRequiresReference(method: InvoiceMethod): boolean {
-  return method !== "Cash";
+/**
+ * Every manual payment needs a reference: the transaction code, or for cash
+ * the receipt number given to the tenant (decision PAY-2, 2026-12-03).
+ */
+export function manualMethodRequiresReference(_method: InvoiceMethod): boolean {
+  return true;
 }
 
 export interface PaymentMethodAvailability {

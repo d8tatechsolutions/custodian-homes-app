@@ -181,11 +181,13 @@ export const taskActions = {
     apiRequest<MaintenanceTask>(`/api/v1/tasks/${id}/attachments`, { method: "POST", json: body }),
   quote: (id: string, body: { amount: number; note?: string }) =>
     apiRequest<MaintenanceTask>(`/api/v1/tasks/${id}/quote`, { method: "POST", json: body }),
-  approval: (id: string, body: { decision: "approve" | "reject"; note?: string }) =>
-    apiRequest<MaintenanceTask>(`/api/v1/tasks/${id}/approval`, { method: "POST", json: body }),
+  approval: (
+    id: string,
+    body: { decision: "approve" | "reject"; note?: string; target?: "quote" | "overrun" },
+  ) => apiRequest<MaintenanceTask>(`/api/v1/tasks/${id}/approval`, { method: "POST", json: body }),
   cost: (id: string, body: Record<string, unknown>) =>
     apiRequest<MaintenanceTask>(`/api/v1/tasks/${id}/cost`, { method: "PATCH", json: body }),
-  billTenant: (id: string, body: { amount?: number; tenantId?: string } = {}) =>
+  billTenant: (id: string, body: { amount?: number; tenantId?: string; reason: string }) =>
     apiRequest<MaintenanceTask>(`/api/v1/tasks/${id}/bill-tenant`, { method: "POST", json: body }),
   comment: (id: string, message: string) =>
     apiRequest<{ ok: true }>(`/api/v1/tasks/${id}/activity`, { method: "POST", json: { message } }),

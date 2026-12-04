@@ -2,6 +2,7 @@ import type { Role } from "@/lib/permissions";
 
 /** Every role known to the platform. */
 export const USER_ROLES = [
+  "member",
   "tenant",
   "caretaker",
   "custodian",
@@ -18,6 +19,7 @@ export type UserRole = (typeof USER_ROLES)[number];
  * the audited CLI (`scripts/grant-system-admin.ts`).
  */
 export const ASSIGNABLE_ROLES = [
+  "member",
   "tenant",
   "caretaker",
   "custodian",

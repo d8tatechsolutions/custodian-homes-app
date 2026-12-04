@@ -196,24 +196,33 @@ describe("POST /api/v1/tenant/me/invoices/[id]/pay-initiate", () => {
     await expect(json(res)).resolves.toEqual({ error: "Draft invoices cannot be paid online" });
   });
 
-  it("409 for a partially-paid invoice", async () => {
-    user.findById.mockReturnValue(buildQuery(tenantUser("partial")));
-    tenantStub.find.mockReturnValue(buildQuery([{ _id: TENANT_A }]));
-    invoiceStub.findOne.mockReturnValue(
-      buildQuery(
-        makeInvoice({ _id: INVOICE_ID, tenantId: TENANT_A, status: "pending", amountPaid: 5000 }),
-      ),
+  it("a partly paid invoice can pay the rest online (decision PAY-5)", async () => {
+    stubPaystackCheckout();
+    const actor = tenantUser("partial");
+    standardStubs(actor);
+    invoiceStub.findOne.mockReturnValue(buildQuery({ ...pendingInvoice(), amountPaid: 5000 }));
+    paymentStub.create.mockResolvedValue(
+      makePayment({
+        _id: makeObjectId("payment"),
+        invoiceId: INVOICE_ID,
+        tenantId: TENANT_A,
+        status: "pending",
+      }),
     );
+    paymentStub.updateOne.mockResolvedValue(undefined);
     const res = await POST(
       buildRequest(`/api/v1/tenant/me/invoices/${INVOICE_ID}/pay-initiate`, {
         method: "POST",
-        token: signToken(tenantUser("partial")._id),
+        token: signToken(actor._id),
         body: {},
       }),
       withParams(INVOICE_ID),
     );
-    expect(res.status).toBe(409);
-    await expect(json(res)).resolves.toEqual({ error: "Invoice is not payable online" });
+    expect(res.status).toBe(200);
+    // Only the rest is charged.
+    expect(paymentStub.create).toHaveBeenCalledWith(
+      expect.objectContaining({ amountMinor: 2000000 }),
+    );
   });
 
   it("503 when Paystack keys are not configured", async () => {

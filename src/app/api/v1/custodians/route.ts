@@ -31,7 +31,7 @@ const INVITE_EMAIL_WARNING =
 const custodianInviteSchema = z
   .object({
     email: z.string().trim().toLowerCase().email().optional(),
-    name: z.string().trim().min(1).optional(),
+    name: z.string().max(120).trim().min(1).optional(),
     phone: z.string().optional(),
     // Only meaningful for system-admin invites (bind to a specific owner).
     ownerId: z.string().trim().optional(),
@@ -230,9 +230,20 @@ export async function POST(request: NextRequest) {
     });
 
   if (existing) {
-    if (existing.role !== "custodian") {
+    // A member can be asked to join too: accepting makes them a custodian
+    // (decision 2026-12-03).
+    if (existing.role !== "custodian" && existing.role !== "member") {
       return NextResponse.json(
         { error: "Contact is already registered to a non-custodian account" },
+        { status: 409 },
+      );
+    }
+    if (
+      existing.role === "member" &&
+      (existing.isActive === false || existing.isVerified === false)
+    ) {
+      return NextResponse.json(
+        { error: "This person's account isn't confirmed yet. Ask them to confirm it first." },
         { status: 409 },
       );
     }

@@ -3488,4 +3488,1143 @@ export const SW: Readonly<Record<string, string>> = {
   "Not published on Find a Home": "Haikuchapishwa kwenye Tafuta Nyumba",
   "The listing changed while it was being checked. Publish it again.":
     "Tangazo lilibadilika wakati likikaguliwa. Lichapishe tena.",
+  Member: "Mwanachama",
+  "Members only": "Wanachama pekee",
+  "Home search": "Kutafuta nyumba",
+  "Rent history": "Historia ya kodi",
+  "Find a home to rent or buy, book visits and apply.":
+    "Tafuta nyumba ya kukodisha au kununua, panga ziara na utume maombi.",
+  "Manage your properties, tenants, rent and staff.":
+    "Simamia mali zako, wapangaji, kodi na wafanyakazi.",
+  "Tenants, custodians and caretakers join when an owner invites them.":
+    "Wapangaji, wasimamizi na watunzaji hujiunga mmiliki anapowaalika.",
+  "Join to find a home, or to manage your properties.":
+    "Jiunge ili utafute nyumba, au usimamie mali zako.",
+  "Only member and tenant accounts can apply for a home.":
+    "Akaunti za wanachama na wapangaji pekee ndizo zinaweza kuomba nyumba.",
+  "Only member and tenant accounts can book visits":
+    "Akaunti za wanachama na wapangaji pekee ndizo zinaweza kupanga ziara",
+  "Only member and tenant accounts can apply for a home":
+    "Akaunti za wanachama na wapangaji pekee ndizo zinaweza kuomba nyumba",
+  "Sign in or create a free account to apply.": "Ingia au fungua akaunti ya bure ili kuomba.",
+  "These are kept in this browser only. Sign in to keep them on all your devices.":
+    "Hizi zimehifadhiwa kwenye kivinjari hiki pekee. Ingia ili uzihifadhi kwenye vifaa vyako vyote.",
+  "These are kept on this device only. Saved homes are added to an account only when a member or tenant signs in.":
+    "Hizi zimehifadhiwa kwenye kifaa hiki pekee. Nyumba zilizohifadhiwa huongezwa kwenye akaunti tu mwanachama au mpangaji anapoingia.",
+  "You joined {name}'s team": "Umejiunga na timu ya {name}",
+  "Invitation sent to {name}": "Mwaliko umetumwa kwa {name}",
+  "They have an account and become the tenant when they accept.":
+    "Wana akaunti na watakuwa mpangaji watakapokubali.",
+  "{name} has an account: they were sent an invitation and become the tenant when they accept.":
+    "{name} ana akaunti: ametumiwa mwaliko na atakuwa mpangaji atakapokubali.",
+  "Welcome back, {name}": "Karibu tena, {name}",
+  "Find a home, book visits and follow your applications.":
+    "Tafuta nyumba, panga ziara na ufuatilie maombi yako.",
+  "Homes to rent, with visits you can book.": "Nyumba za kukodisha, zenye ziara unazoweza kupanga.",
+  "Your visits": "Ziara zako",
+  "Your applications": "Maombi yako",
+  "Homes you applied for, and the answers.": "Nyumba ulizoomba, na majibu.",
+  "Visits, applications, invitations and more.": "Ziara, maombi, mialiko na mengineyo.",
+  "Changes to your account.": "Mabadiliko kwenye akaunti yako.",
+  "{title} removed from your applications.": "{title} imeondolewa kwenye maombi yako.",
+  "Decided {date}": "Iliamuliwa {date}",
+  "Loading your applications…": "Inapakia maombi yako…",
+  "You are now the tenant of {home}": "Sasa wewe ni mpangaji wa {home}",
+  "Invitation declined": "Mwaliko umekataliwa",
+  "Could not answer the invitation": "Imeshindikana kujibu mwaliko",
+  "Tenancy invitations": "Mialiko ya upangaji",
+  "Tenancy invitation": "Mwaliko wa upangaji",
+  "Tenancy invitation answered": "Mwaliko wa upangaji umejibiwa",
+  "Tenancy invitation accepted": "Mwaliko wa upangaji umekubaliwa",
+  "Tenancy invitation declined": "Mwaliko wa upangaji umekataliwa",
+  "You were added as the tenant of {home}.": "Umeongezwa kama mpangaji wa {home}.",
+  "You were added as the tenant of {home}. Accept or decline from your dashboard.":
+    "Umeongezwa kama mpangaji wa {home}. Kubali au kataa kwenye dashibodi yako.",
+  "You were added as the tenant of {home}. Nothing changes on your account until you accept.":
+    "Umeongezwa kama mpangaji wa {home}. Hakuna kinachobadilika kwenye akaunti yako hadi ukubali.",
+  "You have a tenancy invitation": "Una mwaliko wa upangaji",
+  "Review the invitation": "Kagua mwaliko",
+  "{name} accepted and is now the tenant of {home}.":
+    "{name} amekubali na sasa ni mpangaji wa {home}.",
+  "{name} declined the tenancy of {home}.": "{name} amekataa upangaji wa {home}.",
+  "a home": "nyumba",
+  "This invitation is no longer open.": "Mwaliko huu haupo wazi tena.",
+  "Choose accept or decline": "Chagua kukubali au kukataa",
+  "This person's account isn't confirmed yet. Ask them to confirm it first.":
+    "Akaunti ya mtu huyu bado haijathibitishwa. Mwombe aithibitishe kwanza.",
+  "An inactive account with this email or phone already exists":
+    "Akaunti isiyotumika yenye barua pepe au simu hii tayari ipo",
+  "Get started as a member": "Anza kama mwanachama",
+  "Balance due": "Salio linalodaiwa",
+  "View and request": "Tazama na uombe",
+  "View property": "Tazama mali",
+  "Property manager": "Msimamizi wa mali",
+  Developer: "Mjenzi",
+  Management: "Usimamizi",
+  "Managed by you": "Inasimamiwa nawe",
+  Cash: "Pesa taslimu",
+  "Bank transfer": "Uhamisho wa benki",
+  "M-Pesa": "M-Pesa",
+  Statement: "Taarifa",
+  Month: "Mwezi",
+  How: "Vipi",
+  "Run properties for owners: tenants, rent, staff and owner statements.":
+    "Simamia mali kwa niaba ya wamiliki: wapangaji, kodi, wafanyakazi na taarifa za wamiliki.",
+  "Sell new homes: projects, price lists, reservations and payment plans.":
+    "Uza nyumba mpya: miradi, orodha za bei, uhifadhi na mipango ya malipo.",
+  "Join to find a home, or to manage, run or sell properties.":
+    "Jiunge ili utafute nyumba, au usimamie, uendeshe au uuze mali.",
+  "Run homes for many owners, with your own team and monthly owner statements.":
+    "Simamia nyumba za wamiliki wengi, ukiwa na timu yako na taarifa za kila mwezi za wamiliki.",
+  "Sell new homes off-plan: projects, reservations and payment plans.":
+    "Uza nyumba mpya kabla hazijakamilika: miradi, uhifadhi na mipango ya malipo.",
+  "Get started as a property manager": "Anza kama msimamizi wa mali",
+  "Get started as a developer": "Anza kama mjenzi",
+  "Management request": "Ombi la usimamizi",
+  "Management request answered": "Ombi la usimamizi limejibiwa",
+  "Management ended": "Usimamizi umekwisha",
+  "Money sent on": "Pesa zilizotumwa",
+  "{owner} asked you to manage {home}. Accept or decline on your Management page.":
+    "{owner} amekuomba usimamie {home}. Kubali au kataa kwenye ukurasa wako wa Usimamizi.",
+  "You have a management request": "Una ombi la usimamizi",
+  "{owner} asked you to manage {home} for a fee of {fee}% of the rent collected. Nothing changes until you accept.":
+    "{owner} amekuomba usimamie {home} kwa ada ya {fee}% ya kodi iliyokusanywa. Hakuna kinachobadilika hadi ukubali.",
+  "Your management of {home} has ended.": "Usimamizi wako wa {home} umekwisha.",
+  "Manager accepted": "Msimamizi amekubali",
+  "Manager declined": "Msimamizi amekataa",
+  "{manager} now manages {home}.": "{manager} sasa anasimamia {home}.",
+  "{manager} declined to manage {home}.": "{manager} amekataa kusimamia {home}.",
+  "Money sent to you": "Pesa zimetumwa kwako",
+  "{name} recorded KES {amount} sent to you for {month}. Confirm it on your Management page.":
+    "{name} amerekodi KES {amount} zilizotumwa kwako kwa {month}. Thibitisha kwenye ukurasa wako wa Usimamizi.",
+  "Remittance confirmed": "Malipo yamethibitishwa",
+  "Remittance disputed": "Malipo yamepingwa",
+  "The owner confirmed the money you sent for {month}.":
+    "Mmiliki amethibitisha pesa ulizotuma kwa {month}.",
+  "The owner disputed the money you recorded for {month}.":
+    "Mmiliki amepinga pesa ulizorekodi kwa {month}.",
+  "Rent on this property is paid to the owner, so there is nothing to send on.":
+    "Kodi ya mali hii hulipwa kwa mmiliki, kwa hivyo hakuna cha kutuma.",
+  "The date can't be in the future": "Tarehe haiwezi kuwa ya baadaye",
+  "This record can't be changed now": "Rekodi hii haiwezi kubadilishwa sasa",
+  "Choose confirm or dispute": "Chagua kuthibitisha au kupinga",
+  "Choose the month": "Chagua mwezi",
+  "Choose an action": "Chagua kitendo",
+  "Check the details": "Kagua maelezo",
+  "No property manager account was found for that contact.":
+    "Hakuna akaunti ya msimamizi wa mali iliyopatikana kwa mawasiliano hayo.",
+  "You can't appoint yourself.": "Huwezi kujiteua mwenyewe.",
+  "This property already has a manager or an open appointment.":
+    "Mali hii tayari ina msimamizi au uteuzi ulio wazi.",
+  "This request is no longer open.": "Ombi hili halipo wazi tena.",
+  "This appointment has already ended.": "Uteuzi huu tayari umekwisha.",
+  "Could not update the appointment": "Imeshindikana kusasisha uteuzi",
+  "You now manage this property": "Sasa unasimamia mali hii",
+  Managing: "Inasimamiwa",
+  "Manager: {name}": "Msimamizi: {name}",
+  "Fee {fee}% of rent collected": "Ada {fee}% ya kodi iliyokusanywa",
+  "Rent paid to the manager": "Kodi hulipwa kwa msimamizi",
+  "Rent paid to the owner": "Kodi hulipwa kwa mmiliki",
+  "Ended {date}": "Imekwisha {date}",
+  "Enter the manager's email or phone": "Weka barua pepe au simu ya msimamizi",
+  "The fee is a percentage from 0 to 100": "Ada ni asilimia kuanzia 0 hadi 100",
+  "The manager becomes responsible once they accept.": "Msimamizi huwajibika mara akikubali.",
+  "Manager's email or phone": "Barua pepe au simu ya msimamizi",
+  "Management fee (% of rent collected)": "Ada ya usimamizi (% ya kodi iliyokusanywa)",
+  "Tenants pay rent to": "Wapangaji hulipa kodi kwa",
+  "My account": "Akaunti yangu",
+  "The manager's account": "Akaunti ya msimamizi",
+  "Tenants pay into the manager's M-Pesa. The manager records the money they send you and you confirm it.":
+    "Wapangaji hulipa kwenye M-Pesa ya msimamizi. Msimamizi hurekodi pesa anazokutumia na wewe unathibitisha.",
+  "Tenants pay into your account. The statement shows the fee you owe the manager.":
+    "Wapangaji hulipa kwenye akaunti yako. Taarifa inaonyesha ada unayomdai msimamizi.",
+  "{name} and the staff they put on {home} lose access now. Their open tasks go back to your team or to you.":
+    "{name} na wafanyakazi aliowaweka kwenye {home} wanapoteza ufikiaji sasa. Kazi zao zilizo wazi zinarudi kwa timu yako au kwako.",
+  "The manager": "Msimamizi",
+  "this property": "mali hii",
+  "Managers of your properties": "Wasimamizi wa mali zako",
+  "Appoint a property manager to run a property for you. They accept first; you can end it at any time.":
+    "Teua msimamizi wa mali aendeshe mali kwa niaba yako. Anakubali kwanza; unaweza kuumaliza wakati wowote.",
+  "Appoint a manager": "Teua msimamizi",
+  "Properties you manage": "Mali unazosimamia",
+  "Owners' requests to you, and the properties you run for them. Accepted properties appear in your Portfolio.":
+    "Maombi ya wamiliki kwako, na mali unazowaendeshea. Mali zilizokubaliwa huonekana kwenye Portfolio yako.",
+  "No managers yet.": "Bado hakuna wasimamizi.",
+  "No owner has asked you to manage a property yet.":
+    "Bado hakuna mmiliki aliyekuomba usimamie mali.",
+  "End management": "Maliza usimamizi",
+  "End management?": "Maliza usimamizi?",
+  "Appoint a property manager": "Teua msimamizi wa mali",
+  "They must have a Property manager account. They can do everything you can on this property except sell or delete it, approve brokers, or end the appointment.":
+    "Lazima wawe na akaunti ya Msimamizi wa mali. Wanaweza kufanya kila kitu unachoweza kwenye mali hii isipokuwa kuiuza au kuifuta, kuidhinisha madalali, au kumaliza uteuzi.",
+  "Enter the amount": "Weka kiasi",
+  "Recorded. The owner will confirm it.": "Imerekodiwa. Mmiliki ataithibitisha.",
+  "Could not record it": "Imeshindikana kuirekodi",
+  "Could not save your answer": "Imeshindikana kuhifadhi jibu lako",
+  "Reference (M-Pesa or bank)": "Kumbukumbu (M-Pesa au benki)",
+  "Sent on": "Ilitumwa tarehe",
+  "Owner statement": "Taarifa ya mmiliki",
+  "Could not load the statement.": "Imeshindikana kupakia taarifa.",
+  "Money sent to the owner": "Pesa zilizotumwa kwa mmiliki",
+  "Nothing recorded for this month.": "Hakuna kilichorekodiwa mwezi huu.",
+  "Rent and charges billed": "Kodi na ada zilizotozwa",
+  "Collected from tenants": "Zilizokusanywa kutoka kwa wapangaji",
+  "Of which rent": "Kati ya hizo kodi",
+  "Management fee": "Ada ya usimamizi",
+  "Repairs paid by the owner": "Matengenezo yaliyolipwa na mmiliki",
+  "Already sent to the owner": "Tayari zimetumwa kwa mmiliki",
+  "Still to send to the owner": "Bado kutumwa kwa mmiliki",
+  "Fee due to the manager": "Ada anayodaiwa msimamizi",
+  "Tenants pay the manager. Collected less the fee and repairs is the owner's; the manager records what they send.":
+    "Wapangaji humlipa msimamizi. Zilizokusanywa ukiondoa ada na matengenezo ni za mmiliki; msimamizi hurekodi anachotuma.",
+  "Tenants pay the owner. The owner pays the manager the fee outside the platform.":
+    "Wapangaji humlipa mmiliki. Mmiliki humlipa msimamizi ada nje ya jukwaa.",
+  "Property managers who run your properties, and the properties you run for others.":
+    "Wasimamizi wanaoendesha mali zako, na mali unazoendesha kwa ajili ya wengine.",
+  "Only the property's owner can give owner-level access":
+    "Mmiliki wa mali pekee ndiye anaweza kutoa ufikiaji wa kiwango cha mmiliki",
+  "Saved, not published yet": "Imehifadhiwa, bado haijachapishwa",
+  "Verify your account before anything goes public. Send your documents in Settings, Verification.":
+    "Thibitisha akaunti yako kabla chochote hakijaonekana hadharani. Tuma hati zako kwenye Mipangilio, Uthibitishaji.",
+  "Business registration number": "Nambari ya usajili wa biashara",
+  "EARB registration number": "Nambari ya usajili wa EARB",
+  "What is missing or wrong? The account sees this.":
+    "Ni nini kinakosekana au si sahihi? Mwenye akaunti ataona hili.",
+  Verified: "Imethibitishwa",
+  "Nobody is waiting to be verified.": "Hakuna anayesubiri kuthibitishwa.",
+  "Nothing here yet.": "Bado hakuna kitu hapa.",
+  "Send back": "Rudisha",
+  "Your documents are being checked": "Hati zako zinakaguliwa",
+  "Verify your account": "Thibitisha akaunti yako",
+  "Send documents": "Tuma hati",
+  "Could not save your documents": "Imeshindikana kuhifadhi hati zako",
+  or: "au",
+  "Your account is verified. Your listings can go public.":
+    "Akaunti yako imethibitishwa. Matangazo yako yanaweza kuonekana hadharani.",
+  "Not approved yet": "Bado haijaidhinishwa",
+  "Update your documents and send them again.": "Sasisha hati zako na uzitume tena.",
+  "No documents yet.": "Bado hakuna hati.",
+  "Still needed": "Bado zinahitajika",
+  "Upload a photo or PDF": "Pakia picha au PDF",
+  "Send for checking": "Tuma ikaguliwe",
+  "Account to verify": "Akaunti ya kuthibitisha",
+  "{name} sent documents to be verified.": "{name} ametuma hati zithibitishwe.",
+  "Custodian Homes verified your account. Your listings can now go public.":
+    "Custodian Homes imethibitisha akaunti yako. Matangazo yako sasa yanaweza kuonekana hadharani.",
+  "Custodian Homes could not verify your account.":
+    "Custodian Homes haikuweza kuthibitisha akaunti yako.",
+  "Your account is verified": "Akaunti yako imethibitishwa",
+  "Verification not approved": "Uthibitishaji haukuidhinishwa",
+  "Account verification": "Uthibitishaji wa akaunti",
+  Verification: "Uthibitishaji",
+  Verifications: "Uthibitishaji",
+  "Your documents, checked before anything you list goes public.":
+    "Hati zako, zinazokaguliwa kabla chochote unachotangaza hakijaonekana hadharani.",
+  "Owners, property managers and developers waiting to be checked before their listings go public.":
+    "Wamiliki, wasimamizi wa mali na wajenzi wanaosubiri kukaguliwa kabla matangazo yao hayajaonekana hadharani.",
+  "Account verified": "Akaunti imethibitishwa",
+  "Sent back to the account": "Imerudishwa kwa akaunti",
+  "Full legal name": "Jina kamili la kisheria",
+  "Registered business name": "Jina la biashara lililosajiliwa",
+  "Sent. We will let you know when it is checked.": "Imetumwa. Tutakujulisha ikikaguliwa.",
+  "Saved. Send it when ready.": "Imehifadhiwa. Tuma ukiwa tayari.",
+  "Custodian Homes is checking your documents. You can keep working; nothing goes public until it is done.":
+    "Custodian Homes inakagua hati zako. Unaweza kuendelea kufanya kazi; hakuna kinachoonekana hadharani hadi ikamilike.",
+  "Send a photo or PDF of your ID and of your title deed (or sale agreement). We check them before your homes can go public.":
+    "Tuma picha au PDF ya kitambulisho chako na hati yako ya umiliki (au mkataba wa mauzo). Tunazikagua kabla nyumba zako hazijaonekana hadharani.",
+  "Send your business registration and your EARB certificate, with the numbers. We check them before properties you list can go public.":
+    "Tuma usajili wa biashara yako na cheti chako cha EARB, pamoja na nambari. Tunavikagua kabla mali unazotangaza hazijaonekana hadharani.",
+  "Send your business registration certificate and number. We check it before your projects can go public.":
+    "Tuma cheti na nambari ya usajili wa biashara yako. Tunakikagua kabla miradi yako haijaonekana hadharani.",
+  "National ID or passport": "Kitambulisho cha taifa au pasipoti",
+  "Title deed": "Hati ya umiliki",
+  "Sale agreement or other proof of ownership":
+    "Mkataba wa mauzo au uthibitisho mwingine wa umiliki",
+  "Business registration certificate": "Cheti cha usajili wa biashara",
+  "Estate Agents Registration Board (EARB) certificate":
+    "Cheti cha Bodi ya Usajili wa Mawakala wa Mali (EARB)",
+  "Other document": "Hati nyingine",
+  "Everything works privately now. Send your documents so your listings can go public.":
+    "Kila kitu kinafanya kazi kwa faragha sasa. Tuma hati zako ili matangazo yako yaonekane hadharani.",
+  "You can keep working. Your listings go public once Custodian Homes has checked your account.":
+    "Unaweza kuendelea kufanya kazi. Matangazo yako yataonekana hadharani Custodian Homes ikishakagua akaunti yako.",
+  "Your documents were not approved. See why and send them again.":
+    "Hati zako hazikuidhinishwa. Ona sababu na uzitume tena.",
+  "Your account is already verified.": "Akaunti yako tayari imethibitishwa.",
+  "Your documents are being checked. You can change them once we answer.":
+    "Hati zako zinakaguliwa. Unaweza kuzibadilisha tukishajibu.",
+  "Documents must be uploaded through the app": "Hati lazima zipakiwe kupitia programu",
+  "Add every document the list asks for, then send.":
+    "Ongeza kila hati inayoombwa kwenye orodha, kisha tuma.",
+  "Enter your full legal or business name.": "Weka jina lako kamili la kisheria au la biashara.",
+  "Enter your EARB registration number.": "Weka nambari yako ya usajili wa EARB.",
+  "Enter your business registration number.": "Weka nambari ya usajili wa biashara yako.",
+  "Your documents are being checked.": "Hati zako zinakaguliwa.",
+  "This account is not waiting to be checked.": "Akaunti hii haisubiri kukaguliwa.",
+  "Say what is missing or wrong": "Sema kinachokosekana au kisicho sahihi",
+  "Choose approve or reject": "Chagua kuidhinisha au kukataa",
+  Developments: "Miradi ya ujenzi",
+  "Projects for sale: prices, reservations, payment plans, updates and handover.":
+    "Miradi ya kuuza: bei, uhifadhi, mipango ya malipo, taarifa na makabidhiano.",
+  Purchases: "Ununuzi",
+  "Homes you reserved in new developments, and your payment plans.":
+    "Nyumba ulizohifadhi katika miradi mipya, na mipango yako ya malipo.",
+  "Projects you sell for developers. The developer credits you when a buyer you brought reserves.":
+    "Miradi unayouza kwa niaba ya wajenzi. Mjenzi anakupa sifa mnunuzi uliyemleta anapohifadhi.",
+  "Reservation request": "Ombi la kuhifadhi",
+  "{name} asked to reserve {home} in {project}.":
+    "{name} ameomba kuhifadhi {home} katika {project}.",
+  "Home no longer available": "Nyumba haipatikani tena",
+  "{home} in {project} was reserved by another buyer.":
+    "{home} katika {project} imehifadhiwa na mnunuzi mwingine.",
+  "Reservation confirmed": "Uhifadhi umethibitishwa",
+  "{home} in {project} is reserved for you. Your payment plan is on your Purchases page.":
+    "{home} katika {project} imehifadhiwa kwa ajili yako. Mpango wako wa malipo uko kwenye ukurasa wa Ununuzi.",
+  "Your home is sold to you": "Nyumba imeuzwa kwako",
+  "{home} in {project} is marked sold to you.":
+    "{home} katika {project} imewekwa alama kuwa imeuzwa kwako.",
+  "the project": "mradi",
+  "You can sell a new development": "Unaweza kuuza mradi mpya",
+  "You were added as a broker for {project} at {rate}% commission.":
+    "Umeongezwa kama dalali wa {project} kwa kamisheni ya {rate}%.",
+  "A building is offered to you": "Jengo limetolewa kwako",
+  "The developer of {project} wants to hand the building over to you. Accept it on your Management page.":
+    "Mjenzi wa {project} anataka kukukabidhi jengo. Likubali kwenye ukurasa wako wa Usimamizi.",
+  "Handover accepted": "Makabidhiano yamekubaliwa",
+  "{project} now belongs to its new owner.": "{project} sasa ni mali ya mmiliki wake mpya.",
+  "KES {amount} was due on {date}. Please pay the developer and keep your reference.":
+    "KES {amount} ilikuwa inadaiwa tarehe {date}. Tafadhali mlipe mjenzi na uhifadhi kumbukumbu yako.",
+  "KES {amount} is due on {date}.": "KES {amount} inadaiwa tarehe {date}.",
+  "Instalment due": "Awamu inadaiwa",
+  "Instalment overdue": "Awamu imechelewa",
+  "{rate}% commission": "Kamisheni {rate}%",
+  "No developer has added you to a project yet.": "Bado hakuna mjenzi aliyekuongeza kwenye mradi.",
+  "Open the project page": "Fungua ukurasa wa mradi",
+  "The developer will confirm it and agree the deposit with you.":
+    "Mjenzi ataithibitisha na kukubaliana nawe kuhusu amana.",
+  "{value}% of the price": "{value}% ya bei",
+  "Completion {date}": "Kukamilika {date}",
+  "Verified developer": "Mjenzi aliyethibitishwa",
+  "the rest in instalments. Number of instalments: {n}. Months between them: {m}.":
+    "kiasi kilichobaki kwa awamu. Idadi ya awamu: {n}. Miezi kati yake: {m}.",
+  "Reserve {unit}": "Hifadhi {unit}",
+  "Price {price}. The developer confirms the reservation and the deposit with you.":
+    "Bei {price}. Mjenzi anathibitisha uhifadhi na amana pamoja nawe.",
+  "A message to the developer (optional)": "Ujumbe kwa mjenzi (si lazima)",
+  "This project is not on the Marketplace": "Mradi huu haupo Sokoni",
+  "Back to the Marketplace": "Rudi Sokoni",
+  "Ready to move in": "Tayari kuhamia",
+  "New development": "Mradi mpya",
+  "New developments": "Miradi mipya",
+  "Booking deposit": "Amana ya kuhifadhi",
+  "Payment plan": "Mpango wa malipo",
+  Reserve: "Hifadhi",
+  "Only member and tenant accounts can reserve a home.":
+    "Akaunti za wanachama na wapangaji pekee ndizo zinaweza kuhifadhi nyumba.",
+  Progress: "Maendeleo",
+  "Project created. Set the prices next.": "Mradi umeundwa. Weka bei sasa.",
+  "Give the project a name": "Upe mradi jina",
+  "Could not create the project": "Imeshindikana kuunda mradi",
+  "Project name": "Jina la mradi",
+  "Expected completion": "Tarehe ya kukamilika inayotarajiwa",
+  "Percentage of the price": "Asilimia ya bei",
+  "Fixed amount (KES)": "Kiasi maalum (KES)",
+  "Instalments after the deposit": "Awamu baada ya amana",
+  "Every (months)": "Kila (miezi)",
+  Percent: "Asilimia",
+  "New project": "Mradi mpya",
+  "No projects yet.": "Bado hakuna miradi.",
+  "Turn one of your properties into a project for sale.":
+    "Geuza moja ya mali zako kuwa mradi wa kuuza.",
+  "Create project": "Unda mradi",
+  "Build the property first (Portfolio, New property, then its blocks and units). Then make it a project here: set prices, publish it on the Marketplace, confirm reservations and record payments.":
+    "Jenga mali kwanza (Portfolio, Mali mpya, kisha vitalu na vyumba vyake). Kisha ifanye mradi hapa: weka bei, ichapishe Sokoni, thibitisha uhifadhi na urekodi malipo.",
+  "Could not answer the handover": "Imeshindikana kujibu makabidhiano",
+  "Buildings offered to you": "Majengo uliyotolewa",
+  "{developer} wants to hand {project} over to you. Accepting makes you its owner.":
+    "{developer} anataka kukukabidhi {project}. Ukikubali unakuwa mmiliki wake.",
+  "A developer": "Mjenzi",
+  "The building is now yours. It is in your Portfolio.":
+    "Jengo sasa ni lako. Liko kwenye Portfolio yako.",
+  "Offer declined": "Ofa imekataliwa",
+  "From {price}": "Kuanzia {price}",
+  "All units reserved": "Vyumba vyote vimehifadhiwa",
+  "{available} of {total} available": "{available} kati ya {total} vinapatikana",
+  "{count} to answer": "{count} za kujibu",
+  "Not for sale": "Haiuzwi",
+  Let: "Imekodishwa",
+  "Price of {unit}": "Bei ya {unit}",
+  "Broker who brought the buyer": "Dalali aliyemleta mnunuzi",
+  "No broker": "Hakuna dalali",
+  "Still owed: {amount}": "Bado inadaiwa: {amount}",
+  Deposit: "Amana",
+  "Instalment {n}": "Awamu {n}",
+  "Paid on": "Ililipwa tarehe",
+  "Reason (the buyer sees this)": "Sababu (mnunuzi ataiona)",
+  "Title, for example: Roof finished on Block A": "Kichwa, kwa mfano: Paa limekamilika Kitalu A",
+  "What changed on site": "Kilichobadilika kwenye eneo la ujenzi",
+  "Broker's email or phone": "Barua pepe au simu ya dalali",
+  "Commission %": "Kamisheni %",
+  "Offered to {name}. Waiting for them to accept.": "Imetolewa kwa {name}. Inasubiri akubali.",
+  "New owner's email or phone": "Barua pepe au simu ya mmiliki mpya",
+  Unpublish: "Ondoa uchapishaji",
+  "Publish on the Marketplace": "Chapisha Sokoni",
+  "Mark completed": "Weka alama kuwa umekamilika",
+  Prices: "Bei",
+  Reservations: "Uhifadhi",
+  Updates: "Taarifa",
+  Handover: "Makabidhiano",
+  "This property has no units yet. Add blocks and units from its Structure page.":
+    "Mali hii bado haina vyumba. Ongeza vitalu na vyumba kwenye ukurasa wake wa Muundo.",
+  "Leave a price empty to keep that unit off sale (for example to let it).":
+    "Acha bei wazi ili chumba hicho kisiuzwe (kwa mfano ili kukodisha).",
+  "Save prices": "Hifadhi bei",
+  "Prices saved": "Bei zimehifadhiwa",
+  "No reservations yet.": "Bado hakuna uhifadhi.",
+  "Confirm reservation": "Thibitisha uhifadhi",
+  "Cancel reservation": "Ghairi uhifadhi",
+  Back: "Rudi",
+  "Send update to buyers": "Tuma taarifa kwa wanunuzi",
+  "Update sent to your buyers": "Taarifa imetumwa kwa wanunuzi wako",
+  "No updates yet.": "Bado hakuna taarifa.",
+  "Several brokers can sell this project. When you confirm a reservation you choose the broker who brought the buyer; their commission is owed when the unit is sold.":
+    "Madalali kadhaa wanaweza kuuza mradi huu. Unapothibitisha uhifadhi unachagua dalali aliyemleta mnunuzi; kamisheni yake inadaiwa chumba kikiuzwa.",
+  "Broker removed": "Dalali ameondolewa",
+  "No brokers yet.": "Bado hakuna madalali.",
+  "This building was handed over to its new owner.":
+    "Jengo hili limekabidhiwa kwa mmiliki wake mpya.",
+  "When the building is finished, hand it over to an owner account: they become its owner once they accept. First close every open reservation and move any tenants. To keep it and have it run for you, appoint a property manager on the Management page instead.":
+    "Jengo likikamilika, likabidhi kwa akaunti ya mmiliki: anakuwa mmiliki wake akishakubali. Kwanza funga uhifadhi wote ulio wazi na uhamishe wapangaji wowote. Ili ulibakize na liendeshwe kwa niaba yako, teua msimamizi wa mali kwenye ukurasa wa Usimamizi badala yake.",
+  "Offer handover": "Toa makabidhiano",
+  "Handover offered": "Makabidhiano yametolewa",
+  "Paid {paid} · Still to pay {owing}": "Imelipwa {paid} · Bado kulipa {owing}",
+  "Next: {amount} by {date}": "Inayofuata: {amount} kufikia {date}",
+  "You have not reserved a home in a new development yet.":
+    "Bado hujahifadhi nyumba katika mradi mpya.",
+  "See new developments": "Ona miradi mipya",
+  "Waiting for the developer to confirm your reservation and the deposit.":
+    "Inasubiri mjenzi athibitishe uhifadhi wako na amana.",
+  "Pay the developer directly and keep your reference; they record it here. Custodian Homes does not take payments for homes.":
+    "Mlipe mjenzi moja kwa moja na uhifadhi kumbukumbu yako; yeye huirekodi hapa. Custodian Homes haipokei malipo ya nyumba.",
+  "Payments are made to the developer directly, not through Custodian Homes. Keep every reference.":
+    "Malipo hufanywa moja kwa moja kwa mjenzi, si kupitia Custodian Homes. Hifadhi kila kumbukumbu.",
+  "Completed, selling": "Imekamilika, inauzwa",
+  "Handed over": "Imekabidhiwa",
+  Reserved: "Imehifadhiwa",
+  "Marked completed": "Imewekwa alama kuwa imekamilika",
+  "Reserved. The buyer has their payment plan.": "Imehifadhiwa. Mnunuzi ana mpango wake wa malipo.",
+  "Marked sold": "Imewekwa alama kuwa imeuzwa",
+  "Reservation cancelled": "Uhifadhi umeghairiwa",
+  "Reservation not accepted": "Uhifadhi haukukubaliwa",
+  "Only developer accounts can do this.": "Akaunti za wajenzi pekee ndizo zinaweza kufanya hivi.",
+  "Project not found": "Mradi haukupatikana",
+  "Choose one of your own properties": "Chagua moja ya mali zako mwenyewe",
+  "This property already has a project.": "Mali hii tayari ina mradi.",
+  "This project was handed over.": "Mradi huu umekabidhiwa.",
+  "A unit is not in this project": "Chumba kimoja hakimo katika mradi huu",
+  "Enter a price": "Weka bei",
+  "Fix what the check found, then publish again.":
+    "Rekebisha kilichopatikana na ukaguzi, kisha uchapishe tena.",
+  "Add at least one photo": "Ongeza angalau picha moja",
+  "Give at least one unit a price": "Weka bei kwa angalau chumba kimoja",
+  "Sign in with a member account to reserve a home.":
+    "Ingia kwa akaunti ya mwanachama ili kuhifadhi nyumba.",
+  "This home is no longer available.": "Nyumba hii haipatikani tena.",
+  "You already asked for this home.": "Tayari umeomba nyumba hii.",
+  "Reservation not found": "Uhifadhi haukupatikana",
+  "That broker does not sell this project.": "Dalali huyo hauzi mradi huu.",
+  "This reservation can't be changed now.": "Uhifadhi huu hauwezi kubadilishwa sasa.",
+  "Only a confirmed reservation takes payments.":
+    "Ni uhifadhi uliothibitishwa pekee unaopokea malipo.",
+  "Instalment not found": "Awamu haikupatikana",
+  "The date can't be before the reservation": "Tarehe haiwezi kuwa kabla ya uhifadhi",
+  "The amount is more than what is left on this instalment":
+    "Kiasi ni zaidi ya kilichobaki kwenye awamu hii",
+  "The plan changed while you were saving. Try again.":
+    "Mpango umebadilika ulipokuwa ukihifadhi. Jaribu tena.",
+  "Only a confirmed reservation can be sold.": "Ni uhifadhi uliothibitishwa pekee unaoweza kuuzwa.",
+  "No broker account was found for that contact.":
+    "Hakuna akaunti ya dalali iliyopatikana kwa mawasiliano hayo.",
+  "This broker already sells this project.": "Dalali huyu tayari anauza mradi huu.",
+  "Choose another owner account.": "Chagua akaunti nyingine ya mmiliki.",
+  "No owner account was found for that contact.":
+    "Hakuna akaunti ya mmiliki iliyopatikana kwa mawasiliano hayo.",
+  "Finish or close every open reservation first.":
+    "Kamilisha au funga kila uhifadhi ulio wazi kwanza.",
+  "The building still has tenants. Move them first.":
+    "Jengo bado lina wapangaji. Wahamishe kwanza.",
+  "This offer is no longer open.": "Ofa hii haipo wazi tena.",
+  "Sign in to reserve a home": "Ingia ili kuhifadhi nyumba",
+  "Say why": "Sema kwa nini",
+  "Give the update a title": "Upe taarifa kichwa",
+  "Enter the commission": "Weka kamisheni",
+  "Enter the broker's email or phone": "Weka barua pepe au simu ya dalali",
+  "Enter the new owner's email or phone": "Weka barua pepe au simu ya mmiliki mpya",
+  "Choose a home": "Chagua nyumba",
+  "A percentage is at most 100": "Asilimia ni hadi 100",
+  "Project update": "Taarifa ya mradi",
+  Development: "Mradi",
+  Reservation: "Uhifadhi",
+  "Recorded. It counts once the owner or manager confirms it.":
+    "Imerekodiwa. Itahesabiwa mmiliki au msimamizi akiithibitisha.",
+  "Recorded via {method}.": "Imerekodiwa kupitia {method}.",
+  "the selected method": "njia iliyochaguliwa",
+  "Enter the receipt number you gave for this cash payment.":
+    "Weka nambari ya risiti uliyotoa kwa malipo haya ya pesa taslimu.",
+  "Enter the {method} transaction reference, for example the M-Pesa confirmation code.":
+    "Weka kumbukumbu ya muamala wa {method}, kwa mfano nambari ya uthibitisho ya M-Pesa.",
+  "(required)": "(lazima)",
+  "(optional)": "(si lazima)",
+  "Could not update the payment": "Imeshindikana kusasisha malipo",
+  "{paid} of {due} paid": "{paid} kati ya {due} zimelipwa",
+  "Reason (kept in the history)": "Sababu (inahifadhiwa kwenye historia)",
+  "No payments recorded yet.": "Bado hakuna malipo yaliyorekodiwa.",
+  "Reverse payment": "Rudisha malipo",
+  "Decline entry": "Kataa rekodi",
+  "Mark as looked at": "Weka alama kuwa imeangaliwa",
+  "Marked as looked at": "Imewekwa alama kuwa imeangaliwa",
+  Reverse: "Rudisha",
+  "Payments to review": "Malipo ya kukagua",
+  "Payment to review": "Malipo ya kukagua",
+  "Cash to confirm": "Pesa taslimu ya kuthibitisha",
+  "Amount did not match": "Kiasi hakikulingana",
+  "Cash payment to confirm": "Malipo ya pesa taslimu ya kuthibitisha",
+  "A caretaker recorded KES {amount} in cash (receipt {receipt}). Confirm it so it counts.":
+    "Mtunzaji amerekodi KES {amount} kwa pesa taslimu (risiti {receipt}). Ithibitishe ili ihesabiwe.",
+  "Paid KES {paid} online; KES {extra} more than owed is kept as credit.":
+    "Imelipwa KES {paid} mtandaoni; KES {extra} zaidi ya deni zimehifadhiwa kama salio.",
+  "Paid KES {paid} online; KES {left} is still owed.":
+    "Imelipwa KES {paid} mtandaoni; KES {left} bado inadaiwa.",
+  Counted: "Imehesabiwa",
+  "Waiting for confirmation": "Inasubiri uthibitisho",
+  "Not confirmed": "Haijathibitishwa",
+  "Entry declined": "Rekodi imekataliwa",
+  "Payment reversed": "Malipo yamerudishwa",
+  "Enter the receipt number for a cash payment":
+    "Weka nambari ya risiti kwa malipo ya pesa taslimu",
+  "A payment can't be dated in the future": "Malipo hayawezi kuwa na tarehe ya baadaye",
+  "A payment can't be dated before the invoice": "Malipo hayawezi kuwa na tarehe kabla ya ankara",
+  "Enter the date it was paid": "Weka tarehe iliyolipwa",
+  "A caretaker's cash is confirmed by the owner or manager":
+    "Pesa taslimu ya mtunzaji huthibitishwa na mmiliki au msimamizi",
+  "This payment is not waiting for confirmation": "Malipo haya hayasubiri uthibitisho",
+  "The invoice no longer owes this much. Decline this entry instead.":
+    "Ankara haidai kiasi hiki tena. Kataa rekodi hii badala yake.",
+  "Invoice was updated by another request. Try again.":
+    "Ankara imesasishwa na ombi lingine. Jaribu tena.",
+  "Only the owner or the property manager can reverse a payment":
+    "Mmiliki au msimamizi wa mali pekee ndiye anaweza kurudisha malipo",
+  "Only a counted payment can be reversed": "Ni malipo yaliyohesabiwa pekee yanayoweza kurudishwa",
+  "Payment not found": "Malipo hayakupatikana",
+  "This invoice has payments on it. Reverse them before voiding it.":
+    "Ankara hii ina malipo. Yarudishe kabla ya kuibatilisha.",
+  "Give a reason": "Toa sababu",
+  Credit: "Salio",
+  "Refund recorded": "Urejeshaji umerekodiwa",
+  "Could not record the refund": "Imeshindikana kurekodi urejeshaji",
+  "Balance {amount}": "Salio {amount}",
+  "No credit yet.": "Bado hakuna salio.",
+  "Record a refund": "Rekodi urejeshaji",
+  "Record refund": "Rekodi urejeshaji",
+  "Paid more than owed": "Imelipwa zaidi ya deni",
+  "Used on an invoice": "Imetumika kwenye ankara",
+  Refunded: "Imerejeshwa",
+  "Deposit refunded": "Amana imerejeshwa",
+  "Money paid beyond what was owed. It is used on the tenant's next invoice automatically, or you can refund it.":
+    "Pesa zilizolipwa zaidi ya deni. Hutumika kwenye ankara inayofuata ya mpangaji kiotomatiki, au unaweza kuzirejesha.",
+  "Only the owner or the property manager can record a refund":
+    "Mmiliki au msimamizi wa mali pekee ndiye anaweza kurekodi urejeshaji",
+  "The refund is more than the tenant's credit": "Urejeshaji ni zaidi ya salio la mpangaji",
+  Cheque: "Hundi",
+  "Your application was approved. The property team will contact you about moving in.":
+    "Ombi lako limeidhinishwa. Timu ya mali itawasiliana nawe kuhusu kuhamia.",
+  "Your application was not accepted.": "Ombi lako halikukubaliwa.",
+  "Application not accepted": "Ombi halikukubaliwa",
+  "Another applicant was accepted for this home. Other homes in the same building may still be free.":
+    "Mwombaji mwingine amekubaliwa kwa nyumba hii. Nyumba nyingine katika jengo hilohilo bado zinaweza kuwa wazi.",
+  "Move-in cancelled. The unit is free again.": "Kuhamia kumeghairiwa. Chumba kiko wazi tena.",
+  "Could not cancel the move-in": "Imeshindikana kughairi kuhamia",
+  "{name} has not paid the move-in invoice yet. The unit is released and the invoice voided.":
+    "{name} bado hajalipa ankara ya kuhamia. Chumba kinaachiliwa na ankara inabatilishwa.",
+  "Reason (the applicant sees this)": "Sababu (mwombaji ataiona)",
+  Admit: "Kubali",
+  "Waiting for the move-in payment": "Inasubiri malipo ya kuhamia",
+  "Cancel move-in": "Ghairi kuhamia",
+  "Cancel move-in?": "Ghairi kuhamia?",
+  "Application approved": "Ombi limeidhinishwa",
+  "Your application was approved. Pay KES {amount} (deposit and first month) by {date} to move in; the home is held for you until then.":
+    "Ombi lako limeidhinishwa. Lipa KES {amount} (amana na mwezi wa kwanza) kufikia {date} ili kuhamia; nyumba imeshikiliwa kwa ajili yako hadi wakati huo.",
+  "Move-in needs you": "Kuhamia kunakuhitaji",
+  "A move-in invoice was paid but the unit could not be occupied. Please check the unit on the Applications page.":
+    "Ankara ya kuhamia imelipwa lakini chumba hakikuweza kukaliwa. Tafadhali kagua chumba kwenye ukurasa wa Maombi.",
+  "Welcome home": "Karibu nyumbani",
+  "Your payment is in and the home is yours. Your lease has started.":
+    "Malipo yako yamepokelewa na nyumba ni yako. Mkataba wako wa upangaji umeanza.",
+  "Move-in cancelled": "Kuhamia kumeghairiwa",
+  "Move-in not paid yet": "Kuhamia bado hakujalipwa",
+  "{name} has not paid the move-in invoice and the hold has ended. Wait longer or cancel the move-in on the Applications page.":
+    "{name} hajalipa ankara ya kuhamia na muda wa kushikilia umekwisha. Subiri zaidi au ghairi kuhamia kwenye ukurasa wa Maombi.",
+  "Moving in": "Kuhamia",
+  "Approve: the unit is held for them and a move-in invoice (deposit and first month) is sent. They move in when it is paid.":
+    "Idhinisha: chumba kinashikiliwa kwa ajili yao na ankara ya kuhamia (amana na mwezi wa kwanza) inatumwa. Wanahamia ikilipwa.",
+  "Approve without a unit: assign one from Tenants to move them in.":
+    "Idhinisha bila chumba: wape chumba kwenye Wapangaji ili wahamie.",
+  "This applicant is not waiting to move in": "Mwombaji huyu hasubiri kuhamia",
+  "Money was paid on the move-in invoice. Reverse or refund it before cancelling.":
+    "Pesa zimelipwa kwenye ankara ya kuhamia. Zirudishe au urejeshe kabla ya kughairi.",
+  "That unit is held for someone else at the moment":
+    "Chumba hicho kimeshikiliwa kwa ajili ya mtu mwingine kwa sasa",
+  "This application is already being approved": "Ombi hili tayari linaidhinishwa",
+  "Dispute sent. The owner or manager will decide.":
+    "Pingamizi limetumwa. Mmiliki au msimamizi ataamua.",
+  "Could not send the dispute": "Imeshindikana kutuma pingamizi",
+  "Paid {paid} of {amount}": "Imelipwa {paid} kati ya {amount}",
+  "You can dispute these deductions until {date}.": "Unaweza kupinga makato haya hadi {date}.",
+  "Unpaid rent covered {debt}. Refunded {refund}.":
+    "Kodi isiyolipwa iliyolipwa {debt}. Iliyorejeshwa {refund}.",
+  "What do you disagree with?": "Unapinga nini?",
+  "Send dispute": "Tuma pingamizi",
+  "Dispute deductions": "Pinga makato",
+  "Could not update the deposit": "Imeshindikana kusasisha amana",
+  "1 photo": "Picha 1",
+  "{count} photos": "Picha {count}",
+  "The tenant can dispute until {date}.": "Mpangaji anaweza kupinga hadi {date}.",
+  "What for": "Ni kwa nini",
+  "How the rest is refunded": "Jinsi kilichobaki kinavyorejeshwa",
+  "Refund reference": "Kumbukumbu ya urejeshaji",
+  "No deposit recorded for this tenant.": "Hakuna amana iliyorekodiwa kwa mpangaji huyu.",
+  "Add a deduction": "Ongeza kato",
+  "Send to the tenant": "Tuma kwa mpangaji",
+  "Change deductions": "Badilisha makato",
+  "List deductions": "Orodhesha makato",
+  "Settle deposit": "Maliza amana",
+  "Deposit settled": "Amana imemalizwa",
+  "Deposit recorded": "Amana imerekodiwa",
+  "Record a deposit paid outside the platform": "Rekodi amana iliyolipwa nje ya jukwaa",
+  "Deposit deductions": "Makato ya amana",
+  "KES {amount} is to come out of your deposit. See what for and the photos; you can dispute it until {date}.":
+    "KES {amount} zitatolewa kwenye amana yako. Ona ni kwa nini na picha; unaweza kupinga hadi {date}.",
+  "Deposit deductions disputed": "Makato ya amana yamepingwa",
+  "The tenant disputed the deductions:": "Mpangaji amepinga makato:",
+  "Your deposit is settled. KES {amount} is refunded to you.":
+    "Amana yako imemalizwa. KES {amount} zimerejeshwa kwako.",
+  "Sent to the tenant. They have 7 days to dispute.":
+    "Imetumwa kwa mpangaji. Ana siku 7 za kupinga.",
+  "Unpaid rent is added by itself from what the tenant owes. Damage needs at least one photo.":
+    "Kodi isiyolipwa huongezwa yenyewe kutoka deni la mpangaji. Uharibifu unahitaji angalau picha moja.",
+  "Billed, not paid yet": "Imetozwa, bado haijalipwa",
+  Held: "Imeshikiliwa",
+  "Deductions proposed": "Makato yamependekezwa",
+  "Deductions disputed": "Makato yamepingwa",
+  Settled: "Imemalizwa",
+  Damage: "Uharibifu",
+  "Unpaid rent and charges": "Kodi na ada zisizolipwa",
+  Cleaning: "Usafi",
+  "Only the owner or the property manager can do this":
+    "Mmiliki au msimamizi wa mali pekee ndiye anaweza kufanya hivi",
+  "Deposit not found": "Amana haikupatikana",
+  "This deposit can't be changed now": "Amana hii haiwezi kubadilishwa sasa",
+  "Every deduction needs an amount": "Kila kato linahitaji kiasi",
+  "Say what each deduction is for": "Sema kila kato ni kwa nini",
+  "Damage needs at least one photo": "Uharibifu unahitaji angalau picha moja",
+  "The deductions are more than the deposit paid": "Makato ni zaidi ya amana iliyolipwa",
+  "The deposit changed. Try again.": "Amana imebadilika. Jaribu tena.",
+  "There is nothing to dispute now": "Hakuna cha kupinga sasa",
+  "The 7 days to dispute have passed": "Siku 7 za kupinga zimepita",
+  "The tenant still has time to dispute the deductions": "Mpangaji bado ana muda wa kupinga makato",
+  "This deposit is already settled": "Amana hii tayari imemalizwa",
+  "Say what you disagree with": "Sema unachopinga",
+  "Billing settings": "Mipangilio ya ankara",
+  "Due day, deposit, notice, late fee and water rate for this property.":
+    "Siku ya malipo, amana, notisi, ada ya kuchelewa na bei ya maji kwa mali hii.",
+  "Move-out date": "Tarehe ya kuhama",
+  "This property asks for {days} days' notice. To leave sooner, talk to your property manager.":
+    "Mali hii inahitaji notisi ya siku {days}. Ili kuondoka mapema, ongea na msimamizi wa mali yako.",
+  Application: "Ombi",
+  "Billing settings saved": "Mipangilio ya ankara imehifadhiwa",
+  "Could not save the settings": "Imeshindikana kuhifadhi mipangilio",
+  "Charge part months by the day": "Toza sehemu ya mwezi kwa siku",
+  "How tenants of this property are billed. Changes apply to new invoices.":
+    "Jinsi wapangaji wa mali hii wanavyotozwa. Mabadiliko yanahusu ankara mpya.",
+  "Off: a tenant moving in or out mid-month pays the whole month.":
+    "Imezimwa: mpangaji anayehamia au kuhama katikati ya mwezi analipa mwezi mzima.",
+  "Late fee": "Ada ya kuchelewa",
+  "Rent due day": "Siku ya kulipa kodi",
+  "Day of the month rent for that month is due (1 to 28).":
+    "Siku ya mwezi ambayo kodi ya mwezi huo inadaiwa (1 hadi 28).",
+  "Deposit (months of rent)": "Amana (miezi ya kodi)",
+  "Billed before move-in, unless the unit's listing says otherwise.":
+    "Inatozwa kabla ya kuhamia, isipokuwa tangazo la chumba linasema vinginevyo.",
+  "Notice to move out (days)": "Notisi ya kuhama (siku)",
+  "Tenants must give at least this much notice.": "Wapangaji lazima watoe angalau notisi hii.",
+  "Notice before a rent change (days)": "Notisi kabla ya kubadilisha kodi (siku)",
+  "A new rent starts no sooner than this.": "Kodi mpya haianzi kabla ya muda huu.",
+  "Percent of the unpaid balance": "Asilimia ya salio lisilolipwa",
+  "0 means no late fee.": "0 inamaanisha hakuna ada ya kuchelewa.",
+  "At most (KES)": "Isizidi (KES)",
+  "0 means no limit.": "0 inamaanisha hakuna kikomo.",
+  "Days after the due date": "Siku baada ya tarehe ya malipo",
+  "Added once, after this many days.": "Inaongezwa mara moja, baada ya siku hizi.",
+  "Water rate (KES per cubic metre)": "Bei ya maji (KES kwa mita ya ujazo)",
+  "0 means water is not metered here.": "0 inamaanisha maji hayapimwi kwa mita hapa.",
+  "Choose the day you will move out": "Chagua siku utakayohama",
+  "Give at least the notice this property asks for. Talk to your property manager to leave sooner.":
+    "Toa angalau notisi inayohitajika na mali hii. Ongea na msimamizi wa mali yako ili kuondoka mapema.",
+  "Only the owner or the property manager can change billing settings":
+    "Mmiliki au msimamizi wa mali pekee ndiye anaweza kubadilisha mipangilio ya ankara",
+  "Check the settings": "Kagua mipangilio",
+  "Lease: {name}": "Mkataba wa upangaji: {name}",
+  "{amount} a month": "{amount} kwa mwezi",
+  "{start} to {end}": "{start} hadi {end}",
+  "Since {date}": "Tangu {date}",
+  "Changes to {amount} from {month}.": "Inabadilika kuwa {amount} kuanzia {month}.",
+  "New rent (KES a month)": "Kodi mpya (KES kwa mwezi)",
+  "Starts in": "Inaanza",
+  "This property gives {days} days' notice of a rent change, so the earliest month is {month}.":
+    "Mali hii inatoa notisi ya siku {days} kabla ya kubadilisha kodi, kwa hiyo mwezi wa mapema zaidi ni {month}.",
+  "Reason (the tenant sees it)": "Sababu (mpangaji ataiona)",
+  "{from} to {to}, from {month}": "{from} hadi {to}, kuanzia {month}",
+  "The rent, changes waiting and earlier changes.":
+    "Kodi, mabadiliko yanayosubiri na mabadiliko ya awali.",
+  "No active lease. A lease starts when the tenant is given a unit.":
+    "Hakuna mkataba unaoendelea. Mkataba huanza mpangaji anapopewa nyumba.",
+  "Cancel the change": "Ghairi mabadiliko",
+  "Change rent": "Badilisha kodi",
+  "Set new rent": "Weka kodi mpya",
+  "Rent change set. The tenant has been told.": "Mabadiliko ya kodi yamewekwa. Mpangaji ameambiwa.",
+  "Rent change cancelled. The tenant has been told.":
+    "Mabadiliko ya kodi yameghairiwa. Mpangaji ameambiwa.",
+  "In force": "Inatumika",
+  "Rent change": "Mabadiliko ya kodi",
+  "Rent change set": "Mabadiliko ya kodi yamewekwa",
+  "Rent change cancelled": "Mabadiliko ya kodi yameghairiwa",
+  "Your rent is changing": "Kodi yako inabadilika",
+  "Your rent changes from {from} to {to} a month, starting {date}.":
+    "Kodi yako inabadilika kutoka {from} hadi {to} kwa mwezi, kuanzia {date}.",
+  "The change to {to} a month from {date} is cancelled. Your rent stays {from}.":
+    "Mabadiliko kuwa {to} kwa mwezi kuanzia {date} yameghairiwa. Kodi yako inabaki {from}.",
+  "Only the owner or the property manager can change the rent":
+    "Ni mmiliki au msimamizi wa mali pekee anayeweza kubadilisha kodi",
+  "This lease has been billed. Use Change rent so the tenant gets notice.":
+    "Mkataba huu tayari umetozwa. Tumia Badilisha kodi ili mpangaji apate notisi.",
+  "Enter the new rent": "Weka kodi mpya",
+  "Choose the month the new rent starts": "Chagua mwezi kodi mpya inaanza",
+  "Lease not found": "Mkataba haukupatikana",
+  "Only an active lease can have its rent changed":
+    "Ni mkataba unaoendelea pekee unaoweza kubadilishiwa kodi",
+  "A rent change is already waiting. Cancel it first.":
+    "Tayari kuna mabadiliko ya kodi yanayosubiri. Yaghairi kwanza.",
+  "The new rent can only start after the notice period":
+    "Kodi mpya inaweza kuanza tu baada ya muda wa notisi",
+  "The lease ends before then": "Mkataba unaisha kabla ya hapo",
+  "That is the rent already": "Hiyo tayari ndiyo kodi",
+  "Rent change not found": "Mabadiliko ya kodi hayakupatikana",
+  "Only a change that has not started can be cancelled":
+    "Ni mabadiliko ambayo hayajaanza pekee yanayoweza kughairiwa",
+  "Month to month (no end date)": "Mwezi kwa mwezi (bila tarehe ya mwisho)",
+  "New end date": "Tarehe mpya ya mwisho",
+  "{date}: term set to end on {end}": "{date}: muda umewekwa kuisha {end}",
+  "{date}: changed to month to month": "{date}: imebadilishwa kuwa mwezi kwa mwezi",
+  "Set end date": "Weka tarehe ya mwisho",
+  "No rent invoices are made after the end date. Renew it, or vacate the unit.":
+    "Hakuna ankara za kodi zinazotolewa baada ya tarehe ya mwisho. Uhuishe, au ondoa mpangaji kwenye nyumba.",
+  "Ends on {date}": "Unaisha {date}",
+  "Ended on {date}": "Uliisha {date}",
+  "Lease term saved. The tenant has been told.":
+    "Muda wa mkataba umehifadhiwa. Mpangaji ameambiwa.",
+  "The lease now runs month to month. The tenant has been told.":
+    "Mkataba sasa ni wa mwezi kwa mwezi. Mpangaji ameambiwa.",
+  "Lease renewal": "Kuhuisha mkataba",
+  "Lease term set or renewed": "Muda wa mkataba umewekwa au kuhuishwa",
+  "Lease renewed": "Mkataba umehuishwa",
+  "Lease term set": "Muda wa mkataba umewekwa",
+  "Your lease now runs until {date}.": "Mkataba wako sasa unaendelea hadi {date}.",
+  "Your lease now continues month to month.": "Mkataba wako sasa unaendelea mwezi kwa mwezi.",
+  "A lease ends soon": "Mkataba unaisha hivi karibuni",
+  "A lease has ended": "Mkataba umeisha",
+  "The lease of {name} ends on {date}. Renew it, or let it end.":
+    "Mkataba wa {name} unaisha {date}. Uhuishe, au uache uishe.",
+  "The lease of {name} ended on {date}. No more rent invoices are made for it: renew it, or vacate the unit.":
+    "Mkataba wa {name} uliisha {date}. Hakuna ankara zaidi za kodi zinazotolewa kwake: uhuishe, au ondoa mpangaji kwenye nyumba.",
+  "Only the owner or the property manager can change the lease term":
+    "Ni mmiliki au msimamizi wa mali pekee anayeweza kubadilisha muda wa mkataba",
+  "Only an active lease can be renewed": "Ni mkataba unaoendelea pekee unaoweza kuhuishwa",
+  "Choose the end date": "Chagua tarehe ya mwisho",
+  "The end date must be in the future": "Tarehe ya mwisho lazima iwe siku zijazo",
+  "The end date must be after the lease starts":
+    "Tarehe ya mwisho lazima iwe baada ya mkataba kuanza",
+  "A renewal must end after the current end date":
+    "Kuhuisha lazima kuishe baada ya tarehe ya sasa ya mwisho",
+  "A term can be at most 10 years": "Muda unaweza kuwa miaka 10 zaidi",
+  "The lease already runs month to month": "Mkataba tayari ni wa mwezi kwa mwezi",
+  "The lease changed. Try again.": "Mkataba umebadilika. Jaribu tena.",
+  "Late fee waived": "Faini ya kuchelewa imeondolewa",
+  "Could not waive the late fee": "Imeshindikana kuondoa faini ya kuchelewa",
+  "Late fee {amount}": "Faini ya kuchelewa {amount}",
+  Waive: "Ondoa",
+  "Part month: {days} of {total} days": "Sehemu ya mwezi: siku {days} kati ya {total}",
+  "Still unpaid from earlier months: {amount}": "Bado haijalipwa kutoka miezi ya awali: {amount}",
+  Water: "Maji",
+  "Brought forward": "Salio lililoletwa",
+  "Late fee added": "Faini ya kuchelewa imeongezwa",
+  "A late fee of {amount} was added to invoice {number}.":
+    "Faini ya kuchelewa ya {amount} imeongezwa kwenye ankara {number}.",
+  "Only the owner or the property manager can waive a late fee":
+    "Ni mmiliki au msimamizi wa mali pekee anayeweza kuondoa faini ya kuchelewa",
+  "This invoice has no late fee": "Ankara hii haina faini ya kuchelewa",
+  "Only an unpaid invoice's late fee can be waived":
+    "Ni faini ya ankara isiyolipwa pekee inayoweza kuondolewa",
+  "Part of the late fee has been paid. Record a credit for the tenant instead.":
+    "Sehemu ya faini ya kuchelewa imelipwa. Badala yake rekodi salio kwa mpangaji.",
+  "The invoice changed. Try again.": "Ankara imebadilika. Jaribu tena.",
+  "Invoice not found": "Ankara haikupatikana",
+  "You are using the app. It updates itself.": "Unatumia programu. Inajisasisha yenyewe.",
+  "The app is for phones and tablets": "Programu ni ya simu na tableti",
+  "Open this page on your phone, signed in, to add {app} to its home screen.":
+    "Fungua ukurasa huu kwenye simu yako ukiwa umeingia, ili kuongeza {app} kwenye skrini yake ya mwanzo.",
+  "This page is open inside another app. Open it in Chrome or Safari to install {app}.":
+    "Ukurasa huu umefunguliwa ndani ya programu nyingine. Ufungue kwenye Chrome au Safari ili kusakinisha {app}.",
+  "Already on this phone? Open it from your home screen.":
+    "Tayari iko kwenye simu hii? Ifungue kutoka skrini ya mwanzo.",
+  "Install the app": "Sakinisha programu",
+  "Open it from your phone’s home screen, like any other app.":
+    "Ifungue kutoka skrini ya mwanzo ya simu yako, kama programu nyingine yoyote.",
+  "Invalid commission id": "Kitambulisho cha kamisheni si sahihi",
+  "Failed to approve commission": "Imeshindikana kuidhinisha kamisheni",
+  "Add the payment reference": "Weka kumbukumbu ya malipo",
+  "Invalid invoice id": "Kitambulisho cha ankara si sahihi",
+  "Only a draft can be issued": "Ni rasimu pekee inayoweza kutolewa",
+  "Set an amount greater than zero before issuing": "Weka kiasi zaidi ya sifuri kabla ya kutoa",
+  "Cannot issue an invoice for a future month": "Huwezi kutoa ankara ya mwezi ujao",
+  "This draft was already issued": "Rasimu hii tayari imetolewa",
+  "An invoice for this lease and month has already been issued":
+    "Ankara ya mkataba huu na mwezi huu tayari imetolewa",
+  "Could not reserve a unique invoice number": "Imeshindikana kupata nambari ya kipekee ya ankara",
+  "Invalid generate payload": "Maelezo ya kutengeneza si sahihi",
+  "Cannot generate invoices for future periods": "Huwezi kutengeneza ankara za miezi ijayo",
+  "Invalid invoice payload": "Maelezo ya ankara si sahihi",
+  "Cannot bill a future month": "Huwezi kutoza mwezi ujao",
+  "Invoice already exists for this lease and period":
+    "Ankara tayari ipo kwa mkataba huu na kipindi hiki",
+  "Upload the logo here": "Pakia nembo hapa",
+  "Enter the meter reading": "Weka usomaji wa mita",
+  "Invalid task id": "Kitambulisho cha kazi si sahihi",
+  "Task not found": "Kazi haikupatikana",
+  "No extra cost is waiting for approval": "Hakuna gharama ya ziada inayosubiri kuidhinishwa",
+  "Only the property's approver can decide on this cost":
+    "Ni mwidhinishaji wa mali pekee anayeweza kuamua gharama hii",
+  "This cost was already decided": "Gharama hii tayari imeamuliwa",
+  "Nothing is waiting for approval on this task":
+    "Hakuna kinachosubiri kuidhinishwa kwenye kazi hii",
+  "Only the owner or custodian can bill a tenant":
+    "Ni mmiliki au mlezi pekee anayeweza kumtoza mpangaji",
+  "Set 'Who pays' to Tenant first": "Weka 'Nani analipa' kuwa Mpangaji kwanza",
+  "The tenant has already been billed for this task": "Mpangaji tayari ametozwa kwa kazi hii",
+  "Add a photo of the damage or repair before billing the tenant":
+    "Ongeza picha ya uharibifu au matengenezo kabla ya kumtoza mpangaji",
+  "The cost over the quote has not been approved yet":
+    "Gharama inayozidi makadirio bado haijaidhinishwa",
+  "Record the actual cost (or enter an amount) first":
+    "Rekodi gharama halisi (au weka kiasi) kwanza",
+  "That tenant is not linked to this task": "Mpangaji huyo hajaunganishwa na kazi hii",
+  "No tenant is linked to this task (link a complaint or set a unit with a lease)":
+    "Hakuna mpangaji aliyeunganishwa na kazi hii (unganisha lalamiko au weka nyumba yenye mkataba)",
+  "Choose which tenant to bill": "Chagua mpangaji wa kutoza",
+  "Invalid cost details": "Maelezo ya gharama si sahihi",
+  "Only the owner or custodian can set who pays or record service provider payments":
+    "Ni mmiliki au mlezi pekee anayeweza kuweka nani analipa au kurekodi malipo ya mtoa huduma",
+  "Reopen the task before recording costs": "Fungua kazi tena kabla ya kurekodi gharama",
+  "The tenant has already been billed; void that invoice before changing who pays":
+    "Mpangaji tayari ametozwa; batilisha ankara hiyo kabla ya kubadilisha nani analipa",
+  "The cost is more than 10% over the quote. Add the receipt first.":
+    "Gharama imezidi makadirio kwa zaidi ya 10%. Ongeza risiti kwanza.",
+  "This property has no one who can approve costs":
+    "Mali hii haina mtu anayeweza kuidhinisha gharama",
+  "Add the payment reference or the provider's receipt":
+    "Ongeza kumbukumbu ya malipo au risiti ya mtoa huduma",
+  "Nothing to update": "Hakuna cha kusasisha",
+  "Invalid id": "Kitambulisho si sahihi",
+  "Payment reference (M-Pesa code or bank reference)?":
+    "Kumbukumbu ya malipo (nambari ya M-Pesa au ya benki)?",
+  "Broker confirmed": "Dalali amethibitisha",
+  "Action failed": "Kitendo kimeshindikana",
+  "Marked paid. The broker will confirm.": "Imewekwa kama imelipwa. Dalali atathibitisha.",
+  "Commission restored": "Kamisheni imerejeshwa",
+  "Payout batch created": "Kundi la malipo limeundwa",
+  "Payout executed": "Malipo yamefanyika",
+  "Payout marked failed": "Malipo yamewekwa kama yameshindikana",
+  "Owner's reference: {ref}": "Kumbukumbu ya mmiliki: {ref}",
+  "What is wrong with the payment?": "Kuna tatizo gani na malipo?",
+  "It arrived": "Imefika",
+  "Not received": "Haijapokelewa",
+  "Failed to update profile": "Imeshindikana kusasisha wasifu",
+  "Failed to generate link": "Imeshindikana kutengeneza kiungo",
+  "Failed to accept agreement": "Imeshindikana kukubali makubaliano",
+  "Thank you. Marked as received.": "Asante. Imewekwa kama imepokelewa.",
+  "Dispute sent to the owner.": "Pingamizi limetumwa kwa mmiliki.",
+  "Why:": "Kwa nini:",
+  "You can dispute this charge until {date}.": "Unaweza kupinga tozo hili hadi {date}.",
+  "Disputed: waiting for the owner or manager.": "Imepingwa: inasubiri mmiliki au msimamizi.",
+  "Dispute accepted: the charge was cancelled.": "Pingamizi limekubaliwa: tozo limeghairiwa.",
+  "Dispute looked at: the charge stays.": "Pingamizi limeangaliwa: tozo linabaki.",
+  "Dispute this charge": "Pinga tozo hili",
+  "Keep the charge": "Bakiza tozo",
+  "Cancel the charge": "Ghairi tozo",
+  "The charge stays. The tenant has been told.": "Tozo linabaki. Mpangaji ameambiwa.",
+  "Charge cancelled. The tenant has been told.": "Tozo limeghairiwa. Mpangaji ameambiwa.",
+  "Invoice (PDF)": "Ankara (PDF)",
+  "Receipt (PDF)": "Risiti (PDF)",
+  "Rent reminder": "Kikumbusho cha kodi",
+  "Overdue rent": "Kodi iliyochelewa",
+  "New invoice": "Ankara mpya",
+  "Charge disputed": "Tozo limepingwa",
+  "Network error": "Hitilafu ya mtandao",
+  "Amount due": "Kiasi kinachodaiwa",
+  "No bills match your search.": "Hakuna ankara zinazolingana na utafutaji wako.",
+  "You have no past payments yet.": "Bado huna malipo ya awali.",
+  "Approve the request on your phone to complete the payment.":
+    "Idhinisha ombi kwenye simu yako ili kukamilisha malipo.",
+  "No units yet": "Bado hakuna nyumba",
+  "Failed to save structure": "Imeshindikana kuhifadhi muundo",
+  "Water readings": "Usomaji wa maji",
+  "Each unit's meter reading for the month, charged on the tenant's invoice.":
+    "Usomaji wa mita wa kila nyumba kwa mwezi, unatozwa kwenye ankara ya mpangaji.",
+  "Enter readings": "Weka usomaji",
+  "Reading saved: {amount}": "Usomaji umehifadhiwa: {amount}",
+  "Could not save the reading": "Imeshindikana kuhifadhi usomaji",
+  "Could not load the readings": "Imeshindikana kupakia usomaji",
+  "Charged at {rate} per cubic metre on the tenant's invoice.":
+    "Inatozwa {rate} kwa mita moja ya ujazo kwenye ankara ya mpangaji.",
+  "Enter each unit's meter reading for the month.":
+    "Weka usomaji wa mita wa kila nyumba kwa mwezi.",
+  "Previous reading": "Usomaji uliopita",
+  "Previous: {n}": "Uliopita: {n}",
+  "This month's reading": "Usomaji wa mwezi huu",
+  Now: "Sasa",
+  "{units} m³, {amount}": "{units} m³, {amount}",
+  "{from} → {to}: {units} m³, {amount}": "{from} → {to}: {units} m³, {amount}",
+  "On the invoice": "Iko kwenye ankara",
+  "Waiting for the invoice": "Inasubiri ankara",
+  "This property has no units yet.": "Mali hii bado haina nyumba.",
+  "Invoice details saved": "Maelezo ya ankara yamehifadhiwa",
+  "Could not save the details": "Imeshindikana kuhifadhi maelezo",
+  "Your logo": "Nembo yako",
+  Logo: "Nembo",
+  "Change logo": "Badilisha nembo",
+  "Upload logo": "Pakia nembo",
+  "Uploading…": "Inapakia…",
+  "PNG or JPEG, up to 2 MB. Shown at the top of invoices and receipts.":
+    "PNG au JPEG, hadi MB 2. Inaonyeshwa juu ya ankara na risiti.",
+  "Business name": "Jina la biashara",
+  "KRA PIN (optional)": "KRA PIN (si lazima)",
+  Address: "Anwani",
+  "Empty fields are left off. Without a business name, your account name is used.":
+    "Sehemu tupu haziwekwi. Bila jina la biashara, jina la akaunti yako linatumika.",
+  "Invoice details": "Maelezo ya ankara",
+  "Your name, contact details and logo on the invoices and receipts tenants get.":
+    "Jina lako, mawasiliano na nembo kwenye ankara na risiti wanazopata wapangaji.",
+  "Final cost {amount}, more than 10% over the quote of {quote}.":
+    "Gharama ya mwisho {amount}, zaidi ya 10% juu ya makadirio ya {quote}.",
+  "Waiting for approval.": "Inasubiri kuidhinishwa.",
+  "Approved.": "Imeidhinishwa.",
+  "Not approved.": "Haijaidhinishwa.",
+  "Why the tenant pays (they see this with the photos)":
+    "Kwa nini mpangaji analipa (ataona hili pamoja na picha)",
+  "Why the tenant pays": "Kwa nini mpangaji analipa",
+  "The tenant can dispute the charge for 7 days after it is issued.":
+    "Mpangaji anaweza kupinga tozo kwa siku 7 baada ya kutolewa.",
+  "Provider paid": "Mtoa huduma amelipwa",
+  "Add a reason to reject": "Weka sababu ya kukataa",
+  "New quote": "Makadirio mapya",
+  "Save the actual cost first": "Hifadhi gharama halisi kwanza",
+  "Costs in": "Gharama zimewekwa",
+  "Not paid": "Haijalipwa",
+  "Cost approved": "Gharama imeidhinishwa",
+  "Cost rejected": "Gharama imekataliwa",
+  "Quote saved": "Makadirio yamehifadhiwa",
+  "Costs saved": "Gharama zimehifadhiwa",
+  "Draft invoice created": "Rasimu ya ankara imeundwa",
+  "Marked unpaid": "Imewekwa kama haijalipwa",
+  "Service provider marked paid": "Mtoa huduma amewekwa kama amelipwa",
+  "Billed: {how}": "Inatozwa: {how}",
+  "How often rent is billed": "Kodi inatozwa mara ngapi",
+  "Billing changed. The tenant has been told.": "Utozaji umebadilishwa. Mpangaji ameambiwa.",
+  "Charge dispute answered": "Pingamizi la tozo limejibiwa",
+  "Commission marked paid": "Kamisheni imewekwa kama imelipwa",
+  "Commission receipt confirmed": "Upokeaji wa kamisheni umethibitishwa",
+  "Commission payment disputed": "Malipo ya kamisheni yamepingwa",
+  "Water reading recorded": "Usomaji wa maji umerekodiwa",
+  "How rent is billed changed": "Jinsi kodi inavyotozwa imebadilishwa",
+  "Every month": "Kila mwezi",
+  "Every 3 months": "Kila miezi 3",
+  "Every 6 months": "Kila miezi 6",
+  "Every year": "Kila mwaka",
+  "Dispute answered": "Pingamizi limejibiwa",
+  "Only an unpaid charge can be disputed": "Ni tozo lisilolipwa pekee linaloweza kupingwa",
+  "The 7 days to dispute this charge have passed": "Siku 7 za kupinga tozo hili zimepita",
+  "This charge was already disputed": "Tozo hili tayari limepingwa",
+  "Only the owner or the property manager can decide":
+    "Ni mmiliki au msimamizi wa mali pekee anayeweza kuamua",
+  "No dispute is waiting on this charge": "Hakuna pingamizi linalosubiri kwenye tozo hili",
+  "Something was paid on this invoice. Record a credit for the tenant instead.":
+    "Kitu kimelipwa kwenye ankara hii. Badala yake rekodi salio kwa mpangaji.",
+  "The tenant disputes the repair charge on invoice {number}.":
+    "Mpangaji anapinga tozo la matengenezo kwenye ankara {number}.",
+  "Your dispute was accepted: the charge on invoice {number} is cancelled.":
+    "Pingamizi lako limekubaliwa: tozo kwenye ankara {number} limeghairiwa.",
+  "Your dispute was looked at: the charge on invoice {number} stays.":
+    "Pingamizi lako limeangaliwa: tozo kwenye ankara {number} linabaki.",
+  "Commission paid": "Kamisheni imelipwa",
+  "Commission disputed": "Kamisheni imepingwa",
+  "Commission taken back": "Kamisheni imerudishwa",
+  "This is commission owed back, not owed to the broker":
+    "Hii ni kamisheni inayodaiwa kurudishwa, si inayodaiwa na dalali",
+  "Only commission that is due can be marked paid (the tenant must have paid first)":
+    "Ni kamisheni inayodaiwa pekee inayoweza kuwekwa kama imelipwa (mpangaji lazima alipe kwanza)",
+  "The commission changed. Try again.": "Kamisheni imebadilika. Jaribu tena.",
+  "Nothing is waiting for your answer here": "Hakuna kinachosubiri jibu lako hapa",
+  "Say what is wrong with the payment": "Sema kuna tatizo gani na malipo",
+  "Only the system administrator can restore commission":
+    "Ni msimamizi wa mfumo pekee anayeweza kurejesha kamisheni",
+  "Only an automatic claw-back can be undone":
+    "Ni urejeshaji wa kiotomatiki pekee unaoweza kutenduliwa",
+  "The owner marked {amount} commission as paid (reference {reference}). Confirm it arrived.":
+    "Mmiliki ameweka kamisheni ya {amount} kama imelipwa (kumbukumbu {reference}). Thibitisha imefika.",
+  "The broker says the commission payment did not arrive as marked.":
+    "Dalali anasema malipo ya kamisheni hayakufika kama yalivyowekwa.",
+  "The tenant left within 3 months, so the {amount} commission is to be returned to the owner.":
+    "Mpangaji aliondoka ndani ya miezi 3, kwa hiyo kamisheni ya {amount} inapaswa kurudishwa kwa mmiliki.",
+  "The tenant left within 3 months, so the {amount} commission is cancelled.":
+    "Mpangaji aliondoka ndani ya miezi 3, kwa hiyo kamisheni ya {amount} imeghairiwa.",
+  "Restored by the system administrator": "Imerejeshwa na msimamizi wa mfumo",
+  "Commission accrual not found": "Kamisheni haikupatikana",
+  "No USD/KES exchange rate is available to pay USD commission":
+    "Hakuna kiwango cha ubadilishaji USD/KES cha kulipa kamisheni ya USD",
+  "No approved commission accruals are ready for payout":
+    "Hakuna kamisheni zilizoidhinishwa zilizo tayari kulipwa",
+  "Payout total is below the configured minimum threshold":
+    "Jumla ya malipo iko chini ya kiwango cha chini kilichowekwa",
+  "Commission payouts are disabled (shadow mode)":
+    "Malipo ya kamisheni yamezimwa (hali ya majaribio)",
+  "Commission payout not found": "Malipo ya kamisheni hayakupatikana",
+  "A paid payout is immutable": "Malipo yaliyolipwa hayawezi kubadilishwa",
+  "This accrual has already been reversed": "Kamisheni hii tayari imerudishwa",
+  "Only administrators can approve commission":
+    "Ni wasimamizi pekee wanaoweza kuidhinisha kamisheni",
+  "Only a system administrator can create payouts":
+    "Ni msimamizi wa mfumo pekee anayeweza kuunda malipo",
+  "Only a system administrator can execute payouts":
+    "Ni msimamizi wa mfumo pekee anayeweza kutekeleza malipo",
+  "Only a system administrator can fail a payout":
+    "Ni msimamizi wa mfumo pekee anayeweza kuweka malipo kama yameshindikana",
+  "Only a system administrator can claw back commission":
+    "Ni msimamizi wa mfumo pekee anayeweza kurudisha kamisheni",
+  "Invoice {number} for {amount} is due on {date}. The PDF is attached.":
+    "Ankara {number} ya {amount} inadaiwa {date}. PDF imeambatishwa.",
+  "We received {amount}. Your receipt {number} is attached.":
+    "Tumepokea {amount}. Risiti yako {number} imeambatishwa.",
+  "Rent (part month: {days} of {total} days)":
+    "Kodi (sehemu ya mwezi: siku {days} kati ya {total})",
+  "Service charge": "Ada ya huduma",
+  "Paid so far": "Kilicholipwa hadi sasa",
+  Balance: "Salio",
+  "Still unpaid from earlier months": "Bado haijalipwa kutoka miezi ya awali",
+  "Pay in the app under Payments, or as your landlord tells you. Thank you.":
+    "Lipa kwenye programu chini ya Malipo, au kama mwenye nyumba anavyokuelekeza. Asante.",
+  "Paid by": "Imelipwa kwa",
+  "Still to pay on this invoice": "Bado kulipwa kwenye ankara hii",
+  "Thank you for your payment.": "Asante kwa malipo yako.",
+  "Amount exceeds the outstanding balance": "Kiasi kinazidi salio linalodaiwa",
+  "Invoice was updated by another request": "Ankara imesasishwa na ombi lingine",
+  "Invoice is void": "Ankara imebatilishwa",
+  "Invoice is already paid": "Ankara tayari imelipwa",
+  "Issue the draft before recording a payment": "Toa rasimu kabla ya kurekodi malipo",
+  "Being applied": "Inawekwa",
+  "Credit from an earlier payment": "Salio kutoka malipo ya awali",
+  "KRA PIN": "KRA PIN",
+  INVOICE: "ANKARA",
+  RECEIPT: "RISITI",
+  "Billed to": "Imetozwa kwa",
+  Total: "Jumla",
+  "Made with {brand}": "Imetengenezwa na {brand}",
+  "Overdue rent today": "Kodi iliyochelewa leo",
+  "Rent due soon": "Kodi inadaiwa hivi karibuni",
+  "Rent due today": "Kodi inadaiwa leo",
+  "Rent still unpaid": "Kodi bado haijalipwa",
+  "Overdue invoices: {count}, {amount} unpaid in all.":
+    "Ankara zilizochelewa: {count}, {amount} hazijalipwa kwa jumla.",
+  "Invoice {number} for {amount} is due on {date}.": "Ankara {number} ya {amount} inadaiwa {date}.",
+  "Invoice {number} for {amount} is due today.": "Ankara {number} ya {amount} inadaiwa leo.",
+  "Invoice {number} for {amount} was due on {date} and is still unpaid.":
+    "Ankara {number} ya {amount} ilidaiwa {date} na bado haijalipwa.",
+  "How your rent is billed": "Jinsi kodi yako inavyotozwa",
+  "Only the owner or the property manager can change how rent is billed":
+    "Ni mmiliki au msimamizi wa mali pekee anayeweza kubadilisha jinsi kodi inavyotozwa",
+  "Choose how often rent is billed": "Chagua kodi itozwe mara ngapi",
+  "Only an active lease can be changed": "Ni mkataba unaoendelea pekee unaoweza kubadilishwa",
+  "Rent is already billed that way": "Kodi tayari inatozwa hivyo",
+  "Your rent is now billed: {how}, starting {month}.":
+    "Kodi yako sasa inatozwa: {how}, kuanzia {month}.",
+  "Files must be uploaded through the app": "Faili lazima zipakiwe kupitia programu",
+  "Pick who the task is assigned to": "Chagua kazi inapewa nani",
+  "Enter how many times it repeats": "Weka inajirudia mara ngapi",
+  "The end date must be on or after the start date":
+    "Tarehe ya mwisho lazima iwe siku ya kuanza au baadaye",
+  "Use a valid date (YYYY-MM-DD)": "Tumia tarehe sahihi (YYYY-MM-DD)",
+  "Enter the quoted amount": "Weka kiasi cha makadirio",
+  "Say why the tenant pays for this": "Sema kwa nini mpangaji analipia hili",
+  "Phone is required": "Simu inahitajika",
+  "A reading can't be for a future month": "Usomaji hauwezi kuwa wa mwezi ujao",
+  "Upload the meter photo here": "Pakia picha ya mita hapa",
+  "Water is not metered here. The owner sets a water rate in Billing settings first.":
+    "Maji hayapimwi kwa mita hapa. Mmiliki anaweka bei ya maji kwenye Mipangilio ya utozaji kwanza.",
+  "Enter the previous reading for this unit's first month":
+    "Weka usomaji uliopita kwa mwezi wa kwanza wa nyumba hii",
+  "The reading is lower than the previous one": "Usomaji uko chini kuliko uliopita",
+  "This unit already has a reading for that month": "Nyumba hii tayari ina usomaji wa mwezi huo",
+  "Code from your authenticator app": "Nambari kutoka programu yako ya uthibitishaji",
+  "Two-step sign-in": "Kuingia kwa hatua mbili",
+  "{n} recovery codes left": "Nambari {n} za kurejesha zimebaki",
+  "QR code for your authenticator app": "Msimbo QR kwa programu yako ya uthibitishaji",
+  "Or type this key: {key}": "Au andika ufunguo huu: {key}",
+  "Two-step sign-in is on": "Kuingia kwa hatua mbili kumewashwa",
+  "Two-step sign-in is off": "Kuingia kwa hatua mbili kumezimwa",
+  "New recovery codes made": "Nambari mpya za kurejesha zimetengenezwa",
+  On: "Imewashwa",
+  Off: "Imezimwa",
+  "Required for your account": "Inahitajika kwa akaunti yako",
+  "Your recovery codes (shown once)": "Nambari zako za kurejesha (zinaonyeshwa mara moja)",
+  "I have saved them": "Nimezihifadhi",
+  "Turn on": "Washa",
+  "Turn off": "Zima",
+  "Scan this with an authenticator app, then enter the code it shows.":
+    "Skani hii kwa programu ya uthibitishaji, kisha weka nambari inayoonyesha.",
+  "New recovery codes": "Nambari mpya za kurejesha",
+  "Make new codes": "Tengeneza nambari mpya",
+  Code: "Nambari",
+  "Save your recovery codes": "Hifadhi nambari zako za kurejesha",
+  "Set up two-step sign-in": "Weka kuingia kwa hatua mbili",
+  Continue: "Endelea",
+  "After your password, a code from an authenticator app on your phone.":
+    "Baada ya nenosiri lako, nambari kutoka programu ya uthibitishaji kwenye simu yako.",
+  "Each one signs you in once if you lose your phone. Keep them somewhere safe; they are not shown again.":
+    "Kila moja inakuingiza mara moja ukipoteza simu yako. Zihifadhi mahali salama; hazitaonyeshwa tena.",
+  "Your account needs it. Scan this with an authenticator app (Google Authenticator, Microsoft Authenticator or similar), then enter the code it shows.":
+    "Akaunti yako inahitaji hili. Skani hii kwa programu ya uthibitishaji (Google Authenticator, Microsoft Authenticator au nyingine), kisha weka nambari inayoonyesha.",
+  "Enter the 6-digit code from your authenticator app, or one of your recovery codes.":
+    "Weka nambari ya tarakimu 6 kutoka programu yako ya uthibitishaji, au moja ya nambari zako za kurejesha.",
+  "Sign in again: this step has expired": "Ingia tena: hatua hii imepitwa na muda",
+  "That code is not right": "Nambari hiyo si sahihi",
+  "Enter the 6-digit code": "Weka nambari ya tarakimu 6",
+  "Two-step sign-in is already on": "Kuingia kwa hatua mbili tayari kumewashwa",
+  "Two-step sign-in is not on": "Kuingia kwa hatua mbili hakujawashwa",
+  "System administrators must keep two-step sign-in on":
+    "Wasimamizi wa mfumo lazima waache kuingia kwa hatua mbili kukiwa kumewashwa",
+  "The password or the code is not right": "Nenosiri au nambari si sahihi",
+  "Too many attempts for this account. Try again later.":
+    "Majaribio mengi mno kwa akaunti hii. Jaribu tena baadaye.",
+  "Confirm your email": "Thibitisha barua pepe yako",
+  "Your account's email is not confirmed yet. Confirm it before {date}, or the empty account will be removed.":
+    "Barua pepe ya akaunti yako bado haijathibitishwa. Ithibitishe kabla ya {date}, la sivyo akaunti tupu itaondolewa.",
+  "Your account": "Akaunti yako",
 };

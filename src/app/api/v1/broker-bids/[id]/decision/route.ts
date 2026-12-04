@@ -32,7 +32,11 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     role?: Role;
     isActive?: boolean;
   } | null;
-  if (!user?.isActive || !user.role || user.role === "broker" || user.role === "tenant") {
+  if (
+    !user?.isActive ||
+    !user.role ||
+    !["admin", "custodian", "caretaker", "system-admin"].includes(user.role)
+  ) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

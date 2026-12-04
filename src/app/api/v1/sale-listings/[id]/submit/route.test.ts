@@ -19,6 +19,8 @@ const m = vi.hoisted(() => {
   };
 });
 
+const verify = vi.hoisted(() => ({ ownerCanPublish: vi.fn() }));
+vi.mock("@/lib/verification-server", () => verify);
 vi.mock("@/lib/broker-listing-access", () => ({
   listingActor: async () => m.actor,
   guardWrite: async () => null,
@@ -63,6 +65,7 @@ const call = () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  verify.ownerCanPublish.mockResolvedValue(true);
   m.actor = { userId: "owner-1", role: "admin" };
   m.listing.findById.mockImplementation(() => m.chain(listing()));
   m.listing.updateOne.mockResolvedValue({ modifiedCount: 1 });
@@ -152,6 +155,14 @@ describe("POST /api/v1/sale-listings/[id]/submit", () => {
     m.listing.findById.mockImplementation(() => m.chain(listing({ status: "approved" })));
     const res = await call();
     expect(res.status).toBe(409);
+    expect(m.check).not.toHaveBeenCalled();
+  });
+
+  it("an owner who is not verified yet can't put a home on the Marketplace (decision 2026-12-03)", async () => {
+    verify.ownerCanPublish.mockResolvedValue(false);
+    const res = await call();
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { code?: string }).code).toBe("verification_required");
     expect(m.check).not.toHaveBeenCalled();
   });
 

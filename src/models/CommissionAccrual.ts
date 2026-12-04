@@ -53,6 +53,16 @@ const commissionAccrualSchema = new Schema(
     reversedAt: { type: Date, default: null },
     reversalReason: { type: String, default: "" },
     metadata: { type: Schema.Types.Mixed, default: {} },
+    // BRK-3: paid by the owner outside the platform; the broker confirms.
+    ownerPaidByUserId: { type: String, default: "" },
+    ownerPaidMethod: { type: String, default: "" },
+    ownerPaidReference: { type: String, default: "", maxlength: 120 },
+    brokerConfirmedAt: { type: Date, default: null },
+    disputeReason: { type: String, default: "", maxlength: 1000 },
+    // BRK-1: taken back automatically (tenant left within 3 months), and
+    // whether the system administrator overrode that.
+    autoClawback: { type: Boolean, default: false },
+    clawbackOverridden: { type: Boolean, default: false },
   },
   { timestamps: true },
 );

@@ -10,13 +10,20 @@ vi.mock("@/lib/mongoose", () => ({
 vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
 vi.mock("@/models/Lease", () => ({ Lease: getModelStubs().lease }));
 vi.mock("@/models/Invoice", () => ({ Invoice: getModelStubs().invoice }));
+vi.mock("@/models/Tenant", () => ({ Tenant: getModelStubs().tenant }));
 vi.mock("@/models/ManagementAssignment", () => ({
   ManagementAssignment: getModelStubs().managementAssignment,
 }));
 
 import { DELETE, GET, PATCH } from "@/app/api/v1/leases/[id]/route";
 
-const { user, lease: leaseStub, invoice: invoiceStub, managementAssignment } = getModelStubs();
+const {
+  user,
+  lease: leaseStub,
+  invoice: invoiceStub,
+  tenant: tenantStub,
+  managementAssignment,
+} = getModelStubs();
 const OWNER_ID = makeObjectId("admin");
 const CARETAKER_ID = makeObjectId("caretaker");
 const OTHER_OWNER_ID = makeObjectId("other-owner");
@@ -150,6 +157,8 @@ describe("PATCH /api/v1/leases/[id]", () => {
   beforeEach(() => {
     resetModelStubs();
     managementAssignment.find.mockReturnValue(buildQuery([]));
+    // Ending a lease looks up the account of the tenant record (member again).
+    tenantStub.findById.mockReturnValue(buildQuery(null));
   });
 
   it("403 for a mismatched origin", async () => {
@@ -309,6 +318,37 @@ describe("PATCH /api/v1/leases/[id]", () => {
     expect(updateData.frequency).toBeUndefined();
     const body = await json(res);
     expect((body.data as { rentAmount?: number }).rentAmount).toBe(30000);
+  });
+
+  it("409 for a rent edit once the lease has been billed (TEN-2: Change rent)", async () => {
+    managementAssignment.find.mockReturnValue(
+      buildQuery([
+        {
+          principalUserId: OWNER_ID,
+          accessRole: "admin",
+          scopeType: "property",
+          propertyId: PROPERTY_ID,
+          permissions: ["lease:manage", "tenant:manage"],
+          status: "active",
+          startsAt: new Date("2026-01-01T00:00:00.000Z"),
+          endsAt: null,
+        },
+      ]),
+    );
+    user.findById.mockReturnValue(buildQuery(ownerDoc()));
+    leaseStub.findById.mockReturnValue(buildQuery({ ...inScopeLease(), rentAmount: 25000 }));
+    invoiceStub.exists.mockResolvedValue({ _id: makeObjectId("inv") });
+
+    const res = await PATCH(
+      buildRequest(`/api/v1/leases/${LEASE_ID}`, {
+        method: "PATCH",
+        token: signToken(OWNER_ID),
+        body: { rentAmount: 30000 },
+      }),
+      withParams(LEASE_ID),
+    );
+    expect(res.status).toBe(409);
+    expect(leaseStub.findOneAndUpdate).not.toHaveBeenCalled();
   });
 
   it("auto-stamps endDate when an active lease is ended without one", async () => {

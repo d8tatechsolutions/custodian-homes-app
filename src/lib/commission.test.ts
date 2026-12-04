@@ -16,29 +16,37 @@ import {
 } from "@/lib/commission";
 import { buildQuery } from "@/test/utils/model-mocks";
 
-const { attributionStub, accrualStub, payoutStub, agreementStub, writeAuditEventStub } = vi.hoisted(
-  () => ({
-    attributionStub: { findOne: vi.fn() },
-    accrualStub: {
-      find: vi.fn(),
-      findOne: vi.fn(),
-      findById: vi.fn(),
-      create: vi.fn(),
-      updateOne: vi.fn(),
-      updateMany: vi.fn(),
-      countDocuments: vi.fn(),
-    },
-    payoutStub: {
-      find: vi.fn(),
-      findById: vi.fn(),
-      create: vi.fn(),
-      updateOne: vi.fn(),
-      countDocuments: vi.fn(),
-    },
-    agreementStub: { findById: vi.fn() },
-    writeAuditEventStub: vi.fn(),
-  }),
-);
+const {
+  attributionStub,
+  accrualStub,
+  payoutStub,
+  agreementStub,
+  propertyStub,
+  appointmentStub,
+  writeAuditEventStub,
+} = vi.hoisted(() => ({
+  attributionStub: { findOne: vi.fn() },
+  accrualStub: {
+    find: vi.fn(),
+    findOne: vi.fn(),
+    findById: vi.fn(),
+    create: vi.fn(),
+    updateOne: vi.fn(),
+    updateMany: vi.fn(),
+    countDocuments: vi.fn(),
+  },
+  payoutStub: {
+    find: vi.fn(),
+    findById: vi.fn(),
+    create: vi.fn(),
+    updateOne: vi.fn(),
+    countDocuments: vi.fn(),
+  },
+  agreementStub: { findById: vi.fn() },
+  propertyStub: { findById: vi.fn() },
+  appointmentStub: { exists: vi.fn() },
+  writeAuditEventStub: vi.fn(),
+}));
 
 vi.mock("@/lib/mongoose", () => ({
   connectToDatabase: vi.fn().mockResolvedValue(undefined),
@@ -48,6 +56,8 @@ vi.mock("@/models/Attribution", () => ({ Attribution: attributionStub }));
 vi.mock("@/models/CommissionAccrual", () => ({ CommissionAccrual: accrualStub }));
 vi.mock("@/models/CommissionPayout", () => ({ CommissionPayout: payoutStub }));
 vi.mock("@/models/CommissionAgreement", () => ({ CommissionAgreement: agreementStub }));
+vi.mock("@/models/Property", () => ({ Property: propertyStub }));
+vi.mock("@/models/ManagerAppointment", () => ({ ManagerAppointment: appointmentStub }));
 
 describe("commission calculator", () => {
   it("rounds half-up at the final minor-unit step", () => {
@@ -264,7 +274,20 @@ describe("commission lifecycle", () => {
     );
   });
 
+  it("an owner cannot approve commission on another owner’s property", async () => {
+    accrualStub.findById.mockReturnValueOnce(
+      buildQuery({ _id: "acc-1", status: "eligible", propertyId: "prop-9" }),
+    );
+    propertyStub.findById.mockReturnValue(buildQuery({ ownerId: "someone-else" }));
+    appointmentStub.exists.mockResolvedValue(null);
+    await expect(approveAccrual({ userId: "admin-1", role: "admin" }, "acc-1")).rejects.toThrow(
+      "not found",
+    );
+    expect(accrualStub.updateOne).not.toHaveBeenCalled();
+  });
+
   it("approves an eligible accrual for an admin", async () => {
+    propertyStub.findById.mockReturnValue(buildQuery({ ownerId: "admin-1" }));
     accrualStub.findById
       .mockReturnValueOnce(
         buildQuery({

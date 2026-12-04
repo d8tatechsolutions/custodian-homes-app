@@ -5,7 +5,12 @@ import { buildRequest, signToken, withParams } from "@/test/utils/api-request";
 import { makeObjectId, makeProperty, makeUser } from "@/test/utils/factories";
 import { buildQuery, getModelStubs, resetModelStubs } from "@/test/utils/model-mocks";
 
+const verify = vi.hoisted(() => ({ ownerCanPublish: vi.fn() }));
+vi.mock("@/lib/verification-server", () => verify);
 vi.mock("@/models/TeamMembership", () => ({ TeamMembership: getModelStubs().teamMembership }));
+vi.mock("@/models/ManagerAppointment", () => ({
+  ManagerAppointment: getModelStubs().managerAppointment,
+}));
 vi.mock("@/lib/mongoose", () => ({
   connectToDatabase: vi.fn().mockResolvedValue(undefined),
 }));
@@ -80,6 +85,7 @@ function onTeam(memberUserId: string) {
 
 describe("GET /api/v1/properties/[id]", () => {
   beforeEach(() => {
+    verify.ownerCanPublish.mockResolvedValue(true);
     resetModelStubs();
     unit.find.mockReturnValue(buildQuery([]));
     managementAssignment.find.mockReturnValue(buildQuery([]));
@@ -450,6 +456,7 @@ describe("GET /api/v1/properties/[id]", () => {
 
 describe("PATCH /api/v1/properties/[id]", () => {
   beforeEach(() => {
+    verify.ownerCanPublish.mockResolvedValue(true);
     resetModelStubs();
   });
 
@@ -871,6 +878,7 @@ describe("PATCH /api/v1/properties/[id]", () => {
 
 describe("DELETE /api/v1/properties/[id]", () => {
   beforeEach(() => {
+    verify.ownerCanPublish.mockResolvedValue(true);
     resetModelStubs();
   });
 
@@ -1053,6 +1061,7 @@ describe("PATCH /api/v1/properties/[id] — Find a Home publishing", () => {
   }
 
   beforeEach(() => {
+    verify.ownerCanPublish.mockResolvedValue(true);
     resetModelStubs();
     publish.checkAndPublish.mockReset().mockResolvedValue({ passed: true });
     publish.withdrawListing.mockReset().mockResolvedValue(undefined);
@@ -1071,6 +1080,22 @@ describe("PATCH /api/v1/properties/[id] — Find a Home publishing", () => {
     expect(updateData.published).toBeUndefined();
     expect(publish.checkAndPublish).toHaveBeenCalledTimes(1);
     expect(publish.checkAndPublish.mock.calls[0][1]).toEqual({ userId: OWNER_ID, role: "admin" });
+  });
+
+  it("an owner who is not verified yet: saved, not published, and told why", async () => {
+    verify.ownerCanPublish.mockResolvedValueOnce(false);
+    ownerCanEdit();
+    const draft = { ...ownProperty(), published: false };
+    property.findById.mockReturnValue(buildQuery(draft));
+    property.findOneAndUpdate.mockReturnValue(buildQuery(draft));
+
+    const res = await patch({ published: true, title: "Sunrise" });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { verificationRequired?: boolean };
+    expect(body.verificationRequired).toBe(true);
+    expect(publish.checkAndPublish).not.toHaveBeenCalled();
+    const updateData = property.findOneAndUpdate.mock.calls[0][1] as Record<string, unknown>;
+    expect(updateData.published).toBeUndefined();
   });
 
   it("owner renaming a live property has it checked again", async () => {

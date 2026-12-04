@@ -60,7 +60,7 @@ export const taskV2CreateFields = z.object({
 });
 
 export const taskV2UpdateFields = z.object({
-  title: z.string().trim().min(1).max(200).optional(),
+  title: z.string().trim().min(1).max(150).optional(),
   priority: z.enum(TASK_PRIORITIES).optional(),
   notes: z.string().trim().max(2000).optional(),
   dueDate: day.optional(),
@@ -102,6 +102,8 @@ export const quoteInput = z.object({
 });
 
 export const approvalInput = z.object({
+  /** "overrun": a final cost more than 10% over the quote (TSK-1). */
+  target: z.enum(["quote", "overrun"]).optional().default("quote"),
   decision: z.enum(["approve", "reject"]),
   note: z.string().trim().max(1000).optional().default(""),
 });
@@ -125,6 +127,8 @@ export const billTenantInput = z.object({
   amount: amount.optional(),
   /** The tenant to bill when the task has several candidates. */
   tenantId: id.optional(),
+  /** TSK-2: why the tenant pays (they see it, with the photos). */
+  reason: z.string().trim().min(5, "Say why the tenant pays for this").max(500),
 });
 
 export const commentInput = z.object({ message: z.string().trim().min(1).max(2000) });
@@ -162,7 +166,7 @@ export const vendorUpdate = z.object({
 export const scheduleInput = z
   .object({
     propertyId: id.min(1),
-    title: z.string().trim().min(1).max(200),
+    title: z.string().trim().min(1).max(150),
     category: z.string().trim().max(60).optional().default(""),
     priority: z.enum(TASK_PRIORITIES).optional().default("medium"),
     notes: z.string().trim().max(2000).optional().default(""),

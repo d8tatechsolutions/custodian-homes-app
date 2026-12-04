@@ -70,7 +70,7 @@ export async function POST(
   };
   let payment = await Payment.findOne({
     ...paymentMatch,
-    $or: [{ ownerId }, { billingAccountId: ownerId }],
+    $or: [{ ownerId }, { billingAccountId: ownerId }, { payeeUserId: ownerId }],
   }).lean();
   if (!payment) {
     const account = await BillingAccount.findOne({

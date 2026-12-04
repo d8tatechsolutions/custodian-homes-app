@@ -1,13 +1,24 @@
+import { runAccountCleanup } from "@/lib/account-cleanup";
 import { expireBids } from "@/lib/broker-bids";
+import { runCommissionClawbacks } from "@/lib/commission-settlement";
 import type { CronStep } from "@/lib/cron/daily";
+import { runInstalmentReminders } from "@/lib/developments";
+import { runQueuedInvoiceEmails } from "@/lib/document-emails";
 import { isBrokerBidsEnabled, isTasksV2Enabled } from "@/lib/feature-flags";
 import { refreshUsdKesRate } from "@/lib/fx";
+import { runInvoiceReminders } from "@/lib/invoice-reminders";
+import { runAutomaticInvoices } from "@/lib/invoice-run";
+import { applyLateFees } from "@/lib/late-fees";
+import { runLeaseRenewalReminders } from "@/lib/lease-renewals";
 import { runTaskReminders } from "@/lib/maintenance/notify";
 import { runDueSchedules } from "@/lib/maintenance/schedules";
 import { runWeeklyDigest } from "@/lib/marketing-digest";
+import { remindUnpaidMoveIns } from "@/lib/move-in";
 import { notifyOverdueInvoices } from "@/lib/notifications";
 import { indexPublishedPhotos } from "@/lib/property-publish";
+import { applyDueRentChanges } from "@/lib/rent-changes";
 import { expireSaleRequests } from "@/lib/sale-requests";
+import { runTenantRetention } from "@/lib/tenant-retention";
 import { runVisitReminders } from "@/lib/visit-service";
 import { BrokerListing } from "@/models/BrokerListing";
 import { SaleListing } from "@/models/SaleListing";
@@ -15,6 +26,53 @@ import { SaleListing } from "@/models/SaleListing";
 /** Ordered list of daily steps. Later phases append their steps here. */
 export function dailySteps(): CronStep[] {
   return [
+    {
+      // TEN-2: a rent change whose month has started becomes the lease rent.
+      // First, so anything billed later in the run uses it.
+      name: "rent-changes",
+      run: async (now) => applyDueRentChanges(now),
+    },
+    {
+      // TEN-3: leases ending in 60 days, and ones that ended without renewal.
+      name: "lease-renewals",
+      run: async (now) => runLeaseRenewalReminders(now),
+    },
+    {
+      // INV-3: this month’s rent invoices, made and issued automatically.
+      // After rent-changes, so a new rent is billed from its first month.
+      name: "monthly-invoices",
+      run: async (now) => runAutomaticInvoices(now),
+    },
+    {
+      // INV-4: the late fee on rent invoices overdue past the property’s days.
+      name: "late-fees",
+      run: async (now) => applyLateFees(now),
+    },
+    {
+      // INV-5: reminders before, on and after the due date; owners' daily summary.
+      name: "invoice-reminders",
+      run: async (now) => runInvoiceReminders(now),
+    },
+    {
+      // INV-9: PDF invoices still waiting to be emailed.
+      name: "invoice-emails",
+      run: async () => runQueuedInvoiceEmails(15_000),
+    },
+    {
+      // BRK-1: commission on a tenant who left within 3 months is taken back.
+      name: "commission-clawbacks",
+      run: async (now) => runCommissionClawbacks(now),
+    },
+    {
+      // ACC-4: unconfirmed, empty accounts: a reminder at 7 days, removed at 30.
+      name: "account-cleanup",
+      run: async (now) => runAccountCleanup(now),
+    },
+    {
+      // OPS-3: tenant records 7 years after the tenant left are anonymised.
+      name: "tenant-retention",
+      run: async (now) => runTenantRetention(now),
+    },
     {
       // Rent overdue reminders for every tenant, not only when someone opens an
       // invoice list. Each invoice is notified once (dedupe key), so a daily run
@@ -97,6 +155,16 @@ export function dailySteps(): CronStep[] {
         if (!isBrokerBidsEnabled()) return { skipped: "BROKER_BIDS_ENABLED is off" };
         return expireSaleRequests(now);
       },
+    },
+    {
+      // Approved applicants who have not paid the move-in invoice by the end of the hold.
+      name: "unpaid-move-ins",
+      run: async (now) => remindUnpaidMoveIns(now),
+    },
+    {
+      // Buyers' payment plans with developers: before, on and after the due date.
+      name: "instalment-reminders",
+      run: async (now) => runInstalmentReminders(now),
     },
     {
       // Photos of properties published before the automatic check: fingerprinted

@@ -9,6 +9,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import AuthLayout from "@/components/AuthLayout";
 import { CountryCodeSelect } from "@/components/account/CountryCodeSelect";
+import { TwoFactorPanel } from "@/components/auth/TwoFactorPanel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,11 +21,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AuthError, EMAIL_NOT_VERIFIED, useAuth } from "@/hooks/use-auth";
+import { AuthError, EMAIL_NOT_VERIFIED, TwoFactorStep, useAuth } from "@/hooks/use-auth";
 import { BRAND } from "@/lib/brand";
 import { useT } from "@/lib/i18n/client";
 import { DEFAULT_COUNTRY, isValidE164, normalizeNationalId, toE164 } from "@/lib/phone";
 import { roleRoute } from "@/lib/role-routes";
+import { isSignupChoice, SIGNUP_CHOICES } from "@/lib/roles";
 
 const signInSchema = z.object({
   identifier: z.string().min(1, "Enter email or phone"),
@@ -35,7 +37,7 @@ const signUpSchema = z.object({
   name: z.string().min(2, "Tell us your name"),
   email: z.string().email("Enter a valid email"),
   password: z.string().min(8, "At least 8 characters"),
-  role: z.enum(["tenant", "caretaker", "admin"]),
+  role: z.enum(SIGNUP_CHOICES),
   phone: z.string().min(1, "Enter your mobile number"),
   nationalId: z
     .string()
@@ -46,10 +48,20 @@ const signUpSchema = z.object({
     ),
 });
 
-const INVITED_ROLES = ["tenant", "caretaker", "admin"] as const;
+/** What each sign-up choice is for, shown under the picker. */
+const ROLE_HINTS: Record<(typeof SIGNUP_CHOICES)[number], string> = {
+  member: "Find a home to rent or buy, book visits and apply.",
+  owner: "Manage your properties, tenants, rent and staff.",
+  manager: "Run properties for owners: tenants, rent, staff and owner statements.",
+  developer: "Sell new homes: projects, price lists, reservations and payment plans.",
+};
 
-const isInvitedRole = (value: string | null): value is (typeof INVITED_ROLES)[number] =>
-  value !== null && (INVITED_ROLES as readonly string[]).includes(value);
+const CHOICE_LABELS: Record<(typeof SIGNUP_CHOICES)[number], string> = {
+  member: "Member",
+  owner: "Owner",
+  manager: "Property manager",
+  developer: "Developer",
+};
 
 type SignInValues = z.infer<typeof signInSchema>;
 type SignUpValues = z.infer<typeof signUpSchema>;
@@ -71,6 +83,8 @@ const AuthForm = () => {
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   /** "sent": a link just went out. "not-verified": the account is waiting on an older link. */
   const [pendingNotice, setPendingNotice] = useState<"sent" | "not-verified">("sent");
+  // ACC-6: the code step after a right password.
+  const [twoFactor, setTwoFactor] = useState<TwoFactorStep | null>(null);
   const [resending, setResending] = useState(false);
   const [dial, setDial] = useState(DEFAULT_COUNTRY.dial);
 
@@ -85,7 +99,11 @@ const AuthForm = () => {
       name: "",
       email: invitedEmail,
       password: "",
-      role: isInvitedRole(invitedRole) ? invitedRole : "tenant",
+      role: isSignupChoice(invitedRole)
+        ? invitedRole
+        : invitedRole === "admin"
+          ? "owner"
+          : "member",
       phone: "",
       nationalId: "",
     },
@@ -100,6 +118,11 @@ const AuthForm = () => {
       // The button keeps its spinner until the dashboard opens.
       window.location.assign(roleRoute[signedInUser.role]);
     } catch (err) {
+      if (err instanceof TwoFactorStep) {
+        setTwoFactor(err);
+        setSubmitting(false);
+        return;
+      }
       // Unconfirmed account: show the inbox panel so they can get a new link.
       if (err instanceof AuthError && err.code === EMAIL_NOT_VERIFIED && err.email) {
         setPendingNotice("not-verified");
@@ -166,10 +189,18 @@ const AuthForm = () => {
             ? t("Sign in to continue to {brand}.", { brand: BRAND.name })
             : isInvited
               ? "You've been invited — finish setting up your account."
-              : "Join as a tenant, caretaker, or owner."
+              : "Join to find a home, or to manage, run or sell properties."
       }
     >
-      {pendingEmail ? (
+      {twoFactor ? (
+        <div className="rounded-2xl border border-border bg-card p-6">
+          <TwoFactorPanel
+            step={twoFactor}
+            onBack={() => setTwoFactor(null)}
+            onDone={(signedIn) => window.location.assign(roleRoute[signedIn.role])}
+          />
+        </div>
+      ) : pendingEmail ? (
         <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card p-8 text-center">
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
             <MailCheck className="h-6 w-6 text-primary" />
@@ -346,22 +377,34 @@ const AuthForm = () => {
                   </p>
                 )}
               </div>
-              <div className="space-y-2">
-                <Label>{t("I am a")}</Label>
-                <Select
-                  value={signUpForm.watch("role")}
-                  onValueChange={(v) => signUpForm.setValue("role", v as SignUpValues["role"])}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder={t("Select a role")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="tenant">{t("Tenant")}</SelectItem>
-                    <SelectItem value="caretaker">{t("Caretaker")}</SelectItem>
-                    <SelectItem value="admin">{t("Owner")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              {/* An invited account keeps the role it was invited with. Tenants,
+                  custodians and caretakers join only by invitation. */}
+              {!isInvited && (
+                <div className="space-y-2">
+                  <Label>{t("I am a")}</Label>
+                  <Select
+                    value={signUpForm.watch("role")}
+                    onValueChange={(v) => signUpForm.setValue("role", v as SignUpValues["role"])}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder={t("Select a role")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SIGNUP_CHOICES.map((choice) => (
+                        <SelectItem key={choice} value={choice}>
+                          {t(CHOICE_LABELS[choice])}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    {t(ROLE_HINTS[signUpForm.watch("role")])}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {t("Tenants, custodians and caretakers join when an owner invites them.")}
+                  </p>
+                </div>
+              )}
               <Button type="submit" className="w-full rounded-full" disabled={submitting}>
                 {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{" "}
                 {t(isInvited ? "Complete sign up" : "Create account")}

@@ -70,7 +70,11 @@ export function InviteTenantDialog({ tenant, onClose, onInvited }: Props) {
         ...(cleanEmail ? { email: cleanEmail } : {}),
         ...(fullPhone ? { phone: fullPhone } : {}),
       });
-      if (result.temporaryPassword) {
+      if (result.invitationSent) {
+        toast.success(t("Invitation sent to {name}", { name: tenant.name }), {
+          description: t("They have an account and become the tenant when they accept."),
+        });
+      } else if (result.temporaryPassword) {
         toast.success(t("Account created for {name}", { name: tenant.name }));
       } else if (result.linked) {
         toast.success(t("{name} is now linked to their account", { name: tenant.name }));

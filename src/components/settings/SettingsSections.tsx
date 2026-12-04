@@ -10,6 +10,7 @@ import { T } from "@/components/i18n/T";
 import { PaymentMethodsSettings } from "@/components/settings/PaymentMethodsSettings";
 import { SettingsCard } from "@/components/settings/SettingsShell";
 import type { SettingsRole } from "@/components/settings/settings-config";
+import { TwoFactorSettings } from "@/components/settings/TwoFactorSettings";
 import { MyTeamCard } from "@/components/team/MyTeamCard";
 import {
   AlertDialog,
@@ -194,6 +195,8 @@ export function SecuritySection() {
           </div>
         </form>
       </SettingsCard>
+
+      <TwoFactorSettings />
 
       <SettingsCard
         title={t("Devices")}

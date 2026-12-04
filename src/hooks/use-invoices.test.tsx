@@ -206,7 +206,7 @@ describe("useInvoiceMutations", () => {
     await act(async () => {
       out = await result.current.markPaid("inv-1", { method: "M-Pesa" });
     });
-    expect(out).toEqual(paid);
+    expect(out).toEqual({ ...paid, pendingConfirmation: false });
     expect(vi.mocked(fetch)).toHaveBeenCalledWith("/api/v1/invoices/inv-1/mark-paid", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

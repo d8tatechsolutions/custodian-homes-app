@@ -34,6 +34,23 @@ export interface Invoice {
   paidBy?: string;
   paidByRole?: string;
   overdue: boolean;
+  /** rent, move_in (deposit and first month) or a one-off charge. */
+  kind?: "rent" | "move_in" | "charge";
+  /** The deposit part of amountDue (move-in invoices). */
+  depositAmount?: number;
+  /** Extra lines included in amountDue: late fee (INV-4), water (INV-7). */
+  lines?: Array<{ kind: string; label: string; amount: number }>;
+  /** INV-6: still unpaid from earlier months when made (shown, not in amountDue). */
+  broughtForward?: number;
+  /** INV-2: a part month charged by the day. */
+  partMonth?: { days: number; ofDays: number } | null;
+  /** TSK-2: a repair charge: why, photos, and the dispute. */
+  charge?: {
+    reason: string;
+    photos: string[];
+    disputeUntil?: string | null;
+    dispute?: { status: "open" | "upheld" | "dropped"; reason: string; note?: string } | null;
+  } | null;
   createdAt?: string;
   updatedAt?: string;
   /**

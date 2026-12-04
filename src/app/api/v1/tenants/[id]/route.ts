@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
+import { settleAccountRole } from "@/lib/account-role";
 import { writeAuditEvent } from "@/lib/audit";
 import { connectToDatabase } from "@/lib/mongoose";
 import { asSoftDeleteModel } from "@/lib/mongoose-soft-delete";
@@ -12,11 +13,11 @@ import { Property } from "@/models/Property";
 import { TENANT_SAFE_FIELDS, Tenant } from "@/models/Tenant";
 
 const tenantUpdate = z.object({
-  name: z.string().trim().min(1).optional(),
+  name: z.string().max(120).trim().min(1).optional(),
   email: z.string().trim().toLowerCase().email().or(z.literal("")).optional(),
   phone: z.string().optional(),
   type: z.enum(["residential", "commercial", "owning"]).optional(),
-  notes: z.string().optional(),
+  notes: z.string().max(2000).optional(),
   status: z.enum(["active", "pending", "rejected"]).optional(),
   propertyId: z
     .string()
@@ -198,6 +199,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
   const { tenant, scope } = scoped;
 
   await asSoftDeleteModel(Tenant).softDeleteById(id);
+  if (tenant.userId) await settleAccountRole(String(tenant.userId));
 
   await writeAuditEvent({
     actor: { userId: scope.userId, role: scope.role },

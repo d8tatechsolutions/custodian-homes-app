@@ -55,6 +55,8 @@ export interface InviteTenantResult {
   linked: boolean;
   /** One-time password for a new phone account. */
   temporaryPassword?: string;
+  /** A member account got an invitation; linked when they accept. */
+  invitationSent?: boolean;
   /** False when the invitation email could not be sent. */
   emailSent?: boolean;
 }
@@ -63,6 +65,8 @@ export interface CreateTenantResult {
   tenant: Tenant;
   /** One-time password for a phone-only account. */
   temporaryPassword?: string;
+  /** A member account got an invitation; linked when they accept. */
+  invitationSent?: boolean;
 }
 
 export interface TenantFilters {
@@ -156,6 +160,7 @@ export function useTenantMutations() {
       return {
         tenant: json.data as Tenant,
         ...(json.password ? { temporaryPassword: String(json.password) } : {}),
+        ...(json.invitationSent ? { invitationSent: true } : {}),
       };
     } finally {
       setPending(false);
@@ -242,6 +247,7 @@ export function useTenantMutations() {
       return {
         tenant: json.data as Tenant,
         linked: Boolean(json.linked),
+        ...(json.invitationSent ? { invitationSent: true } : {}),
         ...(json.password ? { temporaryPassword: String(json.password) } : {}),
         ...(json.emailSent === undefined ? {} : { emailSent: Boolean(json.emailSent) }),
       };

@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { resolveInvoiceActor } from "@/app/api/v1/_helpers";
 import { recordInvoiceAudit } from "@/lib/audit-records";
+import { invoiceHasPayments } from "@/lib/invoice-payments";
 import { canVoid, serializeInvoice } from "@/lib/invoicing";
 import { connectToDatabase } from "@/lib/mongoose";
 import { requirePermission } from "@/lib/permissions";
@@ -63,6 +64,15 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
   if (invoice.status === "paid") {
     return NextResponse.json({ error: "Paid invoices cannot be voided" }, { status: 409 });
+  }
+
+  // Money on it (counted, or cash waiting to be confirmed): reverse it first
+  // (decision PAY-7, 2026-12-03).
+  if (await invoiceHasPayments(invoice)) {
+    return NextResponse.json(
+      { error: "This invoice has payments on it. Reverse them before voiding it." },
+      { status: 409 },
+    );
   }
 
   if (!canVoid(invoice.status)) {

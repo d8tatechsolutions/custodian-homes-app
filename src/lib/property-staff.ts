@@ -116,7 +116,8 @@ export async function syncCaretakerPrivilegeAssignments(
 }
 
 export async function validatePropertyStaffAssignments(
-  ownerId: string,
+  /** The property's owner, or the owner and its appointed manager, whose teams may staff it. */
+  ownerId: string | string[],
   assignments: { caretakerIds?: string[]; custodianIds?: string[] },
   retainedAssignments: { caretakerIds?: string[]; custodianIds?: string[] } = {},
 ): Promise<string | null> {
@@ -169,8 +170,11 @@ export async function validatePropertyStaffAssignments(
     // Only people on the owner's team (an accepted request, or already working on
     // one of the owner's properties) may be given a property.
     const newIds = ids.filter((id) => !retainedIds.has(id));
-    if (ownerId && newIds.length > 0) {
-      const teamIds = new Set(await getStaffIdsForOwner(ownerId, team.role));
+    const teamOwners = (Array.isArray(ownerId) ? ownerId : [ownerId]).filter(Boolean);
+    if (teamOwners.length > 0 && newIds.length > 0) {
+      const teamIds = new Set(
+        (await Promise.all(teamOwners.map((o) => getStaffIdsForOwner(o, team.role)))).flat(),
+      );
       if (newIds.some((id) => !teamIds.has(id))) {
         return `Only ${team.role}s on the owner's team can be assigned. Send them a team request first.`;
       }

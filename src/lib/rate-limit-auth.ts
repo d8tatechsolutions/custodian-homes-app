@@ -92,15 +92,19 @@ async function durableAuthLimit(
  */
 export async function rateLimitAccount(
   identifier: string,
-  action: "signin" | "forgot-password",
+  action: "signin" | "forgot-password" | "two-factor",
 ): Promise<NextResponse | null> {
   if (process.env.NODE_ENV === "test") return null;
   const normalised = identifier.trim().toLowerCase();
   if (!normalised) return null;
+  // Two-step codes: 10 an hour per account (the step only opens after the
+  // right password), so typos are fine and guessing a code is not.
   const options =
     action === "signin"
       ? { windowMs: 15 * 60_000, limit: 30 }
-      : { windowMs: 60 * 60_000, limit: 5 };
+      : action === "two-factor"
+        ? { windowMs: 60 * 60_000, limit: 10 }
+        : { windowMs: 60 * 60_000, limit: 5 };
   const { limited, retryAfterSeconds } = await hitDurableLimit(
     `account:${action}:${normalised}`,
     options,

@@ -17,6 +17,7 @@ export interface IPayment {
   unitId?: string;
   ownerId: string;
   billingAccountId?: string;
+  payeeUserId?: string;
   propertyId: string;
   amountMinor: number;
   currency: string;
@@ -40,6 +41,8 @@ const paymentSchema = new Schema<IPayment>(
     unitId: { type: String, default: "" },
     ownerId: { type: String, required: true },
     billingAccountId: { type: String, default: "" },
+    /** Whose M-Pesa account took the money when it was not the owner's (a manager's). */
+    payeeUserId: { type: String, default: "" },
     propertyId: { type: String, required: true },
     amountMinor: { type: Number, required: true, min: 0 },
     currency: { type: String, default: "KES" },

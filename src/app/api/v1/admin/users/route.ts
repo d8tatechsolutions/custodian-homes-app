@@ -117,7 +117,7 @@ export async function GET(request: NextRequest) {
 
 const userInviteSchema = z.object({
   role: z.enum(ASSIGNABLE_ROLES as unknown as [string, ...string[]]),
-  name: z.string().trim().min(1).optional(),
+  name: z.string().max(120).trim().min(1).optional(),
   email: z.string().trim().toLowerCase().email().optional(),
   phone: z.string().trim().optional(),
   privileges: z.array(z.string()).optional(),

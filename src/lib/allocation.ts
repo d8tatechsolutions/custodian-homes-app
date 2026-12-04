@@ -1,3 +1,4 @@
+import { becomeTenant, settleAccountRole } from "@/lib/account-role";
 import { confirmAttributionForLease } from "@/lib/attributions";
 import { markListingLetForUnit } from "@/lib/listings";
 import { notifyUnitAvailable } from "@/lib/notifications";
@@ -163,6 +164,9 @@ export async function allocateUnit(
       });
     }
 
+    // Living here now: a member becomes a tenant (decision 2026-12-03).
+    if (occupantUserId !== String(tenant._id)) await becomeTenant(occupantUserId);
+
     const updatedTenant = (await Tenant.findById(tenant._id).lean()) as TenantRef;
 
     // Automatically transition any in-flight listings for this unit to "let"
@@ -263,6 +267,9 @@ export async function vacateUnit(input: { tenantId: string }): Promise<{ tenant:
     { tenantId: String(tenant._id), status: "active" },
     { $set: { status: "ended", endDate: new Date() } },
   );
+
+  // Nothing left to rent: the account goes back to member (decision 2026-12-03).
+  if (occupantUserId) await settleAccountRole(occupantUserId);
 
   const updatedTenant = (await Tenant.findById(tenant._id).lean()) as TenantRef;
   return { tenant: updatedTenant };

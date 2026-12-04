@@ -2,7 +2,9 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
+import { billingFor } from "@/lib/property-billing";
 import { linkTenantRecords } from "@/lib/tenant-account";
+import { Property } from "@/models/Property";
 import { TENANT_SAFE_FIELDS, Tenant } from "@/models/Tenant";
 import { User } from "@/models/User";
 
@@ -33,6 +35,16 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // Each tenancy carries its property's notice to move out (decision DEP-4).
+  const propertyIds = [...new Set(tenancies.map((t) => String(t.propertyId)))];
+  const properties = propertyIds.length
+    ? ((await Property.find({ _id: { $in: propertyIds } })
+        .select("billing.noticeDays")
+        .lean()) as { _id: unknown; billing?: { noticeDays?: number } }[])
+    : [];
+  const notice = new Map(properties.map((p) => [String(p._id), billingFor(p as never).noticeDays]));
   // No tenancy yet is a normal state (a new tenant), not an error: an empty list.
-  return NextResponse.json({ data: tenancies });
+  return NextResponse.json({
+    data: tenancies.map((t) => ({ ...t, noticeDays: notice.get(String(t.propertyId)) ?? 30 })),
+  });
 }

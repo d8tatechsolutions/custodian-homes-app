@@ -9,6 +9,9 @@ import { buildQuery, getModelStubs, resetModelStubs } from "@/test/utils/model-m
 // account is active and the token is not revoked (covered in auth-scope.test.ts);
 // here it reads the token only, as the routes did before that check existed.
 vi.mock("@/models/TeamMembership", () => ({ TeamMembership: getModelStubs().teamMembership }));
+vi.mock("@/models/ManagerAppointment", () => ({
+  ManagerAppointment: getModelStubs().managerAppointment,
+}));
 vi.mock("@/lib/auth-scope", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/auth-scope")>();
   const { authenticate } = await import("@/lib/permissions");

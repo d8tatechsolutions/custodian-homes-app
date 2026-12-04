@@ -63,7 +63,7 @@ async function ownerName(ownerId: string): Promise<string> {
  */
 export async function sendTeamRequest(input: {
   ownerId: string;
-  member: { _id?: unknown; name?: string; email?: string };
+  member: { _id?: unknown; name?: string; email?: string; role?: string };
   role: TeamMemberRole;
   privileges: string[];
   invitedName?: string;
@@ -118,7 +118,8 @@ export async function sendTeamRequest(input: {
 
   const id = String(created._id);
   const from = await ownerName(input.ownerId);
-  const link = `${roleRoute[input.role]}#team-requests`;
+  // Members answer from their own dashboard; staff from the one for their role.
+  const link = `${input.member.role === "member" ? roleRoute.member : roleRoute[input.role]}#team-requests`;
   await notifyUser(memberUserId, {
     type: "team:request",
     title: "Team request",
@@ -255,7 +256,7 @@ export async function acceptTeamRequest(id: string, memberUserId: string): Promi
   const member = await User.findById(memberUserId)
     .select("name role")
     .lean<{ name?: string; role?: string } | null>();
-  if (!member || member.role !== row.role) {
+  if (!member || (member.role !== row.role && member.role !== "member")) {
     throw new TeamRequestError("This request is no longer open.", 404);
   }
   const currentOwner = await getTeamOwnerId(memberUserId);
@@ -290,6 +291,8 @@ export async function acceptTeamRequest(id: string, memberUserId: string): Promi
   }
 
   const update: Record<string, unknown> = {};
+  // A member who accepts takes the team role (decision 2026-12-03).
+  if (member.role === "member") update.role = row.role;
   if (row.role === "caretaker") update.privileges = row.privileges ?? [];
   if (!member.name?.trim() && row.invitedName) update.name = row.invitedName;
   if (Object.keys(update).length > 0) {

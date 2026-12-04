@@ -19,6 +19,9 @@ const extra = vi.hoisted(() => ({
 
 vi.mock("@/lib/mongoose", () => ({ connectToDatabase: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
+vi.mock("@/models/ManagerAppointment", () => ({
+  ManagerAppointment: getModelStubs().managerAppointment,
+}));
 vi.mock("@/models/ManagementAssignment", () => ({
   ManagementAssignment: getModelStubs().managementAssignment,
 }));
@@ -490,6 +493,7 @@ describe("bill tenant", () => {
       taskRow({
         complaintIds: [COMPLAINT],
         cost: { payer: "tenant", labourAmount: 1000, materialsAmount: 500 },
+        photosAfter: [{ url: "https://abc.ufs.sh/f/after", key: "after", kind: "image" }],
       }),
     );
     complaint.find.mockReturnValue(buildQuery([{ tenantId: TENANT }]));
@@ -498,7 +502,9 @@ describe("bill tenant", () => {
     );
     invoice.create.mockResolvedValue({ _id: "inv-1" });
     const res = await BILL(
-      post(`/api/v1/tasks/${TASK}/bill-tenant`, signToken(ADMIN), {}),
+      post(`/api/v1/tasks/${TASK}/bill-tenant`, signToken(ADMIN), {
+        reason: "Broken window in the kitchen",
+      }),
       withParams(TASK),
     );
     expect(res.status).toBe(201);
@@ -510,15 +516,37 @@ describe("bill tenant", () => {
         rentAmount: 0,
         amountDue: 1500,
         tenantId: TENANT,
+        // TSK-2: the tenant sees why and the photos.
+        kind: "charge",
+        charge: expect.objectContaining({
+          reason: "Broken window in the kitchen",
+          photos: ["https://abc.ufs.sh/f/after"],
+        }),
       }),
     );
+  });
+
+  it("needs a reason and a photo (TSK-2)", async () => {
+    asAdmin();
+    stubTask(taskRow({ cost: { payer: "tenant", labourAmount: 100 } }));
+    const noReason = await BILL(
+      post(`/api/v1/tasks/${TASK}/bill-tenant`, signToken(ADMIN), {}),
+      withParams(TASK),
+    );
+    expect(noReason.status).toBe(400);
+    const noPhoto = await BILL(
+      post(`/api/v1/tasks/${TASK}/bill-tenant`, signToken(ADMIN), { reason: "Broken window" }),
+      withParams(TASK),
+    );
+    expect(noPhoto.status).toBe(400);
+    expect(invoice.create).not.toHaveBeenCalled();
   });
 
   it("refuses until 'who pays' is the tenant", async () => {
     asAdmin();
     stubTask(taskRow({ cost: { payer: "owner", labourAmount: 100 } }));
     const res = await BILL(
-      post(`/api/v1/tasks/${TASK}/bill-tenant`, signToken(ADMIN), {}),
+      post(`/api/v1/tasks/${TASK}/bill-tenant`, signToken(ADMIN), { reason: "Broken window" }),
       withParams(TASK),
     );
     expect(res.status).toBe(409);

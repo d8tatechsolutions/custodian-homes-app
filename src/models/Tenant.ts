@@ -18,6 +18,8 @@ export interface ITenant {
   invitedAt?: Date | null;
   joinedAt?: Date;
   notes?: string;
+  /** OPS-3: anonymised 7 years after the tenant left. */
+  anonymisedAt?: Date | null;
   deletedAt?: Date | null;
 }
 
@@ -46,6 +48,8 @@ const tenantSchema = new Schema<ITenant>(
     invitedAt: { type: Date, default: null },
     joinedAt: { type: Date },
     notes: { type: String },
+    // OPS-3: anonymised 7 years after the tenant left.
+    anonymisedAt: { type: Date, default: null },
     deletedAt: { type: Date, default: null },
   },
   {

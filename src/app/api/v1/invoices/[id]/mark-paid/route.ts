@@ -3,15 +3,9 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody, resolveInvoiceActor } from "@/app/api/v1/_helpers";
 import { recordInvoiceAudit } from "@/lib/audit-records";
-import { accrueCommissionForSettledInvoice } from "@/lib/commission";
-import {
-  canMarkPaid,
-  OPEN_INVOICE_STATUSES,
-  resolveManualPayment,
-  serializeInvoice,
-} from "@/lib/invoicing";
+import { PaymentRecordError, recordManualPayment } from "@/lib/invoice-payments";
+import { canMarkPaid, serializeInvoice } from "@/lib/invoicing";
 import { connectToDatabase } from "@/lib/mongoose";
-import { notifyInvoicePaid } from "@/lib/notifications";
 import { requirePermission } from "@/lib/permissions";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
 import { invoiceMarkPaidInput } from "@/lib/schemas";
@@ -92,84 +86,47 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     );
   }
 
+  // One record per payment, with its own receipt (decisions PAY-2, PAY-3, PAY-4,
+  // 2026-12-03): never dated before the invoice or in the future, cash needs a
+  // receipt number, and a caretaker's entry waits for the owner or manager.
   const now = new Date();
-  const settlement = resolveManualPayment(invoice, parsed.data.amount);
-  if (!settlement.ok) {
-    if (settlement.reason === "exceeds-balance") {
-      return NextResponse.json(
-        { error: "Amount exceeds the outstanding balance" },
-        { status: 400 },
-      );
+  let result: Awaited<ReturnType<typeof recordManualPayment>>;
+  try {
+    result = await recordManualPayment({
+      invoice,
+      actor: { userId: actor.userId, role: actor.role },
+      amount: parsed.data.amount,
+      paidOn: parsed.data.paidAt ? new Date(parsed.data.paidAt) : undefined,
+      method: parsed.data.method,
+      reference: parsed.data.reference,
+      notes: parsed.data.notes ?? parsed.data.description,
+    });
+  } catch (error) {
+    if (error instanceof PaymentRecordError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
     }
-    return NextResponse.json({ error: "Invoice is already paid" }, { status: 409 });
+    throw error;
   }
+  const updated = result.invoice;
 
-  let paidAt = now;
-  if (parsed.data.paidAt) {
-    paidAt = new Date(parsed.data.paidAt);
-    if (paidAt.getTime() > Date.now()) {
-      return NextResponse.json({ error: "paidAt cannot be in the future" }, { status: 400 });
-    }
+  if (!result.pendingConfirmation) {
+    await recordInvoiceAudit(
+      request,
+      { userId: actor.userId, role: actor.role },
+      "invoice.payment_recorded",
+      invoice,
+      invoice,
+      updated,
+      { amountThisPayment: (updated.amountPaid ?? 0) - (invoice.amountPaid ?? 0) },
+    );
   }
-
-  const updateData: Record<string, unknown> = {
-    status: settlement.status,
-    amountPaid: settlement.amountPaid,
-    paidAt,
-    paidBy: actor.userId,
-    paidByRole: actor.role,
-  };
-  if (parsed.data.method !== undefined) updateData.method = parsed.data.method;
-  if (parsed.data.notes !== undefined) updateData.notes = parsed.data.notes;
-  if (parsed.data.reference !== undefined) updateData.paymentReference = parsed.data.reference;
-  if (parsed.data.description !== undefined)
-    updateData.paymentDescription = parsed.data.description;
-
-  const updated = await Invoice.findOneAndUpdate(
-    {
-      _id: id,
-      // Open (issued) invoices only; drafts are templates and never payable.
-      status: { $in: [...OPEN_INVOICE_STATUSES] },
-      // Optimistic guard: bail out if a concurrent writer changed the paid
-      // amount between our read and this update rather than losing a payment.
-      amountPaid: invoice.amountPaid ?? 0,
-    },
-    updateData,
-    {
-      returnDocument: "after",
-      runValidators: true,
-    },
-  ).lean();
-  if (!updated) {
-    // A concurrent writer (e.g. the Paystack webhook) settled the invoice
-    // between our read and this conditional update — never overwrite it.
-    return NextResponse.json({ error: "Invoice was updated by another request" }, { status: 409 });
-  }
-
-  await recordInvoiceAudit(
-    request,
-    { userId: actor.userId, role: actor.role },
-    "invoice.payment_recorded",
-    invoice,
-    invoice,
-    updated,
-    {
-      amountThisPayment: settlement.amountPaid - (invoice.amountPaid ?? 0),
-    },
-  );
 
   console.info(
-    `[invoicing] mark-paid actor=${actor.userId} role=${actor.role} invoice=${id} amountPaid=${settlement.amountPaid} status=${settlement.status}`,
+    `[invoicing] mark-paid actor=${actor.userId} role=${actor.role} invoice=${id} pending=${result.pendingConfirmation} status=${updated.status}`,
   );
 
-  if (updated.status === "paid") {
-    await notifyInvoicePaid(updated);
-    try {
-      await accrueCommissionForSettledInvoice(updated);
-    } catch (error) {
-      console.warn(`[commission] accrual failed invoice=${id}`, error);
-    }
-  }
-
-  return NextResponse.json({ data: serializeInvoice(updated, now) });
+  return NextResponse.json({
+    data: serializeInvoice(updated as typeof invoice, now),
+    payment: { id: result.paymentId, pendingConfirmation: result.pendingConfirmation },
+  });
 }

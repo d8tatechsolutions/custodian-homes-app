@@ -1,10 +1,13 @@
 import {
+  BadgeCheck,
   Bell,
   Briefcase,
   CreditCard,
+  FileText,
   Languages,
   type LucideIcon,
   ShieldCheck,
+  Smartphone,
   User,
   Users,
 } from "lucide-react";
@@ -14,6 +17,7 @@ export type SettingsRole =
   | "custodian"
   | "caretaker"
   | "tenant"
+  | "member"
   | "broker"
   | "system-admin";
 
@@ -24,7 +28,10 @@ export type SettingsSectionKey =
   | "language"
   | "payments"
   | "team"
-  | "business";
+  | "business"
+  | "verification"
+  | "app"
+  | "invoice";
 
 export interface SettingsSection {
   key: SettingsSectionKey;
@@ -71,6 +78,24 @@ const TEAM: SettingsSection = {
   description: "Whose team you are on, and leaving it.",
   icon: Users,
 };
+const VERIFICATION: SettingsSection = {
+  key: "verification",
+  title: "Verification",
+  description: "Your documents, checked before anything you list goes public.",
+  icon: BadgeCheck,
+};
+const INVOICE: SettingsSection = {
+  key: "invoice",
+  title: "Invoice details",
+  description: "Your name, contact details and logo on the invoices and receipts tenants get.",
+  icon: FileText,
+};
+const APP: SettingsSection = {
+  key: "app",
+  title: "Install the app",
+  description: "Open it from your phone’s home screen, like any other app.",
+  icon: Smartphone,
+};
 const BUSINESS: SettingsSection = {
   key: "business",
   title: "Business profile",
@@ -81,12 +106,13 @@ const BUSINESS: SettingsSection = {
 
 /** Which sections each account type has, in the order they are listed. */
 export const SETTINGS_SECTIONS: Record<SettingsRole, SettingsSection[]> = {
-  admin: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, PAYMENTS],
-  custodian: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, TEAM],
-  caretaker: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, TEAM],
-  tenant: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE],
-  broker: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, BUSINESS],
-  "system-admin": [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE],
+  admin: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, VERIFICATION, PAYMENTS, INVOICE, APP],
+  custodian: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, TEAM, APP],
+  caretaker: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, TEAM, APP],
+  tenant: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, APP],
+  member: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, APP],
+  broker: [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, BUSINESS, APP],
+  "system-admin": [PROFILE, SECURITY, NOTIFICATIONS, LANGUAGE, APP],
 };
 
 export const ROLE_DISPLAY: Record<SettingsRole, string> = {
@@ -94,6 +120,7 @@ export const ROLE_DISPLAY: Record<SettingsRole, string> = {
   custodian: "Custodian",
   caretaker: "Caretaker",
   tenant: "Tenant",
+  member: "Member",
   broker: "Broker",
   "system-admin": "System Administrator",
 };

@@ -93,10 +93,29 @@ export function lastDayOf(period: string): number {
   return periodRange(period).end.getUTCDate();
 }
 
-/** Due date locked at the 5th of the month AFTER `period`, in UTC. */
+/**
+ * Due date of a one-off charge or a copied invoice: the 5th of the month AFTER
+ * `period`, in UTC. Monthly rent uses `rentDueDate`.
+ */
 export function computeDueDate(period: string): Date {
   const { year, month } = parsePeriod(period);
   return new Date(Date.UTC(year, month, 5));
+}
+
+/**
+ * INV-1 (decision 2026-12-03): rent for `period` is due on the property's due
+ * day (1–28) of that same month, and never before the lease starts.
+ */
+export function rentDueDate(period: string, dueDay: number, leaseStart?: Date | null): Date {
+  const { year, month } = parsePeriod(period);
+  const day = Math.min(28, Math.max(1, Math.round(Number(dueDay) || 5)));
+  const due = new Date(Date.UTC(year, month - 1, day));
+  if (leaseStart) {
+    const start = new Date(leaseStart);
+    const startDay = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate());
+    if (startDay > due.getTime()) return new Date(startDay);
+  }
+  return due;
 }
 
 /**
@@ -179,13 +198,17 @@ export function canIssue(status: DerivedInvoiceStatus): boolean {
 }
 
 /**
- * Online payment guard — deliberately narrower than `canMarkPaid`: only a
- * stored `pending` invoice with zero balance is payable online (drafts are not
- * payable online, and a partially-paid invoice has no full-settlement charge
- * path in this round).
+ * Online payment guard: an issued, open invoice with something left to pay.
+ * After a part payment (cash, say) the rest can be paid online (decision
+ * PAY-5, 2026-12-03); the charge is always the remaining balance.
  */
-export function canPayOnline(invoice: { status: string; amountPaid: number }): boolean {
-  return isOpenInvoiceStatus(invoice.status) && invoice.amountPaid === 0;
+export function canPayOnline(invoice: {
+  status: string;
+  amountPaid: number;
+  amountDue?: number;
+}): boolean {
+  const left = invoice.amountDue === undefined ? 1 : invoice.amountDue - invoice.amountPaid;
+  return isOpenInvoiceStatus(invoice.status) && left > 0;
 }
 
 /**

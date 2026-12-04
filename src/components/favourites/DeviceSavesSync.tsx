@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { notifyAccountSavesChanged, readDeviceSaves, removeDeviceSaves } from "@/lib/device-saves";
+import { isHomeSeeker } from "@/lib/roles";
 
 function plural(count: number, one: string, many: string) {
   return `${count} ${count === 1 ? one : many}`;
@@ -22,7 +23,7 @@ export function DeviceSavesSync() {
   const attempted = useRef<string | null>(null);
 
   useEffect(() => {
-    if (user?.role !== "tenant") {
+    if (!isHomeSeeker(user?.role)) {
       attempted.current = null;
       return;
     }

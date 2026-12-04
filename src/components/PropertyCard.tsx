@@ -6,6 +6,7 @@ import { PropertyCover } from "@/components/property/PropertyCover";
 import { PropertyFavoriteButton } from "@/components/property/PropertyFavoriteButton";
 import { Badge } from "@/components/ui/badge";
 import type { Property } from "@/data/properties";
+import { useAuth } from "@/hooks/use-auth";
 import { HOME_RELATION_LABELS, useHomeRelation } from "@/hooks/use-my-homes";
 import { type PropertyPurpose, PURPOSE_LABELS } from "@/lib/domain-enums";
 import { formatKES } from "@/lib/format";
@@ -112,7 +113,14 @@ export const PropertyCard = ({
   showRelation?: boolean;
 }) => {
   const t = useT();
+  const { user } = useAuth();
   const relation = useHomeRelation(showRelation ? property.id : undefined);
+  // A property manager's portfolio holds owners' properties too (decision 2026-12-03).
+  const managedForOwner =
+    !showRelation &&
+    user?.role === "admin" &&
+    Boolean(property.ownerId) &&
+    property.ownerId !== user.id;
   const canFavourite = property.published && property.status === "available";
   return (
     <article className="group relative">
@@ -149,6 +157,11 @@ export const PropertyCard = ({
             {relation && (
               <Badge className="rounded-full border-transparent bg-primary text-primary-foreground shadow-soft">
                 {t(HOME_RELATION_LABELS[relation])}
+              </Badge>
+            )}
+            {managedForOwner && (
+              <Badge className="rounded-full border-transparent bg-primary text-primary-foreground shadow-soft">
+                {t("Managed by you")}
               </Badge>
             )}
             {!property.published && (

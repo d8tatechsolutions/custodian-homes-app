@@ -1,6 +1,9 @@
-export type Role = "tenant" | "caretaker" | "custodian" | "admin" | "broker" | "system-admin";
+import type { Role } from "@/lib/roles";
+
+export type { Role };
 
 export const roleRoute: Record<Role, string> = {
+  member: "/dashboard/member",
   tenant: "/dashboard/tenant",
   caretaker: "/dashboard/caretaker",
   custodian: "/dashboard/custodian",
@@ -16,6 +19,7 @@ const dashboardRoles: Array<[string, Role[]]> = [
   ["/dashboard/custodian", ["custodian", "admin", "system-admin"]],
   ["/dashboard/broker", ["broker", "system-admin"]],
   ["/dashboard/tenant", ["tenant"]],
+  ["/dashboard/member", ["member"]],
   ["/dashboard/caretaker", ["caretaker", "system-admin"]],
   ["/dashboard/system-admin", ["system-admin"]],
 ];

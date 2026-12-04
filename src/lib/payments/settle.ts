@@ -1,13 +1,12 @@
 import { recordInvoiceAudit } from "@/lib/audit-records";
-import { accrueCommissionForSettledInvoice } from "@/lib/commission";
-import { notifyInvoicePaid } from "@/lib/notifications";
+import { recordOnlinePayment } from "@/lib/invoice-payments";
 import {
   computeInvoicePaymentSplit,
   computePaymentSplit,
   type PaymentSplitResult,
 } from "@/lib/payment-split";
 import type { PaymentProviderName } from "@/lib/payments/provider";
-import { mapChannelToMethod, PROVIDER_LABELS, toMinorUnits } from "@/lib/payments/provider";
+import { mapChannelToMethod, toMinorUnits } from "@/lib/payments/provider";
 import { Invoice } from "@/models/Invoice";
 import { Lease } from "@/models/Lease";
 import { Payment } from "@/models/Payment";
@@ -206,24 +205,43 @@ export async function applyProviderPayment(
     return { outcome: "invoice-missing" };
   }
 
-  const now = new Date();
-  const paidAt = safePaidAt(input.paidAt, now);
-
-  // Replay fast-path: the invoice was already settled (by us or a concurrent
-  // writer); catch the ledger row up to success without re-notifying.
-  if (invoice.status === "paid") {
-    await flipPaymentToSuccess(payment, paidAt, input.source, invoice);
+  // Already settled (a replayed callback, or one settled before the ledger
+  // existed): nothing more to record.
+  if ((payment as { status?: string }).status === "success") {
     return { outcome: "already-settled" };
   }
 
+  const now = new Date();
+  const paidAt = safePaidAt(input.paidAt, now);
+  const expectedMinor = toMinorUnits(invoice.amountDue - invoice.amountPaid);
+
+  // Every confirmed payment is recorded (decision PAY-1, 2026-12-03): the
+  // exact balance settles the invoice, less is a part payment, more settles it
+  // and the rest becomes the tenant's credit; anything but the exact balance is
+  // flagged for the owner or manager. A replayed callback records nothing new.
+  const result = await recordOnlinePayment({
+    invoice: invoice as never,
+    providerPaymentId: String(payment._id),
+    provider: input.provider === "paystack" ? "paystack" : "mpesa",
+    amount: input.amountMinor / 100,
+    paidOn: paidAt,
+    method: mapChannelToMethod(input.channel),
+    reference: input.providerReference,
+  });
+  await flipPaymentToSuccess(payment, paidAt, input.source, invoice);
+  if (!result) return { outcome: "already-settled" };
+
+  const exact = input.amountMinor === expectedMinor && invoice.status !== "paid";
+  if (result.applied > 0) {
+    await recordPaymentSplit(payment, invoice, toMinorUnits(result.applied));
+  }
   if (invoice.status === "void") {
+    await recordMismatch(payment, invoice, expectedMinor, input, paidAt);
     return { outcome: "invoice-voided" };
   }
+  if (invoice.status === "paid") return { outcome: "already-settled" };
 
-  const expectedMinor = toMinorUnits(invoice.amountDue - invoice.amountPaid);
-  if (input.amountMinor !== expectedMinor) {
-    // Never auto-settle a wrong amount; record it for staff review and leave
-    // the invoice pending.
+  if (!exact) {
     await recordMismatch(payment, invoice, expectedMinor, input, paidAt);
     await recordInvoiceAudit(
       null,
@@ -237,69 +255,24 @@ export async function applyProviderPayment(
         providerReference: input.providerReference,
         amountReceived: input.amountMinor / 100,
         amountExpected: expectedMinor / 100,
+        applied: result.applied,
+        credit: result.credit,
       },
     );
     return { outcome: "amount-mismatch" };
   }
 
-  const updated = await Invoice.findOneAndUpdate(
-    // R1: `pending` and `new` are equivalent open states; `draft` stays
-    // tolerated here until R3 narrows writers (plan §2.5).
-    { _id: invoice._id, status: { $in: ["pending", "new", "draft"] } },
+  await recordInvoiceAudit(
+    null,
+    SYSTEM_ACTOR,
+    "invoice.paid_online",
+    invoice,
+    invoice,
+    result.invoice ?? invoice,
     {
-      $set: {
-        status: "paid",
-        amountPaid: invoice.amountDue,
-        paidAt,
-        method: mapChannelToMethod(input.channel),
-        notes: invoice.notes
-          ? `${invoice.notes}\nPaid via ${PROVIDER_LABELS[input.provider]} (${input.providerReference})`
-          : `Paid via ${PROVIDER_LABELS[input.provider]} (${input.providerReference})`,
-        paidBy: invoice.tenantId,
-        paidByRole: "tenant",
-      },
+      provider: input.provider,
+      providerReference: input.providerReference,
     },
-    { returnDocument: "after", runValidators: true },
-  ).lean();
-
-  if (!updated) {
-    // A concurrent writer settled or voided the invoice between our read and
-    // the conditional update. If it is now void, do not touch the ledger row;
-    // otherwise mirror success as a catch-up and classify as already-settled.
-    const current = await Invoice.findById(invoice._id).lean();
-    if (!current) return { outcome: "invoice-missing" };
-    if (current.status === "void") return { outcome: "invoice-voided" };
-    await flipPaymentToSuccess(payment, paidAt, input.source, invoice);
-    return { outcome: "already-settled" };
-  }
-
-  await flipPaymentToSuccess(payment, paidAt, input.source, invoice);
-  await recordInvoiceAudit(null, SYSTEM_ACTOR, "invoice.paid_online", invoice, invoice, updated, {
-    provider: input.provider,
-    providerReference: input.providerReference,
-  });
-
-  try {
-    await notifyInvoicePaid(updated);
-  } catch (error) {
-    console.warn(
-      `[payments] notify failed reference=${input.providerReference} invoice=${String(invoice._id)}`,
-      error,
-    );
-  }
-
-  // Record how the settled payment divides between rent and service charge.
-  await recordPaymentSplit(payment, invoice, input.amountMinor);
-
-  // Shadow commission accrual — must never block or overturn settlement.
-  try {
-    await accrueCommissionForSettledInvoice(updated);
-  } catch (error) {
-    console.warn(
-      `[commission] accrual failed reference=${input.providerReference} invoice=${String(invoice._id)}`,
-      error,
-    );
-  }
-
+  );
   return { outcome: "settled" };
 }

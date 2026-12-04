@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { TitleCell } from "@/components/common/TitleCell";
 import { T } from "@/components/i18n/T";
+import { InvoiceExtras } from "@/components/invoices/InvoiceExtras";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -124,6 +125,7 @@ export const InvoiceTable = ({ invoices, tenantNames, renderActions }: InvoiceTa
                       </div>
                     </div>
                   )}
+                  <InvoiceExtras invoice={invoice} />
                   {partial && (
                     <p className="text-xs font-normal text-muted-foreground">
                       {formatKES(amountPaid)} <T>{"received"}</T>

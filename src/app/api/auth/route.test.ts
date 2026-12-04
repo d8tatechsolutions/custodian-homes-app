@@ -15,6 +15,11 @@ vi.mock("@/lib/email", () => ({
   sendAccountExistsEmail: vi.fn(),
 }));
 vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
+// ACC-6: these accounts have no two-step sign-in (it has its own tests).
+vi.mock("@/lib/two-factor", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/two-factor")>()),
+  twoFactorOf: vi.fn().mockResolvedValue(null),
+}));
 vi.mock("@/models/Tenant", () => ({ Tenant: getModelStubs().tenant }));
 vi.mock("@/lib/tenant-account", () => ({
   linkTenantRecords: vi.fn().mockResolvedValue(1),
@@ -31,6 +36,8 @@ import {
 import { hashLinkToken } from "@/lib/link-tokens";
 import { resetAuthRateLimits } from "@/lib/rate-limit-auth";
 import { linkTenantRecords } from "@/lib/tenant-account";
+import { base32Encode, totpCode, totpStep } from "@/lib/totp";
+import { encryptSecret, twoFactorOf } from "@/lib/two-factor";
 
 const { user } = getModelStubs();
 const linkMock = vi.mocked(linkTenantRecords);
@@ -88,7 +95,7 @@ describe("POST /api/auth — signup merge", () => {
           name: "New Name",
           email: "care@home.co",
           password: "secret123",
-          role: "caretaker",
+          role: "member",
           phone: "+254712345678",
           nationalId: "12345678",
         },
@@ -141,7 +148,7 @@ describe("POST /api/auth — signup merge", () => {
           name: "Name",
           email: "care@home.co",
           password: "secret123",
-          role: "tenant",
+          role: "member",
           phone: "+254712345678",
           nationalId: "12345678",
         },
@@ -165,7 +172,7 @@ describe("POST /api/auth — signup merge", () => {
           name: "New Name",
           email: "new@home.co",
           password: "secret123",
-          role: "tenant",
+          role: "member",
           phone: "0712345678",
           nationalId: "12345678",
         },
@@ -189,7 +196,7 @@ describe("POST /api/auth — signup merge", () => {
           name: "New Name",
           email: "new@home.co",
           password: "secret123",
-          role: "tenant",
+          role: "member",
           phone: "+254712345678",
           nationalId: "ab-123 456",
         },
@@ -525,7 +532,7 @@ describe("POST /api/auth — new users who have not confirmed their email", () =
           name: "New Name",
           email: "new@home.co",
           password: "secret123",
-          role: "tenant",
+          role: "member",
           phone: "+254712345678",
           nationalId: "12345678",
           ...overrides,
@@ -615,6 +622,13 @@ describe("POST /api/auth — new users who have not confirmed their email", () =
     const res = await signup();
     expect(res.status).toBe(409);
     expect((await json(res)).error).toBe("This mobile number is already used by another account");
+  });
+
+  it("refuses tenant, caretaker and custodian sign-ups: they are invited (decision 2026-12-03)", async () => {
+    for (const role of ["tenant", "caretaker", "custodian", "broker", "system-admin"]) {
+      const res = await signup({ role });
+      expect(res.status).toBe(400);
+    }
   });
 
   it("says which field is wrong", async () => {
@@ -793,5 +807,99 @@ describe("POST /api/auth — resend and reset reveal nothing and keep links apar
       $lte: expect.any(Date),
     });
     expect(account.verificationToken).toBeUndefined();
+  });
+});
+
+describe("POST /api/auth — two-step sign-in (ACC-6)", () => {
+  const SECRET = base32Encode(Buffer.from("12345678901234567890"));
+  const account = async (role: string) => ({
+    _id: USER_ID,
+    email: "owner@home.co",
+    name: "TEST - Owner",
+    role,
+    isActive: true,
+    isVerified: true,
+    tokenVersion: 2,
+    passwordSetAt: new Date(),
+    passwordHash: await bcrypt.hash("secret123", 12),
+  });
+  const signin = () =>
+    POST(
+      buildRequest("/api/auth", {
+        method: "POST",
+        body: { action: "signin", email: "owner@home.co", password: "secret123" },
+      }),
+    );
+
+  beforeEach(() => {
+    resetModelStubs();
+    resetAuthRateLimits();
+    vi.mocked(twoFactorOf).mockResolvedValue(null);
+    user.updateOne.mockResolvedValue({ modifiedCount: 1 });
+  });
+
+  it("with it on, the password gives a challenge, not a session", async () => {
+    user.findOne.mockReturnValue(buildQuery(await account("admin")));
+    vi.mocked(twoFactorOf).mockResolvedValue({ enabled: true, secretEnc: "x" });
+    const res = await signin();
+    expect(res.status).toBe(200);
+    const body = await json(res);
+    expect(body.twoFactorRequired).toBe(true);
+    expect(typeof body.challenge).toBe("string");
+    expect(body.user).toBeUndefined();
+    expect(res.headers.get("set-cookie") ?? "").not.toContain("ch-session=");
+  });
+
+  it("a system administrator without it must set it up first", async () => {
+    user.findOne.mockReturnValue(buildQuery(await account("system-admin")));
+    const res = await signin();
+    const body = await json(res);
+    expect(body.twoFactorSetupRequired).toBe(true);
+    expect(String(body.qr)).toContain("<svg");
+    expect(res.headers.get("set-cookie") ?? "").not.toContain("ch-session=");
+  });
+
+  it("the right code then signs in; a wrong one does not", async () => {
+    const row = await account("admin");
+    user.findOne.mockReturnValue(buildQuery(row));
+    vi.mocked(twoFactorOf).mockResolvedValue({ enabled: true, secretEnc: "x" });
+    const { challenge } = (await json(await signin())) as { challenge: string };
+
+    user.findById.mockReturnValue(
+      buildQuery({
+        ...row,
+        twoFactor: { enabled: true, secretEnc: encryptSecret(SECRET), lastStep: -1 },
+      }),
+    );
+    const wrong = await POST(
+      buildRequest("/api/auth", {
+        method: "POST",
+        body: { action: "2fa-verify", challenge, code: "000000" },
+      }),
+    );
+    expect(wrong.status).toBe(401);
+    const right = await POST(
+      buildRequest("/api/auth", {
+        method: "POST",
+        body: { action: "2fa-verify", challenge, code: totpCode(SECRET, totpStep()) },
+      }),
+    );
+    expect(right.status).toBe(200);
+    expect(right.headers.get("set-cookie") ?? "").toContain("ch-session=");
+  });
+
+  it("a challenge from before a password reset no longer works", async () => {
+    const row = await account("admin");
+    user.findOne.mockReturnValue(buildQuery(row));
+    vi.mocked(twoFactorOf).mockResolvedValue({ enabled: true, secretEnc: "x" });
+    const { challenge } = (await json(await signin())) as { challenge: string };
+    user.findById.mockReturnValue(buildQuery({ ...row, tokenVersion: 3 }));
+    const res = await POST(
+      buildRequest("/api/auth", {
+        method: "POST",
+        body: { action: "2fa-verify", challenge, code: totpCode(SECRET, totpStep()) },
+      }),
+    );
+    expect(res.status).toBe(401);
   });
 });

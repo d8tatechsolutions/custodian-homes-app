@@ -10,6 +10,8 @@ import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -111,10 +113,20 @@ export function TenantRequestsPanel() {
   }, [propertyKey]);
 
   const propertyId = primaryPropertyId;
+  const noticeDays =
+    tenancies.find((x) => x.propertyId === propertyId)?.noticeDays ??
+    primaryTenancy?.noticeDays ??
+    30;
+  const earliestMoveOut = useMemo(() => {
+    const d = new Date();
+    d.setUTCDate(d.getUTCDate() + noticeDays);
+    return d.toISOString().slice(0, 10);
+  }, [noticeDays]);
 
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [moveOutNote, setMoveOutNote] = useState("");
+  const [moveOutDate, setMoveOutDate] = useState("");
   const [moveInUnitId, setMoveInUnitId] = useState("");
   const [moveInNote, setMoveInNote] = useState("");
 
@@ -213,12 +225,16 @@ export function TenantRequestsPanel() {
         type: "move-out",
         propertyId: moveOutPropertyId,
         unitId: occupiedUnit?._id,
+        requestedDate: moveOutDate ? new Date(`${moveOutDate}T00:00:00Z`).toISOString() : undefined,
         note: moveOutNote.trim() || undefined,
       },
       "Move-out request submitted",
       "Could not submit move-out request",
     );
-    if (ok) setMoveOutNote("");
+    if (ok) {
+      setMoveOutNote("");
+      setMoveOutDate("");
+    }
   };
 
   const requestMoveIn = async () => {
@@ -293,20 +309,38 @@ export function TenantRequestsPanel() {
               </div>
               <Button
                 className="w-full shrink-0 rounded-full sm:w-auto"
-                disabled={createPending || !propertyId || hasPendingMoveOut}
+                disabled={createPending || !propertyId || hasPendingMoveOut || !moveOutDate}
                 onClick={requestMoveOut}
               >
                 <LogOut className="mr-2 h-4 w-4" /> <T>{"Request move-out"}</T>
               </Button>
             </div>
             {propertyId && !hasPendingMoveOut && (
-              <Textarea
-                className="mt-3"
-                rows={2}
-                placeholder={t("Optional note (e.g. intended move-out date)…")}
-                value={moveOutNote}
-                onChange={(e) => setMoveOutNote(e.target.value)}
-              />
+              <div className="mt-3 space-y-2">
+                {/* At least the property's notice (decision DEP-4). */}
+                <Label htmlFor="move-out-date">{t("Move-out date")}</Label>
+                <Input
+                  id="move-out-date"
+                  type="date"
+                  min={earliestMoveOut}
+                  value={moveOutDate}
+                  onChange={(e) => setMoveOutDate(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    "This property asks for {days} days' notice. To leave sooner, talk to your property manager.",
+                    {
+                      days: String(noticeDays),
+                    },
+                  )}
+                </p>
+                <Textarea
+                  rows={2}
+                  placeholder={t("Optional note…")}
+                  value={moveOutNote}
+                  onChange={(e) => setMoveOutNote(e.target.value)}
+                />
+              </div>
             )}
             {hasPendingMoveOut && (
               <p className="mt-3 text-xs text-muted-foreground">

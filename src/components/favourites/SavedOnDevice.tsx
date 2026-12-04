@@ -19,6 +19,8 @@ import {
 import { blockLabel, floorName } from "@/lib/floor-names";
 import { formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { roleRoute } from "@/lib/role-routes";
+import { isHomeSeeker } from "@/lib/roles";
 import { statusLabel } from "@/lib/status-labels";
 
 interface SavedProperty {
@@ -153,26 +155,26 @@ export function SavedOnDevice() {
             <>
               <p className="text-muted-foreground">
                 {t(
-                  "These are kept in this browser only. Sign in with a tenant account to keep them on all your devices.",
+                  "These are kept in this browser only. Sign in to keep them on all your devices.",
                 )}
               </p>
               <Button asChild size="sm" className="mt-3 w-full rounded-full sm:mt-0 sm:w-auto">
                 <Link href="/auth">{t("Sign in")}</Link>
               </Button>
             </>
-          ) : user.role === "tenant" ? (
+          ) : isHomeSeeker(user.role) ? (
             <>
               <p className="text-muted-foreground">
                 {t("Your saved homes are kept in your account, on your Favourites page.")}
               </p>
               <Button asChild size="sm" className="mt-3 w-full rounded-full sm:mt-0 sm:w-auto">
-                <Link href="/dashboard/tenant/favourites">{t("Open Favourites")}</Link>
+                <Link href={`${roleRoute[user.role]}/favourites`}>{t("Open Favourites")}</Link>
               </Button>
             </>
           ) : (
             <p className="text-muted-foreground">
               {t(
-                "These are kept on this device only. Saved homes are added to an account only when a tenant signs in.",
+                "These are kept on this device only. Saved homes are added to an account only when a member or tenant signs in.",
               )}
             </p>
           )}

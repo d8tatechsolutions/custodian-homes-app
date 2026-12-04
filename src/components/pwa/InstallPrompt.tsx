@@ -206,7 +206,8 @@ export function installSteps(device: DeviceInfo): StepPart[] {
 
 const ICONS = { "dots-vertical": EllipsisVertical, dots: Ellipsis, menu: Menu, share: Share };
 
-function Steps({ device }: { device: DeviceInfo }) {
+/** The install steps for this phone and browser (also used in Settings → Install the app). */
+export function Steps({ device }: { device: DeviceInfo }) {
   const t = useT();
   return (
     <p className="text-xs text-muted-foreground">

@@ -24,7 +24,7 @@ const photo = z.object({
 
 /** What the owner fills in. The home (property, unit) is fixed once created. */
 export const saleListingFields = z.object({
-  title: z.string().trim().min(3, "Add a title").max(160),
+  title: z.string().trim().min(3, "Add a title").max(150),
   description: z.string().trim().max(5000).optional().default(""),
   propertyType: z.string().trim().max(60).optional().default(""),
   county: z.string().trim().min(2, "Enter the county").max(80),

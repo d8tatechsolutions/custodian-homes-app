@@ -2,6 +2,7 @@ import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
+import { accountOfTenantRecord, settleAccountRole } from "@/lib/account-role";
 import { auditActorFrom } from "@/lib/audit-actor";
 import { recordLeaseAudit } from "@/lib/audit-records";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -69,6 +70,29 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     );
   }
 
+  const rentChanges =
+    parsed.data.rentAmount !== undefined && parsed.data.rentAmount !== lease.rentAmount;
+  if (rentChanges) {
+    // TEN-2: rent is the owner's or property manager's to set, and once a
+    // month has been billed it changes only with notice (Change rent).
+    const actor = await auditActorFrom(request);
+    if (actor.role !== "admin" && actor.role !== "system-admin") {
+      return NextResponse.json(
+        { error: "Only the owner or the property manager can change the rent" },
+        { status: 403 },
+      );
+    }
+    const waiting = (lease.rentChanges ?? []).some(
+      (c: { status?: string }) => c.status === "scheduled",
+    );
+    if (waiting || (await Invoice.exists({ leaseId: id }))) {
+      return NextResponse.json(
+        { error: "This lease has been billed. Use Change rent so the tenant gets notice." },
+        { status: 409 },
+      );
+    }
+  }
+
   const updateData: Record<string, unknown> = {};
   if (parsed.data.rentAmount !== undefined) updateData.rentAmount = parsed.data.rentAmount;
   if (parsed.data.startDate !== undefined) updateData.startDate = parsed.data.startDate;
@@ -92,6 +116,10 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     .lean();
   if (!updated) {
     return NextResponse.json({ error: "Lease not found" }, { status: 404 });
+  }
+  if (lease.status === "active" && updated.status === "ended") {
+    const userId = await accountOfTenantRecord(String(lease.tenantId ?? ""));
+    if (userId) await settleAccountRole(userId);
   }
   await recordLeaseAudit(
     request,

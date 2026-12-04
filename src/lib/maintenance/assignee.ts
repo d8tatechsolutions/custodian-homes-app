@@ -1,6 +1,7 @@
 import type { DashboardActor } from "@/app/api/v1/_helpers";
 import { canAssignToOthers } from "@/lib/maintenance/access";
 import { ManagementAssignment } from "@/models/ManagementAssignment";
+import { ManagerAppointment } from "@/models/ManagerAppointment";
 import type { ITaskAssignee } from "@/models/Task";
 import { User } from "@/models/User";
 import { Vendor } from "@/models/Vendor";
@@ -82,8 +83,9 @@ export async function resolveAssignee(
 const MANAGING_ROLES = new Set(["caretaker", "custodian"]);
 
 /**
- * Owner fallback (decided 2026-11-28): a task that would otherwise be left
- * unassigned goes to the property owner, but only when nobody manages the
+ * Owner fallback (decided 2026-11-28, manager added 2026-12-03): a task that
+ * would otherwise be left unassigned goes to the property's appointed manager,
+ * else to the owner, but only when nobody manages the
  * property — no active caretaker (agents included) or custodian assignment
  * that is live today and belongs to an active account. Returns null when
  * someone does manage it, or when the owner's account is not active, so the
@@ -116,6 +118,24 @@ export async function ownerFallbackAssignee(
       role: { $in: [...MANAGING_ROLES] },
     });
     if (managers > 0) return null;
+  }
+
+  // Next, the property's appointed manager (decision 2026-12-03), then the owner.
+  const appointment = (await ManagerAppointment.findOne({ propertyId, status: "active" })
+    .select("managerUserId")
+    .lean()) as { managerUserId?: string } | null;
+  if (appointment?.managerUserId) {
+    const manager = (await User.findById(appointment.managerUserId)
+      .select("name isActive")
+      .lean()) as { name?: string; isActive?: boolean } | null;
+    if (manager?.isActive) {
+      const name = manager.name ?? "";
+      return {
+        assignee: { kind: "staff", userId: appointment.managerUserId, vendorId: "", name },
+        assignedTo: appointment.managerUserId,
+        assignedToName: name,
+      };
+    }
   }
 
   const owner = (await User.findById(ownerId).select("name isActive").lean()) as {

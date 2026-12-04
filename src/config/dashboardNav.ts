@@ -1,7 +1,10 @@
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowLeftRight,
+  BadgeCheck,
   Bell,
+  Briefcase,
+  Building,
   Building2,
   Calculator,
   CalendarClock,
@@ -37,6 +40,8 @@ export interface DashNavItem {
   group?: string;
   /** Only shown when this release flag is on (filtered by DashboardShell). */
   releaseFlag?: "tasksV2" | "brokerBids" | "fxDisplay";
+  /** Owner accounts: only shown to these account types (filtered by DashboardShell). */
+  accountTypes?: ("owner" | "manager" | "developer")[];
 }
 
 export interface NavGroup {
@@ -52,6 +57,7 @@ const NAV_GROUPS: Record<string, { label: string; icon: LucideIcon }> = {
   properties: { label: "Properties", icon: Building2 },
   listings: { label: "Listings", icon: Tags },
   home: { label: "My home", icon: DoorOpen },
+  search: { label: "Home search", icon: CalendarClock },
   people: { label: "People", icon: Users },
   operations: { label: "Operations", icon: Wrench },
   finance: { label: "Finance", icon: Calculator },
@@ -115,7 +121,7 @@ export const findGroupForPath = (groups: NavGroup[], pathname: string): string |
   return null;
 };
 
-type Role = "tenant" | "caretaker" | "custodian" | "admin" | "broker" | "system-admin";
+type Role = import("@/lib/roles").Role;
 
 interface Section {
   slug: string;
@@ -189,6 +195,7 @@ const systemAdminSections = baseSections.filter((s) =>
 const brokerSections = [
   { slug: "", label: "Overview", icon: Home, group: "overview" },
   { slug: "/listings", label: "Market Listings", icon: Building2, group: "listings" },
+  { slug: "/developments", label: "Developments", icon: Building, group: "listings" },
   { slug: "/authorizations", label: "Authorizations", icon: UserCog, group: "people" },
   { slug: "/prospects", label: "Prospects", icon: Users, group: "people" },
   { slug: "/messages", label: "Messages", icon: MessagesSquare, group: "operations" },
@@ -198,7 +205,7 @@ const brokerSections = [
   { slug: "/history", label: "History", icon: History, group: "account" },
 ] satisfies readonly Section[];
 
-export const buildDashboardNav = (role: Exclude<Role, "tenant">): DashNavItem[] => {
+export const buildDashboardNav = (role: Exclude<Role, "tenant" | "member">): DashNavItem[] => {
   const base = `/dashboard/${role}`;
   let sectionsToUse = baseSections;
   if (role === "caretaker") sectionsToUse = caretakerSections;
@@ -223,6 +230,21 @@ export const adminNav: DashNavItem[] = [
     icon: HousePlus,
     group: "properties",
     releaseFlag: "brokerBids",
+  },
+  {
+    // Developers: projects, price lists, reservations and payment plans (decision 2026-12-03).
+    to: "/dashboard/admin/developments",
+    label: "Developments",
+    icon: Building,
+    group: "properties",
+    accountTypes: ["developer"],
+  },
+  {
+    // Property managers: appoint one per property, statements (decision 2026-12-03).
+    to: "/dashboard/admin/management",
+    label: "Management",
+    icon: Briefcase,
+    group: "people",
   },
   {
     to: "/dashboard/admin/access",
@@ -297,6 +319,13 @@ export const systemAdminNav: DashNavItem[] = [
     group: "administration",
   },
   {
+    // Owner accounts checked before their listings go public (decision 2026-12-03).
+    to: "/dashboard/system-admin/verifications",
+    label: "Verifications",
+    icon: BadgeCheck,
+    group: "administration",
+  },
+  {
     to: "/dashboard/system-admin/claims",
     label: "Property Claims",
     icon: ShieldQuestion,
@@ -339,6 +368,7 @@ const tenantSections: TenantSection[] = [
   { slug: "/requests", label: "Requests", icon: ArrowLeftRight, group: "home" },
   { slug: "/messages", label: "Messages", icon: MessagesSquare, group: "home" },
   { slug: "/documents", label: "Documents", icon: FileText, group: "home" },
+  { slug: "/purchases", label: "Purchases", icon: HousePlus, group: "home" },
   {
     slug: "/browse",
     label: "Find a Home",
@@ -360,6 +390,40 @@ export const tenantNav: DashNavItem[] = [
     group: s.group,
   })),
   // The Marketplace joins Browse once broker listings are switched on.
+  ...browseItems().filter((item) => item.to === "/marketplace"),
+];
+
+/**
+ * Members look for a home (decision 2026-12-03): visits, applications, saved
+ * homes and their account. Browse stays the last group.
+ */
+const memberSections: TenantSection[] = [
+  { slug: "", label: "Overview", icon: Home, group: "overview" },
+  { slug: "/visits", label: "Visits", icon: CalendarClock, group: "search" },
+  { slug: "/applications", label: "Applications", icon: FileText, group: "search" },
+  { slug: "/purchases", label: "Purchases", icon: HousePlus, group: "search" },
+  // Former tenants keep their invoices and receipts (decision 2026-12-03).
+  { slug: "/payments", label: "Rent history", icon: CreditCard, group: "account" },
+  {
+    slug: "/browse",
+    label: "Find a Home",
+    icon: Search,
+    group: "browse",
+    external: "/properties",
+  },
+  { slug: "/favourites", label: "Favourites", icon: Heart, group: "browse" },
+  { slug: "/notifications", label: "Notifications", icon: Bell, group: "account" },
+  { slug: "/settings", label: "Settings", icon: Settings, group: "account" },
+  { slug: "/history", label: "History", icon: History, group: "account" },
+];
+
+export const memberNav: DashNavItem[] = [
+  ...memberSections.map((s) => ({
+    to: s.external ?? `/dashboard/member${s.slug}`,
+    label: s.label,
+    icon: s.icon,
+    group: s.group,
+  })),
   ...browseItems().filter((item) => item.to === "/marketplace"),
 ];
 

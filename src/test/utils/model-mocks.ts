@@ -41,7 +41,10 @@ const stubs: Record<
   | "commissionAccrual"
   | "commissionPayout"
   | "task"
-  | "teamMembership",
+  | "teamMembership"
+  | "managerAppointment"
+  | "invoicePayment"
+  | "tenantCredit",
   ModelStub
 > = {
   user: createModelStub(),
@@ -85,6 +88,9 @@ const stubs: Record<
   commissionPayout: createModelStub(),
   task: createModelStub(),
   teamMembership: createModelStub(),
+  managerAppointment: createModelStub(),
+  invoicePayment: createModelStub(),
+  tenantCredit: createModelStub(),
 };
 
 /**
@@ -116,6 +122,27 @@ export function resetModelStubs() {
   // Nobody is on a team unless a test says so.
   stubs.teamMembership.find.mockReturnValue(buildQuery([]));
   stubs.teamMembership.findOne.mockReturnValue(buildQuery(null));
+  // No property has a manager unless a test says so (decision 2026-12-03).
+  stubs.managerAppointment.find.mockReturnValue(buildQuery([]));
+  stubs.managerAppointment.findOne.mockReturnValue(buildQuery(null));
+  stubs.managerAppointment.exists.mockResolvedValue(null);
+  // The payment ledger (decisions PAY-1..PAY-8): empty unless a test says so.
+  stubs.invoicePayment.find.mockReturnValue(buildQuery([]));
+  stubs.invoicePayment.findOne.mockReturnValue(buildQuery(null));
+  stubs.invoicePayment.exists.mockResolvedValue(null);
+  stubs.invoicePayment.countDocuments.mockResolvedValue(0);
+  stubs.invoicePayment.create.mockImplementation(async (doc: Record<string, unknown>) => ({
+    _id: "ledger-1",
+    ...doc,
+  }));
+  stubs.invoicePayment.updateOne.mockResolvedValue({ modifiedCount: 1 });
+  stubs.tenantCredit.find.mockReturnValue(buildQuery([]));
+  stubs.tenantCredit.aggregate.mockResolvedValue([]);
+  stubs.tenantCredit.deleteOne.mockResolvedValue({ deletedCount: 1 });
+  stubs.tenantCredit.create.mockImplementation(async (doc: Record<string, unknown>) => ({
+    _id: "credit-1",
+    ...doc,
+  }));
 }
 
 const ALL_ACTIONS = [

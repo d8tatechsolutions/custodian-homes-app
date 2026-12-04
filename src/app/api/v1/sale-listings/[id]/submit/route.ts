@@ -11,6 +11,8 @@ import {
   saleSubmissionProblems,
   toOwnerSaleListing,
 } from "@/lib/sales";
+import { VERIFICATION_REQUIRED_CODE, VERIFICATION_REQUIRED_MESSAGE } from "@/lib/verification";
+import { ownerCanPublish } from "@/lib/verification-server";
 import { Property } from "@/models/Property";
 import { SaleListing } from "@/models/SaleListing";
 
@@ -31,6 +33,12 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   if (doc instanceof NextResponse) return doc;
   if (doc.status !== "draft" && doc.status !== "rejected") {
     return NextResponse.json({ error: "Only a draft can be sent for review" }, { status: 409 });
+  }
+  if (!(await ownerCanPublish(actor.userId))) {
+    return NextResponse.json(
+      { error: VERIFICATION_REQUIRED_MESSAGE, code: VERIFICATION_REQUIRED_CODE },
+      { status: 403 },
+    );
   }
   const problems = saleSubmissionProblems(doc);
   if (problems.length > 0) {

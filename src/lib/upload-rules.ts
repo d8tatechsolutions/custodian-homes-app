@@ -60,6 +60,11 @@ export const PROPERTY_IMAGE_ERROR = "Photos must be uploaded through the app";
  * site's own placeholders): never an outside tracking image, a data: blob or a
  * javascript: link.
  */
+/** A file uploaded through the app (documents may not use site placeholders). */
+export function isUploadedFileUrl(value: string): boolean {
+  return value.length <= 500 && UPLOADED_FILE_URL.test(value);
+}
+
 export function isPropertyImageUrl(value: string): boolean {
   if (value.length > 500) return false;
   return UPLOADED_FILE_URL.test(value) || SITE_IMAGE_PATH.test(value);

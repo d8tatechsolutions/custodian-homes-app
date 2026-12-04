@@ -145,6 +145,14 @@ export interface EmailOptions {
   replyTo?: string;
   /** Extra headers, e.g. List-Unsubscribe on marketing email. */
   headers?: Record<string, string>;
+  /** Files sent with the email (PDF invoices and receipts, INV-9). */
+  attachments?: EmailAttachment[];
+}
+
+export interface EmailAttachment {
+  filename: string;
+  content: Buffer;
+  contentType: string;
 }
 
 function logEmailSendFailure(options: EmailOptions, error: unknown): void {
@@ -186,6 +194,7 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
       text: options.text,
       replyTo: options.replyTo,
       headers: options.headers,
+      attachments: options.attachments,
     });
     console.log("Email sent:", info.messageId);
     return true;
@@ -352,6 +361,7 @@ export interface SendNotificationEmailOptions {
   linkUrl: string;
   /** The recipient's language (layout and footer follow it). */
   language?: Language | null;
+  attachments?: EmailAttachment[];
 }
 
 /**
@@ -369,7 +379,21 @@ export async function sendNotificationEmail(
     subject: uniqueSubject(options.subjectPrefix),
     html,
     text: `${options.text}${createTextFooter(options.to, t)}`,
+    attachments: options.attachments,
   });
+}
+
+/**
+ * The email for a notice that has no email of its own: its text and a button
+ * to the page it links to, in the recipient’s language.
+ */
+export function createSimpleNoticeContent(body: string, t: Translate = plainText): string {
+  return `
+    <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">${t("Hi there,")}</p>
+    <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${escapeHtml(body)}</p>
+    <div style="text-align: center; margin: 32px 0;">
+      <a href="{{APP_URL}}" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_COLOR} 0%, ${BRAND_COLOR_LIGHT} 100%); color: #ffffff; text-decoration: none; padding: 16px 32px; border-radius: 10px; font-weight: 600; font-size: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">${t("Open {brand}", { brand: BRAND.name })}</a>
+    </div>`;
 }
 
 export interface NotificationLeadContentInput {

@@ -13,6 +13,8 @@ export interface MyTenancy {
   userId?: string;
   joinedAt?: string;
   notes?: string;
+  /** Days of notice the property asks before moving out (decision DEP-4). */
+  noticeDays?: number;
 }
 
 /** Fetches the signed-in tenant's tenancy rows (`GET /api/v1/tenant/me`). */

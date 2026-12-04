@@ -30,7 +30,9 @@ async function loadApprovalTask(request: NextRequest, id: string) {
   const actor = await resolveDashboardActor(request, "task:read-own");
   if (actor instanceof NextResponse) return actor;
   const task = (await Task.findById(id).lean()) as TaskDoc | null;
-  const isApprover = task?.cost?.approval?.approverUserId === actor.userId;
+  const isApprover =
+    task?.cost?.approval?.approverUserId === actor.userId ||
+    task?.cost?.overrun?.approverUserId === actor.userId;
   if (!task || (!isApprover && !actorCanAccessTask(actor, task))) {
     return NextResponse.json({ error: "Task not found" }, { status: 404 });
   }
@@ -61,6 +63,48 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       { status: 400 },
     );
   }
+  // TSK-1: the final cost went more than 10% over the quote.
+  if (parsed.data.target === "overrun") {
+    const overrun = task.cost?.overrun;
+    if (overrun?.status !== "pending") {
+      return NextResponse.json({ error: "No extra cost is waiting for approval" }, { status: 409 });
+    }
+    if (overrun.approverUserId !== actor.userId && actor.role !== "system-admin") {
+      return NextResponse.json(
+        { error: "Only the property's approver can decide on this cost" },
+        { status: 403 },
+      );
+    }
+    if (parsed.data.decision === "reject" && !parsed.data.note) {
+      return NextResponse.json({ error: "Add a short reason when rejecting" }, { status: 400 });
+    }
+    const approvedOverrun = parsed.data.decision === "approve";
+    const decided = await Task.updateOne(
+      { _id: task._id, "cost.overrun.status": "pending" },
+      {
+        $set: {
+          "cost.overrun.status": approvedOverrun ? "approved" : "rejected",
+          "cost.overrun.decidedBy": actor.userId,
+          "cost.overrun.decidedAt": new Date(),
+          "cost.overrun.note": parsed.data.note,
+        },
+      },
+    );
+    if (decided.modifiedCount === 0) {
+      return NextResponse.json({ error: "This cost was already decided" }, { status: 409 });
+    }
+    const who = { userId: actor.userId, role: actor.role, name: actorName };
+    await recordTaskActivity(
+      task,
+      who,
+      "approval",
+      `${approvedOverrun ? "Approved" : "Rejected"} the final cost of ${formatKES(overrun.amount)} (quote ${formatKES(overrun.quoteAmount)})${parsed.data.note ? `: ${parsed.data.note}` : ""}`,
+      { decision: parsed.data.decision, amount: overrun.amount, target: "overrun" },
+    );
+    await notifyCostDecided(task as NoticeTask, who, approvedOverrun, parsed.data.note ?? "");
+    return respondWithTask(task._id);
+  }
+
   const approval = task.cost?.approval;
   if (approval?.status !== "pending" || task.status !== "waiting-approval") {
     return NextResponse.json(

@@ -7,6 +7,7 @@ import { connectToDatabase } from "@/lib/mongoose";
 import { notifyMoveRequestCreated } from "@/lib/notifications";
 import { buildPaginationResult, parsePagination } from "@/lib/pagination";
 import { getAdminAssignmentScope } from "@/lib/permissions";
+import { billingFor } from "@/lib/property-billing";
 import { moveRequestCreateInput } from "@/lib/schemas/move-request";
 import { linkTenantRecords } from "@/lib/tenant-account";
 import { MoveRequest } from "@/models/MoveRequest";
@@ -133,7 +134,9 @@ export async function POST(request: NextRequest) {
   const user = await User.findById(auth.userId).select("role isActive email").lean();
   if (!user?.isActive) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const property = await Property.findById(parsed.data.propertyId).select("_id ownerId").lean();
+  const property = await Property.findById(parsed.data.propertyId)
+    .select("_id ownerId billing")
+    .lean();
   if (!property) return NextResponse.json({ error: "Property not found" }, { status: 404 });
 
   const role = user.role;
@@ -157,6 +160,28 @@ export async function POST(request: NextRequest) {
       }
     }
     if (!tenant) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    // Notice to move out (decision DEP-4): at least the property's notice days.
+    // The owner side can agree to sooner by recording the move-out themselves.
+    if (parsed.data.type === "move-out") {
+      const noticeDays = billingFor(property as never).noticeDays;
+      const earliest = new Date();
+      earliest.setUTCHours(0, 0, 0, 0);
+      earliest.setUTCDate(earliest.getUTCDate() + noticeDays);
+      if (!parsed.data.requestedDate) {
+        return NextResponse.json({ error: "Choose the day you will move out" }, { status: 400 });
+      }
+      if (parsed.data.requestedDate.getTime() < earliest.getTime()) {
+        return NextResponse.json(
+          {
+            error:
+              "Give at least the notice this property asks for. Talk to your property manager to leave sooner.",
+            noticeDays,
+            earliestDate: earliest.toISOString().slice(0, 10),
+          },
+          { status: 400 },
+        );
+      }
+    }
     const created = await MoveRequest.create({
       ...parsed.data,
       ownerId: property.ownerId,

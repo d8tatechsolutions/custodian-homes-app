@@ -23,12 +23,15 @@ async function recheckPendingPayment(payment: {
   provider: string;
   providerReference: string;
   ownerId: string;
+  payeeUserId?: string;
   amountMinor: number;
 }): Promise<void> {
   const reference = payment.providerReference;
 
   if (payment.provider === "mpesa") {
-    const config = resolveDarajaConfig(await getOwnerPaymentConfig(payment.ownerId));
+    const config = resolveDarajaConfig(
+      await getOwnerPaymentConfig(payment.payeeUserId || payment.ownerId),
+    );
     if (!config) return;
     // The STK query carries no amount, so an accepted push settles for the
     // stored server-derived balance (never a client value).

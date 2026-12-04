@@ -3,10 +3,13 @@ import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { formatKES } from "@/lib/format";
 import { recordTaskActivity } from "@/lib/maintenance/activity";
-import { emptyCost } from "@/lib/maintenance/costs";
+import { resolveCostApprover } from "@/lib/maintenance/approver";
+import { actualCost, emptyCost, overrunNeedsApproval } from "@/lib/maintenance/costs";
 import { TASK_PAYER_LABELS } from "@/lib/maintenance/enums";
+import { type NoticeTask, notifyCostAwaitingApproval } from "@/lib/maintenance/notify";
 import { guardMutation, loadScopedTask, respondWithTask } from "@/lib/maintenance/route-helpers";
 import { costInput } from "@/lib/schemas/maintenance";
+import { Property } from "@/models/Property";
 import { Task } from "@/models/Task";
 
 /**
@@ -65,8 +68,80 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     set["cost.payer"] = payer;
     changes.push(`paid by ${TASK_PAYER_LABELS[payer]}`);
   }
+  // TSK-1: a final cost more than 10% over the quote needs a receipt and the
+  // approver's OK. The owner or manager entering it is that OK.
+  let overrunNotice: { approverUserId: string; amount: number } | null = null;
+  if (labourAmount !== undefined || materialsAmount !== undefined) {
+    const actual = actualCost({
+      labourAmount: labourAmount ?? task.cost?.labourAmount ?? 0,
+      materialsAmount: materialsAmount ?? task.cost?.materialsAmount ?? 0,
+    });
+    const quote = task.cost?.quote?.amount ?? 0;
+    if (overrunNeedsApproval(quote, actual)) {
+      if ((task.receipts?.length ?? 0) === 0) {
+        return NextResponse.json(
+          { error: "The cost is more than 10% over the quote. Add the receipt first." },
+          { status: 400 },
+        );
+      }
+      const ownerSide = actor.role === "admin" || actor.role === "system-admin";
+      if (ownerSide) {
+        set["cost.overrun"] = {
+          status: "approved",
+          amount: actual,
+          quoteAmount: quote,
+          approverUserId: actor.userId,
+          decidedBy: actor.userId,
+          decidedAt: new Date(),
+          note: "",
+        };
+      } else {
+        const property = (await Property.findById(task.propertyId).select("ownerId").lean()) as {
+          ownerId?: string;
+        } | null;
+        const approver = await resolveCostApprover(
+          task.propertyId,
+          String(property?.ownerId ?? task.ownerId),
+        );
+        if (!approver) {
+          return NextResponse.json(
+            { error: "This property has no one who can approve costs" },
+            { status: 409 },
+          );
+        }
+        set["cost.overrun"] = {
+          status: "pending",
+          amount: actual,
+          quoteAmount: quote,
+          approverUserId: approver.userId,
+          decidedBy: "",
+          decidedAt: null,
+          note: "",
+        };
+        overrunNotice = { approverUserId: approver.userId, amount: actual };
+      }
+      changes.push(`over the quote of ${formatKES(quote)}`);
+    } else {
+      set["cost.overrun"] = null;
+    }
+  }
   if (vendorPayment !== undefined) {
     if (vendorPayment.status === "paid") {
+      // TSK-4: the provider's payment needs a reference or a receipt.
+      if (!vendorPayment.reference && (task.receipts?.length ?? 0) === 0) {
+        return NextResponse.json(
+          { error: "Add the payment reference or the provider's receipt" },
+          { status: 400 },
+        );
+      }
+      const overrun = set["cost.overrun"] !== undefined ? set["cost.overrun"] : task.cost?.overrun;
+      const overrunStatus = (overrun as { status?: string } | null | undefined)?.status;
+      if (overrunStatus === "pending" || overrunStatus === "rejected") {
+        return NextResponse.json(
+          { error: "The cost over the quote has not been approved yet" },
+          { status: 409 },
+        );
+      }
       set["cost.vendorPayment"] = {
         status: "paid",
         paidAt: vendorPayment.paidAt ? new Date(`${vendorPayment.paidAt}T00:00:00Z`) : new Date(),
@@ -86,6 +161,14 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   // Seed a complete cost block first when the task has none, then apply paths.
   if (base.cost) await Task.updateOne({ _id: task._id, cost: { $exists: false } }, { $set: base });
   await Task.updateOne({ _id: task._id }, { $set: set });
+
+  if (overrunNotice) {
+    await notifyCostAwaitingApproval(
+      task as NoticeTask,
+      overrunNotice.approverUserId,
+      overrunNotice.amount,
+    );
+  }
 
   const kind = vendorPayment !== undefined ? "vendor_payment" : "cost";
   await recordTaskActivity(

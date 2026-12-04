@@ -27,6 +27,9 @@ interface Accrual {
   netMinor: number;
   status: string;
   eligibilityAt?: string;
+  ownerPaidReference?: string;
+  brokerConfirmedAt?: string | null;
+  autoClawback?: boolean;
 }
 
 interface Payout {
@@ -99,10 +102,10 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Action failed");
-      toast.success(success ?? "Done");
+      toast.success(t(success ?? "Done"));
       await load();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Action failed");
+      toast.error(t(error instanceof Error ? error.message : "Action failed"));
     } finally {
       setBusyId(null);
     }
@@ -110,6 +113,21 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
 
   const approve = (id: string) =>
     runAction(id, `/api/v1/commissions/${id}/approve`, {}, "Commission approved");
+
+  // BRK-3: paid outside the platform; the broker then confirms it arrived.
+  const markPaid = (id: string) => {
+    const reference = window.prompt(t("Payment reference (M-Pesa code or bank reference)?"));
+    if (!reference?.trim()) return;
+    void runAction(
+      id,
+      `/api/v1/commissions/${id}/settle`,
+      { action: "mark-paid", method: "M-Pesa", reference: reference.trim() },
+      "Marked paid. The broker will confirm.",
+    );
+  };
+  // BRK-1 override: undo an automatic claw-back (system administrator).
+  const restore = (id: string) =>
+    runAction(id, `/api/v1/commissions/${id}/settle`, { action: "restore" }, "Commission restored");
 
   const clawback = (id: string) => {
     const reason = window.prompt("Reason for clawback?");
@@ -226,6 +244,40 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
                           onClick={() => approve(accrual._id)}
                         >
                           <T>{"Approve"}</T>
+                        </Button>
+                      )}
+                      {(accrual.status === "eligible" || accrual.status === "approved") &&
+                        accrual.kind !== "clawback" &&
+                        (user?.role === "admin" || user?.role === "system-admin") && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="ml-2"
+                            disabled={busyId === accrual._id}
+                            onClick={() => markPaid(accrual._id)}
+                          >
+                            <T>{"Mark paid"}</T>
+                          </Button>
+                        )}
+                      {accrual.status === "paid" && accrual.ownerPaidReference ? (
+                        <span className="ml-2 text-xs text-muted-foreground">
+                          {accrual.ownerPaidReference} ·{" "}
+                          <T>
+                            {accrual.brokerConfirmedAt
+                              ? "Broker confirmed"
+                              : "Waiting for the broker"}
+                          </T>
+                        </span>
+                      ) : null}
+                      {accrual.autoClawback && user?.role === "system-admin" && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="ml-2"
+                          disabled={busyId === accrual._id}
+                          onClick={() => restore(accrual._id)}
+                        >
+                          <T>{"Restore"}</T>
                         </Button>
                       )}
                       {accrual.status !== "reversed" &&

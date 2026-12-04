@@ -23,6 +23,7 @@ import {
 import { withUserCodeRetry } from "@/lib/user-code";
 import { createPhoneOnlyAccount, resolveUserByContact } from "@/lib/user-identity";
 import { ManagementAssignment } from "@/models/ManagementAssignment";
+import { ManagerAppointment } from "@/models/ManagerAppointment";
 import { Property } from "@/models/Property";
 import { User } from "@/models/User";
 
@@ -32,7 +33,7 @@ const INVITE_EMAIL_WARNING =
 const caretakerInviteSchema = z
   .object({
     email: z.string().trim().toLowerCase().email().optional(),
-    name: z.string().trim().min(1).optional(),
+    name: z.string().max(120).trim().min(1).optional(),
     phone: z.string().optional(),
     privileges: z.array(z.enum(CARETAKER_PRIVILEGES)).optional(),
     // Only meaningful for system-admin invites (bind to a specific owner).
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
   if (!user?.isActive) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (user.role === "caretaker" || user.role === "tenant") {
+  if (!["admin", "custodian", "system-admin"].includes(user.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -80,11 +81,20 @@ export async function GET(request: NextRequest) {
     }
     allowedOwnerIds = managed ? [managed] : [];
   } else {
-    // owner / admin / caretaker acting on their own portfolio
-    if (ownerIdParam && ownerIdParam !== String(user._id)) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    // An owner on their own portfolio. A property manager may also see the team
+    // of an owner whose property they run (decision 2026-12-03).
+    const self = String(user._id);
+    if (ownerIdParam && ownerIdParam !== self) {
+      const manages = await ManagerAppointment.exists({
+        managerUserId: self,
+        ownerId: ownerIdParam,
+        status: "active",
+      });
+      if (!manages) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      allowedOwnerIds = [self, ownerIdParam];
+    } else {
+      allowedOwnerIds = [self];
     }
-    allowedOwnerIds = [String(user._id)];
   }
 
   // Derive the caretaker ids bound to the allowed owners via assignments.
@@ -236,9 +246,20 @@ export async function POST(request: NextRequest) {
     });
 
   if (existing) {
-    if (existing.role !== "caretaker") {
+    // A member can be asked to join too: accepting makes them a caretaker
+    // (decision 2026-12-03).
+    if (existing.role !== "caretaker" && existing.role !== "member") {
       return NextResponse.json(
         { error: "Contact is already registered to a non-caretaker account" },
+        { status: 409 },
+      );
+    }
+    if (
+      existing.role === "member" &&
+      (existing.isActive === false || existing.isVerified === false)
+    ) {
+      return NextResponse.json(
+        { error: "This person's account isn't confirmed yet. Ask them to confirm it first." },
         { status: 409 },
       );
     }

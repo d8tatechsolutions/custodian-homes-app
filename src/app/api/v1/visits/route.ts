@@ -7,6 +7,7 @@ import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
 import { publicErrorMessage } from "@/lib/public-error";
 import { rateLimit } from "@/lib/rate-limit";
+import { isHomeSeeker } from "@/lib/roles";
 import { bookVisit, notifyVisitBooked, staffPropertyIds, VisitError } from "@/lib/visit-service";
 import { Property } from "@/models/Property";
 import { Unit } from "@/models/Unit";
@@ -33,8 +34,11 @@ export async function POST(request: NextRequest) {
   if (limited instanceof NextResponse) return limited;
   const auth = await authenticateSession(request);
   if (!auth) return NextResponse.json({ error: "Sign in to book a visit" }, { status: 401 });
-  if (auth.role !== "tenant") {
-    return NextResponse.json({ error: "Only tenant accounts can book visits" }, { status: 403 });
+  if (!isHomeSeeker(auth.role)) {
+    return NextResponse.json(
+      { error: "Only member and tenant accounts can book visits" },
+      { status: 403 },
+    );
   }
   const parsed = bookInput.safeParse(await readJsonBody(request));
   if (!parsed.success) {
@@ -90,9 +94,9 @@ export async function GET(request: NextRequest) {
           ],
         };
 
-  if (user.role === "tenant") {
+  if (isHomeSeeker(user.role)) {
     filter.tenantUserId = auth.userId;
-  } else if (user.role === "broker") {
+  } else if (!["admin", "custodian", "caretaker", "system-admin"].includes(user.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   } else {
     const scope = await staffPropertyIds(user);
@@ -166,7 +170,7 @@ export async function GET(request: NextRequest) {
       // Each side sees who they are meeting and how to reach them.
       tenant: {
         name: tenant?.name ?? "",
-        phone: user.role === "tenant" ? "" : (tenant?.phone ?? ""),
+        phone: isHomeSeeker(user.role) ? "" : (tenant?.phone ?? ""),
       },
       host: { name: host?.name ?? "", phone: host?.phone ?? "" },
       isHost: r.hostUserId === auth.userId,

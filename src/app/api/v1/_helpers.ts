@@ -83,7 +83,9 @@ export async function resolveTenantActor(request: NextRequest): Promise<string |
   if (!ctx.auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (ctx.user?.role !== "tenant") {
+  // A member who used to rent still sees, and can settle, their own invoices
+  // (decision 2026-12-03); everything below is scoped to their tenant records.
+  if (ctx.user?.role !== "tenant" && ctx.user?.role !== "member") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   return ctx.auth.userId;

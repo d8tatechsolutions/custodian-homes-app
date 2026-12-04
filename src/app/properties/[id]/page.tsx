@@ -49,6 +49,7 @@ import { formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { isOptimizableImage } from "@/lib/image-hosts";
 import { roleRoute } from "@/lib/role-routes";
+import { isHomeSeeker } from "@/lib/roles";
 import { applicationFormSchema } from "@/lib/schemas/application";
 import { statusLabel } from "@/lib/status-labels";
 
@@ -65,7 +66,7 @@ const PropertyDetails = () => {
   const userId = user?.id;
   const router = useRouter();
   const { create } = useApplicationMutations();
-  const { applications } = useApplications(undefined, { enabled: user?.role === "tenant" });
+  const { applications } = useApplications(undefined, { enabled: isHomeSeeker(user?.role) });
   const [open, setOpen] = useState(false);
   // Visit booking: undefined = closed, null = the whole building (no units).
   const [visitUnit, setVisitUnit] = useState<{ id: string; name: string } | null | undefined>(
@@ -179,9 +180,9 @@ const PropertyDetails = () => {
   // Prefill the applicant's details whenever the dialog opens, whether it was
   // opened from the general button or a specific unit's "Request" button.
   useEffect(() => {
-    if (!open || user?.role !== "tenant") return;
-    const name = user.name || "";
-    const email = user.email || "";
+    if (!open || !isHomeSeeker(user?.role)) return;
+    const name = user?.name || "";
+    const email = user?.email || "";
     setForm((f) => (f.name === name && f.email === email ? f : { ...f, name, email }));
   }, [open, user?.role, user?.name, user?.email]);
 
@@ -209,19 +210,19 @@ const PropertyDetails = () => {
   }
 
   const alreadyPending =
-    user?.role === "tenant" && property
+    isHomeSeeker(user?.role) && property
       ? applications.some((a) => a.propertyId === property._id && a.status === "pending")
       : false;
 
-  // Only tenants (and signed-out visitors, who are asked to sign in) can apply.
+  // Only members and tenants (and signed-out visitors, who are asked to sign in) can apply.
   // Owners, staff, brokers and the platform admin browse without the buttons;
   // the server refuses their applications anyway.
   // The tenant who already lives here goes to their home instead of applying.
   const livesHere = relation === "livedIn";
-  const canApply = (!user || user.role === "tenant") && !livesHere;
-  // Only signed-in tenants book visits; visitors are sent to sign in first.
+  const canApply = (!user || isHomeSeeker(user.role)) && !livesHere;
+  // Only signed-in members and tenants book visits; visitors are sent to sign in first.
   const canVisit =
-    (!user || user.role === "tenant") &&
+    (!user || isHomeSeeker(user.role)) &&
     property.status === "available" &&
     Boolean(property.published);
   const startVisit = (unit: { id: string; name: string } | null) => {
@@ -238,7 +239,7 @@ const PropertyDetails = () => {
     (user.role === "system-admin" ||
       relation === "owned" ||
       (user.role === "admin" && property.ownerId === user.id) ||
-      (relation === "managed" && user.role !== "tenant" && user.role !== "broker"))
+      (relation === "managed" && ["admin", "custodian", "caretaker"].includes(user.role)))
       ? `${roleRoute[user.role]}/portfolio/${property._id}/structure`
       : null;
 
@@ -252,15 +253,15 @@ const PropertyDetails = () => {
     if (!user) {
       toast({
         title: t("Please sign in"),
-        description: t("You need a tenant account to submit an application."),
+        description: t("Sign in or create a free account to apply."),
       });
       router.push(`/auth?from=/properties/${property._id}`);
       return;
     }
-    if (user.role !== "tenant") {
+    if (!isHomeSeeker(user.role)) {
       toast({
-        title: t("Tenants only"),
-        description: t("Only tenant accounts can apply for a home."),
+        title: t("Members only"),
+        description: t("Only member and tenant accounts can apply for a home."),
         variant: "destructive",
       });
       return;
@@ -696,7 +697,7 @@ const PropertyDetails = () => {
                         ? t("This is your property.")
                         : managePath
                           ? t("You manage this property.")
-                          : t("Only tenant accounts can apply for a home.")}
+                          : t("Only member and tenant accounts can apply for a home.")}
                   </p>
                   {livesHere && (
                     <Button asChild className="w-full rounded-full" size="lg">

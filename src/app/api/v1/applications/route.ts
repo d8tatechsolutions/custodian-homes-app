@@ -9,6 +9,7 @@ import { connectToDatabase } from "@/lib/mongoose";
 import { buildPaginationResult, parsePagination } from "@/lib/pagination";
 import { getAdminAssignmentScope } from "@/lib/permissions";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
+import { isHomeSeeker } from "@/lib/roles";
 import { applicationCreateInput } from "@/lib/schemas/application";
 import { Application } from "@/models/Application";
 import { Property } from "@/models/Property";
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
 
   const filter: Record<string, unknown> = {};
   const role = user.role;
-  if (role === "tenant") {
+  if (isHomeSeeker(role)) {
     filter.applicantUserId = String(user._id);
   } else if (role === "custodian") {
     const managedOwnerId = await getManagedOwnerId(String(user._id));
@@ -121,8 +122,11 @@ export async function POST(request: NextRequest) {
   await connectToDatabase();
   const user = await User.findById(auth.userId).select("role isActive email").lean();
   if (!user?.isActive) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (user.role !== "tenant") {
-    return NextResponse.json({ error: "Only tenants can apply for a home" }, { status: 403 });
+  if (!isHomeSeeker(user.role)) {
+    return NextResponse.json(
+      { error: "Only member and tenant accounts can apply for a home" },
+      { status: 403 },
+    );
   }
 
   const property = await Property.findById(parsed.data.propertyId)

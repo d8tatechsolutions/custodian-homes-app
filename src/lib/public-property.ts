@@ -5,4 +5,4 @@
  * list for every public response so they can't drift.
  */
 export const PUBLIC_PROPERTY_FIELDS =
-  "-ownerId -createdById -caretakerIds -custodianIds -identityHash -canonicalId -lifecycleState -deletedAt -listingCheck -__v";
+  "-ownerId -createdById -caretakerIds -custodianIds -identityHash -canonicalId -lifecycleState -deletedAt -listingCheck -billing -__v";

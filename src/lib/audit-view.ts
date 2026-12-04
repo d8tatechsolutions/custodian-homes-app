@@ -18,6 +18,7 @@ export type AuditViewerRole =
   | "custodian"
   | "caretaker"
   | "tenant"
+  | "member"
   | "broker";
 
 export type AuditDetail = "full" | "staff" | "self";
@@ -64,7 +65,8 @@ export function auditVisibilityFilter(viewer: AuditViewer): Record<string, unkno
   if (viewer.role === "admin" || viewer.role === "custodian" || viewer.role === "caretaker") {
     return { $or: [own, { "scope.propertyId": { $in: viewer.propertyIds } }] };
   }
-  if (viewer.role === "tenant") {
+  // A member who used to rent keeps seeing their own invoices and leases.
+  if (viewer.role === "tenant" || viewer.role === "member") {
     return {
       $or: [
         own,
@@ -142,9 +144,20 @@ const ACTION_LABELS: Record<string, string> = {
   "invoice.payment_recorded": "Payment recorded by hand",
   "invoice.paid_online": "Online payment received",
   "invoice.online_payment_mismatch": "Online payment of the wrong amount (not applied)",
+  "invoice.late_fee_waived": "Late fee waived",
+  "invoice.charge_dispute_decided": "Charge dispute answered",
+  "commission.mark_paid": "Commission marked paid",
+  "commission.confirm": "Commission receipt confirmed",
+  "commission.dispute": "Commission payment disputed",
+  "commission.restore": "Commission restored",
+  "water.reading_recorded": "Water reading recorded",
   "lease.created": "Lease started",
   "lease.updated": "Lease changed",
   "lease.ended": "Lease ended",
+  "lease.rent_change_scheduled": "Rent change set",
+  "lease.rent_change_cancelled": "Rent change cancelled",
+  "lease.term_set": "Lease term set or renewed",
+  "lease.frequency_set": "How rent is billed changed",
   "lease.deleted": "Lease deleted",
   "tenant.created": "Tenant added",
   "tenant.updated": "Tenant updated",

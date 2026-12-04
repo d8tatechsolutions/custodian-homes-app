@@ -54,6 +54,14 @@ export interface TaskCost {
     method?: string;
     reference?: string;
   };
+  /** TSK-1: a final cost more than 10% over the quote, waiting for or given approval. */
+  overrun?: {
+    status: "pending" | "approved" | "rejected";
+    amount: number;
+    quoteAmount: number;
+    approverUserId?: string;
+    note?: string;
+  } | null;
 }
 
 export interface MaintenanceTask {

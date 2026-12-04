@@ -112,6 +112,25 @@ export const ADMIN_ACTIONS: PolicyAction[] = [
   "broker:agreement:manage",
 ];
 
+/**
+ * What an appointed property manager may do on someone else's property
+ * (decision 2026-12-03): everything the owner can, except deleting it,
+ * ownership, and broker approvals and agreements, which stay with the owner.
+ * Selling is owner-only by data scope (sale listings belong to the owner).
+ */
+const MANAGER_EXCLUDED: ReadonlySet<PolicyAction> = new Set<PolicyAction>([
+  "property:delete",
+  "ownership:read",
+  "ownership:manage",
+  "broker:authorize",
+  "broker:revoke",
+  "broker:agreement:manage",
+]);
+
+export const MANAGER_PERMISSIONS: PolicyAction[] = ADMIN_ACTIONS.filter(
+  (action) => !MANAGER_EXCLUDED.has(action),
+);
+
 export const CUSTODIAN_ACTIONS: PolicyAction[] = [
   "property:read",
   "property:create",
@@ -204,6 +223,21 @@ export const TENANT_ACTIONS = new Set<PolicyAction>([
   "move-request:create",
 ]);
 
+/**
+ * Members (people looking for a home, decision 2026-12-03) hold no tenancy and
+ * no assignments: their own notifications and settings, and their own invoices
+ * and receipts (a former tenant keeps them; the routes only ever return the
+ * member's own tenant records). Visits, applications and saved homes are their
+ * own routes with their own checks.
+ */
+export const MEMBER_ACTIONS = new Set<PolicyAction>([
+  "invoice:read-own",
+  "notification:read-own",
+  "notification:manage",
+  "settings:read",
+  "settings:write",
+]);
+
 export const POLICY_ACTIONS: PolicyAction[] = [
   ...new Set([
     ...PLATFORM_ACTIONS,
@@ -273,6 +307,12 @@ export function evaluatePolicy(input: {
     return TENANT_ACTIONS.has(action)
       ? { allowed: true, reason: "tenant-self-service" }
       : { allowed: false, reason: "tenant-action-not-allowed" };
+  }
+
+  if (actor.role === "member") {
+    return MEMBER_ACTIONS.has(action)
+      ? { allowed: true, reason: "member-self-service" }
+      : { allowed: false, reason: "member-action-not-allowed" };
   }
 
   const accessRole = normalizeAccessRole(actor.role);
@@ -387,6 +427,12 @@ export function evaluatePortfolioPolicy(
     return TENANT_ACTIONS.has(action)
       ? { allowed: true, reason: "tenant-self-service" }
       : { allowed: false, reason: "tenant-action-not-allowed" };
+  }
+
+  if (actor.role === "member") {
+    return MEMBER_ACTIONS.has(action)
+      ? { allowed: true, reason: "member-self-service" }
+      : { allowed: false, reason: "member-action-not-allowed" };
   }
   const accessRole = normalizeAccessRole(actor.role);
   if (!accessRole) return { allowed: false, reason: "unsupported-role" };

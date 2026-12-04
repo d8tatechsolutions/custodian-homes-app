@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/hooks/use-auth";
 import { useCaretakers } from "@/hooks/use-caretakers";
 import { useCustodians } from "@/hooks/use-custodians";
 import {
@@ -99,6 +100,7 @@ export const PropertyDialog = ({
   onSuccess,
 }: PropertyDialogProps) => {
   const t = useT();
+  const { user } = useAuth();
   const { createProperty, updateProperty, pending } = usePropertyMutations();
   const { types } = usePropertyTypes();
   const [blocks, setBlocks] = useState<BlockInputPayload[]>([]);
@@ -162,8 +164,19 @@ export const PropertyDialog = ({
   });
 
   const targetOwnerId = watch("targetOwnerId");
+  // A property manager editing an owner's property also sees that owner's team.
+  const managedOwnerId =
+    !systemAdmin && mode === "edit" && property?.ownerId && user?.role === "admin"
+      ? property.ownerId !== user.id
+        ? property.ownerId
+        : undefined
+      : undefined;
   const assignmentOwnerId =
-    systemAdmin && mode === "edit" ? property?.ownerId : systemAdmin ? targetOwnerId : undefined;
+    systemAdmin && mode === "edit"
+      ? property?.ownerId
+      : systemAdmin
+        ? targetOwnerId
+        : managedOwnerId;
   const canLoadAssignmentLists = allowCaretakerIds && (!systemAdmin || Boolean(assignmentOwnerId));
   const { caretakers } = useCaretakers(assignmentOwnerId, canLoadAssignmentLists, true);
   const { custodians } = useCustodians(assignmentOwnerId, true, canLoadAssignmentLists);
@@ -267,7 +280,13 @@ export const PropertyDialog = ({
         });
       } else if (property) {
         const saved = await updateProperty(property._id, payload);
-        if (saved && values.published && !saved.published) {
+        if (saved?.verificationRequired) {
+          toast.info(t("Saved, not published yet"), {
+            description: t(
+              "Verify your account before anything goes public. Send your documents in Settings, Verification.",
+            ),
+          });
+        } else if (saved && values.published && !saved.published) {
           toast.info(t("Saved. Under review"), {
             description: t(
               "A person at Custodian Homes is checking it before it shows on Find a Home. We will let you know.",
@@ -321,6 +340,7 @@ export const PropertyDialog = ({
               id="property-title"
               placeholder={t("e.g. Sunlit Studio in Kilimani")}
               {...register("title")}
+              maxLength={150}
             />
             {errors.title && <p className="text-xs text-destructive">{errors.title.message}</p>}
           </div>
@@ -413,6 +433,7 @@ export const PropertyDialog = ({
               rows={3}
               placeholder={t("A short description of the property…")}
               {...register("description")}
+              maxLength={5000}
             />
           </div>
 

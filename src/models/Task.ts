@@ -69,6 +69,20 @@ export interface ITaskCost {
     method?: string;
     reference?: string;
   };
+  /**
+   * TSK-1: a final cost more than 10% over the quote needs the approver's OK
+   * (and a receipt). Separate from the quote approval; the task status is not
+   * changed by it.
+   */
+  overrun?: {
+    status: "pending" | "approved" | "rejected";
+    amount: number;
+    quoteAmount: number;
+    approverUserId?: string;
+    decidedBy?: string;
+    decidedAt?: Date | null;
+    note?: string;
+  } | null;
 }
 
 export interface ITask {
@@ -169,6 +183,21 @@ const costSchema = new Schema<ITaskCost>(
       paidAt: { type: Date, default: null },
       method: { type: String, trim: true, default: "" },
       reference: { type: String, trim: true, default: "" },
+    },
+    overrun: {
+      type: new Schema(
+        {
+          status: { type: String, enum: ["pending", "approved", "rejected"], required: true },
+          amount: { type: Number, min: 0, required: true },
+          quoteAmount: { type: Number, min: 0, required: true },
+          approverUserId: { type: String, default: "" },
+          decidedBy: { type: String, default: "" },
+          decidedAt: { type: Date, default: null },
+          note: { type: String, default: "", maxlength: 1000 },
+        },
+        { _id: false },
+      ),
+      default: null,
     },
   },
   { _id: false },

@@ -1,4 +1,5 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
+import { ACCOUNT_TYPES, type AccountType, ROLES, type Role } from "@/lib/roles";
 import { generateUserCode } from "@/lib/user-code";
 
 export interface IUserSettings {
@@ -20,10 +21,43 @@ export interface IUser {
   userCode?: string;
   name: string;
   passwordHash: string;
-  role: "tenant" | "caretaker" | "custodian" | "admin" | "broker" | "system-admin";
+  role: Role;
   privileges: string[];
   /** Display title for staff: a caretaker marked "agent" is shown as "Agent". */
   staffTitle?: "" | "agent";
+  /** Owner accounts only: an owner, a property manager or a developer. */
+  accountType?: AccountType;
+  /** ACC-4: when an unconfirmed, empty account was reminded it will be removed. */
+  cleanupReminderAt?: Date | null;
+  /** ACC-6: two-step sign-in (never selected unless asked for with "+twoFactor"). */
+  twoFactor?: {
+    enabled?: boolean;
+    secretEnc?: string;
+    pendingSecretEnc?: string;
+    lastStep?: number;
+    recoveryHashes?: string[];
+    enabledAt?: Date | null;
+  } | null;
+  /** INV-9: printed on PDF invoices and receipts (owner accounts). */
+  invoiceProfile?: {
+    businessName?: string;
+    address?: string;
+    phone?: string;
+    email?: string;
+    taxPin?: string;
+    logoUrl?: string;
+  };
+  verification?: {
+    status: "none" | "pending" | "verified" | "rejected";
+    legalName?: string;
+    registrationNumber?: string;
+    earbNumber?: string;
+    documents?: { kind: string; url: string; name?: string; uploadedAt?: Date }[];
+    submittedAt?: Date | null;
+    reviewedAt?: Date | null;
+    reviewedByUserId?: string;
+    note?: string;
+  };
   isActive: boolean;
   isVerified: boolean;
   phone: string;
@@ -74,7 +108,7 @@ const userSchema = new Schema<IUser>(
     passwordHash: { type: String, required: true },
     role: {
       type: String,
-      enum: ["tenant", "caretaker", "custodian", "admin", "broker", "system-admin"],
+      enum: [...ROLES],
       required: true,
     },
     privileges: {
@@ -99,6 +133,75 @@ const userSchema = new Schema<IUser>(
     // Caretakers who manage a property for its owner are shown as "Agent"
     // (same permissions as a caretaker; label only).
     staffTitle: { type: String, enum: ["", "agent"], default: "" },
+    accountType: { type: String, enum: [...ACCOUNT_TYPES], default: "owner" },
+    // ACC-4: reminder before an unconfirmed, empty account is removed.
+    cleanupReminderAt: { type: Date, default: null },
+    // ACC-6: two-step sign-in. The secret is encrypted and never selected by default.
+    twoFactor: {
+      type: new Schema(
+        {
+          enabled: { type: Boolean, default: false },
+          secretEnc: { type: String, default: "" },
+          pendingSecretEnc: { type: String, default: "" },
+          lastStep: { type: Number, default: -1 },
+          recoveryHashes: { type: [String], default: [] },
+          enabledAt: { type: Date, default: null },
+        },
+        { _id: false },
+      ),
+      default: null,
+      select: false,
+    },
+    // INV-9: the details printed on PDF invoices and receipts.
+    invoiceProfile: {
+      businessName: { type: String, default: "", trim: true, maxlength: 120 },
+      address: { type: String, default: "", trim: true, maxlength: 300 },
+      phone: { type: String, default: "", trim: true, maxlength: 40 },
+      email: { type: String, default: "", trim: true, maxlength: 200 },
+      taxPin: { type: String, default: "", trim: true, maxlength: 40 },
+      logoUrl: { type: String, default: "", trim: true, maxlength: 500 },
+    },
+    /**
+     * Owner accounts (owners, managers, developers) are checked by Custodian
+     * Homes before anything they list goes public (decision 2026-12-03).
+     */
+    verification: {
+      status: {
+        type: String,
+        enum: ["none", "pending", "verified", "rejected"],
+        default: "none",
+      },
+      legalName: { type: String, default: "", trim: true, maxlength: 150 },
+      registrationNumber: { type: String, default: "", trim: true, maxlength: 60 },
+      earbNumber: { type: String, default: "", trim: true, maxlength: 60 },
+      documents: {
+        type: [
+          {
+            kind: {
+              type: String,
+              enum: [
+                "id",
+                "title_deed",
+                "ownership_proof",
+                "business_registration",
+                "earb_licence",
+                "other",
+              ],
+              required: true,
+            },
+            url: { type: String, required: true, maxlength: 500 },
+            name: { type: String, default: "", maxlength: 200 },
+            uploadedAt: { type: Date, default: Date.now },
+            _id: false,
+          },
+        ],
+        default: [],
+      },
+      submittedAt: { type: Date, default: null },
+      reviewedAt: { type: Date, default: null },
+      reviewedByUserId: { type: String, default: "" },
+      note: { type: String, default: "", maxlength: 500 },
+    },
     isActive: { type: Boolean, default: true },
     isVerified: { type: Boolean, default: false },
     // Mobile number in E.164 form, e.g. "+254712345678" (country code included).

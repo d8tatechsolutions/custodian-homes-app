@@ -7,11 +7,11 @@ export const leaseInput = z.object({
   propertyId: z.string().regex(hex24),
   unitId: z.string().regex(hex24),
   rentAmount: z.coerce.number().positive(),
-  frequency: z.enum(["monthly"]).default("monthly"),
+  frequency: z.enum(["monthly", "quarterly", "half-yearly", "yearly"]).default("monthly"),
   startDate: z.coerce.date(),
   endDate: z.coerce.date().optional(),
   status: z.enum(["active", "ended"]).default("active"),
-  notes: z.string().optional(),
+  notes: z.string().max(2000).optional(),
 });
 
 // Identity fields (tenantId/propertyId/ownerId/frequency) are immutable on
@@ -21,7 +21,7 @@ export const leaseUpdate = z.object({
   startDate: z.coerce.date().optional(),
   endDate: z.coerce.date().optional(),
   status: z.enum(["active", "ended"]).optional(),
-  notes: z.string().optional(),
+  notes: z.string().max(2000).optional(),
 });
 
 export type LeaseInput = z.infer<typeof leaseInput>;

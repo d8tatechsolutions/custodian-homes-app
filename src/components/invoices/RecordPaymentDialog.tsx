@@ -153,10 +153,13 @@ export const RecordPaymentDialog = ({
             <Label htmlFor="payment-date">
               <T>{"Date"}</T>
             </Label>
+            {/* Never before the invoice, never in the future (decision PAY-3). */}
             <Input
               id="payment-date"
               type="date"
               value={paidDate}
+              min={invoice?.issuedAt ? toLocalDateInput(new Date(invoice.issuedAt)) : undefined}
+              max={toLocalDateInput(new Date())}
               onChange={(e) => setPaidDate(e.target.value)}
             />
           </div>
@@ -182,8 +185,14 @@ export const RecordPaymentDialog = ({
             />
             {showReferenceHint && (
               <p className="text-xs text-muted-foreground">
-                <T>{"Enter the"}</T> <T>{method}</T>{" "}
-                <T>{"transaction reference, e.g. the M-Pesa confirmation code."}</T>
+                {method === "Cash"
+                  ? t("Enter the receipt number you gave for this cash payment.")
+                  : t(
+                      "Enter the {method} transaction reference, for example the M-Pesa confirmation code.",
+                      {
+                        method: t(method),
+                      },
+                    )}
               </p>
             )}
           </div>

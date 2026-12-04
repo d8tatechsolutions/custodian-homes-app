@@ -13,6 +13,7 @@ import { maskEmail } from "@/lib/mask-email";
 import { connectToDatabase } from "@/lib/mongoose";
 import { getTenantScope, requirePermission, tenantMatchesScope } from "@/lib/permissions";
 import { rateLimit } from "@/lib/rate-limit";
+import { sendTenancyRequest } from "@/lib/tenancy-requests";
 import { linkTenantRecords } from "@/lib/tenant-account";
 import { withUserCodeRetry } from "@/lib/user-code";
 import { createPhoneOnlyAccount, resolveUserByContact } from "@/lib/user-identity";
@@ -83,7 +84,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     );
   }
   const { email, phone, user: existingUser } = identity;
-  if (existingUser?.role && existingUser.role !== "tenant") {
+  if (existingUser?.role && existingUser.role !== "tenant" && existingUser.role !== "member") {
     return NextResponse.json(
       { error: "This contact already belongs to another kind of account" },
       { status: 409 },
@@ -125,7 +126,24 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   let password: string | undefined;
   let emailSent: boolean | undefined;
 
-  if (usable && existingId) {
+  let invitationSent = false;
+  if (existingUser?.role === "member" && existingId && existingUser.isActive !== false) {
+    // A member account: they get an invitation and are linked when they
+    // accept (decision 2026-12-03).
+    await sendTenancyRequest({
+      tenantId: String(tenant._id),
+      propertyId: tenant.propertyId,
+      ownerId: tenant.ownerId,
+      memberUserId: existingId,
+      invitedByUserId: scope.userId,
+    });
+    invitationSent = true;
+  } else if (existingUser?.role === "member") {
+    return NextResponse.json(
+      { error: "An inactive account with this email or phone already exists" },
+      { status: 409 },
+    );
+  } else if (usable && existingId) {
     // They already have a tenant account: link it now.
     await linkTenantRecords({ _id: tenant._id }, existingId);
     linked = true;
@@ -195,7 +213,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     entityType: "tenant",
     entityId: String(tenant._id),
     scope: { propertyId: tenant.propertyId },
-    after: { linked, by: email ? "email" : "phone" },
+    after: { linked, invitationSent, by: email ? "email" : "phone" },
     request: {
       ip: request.headers.get("x-forwarded-for"),
       userAgent: request.headers.get("user-agent"),
@@ -206,6 +224,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   return NextResponse.json({
     data,
     linked,
+    ...(invitationSent ? { invitationSent } : {}),
     ...(password ? { password } : {}),
     ...(emailSent === undefined ? {} : { emailSent }),
     ...(emailSent === false ? { warning: INVITE_EMAIL_WARNING } : {}),

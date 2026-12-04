@@ -6,6 +6,7 @@ import { TitleCell } from "@/components/common/TitleCell";
 import { DashboardShell } from "@/components/DashboardShell";
 import { T } from "@/components/i18n/T";
 import { StatCard } from "@/components/StatCard";
+import { VerificationBanner } from "@/components/settings/VerificationBanner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -67,6 +68,7 @@ const AdminDashboard = () => {
       title={t("Portfolio overview")}
       subtitle="Your buildings, people, and performance at a glance."
     >
+      <VerificationBanner />
       <div className="mb-6 flex justify-end">
         <Button asChild className="rounded-full">
           <Link href="/dashboard/admin/portfolio">

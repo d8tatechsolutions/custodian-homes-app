@@ -27,6 +27,7 @@ const VIEWER_ROLES = new Set<AuditViewerRole>([
   "custodian",
   "caretaker",
   "tenant",
+  "member",
   "broker",
 ]);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -57,7 +58,7 @@ async function buildViewer(request: NextRequest): Promise<AuditViewer | NextResp
     viewer.propertyIds = [...new Set([...assigned, ...owned])];
   }
 
-  if (role === "tenant") {
+  if (role === "tenant" || role === "member") {
     const tenantIds = (await ctx.tenantRows()).map((t) => String(t._id));
     if (tenantIds.length > 0) {
       const [invoices, leases] = await Promise.all([

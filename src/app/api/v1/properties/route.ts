@@ -84,7 +84,7 @@ const ADMIN_PROPERTY_CREATOR_PERMISSIONS = [
 ];
 
 const propertyInput = z.object({
-  title: z.string().trim().min(1),
+  title: z.string().max(150).trim().min(1),
   type: z.string().trim().min(1).optional(),
   location: z.string().trim().min(1),
   price: z.coerce.number().nonnegative(),
@@ -103,7 +103,7 @@ const propertyInput = z.object({
   caretakerIds: z.array(z.string()).optional(),
   custodianIds: z.array(z.string()).optional(),
   targetOwnerId: z.string().optional(),
-  description: z.string().optional(),
+  description: z.string().max(5000).optional(),
   blocks: propertyBlocksInput.optional(),
 });
 
@@ -152,7 +152,10 @@ export async function GET(request: NextRequest) {
     return publicListing();
   }
 
-  if (actorDoc.role === "tenant") {
+  // Only staff roles get a portfolio list. Everyone else (tenants, members,
+  // brokers) gets the public listing; the unscoped list below is for the
+  // system administrator alone.
+  if (!["admin", "custodian", "caretaker", "system-admin"].includes(actorDoc.role)) {
     return publicListing();
   }
 
@@ -234,12 +237,14 @@ export async function GET(request: NextRequest) {
       };
     }
     if (status) filter.status = status;
-  } else {
+  } else if (actorDoc.role === "system-admin") {
     if (ownerId) filter.ownerId = ownerId;
     if (caretakerId) {
       filter._id = { $in: await getAssignedPropertyIds(caretakerId, "caretaker") };
     }
     if (status) filter.status = status;
+  } else {
+    return publicListing();
   }
 
   const [properties, total] = await Promise.all([

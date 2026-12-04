@@ -91,6 +91,7 @@ export default function ContactForm() {
                   <T>{"Name"}</T>
                 </Label>
                 <Input id="name" autoComplete="name" {...register("name")} />
+                maxLength={120}
                 {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
               </div>
               <div className="space-y-2">

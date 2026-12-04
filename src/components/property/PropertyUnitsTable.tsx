@@ -461,6 +461,7 @@ export function PropertyUnitsTable({
               <Input
                 id="prop-unit-name"
                 value={form.name}
+                maxLength={120}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
               />
             </div>

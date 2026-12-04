@@ -1,6 +1,8 @@
 "use client";
 
 import { Suspense } from "react";
+import { InstallAppSettings } from "@/components/settings/InstallAppSettings";
+import { InvoiceDetailsSettings } from "@/components/settings/InvoiceDetailsSettings";
 import {
   LanguageSection,
   NotificationsSection,
@@ -15,6 +17,7 @@ import {
   type SettingsRole,
   type SettingsSectionKey,
 } from "@/components/settings/settings-config";
+import { VerificationSettings } from "@/components/settings/VerificationSettings";
 
 function Body({ role, section }: { role: SettingsRole; section: SettingsSectionKey }) {
   switch (section) {
@@ -34,6 +37,12 @@ function Body({ role, section }: { role: SettingsRole; section: SettingsSectionK
       return <PaymentsSection />;
     case "team":
       return <TeamSection />;
+    case "verification":
+      return <VerificationSettings />;
+    case "app":
+      return <InstallAppSettings />;
+    case "invoice":
+      return <InvoiceDetailsSettings />;
     default:
       return null;
   }
