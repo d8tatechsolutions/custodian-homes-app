@@ -16,9 +16,17 @@ vi.mock("@/lib/audit-records", () => ({
 }));
 vi.mock("@/lib/notifications", () => ({
   notifyInvoicePaid: vi.fn().mockResolvedValue(true),
+  notifyUser: vi.fn().mockResolvedValue(true),
 }));
 vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
 vi.mock("@/models/Property", () => ({ Property: getModelStubs().property }));
+vi.mock("@/models/InvoicePayment", () => ({
+  InvoicePayment: getModelStubs().invoicePayment,
+  TenantCredit: getModelStubs().tenantCredit,
+}));
+vi.mock("@/models/ManagerAppointment", () => ({
+  ManagerAppointment: getModelStubs().managerAppointment,
+}));
 vi.mock("@/models/Invoice", () => ({ Invoice: getModelStubs().invoice }));
 vi.mock("@/models/ManagementAssignment", () => ({
   ManagementAssignment: getModelStubs().managementAssignment,
@@ -30,6 +38,10 @@ import { NOT_ASSIGNED_MESSAGE } from "@/lib/not-assigned";
 import { notifyInvoicePaid } from "@/lib/notifications";
 
 const { user, property, invoice: invoiceStub, managementAssignment } = getModelStubs();
+const ledger = getModelStubs().invoicePayment;
+/** The invoice update: `$set` in the payment ledger's writes. */
+const setOf = (update: unknown) =>
+  ((update as { $set?: Record<string, unknown> }).$set ?? update) as Record<string, unknown>;
 const notifyInvoicePaidMock = vi.mocked(notifyInvoicePaid);
 
 const OWNER_ID = makeObjectId("admin");
@@ -266,10 +278,8 @@ describe("POST /api/v1/invoices/[id]/mark-paid", () => {
       withParams(INVOICE_ID),
     );
     expect(res.status).toBe(200);
-    const [filter, updateData] = invoiceStub.findOneAndUpdate.mock.calls[0] as [
-      unknown,
-      Record<string, unknown>,
-    ];
+    const [filter, update] = invoiceStub.findOneAndUpdate.mock.calls[0] as [unknown, unknown];
+    const updateData = setOf(update);
     expect(filter).toEqual({
       _id: INVOICE_ID,
       status: { $in: ["pending", "new"] },
@@ -281,7 +291,16 @@ describe("POST /api/v1/invoices/[id]/mark-paid", () => {
     expect(updateData.paidBy).toBe(OWNER_ID);
     expect(updateData.paidByRole).toBe("admin");
     expect(updateData.method).toBe("M-Pesa");
-    expect(updateData.notes).toBe("paid via M-Pesa");
+    // One record per payment, with its reference and notes (decision PAY-4).
+    expect(ledger.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: 25000,
+        method: "M-Pesa",
+        reference: "QK12ABC3XY",
+        notes: "paid via M-Pesa",
+        status: "recorded",
+      }),
+    );
     const body = await json(res);
     expect((body.data as { status?: string }).status).toBe("paid");
     expect(notifyInvoicePaidMock).toHaveBeenCalledTimes(1);
@@ -323,12 +342,13 @@ describe("POST /api/v1/invoices/[id]/mark-paid", () => {
       withParams(INVOICE_ID),
     );
     expect(res.status).toBe(200);
-    const updateData = invoiceStub.findOneAndUpdate.mock.calls[0][1] as Record<string, unknown>;
+    const updateData = setOf(invoiceStub.findOneAndUpdate.mock.calls[0][1]);
     expect(updateData.amountPaid).toBe(12000);
     expect(updateData.status).toBe("pending");
     expect(updateData.paidAt).toEqual(new Date("2026-09-15T10:00:00.000Z"));
-    expect(updateData.paymentReference).toBe("REF123");
-    expect(updateData.paymentDescription).toBe("September rent");
+    expect(ledger.create).toHaveBeenCalledWith(
+      expect.objectContaining({ reference: "REF123", notes: "September rent", amount: 12000 }),
+    );
   });
 
   it("keeps a partially paid invoice pending and skips the paid notification", async () => {
@@ -342,12 +362,12 @@ describe("POST /api/v1/invoices/[id]/mark-paid", () => {
       buildRequest(`/api/v1/invoices/${INVOICE_ID}/mark-paid`, {
         method: "POST",
         token: signToken(OWNER_ID),
-        body: { method: "Cash", amount: 5000 },
+        body: { method: "Cash", amount: 5000, reference: "RCPT-1" },
       }),
       withParams(INVOICE_ID),
     );
     expect(res.status).toBe(200);
-    const updateData = invoiceStub.findOneAndUpdate.mock.calls[0][1] as Record<string, unknown>;
+    const updateData = setOf(invoiceStub.findOneAndUpdate.mock.calls[0][1]);
     expect(updateData.status).toBe("pending");
     expect(updateData.amountPaid).toBe(5000);
     expect(notifyInvoicePaidMock).not.toHaveBeenCalled();
@@ -364,15 +384,13 @@ describe("POST /api/v1/invoices/[id]/mark-paid", () => {
       buildRequest(`/api/v1/invoices/${INVOICE_ID}/mark-paid`, {
         method: "POST",
         token: signToken(OWNER_ID),
-        body: { method: "Cash", amount: 20000 },
+        body: { method: "Cash", amount: 20000, reference: "RCPT-2" },
       }),
       withParams(INVOICE_ID),
     );
     expect(res.status).toBe(200);
-    const [filter, updateData] = invoiceStub.findOneAndUpdate.mock.calls[0] as [
-      unknown,
-      Record<string, unknown>,
-    ];
+    const [filter, update] = invoiceStub.findOneAndUpdate.mock.calls[0] as [unknown, unknown];
+    const updateData = setOf(update);
     expect(filter).toEqual({
       _id: INVOICE_ID,
       status: { $in: ["pending", "new"] },
@@ -434,10 +452,10 @@ describe("POST /api/v1/invoices/[id]/mark-paid", () => {
       withParams(INVOICE_ID),
     );
     expect(res.status).toBe(200);
-    const updateData = invoiceStub.findOneAndUpdate.mock.calls[0][1] as Record<string, unknown>;
+    const updateData = setOf(invoiceStub.findOneAndUpdate.mock.calls[0][1]);
     expect(updateData.amountPaid).toBe(25000);
     expect(updateData.paidAt).toBeInstanceOf(Date);
-    expect(updateData.paymentDescription).toBe("full payment");
+    expect(ledger.create).toHaveBeenCalledWith(expect.objectContaining({ notes: "full payment" }));
   });
 
   it("409 for a draft: drafts must be issued before a payment is recorded", async () => {
@@ -506,10 +524,14 @@ describe("POST /api/v1/invoices/[id]/mark-paid", () => {
       }),
       withParams(INVOICE_ID),
     );
+    // A caretaker's entry waits for the owner or manager (decision PAY-2).
     expect(res.status).toBe(200);
-    const updateData = invoiceStub.findOneAndUpdate.mock.calls[0][1] as Record<string, unknown>;
-    expect(updateData.paidBy).toBe(CARETAKER_ID);
-    expect(updateData.paidByRole).toBe("caretaker");
+    expect(invoiceStub.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(ledger.create).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "pending_confirmation", recordedByRole: "caretaker" }),
+    );
+    const body = await json(res);
+    expect((body.payment as { pendingConfirmation?: boolean }).pendingConfirmation).toBe(true);
   });
 
   it("403 when a caretaker marks an invoice outside their assigned properties", async () => {

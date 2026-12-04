@@ -42,6 +42,7 @@ export const NOTIFICATION_TYPES = [
   "manager:remittance",
   // Account verification
   "account:verification",
+  "invoice:payment-review",
   // Developers
   "development:reservation",
   "development:update",

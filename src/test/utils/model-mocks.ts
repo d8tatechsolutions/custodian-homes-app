@@ -42,7 +42,9 @@ const stubs: Record<
   | "commissionPayout"
   | "task"
   | "teamMembership"
-  | "managerAppointment",
+  | "managerAppointment"
+  | "invoicePayment"
+  | "tenantCredit",
   ModelStub
 > = {
   user: createModelStub(),
@@ -87,6 +89,8 @@ const stubs: Record<
   task: createModelStub(),
   teamMembership: createModelStub(),
   managerAppointment: createModelStub(),
+  invoicePayment: createModelStub(),
+  tenantCredit: createModelStub(),
 };
 
 /**
@@ -122,6 +126,21 @@ export function resetModelStubs() {
   stubs.managerAppointment.find.mockReturnValue(buildQuery([]));
   stubs.managerAppointment.findOne.mockReturnValue(buildQuery(null));
   stubs.managerAppointment.exists.mockResolvedValue(null);
+  // The payment ledger (decisions PAY-1..PAY-8): empty unless a test says so.
+  stubs.invoicePayment.find.mockReturnValue(buildQuery([]));
+  stubs.invoicePayment.findOne.mockReturnValue(buildQuery(null));
+  stubs.invoicePayment.exists.mockResolvedValue(null);
+  stubs.invoicePayment.countDocuments.mockResolvedValue(0);
+  stubs.invoicePayment.create.mockImplementation(async (doc: Record<string, unknown>) => ({
+    _id: "ledger-1",
+    ...doc,
+  }));
+  stubs.invoicePayment.updateOne.mockResolvedValue({ modifiedCount: 1 });
+  stubs.tenantCredit.find.mockReturnValue(buildQuery([]));
+  stubs.tenantCredit.create.mockImplementation(async (doc: Record<string, unknown>) => ({
+    _id: "credit-1",
+    ...doc,
+  }));
 }
 
 const ALL_ACTIONS = [

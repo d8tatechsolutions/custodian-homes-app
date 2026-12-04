@@ -33,8 +33,8 @@ describe("payment method registry", () => {
 });
 
 describe("manualMethodRequiresReference", () => {
-  it("only exempts cash", () => {
-    expect(manualMethodRequiresReference("Cash")).toBe(false);
+  it("needs a reference for every method, the receipt number for cash", () => {
+    expect(manualMethodRequiresReference("Cash")).toBe(true); // the receipt number (PAY-2)
     expect(manualMethodRequiresReference("M-Pesa")).toBe(true);
     expect(manualMethodRequiresReference("Card")).toBe(true);
     expect(manualMethodRequiresReference("Bank")).toBe(true);
