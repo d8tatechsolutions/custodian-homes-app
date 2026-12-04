@@ -200,6 +200,27 @@ re-implement them.
   `Visit` (host, unit, tenant × start time), not only by code — keep them. A successful visit
   can reserve the unit for 7 days (`reservedUntil`): public lists use `notReservedFilter()`.
 
+- Roles (decisions 2026-12-03): sign-up is Owner, Property manager, Developer or Member
+  (`SIGNUP_CHOICES`, `lib/roles`); managers and developers are role `admin` with
+  `accountType`. Tenants and staff are invite-only. A member becomes a tenant with a tenancy
+  (`lib/account-role`). Owner accounts are verified before listings go public
+  (`lib/verification`). Managers act through `ManagerAppointment` (`lib/manager-appointments`).
+- Money rules (client answers 2026-12-03, all in the merge notes of 2026-12-04): payments go
+  through the ledger (`lib/invoice-payments`: one row and receipt per payment, credit,
+  reversals); each property's billing terms live in `lib/property-billing` (due day, part
+  months, deposit, notices, late fee, water rate). Rent invoices are made by
+  `lib/invoice-run` (`generateInvoices`, also the daily automatic run), billed per month
+  with `rentForPeriod` (`lib/rent-period`) and per cycle (`lib/billing-cycle`). Extra
+  invoice lines (late fee, water) are in `amountDue`; `broughtForward` is shown only.
+  PDFs: `lib/invoice-documents`; emails: `lib/document-emails` (queue, claimed once).
+- Every daily job is a step in `lib/cron/steps.ts`: idempotent, claimed in the database
+  before acting, and time-budgeted when it can be large.
+- Two-step sign-in (`lib/two-factor`, `lib/totp`): `User.twoFactor` is `select: false`;
+  read it only with `"+twoFactor"`. Sign-in issues a session only after the code when it is
+  on; system administrators must have it. Never return the secret or recovery codes again.
+- Notices: `notifyUser` with the `"email"` channel and no `email` content sends a plain
+  email built from the title and body; pass `attachments` for PDFs.
+
 ## UI conventions
 
 - Build from `src/components/ui` (shadcn/Radix) and the shared shells (`DashboardShell`). Every
