@@ -3690,8 +3690,8 @@ export const SO: Readonly<Record<string, string>> = {
   "Only the property's owner can give owner-level access":
     "Milkiilaha hantida oo keliya ayaa bixin kara gelitaan heer milkiile ah",
   "Saved, not published yet": "Waa la kaydiyay, weli lama daabicin",
-  "Verify your account before anything goes public. Send your documents in Settings, Verification.":
-    "Xaqiiji koontadaada ka hor inta aanay wax soo bixin. Dir dukumentiyadaada Dejinta, Xaqiijinta.",
+  "Verify your account before anything goes public. Send your documents in Settings, Identity & verification.":
+    "Xaqiiji koontadaada ka hor inta aanay wax soo bixin. Dir dukumentiyadaada Dejinta, Aqoonsiga iyo xaqiijinta.",
   "Business registration number": "Lambarka diiwaangelinta ganacsiga",
   "EARB registration number": "Lambarka diiwaangelinta EARB",
   "What is missing or wrong? The account sees this.":
@@ -4647,4 +4647,66 @@ export const SO: Readonly<Record<string, string>> = {
   "Your account's email is not confirmed yet. Confirm it before {date}, or the empty account will be removed.":
     "Iimaylka akoonkaaga weli lama xaqiijin. Xaqiiji ka hor {date}, haddii kale akoonka madhan waa la tirtiri doonaa.",
   "Your account": "Akoonkaaga",
+  "Main menu": "Liiska ugu weyn",
+  "Saved to your account": "Waxaa lagu kaydiyay akoonkaaga",
+  "Custodian Homes": "Custodian Homes",
+  "Account menu": "Liiska akoonka",
+  "Identity & verification": "Aqoonsiga iyo xaqiijinta",
+  "Your ID number, email and mobile checks, and verification.":
+    "Lambarka aqoonsigaaga, hubinta iimaylka iyo taleefanka, iyo xaqiijinta.",
+  "ID number": "Lambarka aqoonsiga",
+  "Your national ID or passport number, kept private and encrypted.":
+    "Lambarka aqoonsigaaga qaranka ama baasaboorka, waxaa loo hayaa si qarsoodi ah oo sir ah.",
+  "Email and mobile": "Iimaylka iyo taleefanka",
+  "Whether your email address and mobile number are confirmed.":
+    "In iimaylkaaga iyo lambarka taleefankaagu la xaqiijiyay iyo in kale.",
+  "Verification documents": "Dukumentiyada xaqiijinta",
+  "Your name, mobile and WhatsApp.": "Magacaaga, taleefanka iyo WhatsApp.",
+  "Not sent": "Lama dirin",
+  "Being checked": "Waa la hubinayaa",
+  "Not set up": "Lama dejin",
+  Checked: "La hubiyay",
+  "Needed to verify": "Loo baahan yahay xaqiijinta",
+  "Email confirmed": "Iimaylka waa la xaqiijiyay",
+  "No email": "Iimayl ma jiro",
+  "Could not load your details": "Faahfaahintaada lama soo rari karin",
+  "ID number saved": "Lambarka aqoonsiga waa la kaydiyay",
+  "ID number removed": "Lambarka aqoonsiga waa la saaray",
+  "Could not save your ID number": "Lambarka aqoonsigaaga lama kaydin karin",
+  "Your ID number has been checked": "Lambarka aqoonsigaaga waa la hubiyay",
+  "It was checked when your account was verified, so it can't be changed here. Email us to change it.":
+    "Waa la hubiyay markii akoonkaaga la xaqiijiyay, sidaas darteed halkan laguma beddeli karo. Noo soo dir iimayl si aad u beddesho.",
+  "Custodian Homes needs your ID number to check your broker account.":
+    "Custodian Homes waxay u baahan tahay lambarka aqoonsigaaga si ay u hubiso akoonkaaga dilaalnimo.",
+  "Custodian Homes needs your ID number to verify your account before anything you list goes public.":
+    "Custodian Homes waxay u baahan tahay lambarka aqoonsigaaga si ay u xaqiijiso akoonkaaga ka hor inta aan wax aad soo bandhigto la daabicin.",
+  "Optional. Add it if a property team asks for it.":
+    "Ikhtiyaari. Ku dar haddii kooxda guriga ay ku weydiiyaan.",
+  "National ID or passport number": "Lambarka aqoonsiga qaranka ama baasaboorka",
+  "Stored encrypted. Never shown to other users.":
+    "Waxaa loo kaydiyaa si sir ah. Marnaba looma muujiyo isticmaaleyaasha kale.",
+  "Email address": "Cinwaanka iimaylka",
+  "No email on this account": "Akoonkan iimayl kuma jiro",
+  "Confirmed on {date}": "La xaqiijiyay {date}",
+  "No mobile number yet": "Weli lambar taleefan ma jiro",
+  "Mobile numbers are not confirmed by code yet.":
+    "Lambarrada taleefanka weli laguma xaqiijiyo koodh.",
+  "Change it in Profile": "Ku beddel Xogta shakhsiga",
+  "Your ID number was checked when your account was verified, so it can't be changed here. Email us to change it.":
+    "Lambarka aqoonsigaaga waa la hubiyay markii akoonkaaga la xaqiijiyay, sidaas darteed halkan laguma beddeli karo. Noo soo dir iimayl si aad u beddesho.",
+  "Enter a valid ID or passport number (4 to 32 letters or digits)":
+    "Geli lambar aqoonsi ama baasaboor oo sax ah (4 ilaa 32 xaraf ama tiro)",
+  "Check the ID number": "Hubi lambarka aqoonsiga",
+  "Add your ID number in Identity & verification first, then send.":
+    "Marka hore ku dar lambarka aqoonsigaaga Aqoonsiga iyo xaqiijinta, kadibna dir.",
+  "This mobile number is already used by another account":
+    "Lambarkan taleefanka waxaa horey u isticmaalay akoon kale",
+  "Your ID number": "Lambarka aqoonsigaaga",
+  "Not given": "Lama bixin",
+  "ID number changed": "Lambarka aqoonsiga waa la beddelay",
+  "This number doesn't look right. Check the country code and the number of digits.":
+    "Lambarkan uma muuqdo sax. Hubi koodhka dalka iyo tirada lambarrada.",
+  "Password is too long": "Erayga sirta ah aad buu u dheer yahay",
+  "Email required": "Iimaylka waa loo baahan yahay",
+  "Invalid credentials": "Xogta gelitaanka sax ma aha",
 };

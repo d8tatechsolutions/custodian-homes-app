@@ -3684,8 +3684,8 @@ export const SW: Readonly<Record<string, string>> = {
   "Only the property's owner can give owner-level access":
     "Mmiliki wa mali pekee ndiye anaweza kutoa ufikiaji wa kiwango cha mmiliki",
   "Saved, not published yet": "Imehifadhiwa, bado haijachapishwa",
-  "Verify your account before anything goes public. Send your documents in Settings, Verification.":
-    "Thibitisha akaunti yako kabla chochote hakijaonekana hadharani. Tuma hati zako kwenye Mipangilio, Uthibitishaji.",
+  "Verify your account before anything goes public. Send your documents in Settings, Identity & verification.":
+    "Thibitisha akaunti yako kabla chochote hakijaonekana hadharani. Tuma hati zako kwenye Mipangilio, Utambulisho na uthibitishaji.",
   "Business registration number": "Nambari ya usajili wa biashara",
   "EARB registration number": "Nambari ya usajili wa EARB",
   "What is missing or wrong? The account sees this.":
@@ -4627,4 +4627,66 @@ export const SW: Readonly<Record<string, string>> = {
   "Your account's email is not confirmed yet. Confirm it before {date}, or the empty account will be removed.":
     "Barua pepe ya akaunti yako bado haijathibitishwa. Ithibitishe kabla ya {date}, la sivyo akaunti tupu itaondolewa.",
   "Your account": "Akaunti yako",
+  "Main menu": "Menyu kuu",
+  "Saved to your account": "Zimehifadhiwa kwenye akaunti yako",
+  "Custodian Homes": "Custodian Homes",
+  "Account menu": "Menyu ya akaunti",
+  "Identity & verification": "Utambulisho na uthibitishaji",
+  "Your ID number, email and mobile checks, and verification.":
+    "Namba yako ya kitambulisho, uthibitisho wa barua pepe na simu, na uthibitishaji.",
+  "ID number": "Namba ya kitambulisho",
+  "Your national ID or passport number, kept private and encrypted.":
+    "Namba ya kitambulisho chako cha taifa au pasipoti, huhifadhiwa kwa siri na kwa usimbaji fiche.",
+  "Email and mobile": "Barua pepe na simu",
+  "Whether your email address and mobile number are confirmed.":
+    "Kama barua pepe na namba yako ya simu zimethibitishwa.",
+  "Verification documents": "Hati za uthibitishaji",
+  "Your name, mobile and WhatsApp.": "Jina lako, simu na WhatsApp.",
+  "Not sent": "Hazijatumwa",
+  "Being checked": "Inakaguliwa",
+  "Not set up": "Haijawekwa",
+  Checked: "Imekaguliwa",
+  "Needed to verify": "Inahitajika kwa uthibitishaji",
+  "Email confirmed": "Barua pepe imethibitishwa",
+  "No email": "Hakuna barua pepe",
+  "Could not load your details": "Imeshindwa kupakia taarifa zako",
+  "ID number saved": "Namba ya kitambulisho imehifadhiwa",
+  "ID number removed": "Namba ya kitambulisho imeondolewa",
+  "Could not save your ID number": "Imeshindwa kuhifadhi namba yako ya kitambulisho",
+  "Your ID number has been checked": "Namba yako ya kitambulisho imekaguliwa",
+  "It was checked when your account was verified, so it can't be changed here. Email us to change it.":
+    "Ilikaguliwa akaunti yako ilipothibitishwa, kwa hivyo haiwezi kubadilishwa hapa. Tutumie barua pepe ili kuibadilisha.",
+  "Custodian Homes needs your ID number to check your broker account.":
+    "Custodian Homes inahitaji namba yako ya kitambulisho ili kukagua akaunti yako ya dalali.",
+  "Custodian Homes needs your ID number to verify your account before anything you list goes public.":
+    "Custodian Homes inahitaji namba yako ya kitambulisho ili kuthibitisha akaunti yako kabla chochote unachotangaza hakijaonekana kwa umma.",
+  "Optional. Add it if a property team asks for it.":
+    "Si lazima. Iongeze ikiwa timu ya nyumba itaiomba.",
+  "National ID or passport number": "Namba ya kitambulisho cha taifa au pasipoti",
+  "Stored encrypted. Never shown to other users.":
+    "Huhifadhiwa kwa usimbaji fiche. Haionyeshwi kamwe kwa watumiaji wengine.",
+  "Email address": "Anwani ya barua pepe",
+  "No email on this account": "Hakuna barua pepe kwenye akaunti hii",
+  "Confirmed on {date}": "Ilithibitishwa tarehe {date}",
+  "No mobile number yet": "Bado hakuna namba ya simu",
+  "Mobile numbers are not confirmed by code yet.":
+    "Namba za simu bado hazithibitishwi kwa nambari ya siri.",
+  "Change it in Profile": "Ibadilishe kwenye Wasifu",
+  "Your ID number was checked when your account was verified, so it can't be changed here. Email us to change it.":
+    "Namba yako ya kitambulisho ilikaguliwa akaunti yako ilipothibitishwa, kwa hivyo haiwezi kubadilishwa hapa. Tutumie barua pepe ili kuibadilisha.",
+  "Enter a valid ID or passport number (4 to 32 letters or digits)":
+    "Weka namba sahihi ya kitambulisho au pasipoti (herufi au tarakimu 4 hadi 32)",
+  "Check the ID number": "Kagua namba ya kitambulisho",
+  "Add your ID number in Identity & verification first, then send.":
+    "Ongeza namba yako ya kitambulisho kwenye Utambulisho na uthibitishaji kwanza, kisha utume.",
+  "This mobile number is already used by another account":
+    "Namba hii ya simu tayari inatumiwa na akaunti nyingine",
+  "Your ID number": "Namba yako ya kitambulisho",
+  "Not given": "Haijatolewa",
+  "ID number changed": "Namba ya kitambulisho imebadilishwa",
+  "This number doesn't look right. Check the country code and the number of digits.":
+    "Namba hii haionekani sahihi. Kagua msimbo wa nchi na idadi ya tarakimu.",
+  "Password is too long": "Nenosiri ni refu mno",
+  "Email required": "Barua pepe inahitajika",
+  "Invalid credentials": "Taarifa za kuingia si sahihi",
 };
