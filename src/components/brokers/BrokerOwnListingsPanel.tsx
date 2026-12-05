@@ -41,6 +41,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { apiRequest } from "@/hooks/use-maintenance";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { useUploadThing } from "@/lib/uploadthing";
 import type { BrokerListingView } from "@/types/brokers";
 
@@ -177,7 +178,7 @@ function ListingForm({
   const mandateInput = useRef<HTMLInputElement>(null);
   const { startUpload, isUploading } = useUploadThing("brokerListingMedia", {
     onUploadError: (e) => {
-      toast.error(e.message || "Upload failed");
+      toast.error(isUserFacingError(e) ? e.message : "Upload failed");
     },
   });
 
@@ -231,7 +232,7 @@ function ListingForm({
       onSaved();
       onOpenChange(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not save");
+      toast.error(isUserFacingError(e) ? e.message : "Could not save");
     } finally {
       setSaving(false);
     }
@@ -639,7 +640,7 @@ export function BrokerOwnListingsPanel() {
       }
       refetch();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Something went wrong");
+      toast.error(isUserFacingError(e) ? e.message : "Something went wrong");
     } finally {
       setBusy(null);
     }
@@ -797,7 +798,7 @@ export function BrokerOwnListingsPanel() {
                   toast.success(t("Withdrawn"));
                   refetch();
                 } catch (e) {
-                  toast.error(e instanceof Error ? e.message : "Could not withdraw");
+                  toast.error(isUserFacingError(e) ? e.message : "Could not withdraw");
                 } finally {
                   setWithdrawing(null);
                 }

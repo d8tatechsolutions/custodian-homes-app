@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface Offer {
   id: string;
@@ -52,7 +53,7 @@ export function HandoverOffers() {
       await load();
     } catch (err) {
       toast.error(t("Could not answer the handover"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     } finally {
       setBusy("");

@@ -71,6 +71,7 @@ import {
 } from "@/lib/domain-enums";
 import { floorName } from "@/lib/floor-names";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { effectivePurpose, effectiveRent } from "@/lib/schemas/structure";
 import { matchesQuery } from "@/lib/search";
 import { statusLabel } from "@/lib/status-labels";
@@ -196,7 +197,7 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
       refetch();
     } catch (err) {
       toast.error(t("Could not update unit"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };
@@ -208,7 +209,7 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
       refetch();
     } catch (err) {
       toast.error(t("Could not delete unit"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };
@@ -225,7 +226,7 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
       refetch();
     } catch (err) {
       toast.error(t("Could not unassign tenant"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };
@@ -295,7 +296,7 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
       setUnitListing(data.listing);
       toast.success(t("Draft listing created"));
     } catch (err) {
-      toast.error(err instanceof Error && err.message ? err.message : "Could not create listing");
+      toast.error(isUserFacingError(err) ? err.message : "Could not create listing");
     }
   };
 
@@ -315,9 +316,7 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
       setUnitListing(data.listing);
       toast.success(`Listing updated to ${data.listing.state}`);
     } catch (err) {
-      toast.error(
-        err instanceof Error && err.message ? err.message : `Could not ${action} listing`,
-      );
+      toast.error(isUserFacingError(err) ? err.message : `Could not ${action} listing`);
     }
   };
 

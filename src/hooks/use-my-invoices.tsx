@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { isUserFacingError } from "@/lib/public-error";
 import type { InvoiceMarkPaidInput } from "@/lib/schemas";
 import type { Invoice } from "@/types/invoicing";
 
@@ -74,7 +75,7 @@ export function useMyInvoices(filters?: MyInvoiceFilters) {
           setError(json.error || "Failed to fetch invoices");
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       } finally {
         if (!cancelled) setLoading(false);
       }

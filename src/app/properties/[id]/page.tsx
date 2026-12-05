@@ -48,6 +48,7 @@ import { blockLabel, defaultFloorName, floorName } from "@/lib/floor-names";
 import { formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { isOptimizableImage } from "@/lib/image-hosts";
+import { isUserFacingError } from "@/lib/public-error";
 import { roleRoute } from "@/lib/role-routes";
 import { isHomeSeeker } from "@/lib/roles";
 import { applicationFormSchema } from "@/lib/schemas/application";
@@ -115,7 +116,7 @@ const PropertyDetails = () => {
       .catch((error: unknown) => {
         if (!cancelled) {
           setUnitSummaryError(
-            error instanceof Error ? error.message : t("Could not load unit summary"),
+            isUserFacingError(error) ? error.message : t("Could not load unit summary"),
           );
         }
       });
@@ -132,7 +133,7 @@ const PropertyDetails = () => {
           if (!cancelled) {
             toast({
               title: t("Could not update recently viewed homes"),
-              description: error instanceof Error ? error.message : t("Please try again."),
+              description: isUserFacingError(error) ? error.message : t("Please try again."),
               variant: "destructive",
             });
           }
@@ -170,7 +171,7 @@ const PropertyDetails = () => {
     } catch (error) {
       setUnitErrorsByProperty((current) => ({
         ...current,
-        [loadingPropertyId]: error instanceof Error ? error.message : t("Could not load units"),
+        [loadingPropertyId]: isUserFacingError(error) ? error.message : t("Could not load units"),
       }));
     } finally {
       setUnitLoadingByProperty((current) => ({ ...current, [loadingPropertyId]: false }));
@@ -312,7 +313,7 @@ const PropertyDetails = () => {
     } catch (err) {
       toast({
         title: t("Could not submit application"),
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
         variant: "destructive",
       });
     } finally {

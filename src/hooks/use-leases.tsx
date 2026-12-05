@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { isUserFacingError } from "@/lib/public-error";
 import type { LeaseInput, LeaseUpdate } from "@/lib/schemas";
 import type { Lease } from "@/types/invoicing";
 
@@ -43,7 +44,7 @@ export function useLeases(filters?: LeaseFilters) {
           setError(json.error || "Failed to fetch leases");
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       } finally {
         if (!cancelled) setLoading(false);
       }

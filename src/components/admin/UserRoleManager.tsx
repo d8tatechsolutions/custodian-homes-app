@@ -36,6 +36,7 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { type UserRow, useUserActivation, useUserRolePromotion, useUsers } from "@/hooks/use-users";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { roleLabel } from "@/lib/role-labels";
 import { matchesQuery } from "@/lib/search";
 
@@ -118,7 +119,7 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
       refetch();
     } catch (err) {
       toast.error(t("Could not update role"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };
@@ -137,7 +138,7 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
       refetch();
     } catch (err) {
       toast.error(t("Could not update account status"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };

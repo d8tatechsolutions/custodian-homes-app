@@ -17,6 +17,7 @@ import {
 } from "@/hooks/use-caretakers";
 import { useT } from "@/lib/i18n/client";
 import type { CaretakerPrivilege } from "@/lib/permissions";
+import { isUserFacingError } from "@/lib/public-error";
 import { matchesQuery } from "@/lib/search";
 
 /**
@@ -97,7 +98,7 @@ export const CaretakerPrivilegesTable = ({
       toast.success(`${row.name}'s privileges updated`);
     } catch (err) {
       setRows((rs) => rs.map((r) => (r.id === row.id ? row : r)));
-      const message = err instanceof Error ? err.message : "Failed to update privileges";
+      const message = isUserFacingError(err) ? err.message : "Failed to update privileges";
       toast.error(t("Could not update privileges"), { description: message });
     }
   };
@@ -115,7 +116,7 @@ export const CaretakerPrivilegesTable = ({
       );
     } catch (err) {
       setRows((rs) => rs.map((r) => (r.id === row.id ? row : r)));
-      const message = err instanceof Error ? err.message : "Failed to update title";
+      const message = isUserFacingError(err) ? err.message : "Failed to update title";
       toast.error(t("Could not update title"), { description: message });
     }
   };

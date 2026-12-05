@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface TenancyInvitation {
   id: string;
@@ -61,7 +62,7 @@ export function TenancyRequestsInbox() {
       await load();
     } catch (err) {
       toast.error(t("Could not answer the invitation"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     } finally {
       setPendingId("");

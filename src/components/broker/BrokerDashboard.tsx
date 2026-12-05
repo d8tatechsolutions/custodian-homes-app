@@ -31,6 +31,7 @@ import { useBrokerBids } from "@/hooks/use-broker-bids";
 import { useReleaseFlags } from "@/hooks/use-fx";
 import { formatDate, formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 const LINKABLE_TABS = new Set(["requests", "own", "enquiries", "find", "sales"]);
 
@@ -98,7 +99,7 @@ const scopeLabel = (scopeType: string) =>
   scopeType === "unit" ? "One unit" : scopeType === "block" ? "One block" : "Whole property";
 
 const errorText = (err: unknown, fallback: string) =>
-  err instanceof Error && err.message ? err.message : fallback;
+  isUserFacingError(err) ? err.message : fallback;
 
 export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
   const t = useT();

@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import type { CheckReason } from "@/lib/listing-check/rules";
+import { isUserFacingError } from "@/lib/public-error";
 import { AdminFindings } from "./CheckFindings";
 
 interface PropertyRow {
@@ -67,7 +68,7 @@ export function SystemPropertyReview() {
       setWaiting(a);
       setLive(b);
     } catch (error) {
-      toast.error(t(error instanceof Error ? error.message : "Could not load properties"));
+      toast.error(t(isUserFacingError(error) ? error.message : "Could not load properties"));
     } finally {
       setLoading(false);
     }
@@ -105,7 +106,7 @@ export function SystemPropertyReview() {
       setDeciding(null);
       await refresh();
     } catch (error) {
-      toast.error(t(error instanceof Error ? error.message : "Could not save the decision"));
+      toast.error(t(isUserFacingError(error) ? error.message : "Could not save the decision"));
     } finally {
       setBusy(false);
     }

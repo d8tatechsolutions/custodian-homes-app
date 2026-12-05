@@ -33,6 +33,7 @@ import { useInvoiceMutations, useStaffInvoices } from "@/hooks/use-invoices";
 import { formatKES, formatPeriod } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { currentPeriod, invoiceStatusLabel, isOpenInvoiceStatus } from "@/lib/invoicing";
+import { isUserFacingError } from "@/lib/public-error";
 import type { InvoiceInput, InvoiceMarkPaidInput, InvoiceUpdate } from "@/lib/schemas";
 import { matchesQuery } from "@/lib/search";
 import type { Invoice } from "@/types/invoicing";
@@ -173,7 +174,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
       setCreateOpen(false);
       refetch();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : "Something went wrong";
       toast.error(editingInvoice ? "Could not update invoice" : "Could not create invoice", {
         description: message,
       });
@@ -196,7 +197,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
       setRecording(null);
       refetch();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : "Something went wrong";
       toast.error(t("Could not record payment"), { description: message });
     }
   };
@@ -210,7 +211,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
       setVoiding(null);
       refetch();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : "Something went wrong";
       toast.error(t("Could not void invoice"), { description: message });
     }
   };
@@ -223,7 +224,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
       });
       refetch();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : "Something went wrong";
       toast.error(t("Could not issue invoice"), { description: message });
     }
   };
@@ -237,7 +238,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
       });
       refetch();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : "Something went wrong";
       toast.error(t("Could not duplicate invoice"), { description: message });
     }
   };
@@ -252,7 +253,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
       setDeleting(null);
       refetch();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to delete invoice";
+      const message = isUserFacingError(err) ? err.message : "Failed to delete invoice";
       toast.error(t("Could not delete draft"), { description: message });
     }
   };
@@ -267,7 +268,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
       refetch();
       return result;
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : "Something went wrong";
       toast.error(t("Could not generate invoices"), { description: message });
       throw err;
     }

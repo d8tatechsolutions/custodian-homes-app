@@ -4,7 +4,6 @@ import { ArrowLeftRight, Clock, LogIn, LogOut } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { TitleCell } from "@/components/common/TitleCell";
-
 import { DashboardShell } from "@/components/DashboardShell";
 import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
@@ -37,6 +36,7 @@ import { MOVE_REQUEST_STATUSES } from "@/lib/domain-enums";
 import { blockLabel } from "@/lib/floor-names";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { matchesQuery } from "@/lib/search";
 
 interface Props {
@@ -77,7 +77,7 @@ export function MoveRequestsView({ nav, roleName, canDecide = true }: Props) {
       refetch();
     } catch (err) {
       toast.error(t("Could not update move request"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };

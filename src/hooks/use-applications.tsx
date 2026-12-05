@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-
 import { type Application, type ApplicationDoc, toApplication } from "@/lib/applications";
 import type { ApplicationStatus } from "@/lib/domain-enums";
+import { isUserFacingError } from "@/lib/public-error";
 
 export type { Application, ApplicationStatus };
 
@@ -53,7 +53,7 @@ export function useApplications(
           setError(json.error || "Failed to fetch applications");
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       } finally {
         if (!cancelled) setLoading(false);
       }

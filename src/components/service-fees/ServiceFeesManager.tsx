@@ -44,6 +44,7 @@ import {
 import { useUnits } from "@/hooks/use-units";
 import { formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import type { ServiceFeeItem } from "@/types/service-fees";
 
 const feeFormSchema = z
@@ -100,7 +101,7 @@ export function ServiceFeesManager({ propertyId }: Props) {
       refetch();
     } catch (cause) {
       toast.error(t("Could not update service fee"), {
-        description: cause instanceof Error ? cause.message : undefined,
+        description: isUserFacingError(cause) ? cause.message : undefined,
       });
     } finally {
       setPendingItemId(null);
@@ -115,7 +116,7 @@ export function ServiceFeesManager({ propertyId }: Props) {
       refetch();
     } catch (cause) {
       toast.error(t("Could not disable service fee"), {
-        description: cause instanceof Error ? cause.message : undefined,
+        description: isUserFacingError(cause) ? cause.message : undefined,
       });
     } finally {
       setPendingItemId(null);
@@ -140,7 +141,7 @@ export function ServiceFeesManager({ propertyId }: Props) {
       refetch();
     } catch (cause) {
       toast.error(t("Could not save service fee"), {
-        description: cause instanceof Error ? cause.message : undefined,
+        description: isUserFacingError(cause) ? cause.message : undefined,
       });
     }
   };

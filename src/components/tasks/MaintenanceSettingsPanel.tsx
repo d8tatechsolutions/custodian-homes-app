@@ -20,6 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import { apiRequest, usePropertyOperations, useTaskCategories } from "@/hooks/use-maintenance";
 import { useProperties } from "@/hooks/use-properties";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import type { CommonArea, PropertyOperationsSettings } from "@/types/maintenance";
 
 function PropertySettings({ propertyId }: { propertyId: string }) {
@@ -70,7 +71,7 @@ function PropertySettings({ propertyId }: { propertyId: string }) {
       toast.success(t("Settings saved"));
       refetch();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not save settings");
+      toast.error(isUserFacingError(e) ? e.message : "Could not save settings");
     } finally {
       setSaving(false);
     }
@@ -195,7 +196,7 @@ function CategoriesCard() {
       refetch();
       toast.success(t("Category added"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not add the category");
+      toast.error(isUserFacingError(e) ? e.message : "Could not add the category");
     } finally {
       setBusy(false);
     }
@@ -206,7 +207,7 @@ function CategoriesCard() {
       await apiRequest(`/api/v1/task-categories/${id}`, { method: "DELETE" });
       refetch();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not remove the category");
+      toast.error(isUserFacingError(e) ? e.message : "Could not remove the category");
     }
   };
 

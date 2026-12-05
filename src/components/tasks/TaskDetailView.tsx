@@ -65,6 +65,7 @@ import {
   type TaskStatusV2,
 } from "@/lib/maintenance/enums";
 import { allowedNextStatuses } from "@/lib/maintenance/status";
+import { isUserFacingError } from "@/lib/public-error";
 import { roleLabel } from "@/lib/role-labels";
 import type { MaintenanceTask } from "@/types/maintenance";
 
@@ -188,7 +189,7 @@ export function TaskDetailView({
       changed(await fn());
       toast.success(success);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Something went wrong");
+      toast.error(isUserFacingError(e) ? e.message : "Something went wrong");
     } finally {
       setBusy(null);
     }
@@ -608,7 +609,7 @@ export function TaskDetailView({
                       setComment("");
                       refetchActivity();
                     } catch (e) {
-                      toast.error(e instanceof Error ? e.message : "Could not add the comment");
+                      toast.error(isUserFacingError(e) ? e.message : "Could not add the comment");
                     } finally {
                       setBusy(null);
                     }
@@ -656,7 +657,7 @@ export function TaskDetailView({
                   toast.success(t("Task deleted"));
                   router.push(basePath);
                 } catch (e) {
-                  toast.error(e instanceof Error ? e.message : "Could not delete the task");
+                  toast.error(isUserFacingError(e) ? e.message : "Could not delete the task");
                 }
               }}
             >

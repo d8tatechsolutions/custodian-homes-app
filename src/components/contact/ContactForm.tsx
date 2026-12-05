@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { BRAND } from "@/lib/brand";
+import { isUserFacingError } from "@/lib/public-error";
 import { contactInput } from "@/lib/schemas/contact";
 
 type FormValues = z.infer<typeof contactInput>;
@@ -46,7 +47,7 @@ export default function ContactForm() {
     } catch (err) {
       toast({
         title: "Could not send message",
-        description: err instanceof Error ? err.message : "Please try again later.",
+        description: isUserFacingError(err) ? err.message : "Please try again later.",
         variant: "destructive",
       });
     } finally {

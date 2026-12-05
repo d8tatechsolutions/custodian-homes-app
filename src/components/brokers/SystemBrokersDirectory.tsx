@@ -39,6 +39,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { apiRequest } from "@/hooks/use-maintenance";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import type { BrokerListingView } from "@/types/brokers";
 
 interface BrokerRow {
@@ -97,7 +98,7 @@ function useLoad<T>(load: () => Promise<T>, initial: T) {
         setError(null);
       })
       .catch(
-        (e: unknown) => !cancelled && setError(e instanceof Error ? e.message : "Could not load"),
+        (e: unknown) => !cancelled && setError(isUserFacingError(e) ? e.message : "Could not load"),
       )
       .finally(() => !cancelled && setLoading(false));
     return () => {
@@ -133,7 +134,7 @@ function BrokersPanel({ currentUserId }: { currentUserId: string }) {
       );
       refetch();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not update the broker");
+      toast.error(isUserFacingError(e) ? e.message : "Could not update the broker");
     }
   };
 
@@ -146,7 +147,7 @@ function BrokersPanel({ currentUserId }: { currentUserId: string }) {
       if (d.emailSent) toast.success(`New set-password link emailed to ${row.email}`);
       else if (d.inviteUrl) setLink(d.inviteUrl);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not send a new link");
+      toast.error(isUserFacingError(e) ? e.message : "Could not send a new link");
     }
   };
 
@@ -622,7 +623,7 @@ function ReviewPanel({ status }: { status: "submitted" | "approved" }) {
                   setDeciding(null);
                   refetch();
                 } catch (e) {
-                  toast.error(e instanceof Error ? e.message : "Could not save");
+                  toast.error(isUserFacingError(e) ? e.message : "Could not save");
                 } finally {
                   setBusy(false);
                 }
@@ -676,7 +677,7 @@ function FlagsPanel() {
       toast.success(action === "dismiss" ? "Dismissed" : "Listing taken down");
       refetch();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not save");
+      toast.error(isUserFacingError(e) ? e.message : "Could not save");
     } finally {
       setBusy(null);
     }

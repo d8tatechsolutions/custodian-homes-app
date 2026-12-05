@@ -33,6 +33,7 @@ import {
 import { apiRequest } from "@/hooks/use-maintenance";
 import { useProperties } from "@/hooks/use-properties";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface Props {
   /** Owners may also authorise the broker on their own properties. */
@@ -132,7 +133,7 @@ export function AddBrokerDialog({ inviterRole, currentUserId, onAdded }: Props) 
       setInvite(data);
       onAdded?.();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not add the broker");
+      toast.error(isUserFacingError(e) ? e.message : "Could not add the broker");
     } finally {
       setSaving(false);
     }

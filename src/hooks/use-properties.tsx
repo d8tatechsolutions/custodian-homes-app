@@ -13,6 +13,7 @@ import type { PropertyPurpose } from "@/lib/domain-enums";
 import type { UpperFloorMode } from "@/lib/duplex-layout";
 import type { CheckReason } from "@/lib/listing-check/rules";
 import type { PropertyStatus, PropertyType } from "@/lib/property-types";
+import { isUserFacingError } from "@/lib/public-error";
 
 export type { PropertyPurpose, PropertyStatus };
 
@@ -233,7 +234,7 @@ export function useProperties(filters?: PropertyFilters) {
           setError(json.error || "Failed to fetch properties");
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -315,7 +316,7 @@ export function useProperty(id?: string) {
       } catch (err) {
         if (!cancelled) {
           setProperty(null);
-          setError(err instanceof Error ? err.message : "Network error");
+          setError(isUserFacingError(err) ? err.message : "Network error");
         }
       } finally {
         if (!cancelled) setLoading(false);

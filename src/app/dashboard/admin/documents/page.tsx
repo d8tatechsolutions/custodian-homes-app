@@ -39,6 +39,7 @@ import { useProperties } from "@/hooks/use-properties";
 import { DOCUMENT_CATEGORIES, type DocumentCategory } from "@/lib/domain-enums";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { matchesQuery } from "@/lib/search";
 import type { DashboardDocument } from "@/types/communications";
 
@@ -101,7 +102,7 @@ const AdminDocumentsPage = () => {
       refetch();
     } catch (err) {
       toast.error(t("Could not add document"), {
-        description: err instanceof Error ? err.message : "Please try again.",
+        description: isUserFacingError(err) ? err.message : "Please try again.",
       });
     }
   };

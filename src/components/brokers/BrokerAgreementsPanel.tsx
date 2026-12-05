@@ -22,6 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 export interface AgreementRow {
   _id: string;
@@ -78,7 +79,7 @@ export function BrokerAgreementsPanel({ brokerName, propertyTitle, refreshKey = 
       setRows(json.agreements ?? []);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Network error");
+      setError(isUserFacingError(err) ? err.message : "Network error");
     } finally {
       setLoading(false);
     }
@@ -108,7 +109,7 @@ export function BrokerAgreementsPanel({ brokerName, propertyTitle, refreshKey = 
       void load();
     } catch (err) {
       toast.error(t("Could not end the agreement"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     } finally {
       setBusy(false);

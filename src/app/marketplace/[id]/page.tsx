@@ -37,6 +37,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useT } from "@/lib/i18n/client";
 import { isOptimizableImage } from "@/lib/image-hosts";
 import type { PublicListingProjection } from "@/lib/listings";
+import { isUserFacingError } from "@/lib/public-error";
 import { isHomeSeeker } from "@/lib/roles";
 
 export default function ListingDetailPage() {
@@ -162,9 +163,7 @@ export default function ListingDetailPage() {
     } catch (err) {
       toast({
         title: t("Submission failed"),
-        description: t(
-          err instanceof Error && err.message ? err.message : "Could not submit application.",
-        ),
+        description: t(isUserFacingError(err) ? err.message : "Could not submit application."),
         variant: "destructive",
       });
     } finally {

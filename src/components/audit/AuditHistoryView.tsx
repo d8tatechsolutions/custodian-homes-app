@@ -20,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { AuditEntryView, AuditNoteView } from "@/lib/audit-view";
 import { relativeTime } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { cn } from "@/lib/utils";
 
 const PAGE_LIMIT = 20;
@@ -106,7 +107,7 @@ function AddNoteForm({
       setOpen(false);
       toast.success(t("Note added"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not add the note");
+      toast.error(isUserFacingError(err) ? err.message : "Could not add the note");
     } finally {
       setSaving(false);
     }
@@ -281,7 +282,7 @@ export function AuditHistoryView() {
         setCanAddNotes(Boolean(json.canAddNotes));
         setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not load the history");
+        setError(isUserFacingError(err) ? err.message : "Could not load the history");
       } finally {
         setLoading(false);
       }

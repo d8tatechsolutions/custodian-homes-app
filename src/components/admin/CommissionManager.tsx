@@ -16,6 +16,7 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface Accrual {
   _id: string;
@@ -105,7 +106,7 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
       toast.success(t(success ?? "Done"));
       await load();
     } catch (error) {
-      toast.error(t(error instanceof Error ? error.message : "Action failed"));
+      toast.error(t(isUserFacingError(error) ? error.message : "Action failed"));
     } finally {
       setBusyId(null);
     }

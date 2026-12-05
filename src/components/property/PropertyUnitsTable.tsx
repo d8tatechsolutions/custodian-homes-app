@@ -50,6 +50,7 @@ import {
 import { floorName } from "@/lib/floor-names";
 import { formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { effectivePurpose, effectiveRent } from "@/lib/schemas/structure";
 import { statusLabel } from "@/lib/status-labels";
 
@@ -206,7 +207,7 @@ export function PropertyUnitsTable({
       onChanged?.();
     } catch (err) {
       toast.error(t("Could not update unit"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };
@@ -219,7 +220,7 @@ export function PropertyUnitsTable({
       onChanged?.();
     } catch (err) {
       toast.error(t("Could not delete unit"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };
@@ -237,7 +238,7 @@ export function PropertyUnitsTable({
       onChanged?.();
     } catch (err) {
       toast.error(t("Could not unassign tenant"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };

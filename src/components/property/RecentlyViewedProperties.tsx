@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { T } from "@/components/i18n/T";
 import { PropertyCard } from "@/components/PropertyCard";
 import type { Property } from "@/data/properties";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface RecentlyViewedProperty {
   _id: string;
@@ -38,7 +39,9 @@ export function RecentlyViewedProperties() {
       })
       .catch((error: unknown) => {
         if (!cancelled) {
-          setError(error instanceof Error ? error.message : "Could not load recently viewed homes");
+          setError(
+            isUserFacingError(error) ? error.message : "Could not load recently viewed homes",
+          );
         }
       });
 

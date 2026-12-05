@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatDate } from "@/lib/format";
 import { formatCurrency } from "@/lib/fx-math";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { bpsLabel, percentToBps, REQUEST_STATUS_LABEL, saleFetch } from "./sale-ui";
 
 export interface SaleRequestRow {
@@ -66,7 +67,7 @@ export function SaleRequestsPanel({
       const j = await saleFetch<{ data: SaleRequestRow[] }>("/api/v1/sale-broker-requests");
       setRows(j.data ?? []);
     } catch (error) {
-      toast.error(t(error instanceof Error ? error.message : "Could not load requests"));
+      toast.error(t(isUserFacingError(error) ? error.message : "Could not load requests"));
     } finally {
       setLoading(false);
     }
@@ -86,7 +87,7 @@ export function SaleRequestsPanel({
       await load();
       onChanged?.();
     } catch (error) {
-      toast.error(t(error instanceof Error ? error.message : "Could not update the request"));
+      toast.error(t(isUserFacingError(error) ? error.message : "Could not update the request"));
     } finally {
       setBusy("");
     }

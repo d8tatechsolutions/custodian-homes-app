@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { ENQUIRY_STATUS_LABEL, saleFetch } from "./sale-ui";
 
 interface EnquiryRow {
@@ -44,7 +45,7 @@ export function SaleEnquiriesPanel({ side }: { side: "owner" | "broker" }) {
       const j = await saleFetch<{ data: EnquiryRow[] }>("/api/v1/sale-enquiries");
       setRows(j.data ?? []);
     } catch (error) {
-      toast.error(t(error instanceof Error ? error.message : "Could not load enquiries"));
+      toast.error(t(isUserFacingError(error) ? error.message : "Could not load enquiries"));
     } finally {
       setLoading(false);
     }
@@ -59,7 +60,7 @@ export function SaleEnquiriesPanel({ side }: { side: "owner" | "broker" }) {
       await saleFetch(`/api/v1/sale-enquiries/${row._id}`, { method: "PATCH", body: { status } });
       setRows((rs) => rs.map((r) => (r._id === row._id ? { ...r, status } : r)));
     } catch (error) {
-      toast.error(t(error instanceof Error ? error.message : "Could not update the enquiry"));
+      toast.error(t(isUserFacingError(error) ? error.message : "Could not update the enquiry"));
     }
   };
 

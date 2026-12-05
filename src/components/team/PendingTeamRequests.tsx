@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useSentTeamRequests } from "@/hooks/use-team-requests";
 import { relativeTime } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 const ROLE_WORD = { caretaker: "Caretaker", custodian: "Custodian" } as const;
 
@@ -26,7 +27,7 @@ export const PendingTeamRequests = () => {
       toast.success(t("Request cancelled"), { description: who });
     } catch (err) {
       toast.error(t("Could not cancel the request"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };

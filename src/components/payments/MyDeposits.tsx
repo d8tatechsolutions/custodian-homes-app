@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate, formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 /**
  * The tenant's deposits (decisions DEP-1..DEP-3): what was paid, any
@@ -54,7 +55,7 @@ export function MyDeposits() {
       await load();
     } catch (err) {
       toast.error(t("Could not send the dispute"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     } finally {
       setBusy(false);

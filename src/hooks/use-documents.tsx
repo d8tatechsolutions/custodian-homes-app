@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DocumentCategory, DocumentScope } from "@/lib/domain-enums";
+import { isUserFacingError } from "@/lib/public-error";
 import type { DashboardDocument } from "@/types/communications";
 
 /**
@@ -38,7 +39,7 @@ export function useDocuments({ enabled = true }: { enabled?: boolean } = {}) {
           setError(json.error || "Failed to fetch documents");
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -84,7 +85,7 @@ export function useDocumentMutations() {
       }
       return json.data as DashboardDocument;
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to create document";
+      const message = isUserFacingError(err) ? err.message : "Failed to create document";
       setError(message);
       throw err;
     } finally {

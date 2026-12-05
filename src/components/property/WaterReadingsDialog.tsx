@@ -23,6 +23,7 @@ import {
 import { formatDate, formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { currentPeriod } from "@/lib/invoicing";
+import { isUserFacingError } from "@/lib/public-error";
 import { waterCharge } from "@/lib/water-charge";
 
 interface SheetRow {
@@ -111,7 +112,7 @@ export function WaterReadingsDialog({
       await load();
     } catch (err) {
       toast.error(t("Could not save the reading"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     } finally {
       setSaving("");

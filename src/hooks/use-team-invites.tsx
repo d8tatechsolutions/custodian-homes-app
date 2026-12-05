@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useCaretakerMutations } from "@/hooks/use-caretakers";
 import { useCustodianMutations } from "@/hooks/use-custodians";
+import { isUserFacingError } from "@/lib/public-error";
 import { announceTeamChange } from "@/lib/team-events";
 
 export type TeamInviteRole = "custodian" | "caretaker";
@@ -41,7 +42,7 @@ export function useTeamInvites() {
         temporaryPassword: result.temporaryPassword,
       };
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to send invitation");
+      setError(isUserFacingError(err) ? err.message : "Failed to send invitation");
       throw err;
     }
   };

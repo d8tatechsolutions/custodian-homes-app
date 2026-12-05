@@ -35,6 +35,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProperties } from "@/hooks/use-properties";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface BrokerRow {
   _id: string;
@@ -56,7 +57,7 @@ interface AuthorizationRow {
 }
 
 const errorText = (err: unknown, fallback: string) =>
-  err instanceof Error && err.message ? err.message : fallback;
+  isUserFacingError(err) ? err.message : fallback;
 
 export default function AdminBrokersPage() {
   const t = useT();

@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { taskActions, useApprovals } from "@/hooks/use-maintenance";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 /** Costs waiting for the current user's decision, oldest first. */
 export function ApprovalsPanel({ basePath }: { basePath: string }) {
@@ -33,7 +34,7 @@ export function ApprovalsPanel({ basePath }: { basePath: string }) {
       toast.success(decision === "approve" ? "Cost approved" : "Cost rejected");
       refetch();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not record the decision");
+      toast.error(isUserFacingError(e) ? e.message : "Could not record the decision");
     } finally {
       setBusy(null);
     }

@@ -21,6 +21,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface ClaimRow {
   id: string;
@@ -67,7 +68,7 @@ export function PropertyClaimsReview() {
       setRows(json.data ?? []);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Network error");
+      setError(isUserFacingError(err) ? err.message : "Network error");
     } finally {
       setLoading(false);
     }
@@ -96,7 +97,7 @@ export function PropertyClaimsReview() {
       void load();
     } catch (err) {
       toast.error(t("Could not save the decision"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     } finally {
       setBusy(false);

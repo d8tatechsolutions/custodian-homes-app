@@ -6,6 +6,7 @@ import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import { useReceivedTeamRequests } from "@/hooks/use-team-requests";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { roleRoute } from "@/lib/role-routes";
 
 const ROLE_WORD = { caretaker: "caretaker", custodian: "custodian" } as const;
@@ -38,7 +39,7 @@ export const TeamRequestsInbox = () => {
       }
     } catch (err) {
       toast.error(t("Could not answer the request"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };

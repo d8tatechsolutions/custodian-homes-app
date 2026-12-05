@@ -27,6 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useOpenedOnce } from "@/hooks/use-opened-once";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 type Source = "broker" | "direct" | "platform" | "admin";
 type Status = "provisional" | "locked" | "confirmed" | "reversed" | "disputed";
@@ -93,7 +94,7 @@ export function AttributionsPanel({ canDispute = false }: { canDispute?: boolean
       setRows(json.data ?? []);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Network error");
+      setError(isUserFacingError(err) ? err.message : "Network error");
     } finally {
       setLoading(false);
     }
@@ -154,7 +155,7 @@ export function AttributionsPanel({ canDispute = false }: { canDispute?: boolean
       void load();
     } catch (err) {
       toast.error(t("Could not resolve the dispute"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     } finally {
       setBusy(false);

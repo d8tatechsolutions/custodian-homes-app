@@ -5,13 +5,13 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { toast } from "sonner";
-
 import AuthLayout from "@/components/AuthLayout";
 import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 const ResetPasswordForm = () => {
   const t = useT();
@@ -53,9 +53,9 @@ const ResetPasswordForm = () => {
       }
       setDone(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      setError(isUserFacingError(err) ? err.message : "Something went wrong. Please try again.");
       toast.error(t("Reset failed"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     } finally {
       setSubmitting(false);

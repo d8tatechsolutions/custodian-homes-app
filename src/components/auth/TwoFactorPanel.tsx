@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { type AuthUser, type TwoFactorStep, useAuth } from "@/hooks/use-auth";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 /**
  * The second sign-in step (client decision ACC-6): the code from the
@@ -40,7 +41,7 @@ export function TwoFactorPanel({
         setSaved({ user: result.user, codes: result.recoveryCodes });
       else onDone(result.user);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "That code is not right");
+      setError(isUserFacingError(err) ? err.message : "That code is not right");
       setBusy(false);
     }
   };

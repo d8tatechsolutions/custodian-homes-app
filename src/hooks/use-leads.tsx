@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { LeadStatus } from "@/lib/domain-enums";
+import { isUserFacingError } from "@/lib/public-error";
 
 export interface Lead {
   _id: string;
@@ -70,7 +71,7 @@ export function useLeads() {
         setError(null);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

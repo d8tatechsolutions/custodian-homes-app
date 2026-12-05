@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { isUserFacingError } from "@/lib/public-error";
 
 export interface MyTenancy {
   _id: string;
@@ -47,7 +48,7 @@ export function useMyTenancy() {
           setError(res.status === 404 ? null : json.error || "Failed to fetch tenancy");
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       } finally {
         if (!cancelled) setLoading(false);
       }

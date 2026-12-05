@@ -48,6 +48,7 @@ import { useT } from "@/lib/i18n/client";
 import { nairobiToday } from "@/lib/maintenance/dates";
 import type { RecurrenceEndKind, RecurrenceFrequency } from "@/lib/maintenance/enums";
 import { describeRecurrence } from "@/lib/maintenance/recurrence";
+import { isUserFacingError } from "@/lib/public-error";
 import type { TaskPriority, TaskScheduleRecord } from "@/types/maintenance";
 
 /** "Every week", "Every 3 months" etc. — the usual presets plus custom "every N". */
@@ -157,7 +158,7 @@ function ScheduleFormDialog({
       onCreated();
       onOpenChange(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not save the schedule");
+      toast.error(isUserFacingError(e) ? e.message : "Could not save the schedule");
     } finally {
       setSaving(false);
     }
@@ -478,7 +479,7 @@ export function SchedulesPanel() {
       toast.success(s.isActive ? "Paused" : "Resumed — dates missed while paused are skipped");
       refetch();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not update the schedule");
+      toast.error(isUserFacingError(e) ? e.message : "Could not update the schedule");
     } finally {
       setBusy(null);
     }
@@ -596,7 +597,7 @@ export function SchedulesPanel() {
                   toast.success(t("Recurring task deleted"));
                   refetch();
                 } catch (e) {
-                  toast.error(e instanceof Error ? e.message : "Could not delete");
+                  toast.error(isUserFacingError(e) ? e.message : "Could not delete");
                 } finally {
                   setDeleting(null);
                 }

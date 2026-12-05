@@ -32,6 +32,7 @@ import { formatDate } from "@/lib/format";
 import type { Language } from "@/lib/i18n";
 import { useLanguage, useT } from "@/lib/i18n/client";
 import { formatDateIn } from "@/lib/i18n/dates";
+import { isUserFacingError } from "@/lib/public-error";
 import { cn } from "@/lib/utils";
 
 export interface VisitRow {
@@ -91,7 +92,7 @@ export function VisitsView({ mode }: { mode: "tenant" | "staff" }) {
       if (!res.ok) throw new Error(body.error || "Could not load visits");
       setRows(body.data ?? []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load visits");
+      setError(isUserFacingError(e) ? e.message : "Could not load visits");
     } finally {
       setLoading(false);
     }
@@ -307,7 +308,7 @@ function CancelDialog({
       onClose();
       onDone();
     } catch (e) {
-      toast.error(e instanceof Error ? t(e.message) : t("Could not update the visit"));
+      toast.error(isUserFacingError(e) ? t(e.message) : t("Could not update the visit"));
     } finally {
       setBusy(false);
     }
@@ -382,7 +383,7 @@ function OutcomeDialog({
       onClose();
       onDone();
     } catch (e) {
-      toast.error(e instanceof Error ? t(e.message) : t("Could not update the visit"));
+      toast.error(isUserFacingError(e) ? t(e.message) : t("Could not update the visit"));
     } finally {
       setBusy(false);
     }
@@ -489,7 +490,7 @@ function VisitHoursCard() {
       if (!res.ok) throw new Error(body.error || "Could not save");
       toast.success(t("Visiting hours saved"));
     } catch (e) {
-      toast.error(e instanceof Error ? t(e.message) : t("Could not save"));
+      toast.error(isUserFacingError(e) ? t(e.message) : t("Could not save"));
     } finally {
       setBusy(false);
     }

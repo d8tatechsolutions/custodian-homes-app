@@ -27,6 +27,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { FREQUENCY_WORD, LEASE_FREQUENCIES, type LeaseFrequency } from "@/lib/billing-cycle";
 import { formatDate, formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { nextPeriod, type RentChangeView } from "@/lib/rent-period";
 
 interface LeaseView {
@@ -128,7 +129,7 @@ export function TenantLeaseDialog({
       return true;
     } catch (err) {
       toast.error(t("Could not save"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
       return false;
     } finally {

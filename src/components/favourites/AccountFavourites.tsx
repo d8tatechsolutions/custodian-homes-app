@@ -16,6 +16,7 @@ import { useAccountSavesVersion } from "@/hooks/use-device-saved";
 import { blockLabel, floorName } from "@/lib/floor-names";
 import { formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface FavouriteProperty {
   _id: string;
@@ -118,7 +119,7 @@ export function AccountFavourites({ roleName, nav }: { roleName: string; nav: Da
       })
       .catch((cause: unknown) => {
         if (!cancelled) {
-          setPropertyError(cause instanceof Error ? cause.message : "Could not load favourites");
+          setPropertyError(isUserFacingError(cause) ? cause.message : "Could not load favourites");
         }
       })
       .finally(() => {
@@ -147,7 +148,7 @@ export function AccountFavourites({ roleName, nav }: { roleName: string; nav: Da
       })
       .catch((cause: unknown) => {
         if (!cancelled) {
-          setUnitError(cause instanceof Error ? cause.message : "Could not load unit favourites");
+          setUnitError(isUserFacingError(cause) ? cause.message : "Could not load unit favourites");
         }
       })
       .finally(() => {

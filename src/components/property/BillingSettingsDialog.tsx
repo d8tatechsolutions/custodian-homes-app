@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useT } from "@/lib/i18n/client";
 import { DEFAULT_BILLING, type PropertyBilling } from "@/lib/property-billing";
+import { isUserFacingError } from "@/lib/public-error";
 
 /**
  * How a property bills its tenants (client decisions 2026-12-03): due day,
@@ -62,7 +63,7 @@ export function BillingSettingsDialog({
       onClose();
     } catch (err) {
       toast.error(t("Could not save the settings"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     } finally {
       setSaving(false);

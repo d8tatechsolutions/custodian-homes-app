@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import type { Invoice } from "@/types/invoicing";
 
 /**
@@ -52,7 +53,7 @@ export function ChargeDetails({
       onChanged?.();
     } catch (err) {
       toast.error(t("Could not save"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     } finally {
       setBusy(false);

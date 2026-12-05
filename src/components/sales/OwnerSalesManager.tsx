@@ -29,6 +29,7 @@ import { useOpenedOnce } from "@/hooks/use-opened-once";
 import { formatDate } from "@/lib/format";
 import { formatCurrency } from "@/lib/fx-math";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import type { OwnerSaleListing } from "@/lib/sales";
 import { SaleCommissionsPanel } from "./SaleCommissionsPanel";
 import { SaleEnquiriesPanel } from "./SaleEnquiriesPanel";
@@ -92,7 +93,7 @@ export function OwnerSalesManager() {
       await load();
       return true;
     } catch (error) {
-      toast.error(t(error instanceof Error ? error.message : "Something went wrong"));
+      toast.error(t(isUserFacingError(error) ? error.message : "Something went wrong"));
       return false;
     } finally {
       setBusy("");
@@ -110,7 +111,7 @@ export function OwnerSalesManager() {
       toastCheckOutcome(j.check, t, "Live on the Marketplace");
       await load();
     } catch (error) {
-      toast.error(t(error instanceof Error ? error.message : "Something went wrong"));
+      toast.error(t(isUserFacingError(error) ? error.message : "Something went wrong"));
     } finally {
       setBusy("");
     }

@@ -41,6 +41,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { apiRequest, useVendors } from "@/hooks/use-maintenance";
 import { useProperties } from "@/hooks/use-properties";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import type { VendorRecord } from "@/types/maintenance";
 
 interface VendorForm {
@@ -132,7 +133,7 @@ function VendorDialog({
       onSaved();
       onOpenChange(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not save the service provider");
+      toast.error(isUserFacingError(e) ? e.message : "Could not save the service provider");
     } finally {
       setSaving(false);
     }
@@ -463,7 +464,7 @@ export function VendorsPanel() {
                   refetch();
                 } catch (e) {
                   toast.error(
-                    e instanceof Error ? e.message : "Could not remove the service provider",
+                    isUserFacingError(e) ? e.message : "Could not remove the service provider",
                   );
                 } finally {
                   setDeleting(null);

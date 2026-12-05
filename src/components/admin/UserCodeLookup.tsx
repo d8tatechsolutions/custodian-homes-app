@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { isUserFacingError } from "@/lib/public-error";
 import { roleLabel } from "@/lib/role-labels";
 
 interface Found {
@@ -49,7 +50,7 @@ export function UserCodeLookup() {
       setResult(json.data?.[0] ?? "none");
     } catch (err) {
       setResult(null);
-      setError(err instanceof Error ? err.message : "Network error");
+      setError(isUserFacingError(err) ? err.message : "Network error");
     } finally {
       setBusy(false);
     }

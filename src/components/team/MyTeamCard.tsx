@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useMyTeam } from "@/hooks/use-team";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 /** Settings card for caretakers, agents and custodians: whose team they're on, and Leave team. */
 export function MyTeamCard() {
@@ -31,7 +32,7 @@ export function MyTeamCard() {
       window.location.reload();
     } catch (error) {
       toast.error(t("Could not leave the team"), {
-        description: error instanceof Error ? error.message : undefined,
+        description: isUserFacingError(error) ? error.message : undefined,
       });
     }
   };

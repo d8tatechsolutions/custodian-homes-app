@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { type Property, usePropertyMutations } from "@/hooks/use-properties";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface DeletePropertyDialogProps {
   open: boolean;
@@ -42,7 +43,7 @@ export const DeletePropertyDialog = ({
       onDeleted?.();
       onOpenChange(false);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to delete property";
+      const message = isUserFacingError(err) ? err.message : "Failed to delete property";
       toast.error(t("Could not delete property"), { description: message });
     }
   };

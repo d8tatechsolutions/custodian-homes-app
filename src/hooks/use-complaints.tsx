@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ComplaintStatus } from "@/lib/domain-enums";
+import { isUserFacingError } from "@/lib/public-error";
 import type { Complaint } from "@/types/communications";
 
 export interface ComplaintFilters {
@@ -56,7 +57,7 @@ export function useComplaints(filters?: ComplaintFilters) {
           setError(json.error || "Failed to fetch complaints");
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       } finally {
         if (!cancelled) setLoading(false);
       }

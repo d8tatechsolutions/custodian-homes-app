@@ -15,6 +15,7 @@ import {
 import { useProperties } from "@/hooks/use-properties";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { roleLabel } from "@/lib/role-labels";
 
 interface AccessRow {
@@ -139,7 +140,7 @@ export function PropertyAccessView() {
         setError(null);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

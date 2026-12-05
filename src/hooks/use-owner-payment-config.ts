@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { OwnerPaymentConfigView } from "@/lib/payments/methods";
+import { isUserFacingError } from "@/lib/public-error";
 import type { OwnerPaymentConfigInput } from "@/lib/schemas";
 
 const ENDPOINT = "/api/v1/owner/payment-config";
@@ -51,7 +52,7 @@ export function useOwnerPaymentConfig() {
           setError(json.error || "Failed to load payment settings");
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -81,7 +82,7 @@ export function useOwnerPaymentConfig() {
         return true;
       } catch (err) {
         apply(previous);
-        setError(err instanceof Error ? err.message : "Network error");
+        setError(isUserFacingError(err) ? err.message : "Network error");
         return false;
       } finally {
         setSaving(false);

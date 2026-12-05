@@ -13,7 +13,6 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-
 import { DashboardShell } from "@/components/DashboardShell";
 import { T } from "@/components/i18n/T";
 import { BillingSettingsDialog } from "@/components/property/BillingSettingsDialog";
@@ -39,6 +38,7 @@ import {
 } from "@/hooks/use-properties";
 import { formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface Props {
   propertyId: string;
@@ -132,7 +132,7 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
         setLoadError(null);
       } catch (error) {
         if (!cancelled) {
-          setLoadError(error instanceof Error ? error.message : "Network error");
+          setLoadError(isUserFacingError(error) ? error.message : "Network error");
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -169,7 +169,7 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
         description: t("Blocks, floors and units have been updated."),
       });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to save structure");
+      toast.error(isUserFacingError(error) ? error.message : "Failed to save structure");
     }
   };
 

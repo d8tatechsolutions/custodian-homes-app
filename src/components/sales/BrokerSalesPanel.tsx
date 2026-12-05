@@ -22,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { formatCurrency } from "@/lib/fx-math";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import type { BrokerSaleListing } from "@/lib/sales";
 import { SaleCommissionsPanel } from "./SaleCommissionsPanel";
 import { SaleEnquiriesPanel } from "./SaleEnquiriesPanel";
@@ -55,7 +56,7 @@ export function BrokerSalesPanel() {
       setRows(homes.data ?? []);
       setRequests(reqs.data ?? []);
     } catch (error) {
-      toast.error(t(error instanceof Error ? error.message : "Could not load homes for sale"));
+      toast.error(t(isUserFacingError(error) ? error.message : "Could not load homes for sale"));
     } finally {
       setLoading(false);
     }
@@ -88,7 +89,7 @@ export function BrokerSalesPanel() {
       setRequestsKey((k) => k + 1);
       setSub("requests");
     } catch (error) {
-      toast.error(t(error instanceof Error ? error.message : "Could not send the request"));
+      toast.error(t(isUserFacingError(error) ? error.message : "Could not send the request"));
     } finally {
       setSending(false);
     }

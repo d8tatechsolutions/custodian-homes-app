@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { type Property, usePropertyMutations } from "@/hooks/use-properties";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { STATUS_LABELS } from "@/lib/status-labels";
 
 const STATUSES = ["available", "occupied", "maintenance"] as const;
@@ -50,7 +51,7 @@ export function PropertyStatusControl({
       toast.success(`Marked ${STATUS_LABELS[next].toLowerCase()}`);
     } catch (error) {
       toast.error(t("Could not change the status"), {
-        description: error instanceof Error ? error.message : undefined,
+        description: isUserFacingError(error) ? error.message : undefined,
       });
     } finally {
       setSaving(false);

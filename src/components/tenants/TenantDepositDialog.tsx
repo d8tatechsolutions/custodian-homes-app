@@ -25,6 +25,7 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { formatDate, formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { useUploadThing } from "@/lib/uploadthing";
 
 export interface DepositView {
@@ -107,7 +108,9 @@ export function TenantDepositDialog({
       );
     },
     onUploadError: (error) => {
-      toast.error(t("Upload failed"), { description: t(error.message) });
+      toast.error(t("Upload failed"), {
+        description: isUserFacingError(error) ? t(error.message) : undefined,
+      });
     },
   });
 
@@ -131,7 +134,7 @@ export function TenantDepositDialog({
       return true;
     } catch (err) {
       toast.error(t("Could not update the deposit"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
       return false;
     } finally {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isUserFacingError } from "@/lib/public-error";
 import type { SettingsUpdate, UserSettings } from "@/lib/schemas";
 
 export const DEFAULT_SETTINGS: UserSettings = {
@@ -43,7 +44,7 @@ export function useSettings() {
           setError(json.error || "Failed to load settings");
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -77,7 +78,7 @@ export function useSettings() {
     } catch (err) {
       setSettings(previous);
       settingsRef.current = previous;
-      setError(err instanceof Error ? err.message : "Network error");
+      setError(isUserFacingError(err) ? err.message : "Network error");
       return false;
     }
   }, []);

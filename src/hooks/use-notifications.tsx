@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { isUserFacingError } from "@/lib/public-error";
 import type { AppNotification } from "@/types/notifications";
 
 export interface NotificationFilters {
@@ -38,7 +39,7 @@ export function useNotifications(filters?: NotificationFilters) {
           setError(json.error || "Failed to fetch notifications");
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       } finally {
         if (!cancelled) setLoading(false);
       }

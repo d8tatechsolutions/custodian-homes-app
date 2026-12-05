@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
+import { isUserFacingError } from "@/lib/public-error";
 import { useUploadThing } from "@/lib/uploadthing";
 import { cn } from "@/lib/utils";
 
@@ -53,7 +54,7 @@ export function PhotoUploader({
   const remaining = Math.max(0, max - items.length);
   const { startUpload, isUploading } = useUploadThing("taskMedia", {
     onUploadError: (error) => {
-      toast.error(error.message || "Upload failed");
+      toast.error(isUserFacingError(error) ? error.message : "Upload failed");
     },
   });
 
@@ -66,7 +67,7 @@ export function PhotoUploader({
       try {
         await onUploaded({ url: file.ufsUrl, key: file.key, name: file.name });
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Could not attach the file");
+        toast.error(isUserFacingError(error) ? error.message : "Could not attach the file");
       }
     }
     if (inputRef.current) inputRef.current.value = "";
@@ -78,7 +79,7 @@ export function PhotoUploader({
     try {
       await onRemove(id);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not remove the file");
+      toast.error(isUserFacingError(error) ? error.message : "Could not remove the file");
     } finally {
       setBusyId(null);
     }

@@ -30,6 +30,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { apiRequest } from "@/hooks/use-maintenance";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import type { BidView } from "@/types/brokers";
 
 type Mode = { bid: BidView; action: "approve" | "reject" | "counter" } | null;
@@ -103,7 +104,7 @@ export function BidRequestsPanel({ bids, onChanged }: { bids: BidView[]; onChang
       setMode(null);
       onChanged();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Something went wrong");
+      toast.error(isUserFacingError(e) ? e.message : "Something went wrong");
     } finally {
       setBusy(false);
     }
