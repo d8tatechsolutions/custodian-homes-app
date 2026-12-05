@@ -4,7 +4,6 @@ import { CheckCircle2, Clock, FileText, XCircle } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { TitleCell } from "@/components/common/TitleCell";
-
 import { DashboardShell } from "@/components/DashboardShell";
 import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
@@ -45,6 +44,7 @@ import type { Application } from "@/lib/applications";
 import { APPLICATION_STATUSES } from "@/lib/domain-enums";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { matchesQuery } from "@/lib/search";
 
 interface Props {
@@ -106,7 +106,7 @@ export function ApplicationsView({ nav, roleName, canDecide = true }: Props) {
       refetch();
     } catch (err) {
       toast.error(t("Could not cancel the move-in"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     } finally {
       setCancelBusy(false);
@@ -120,7 +120,7 @@ export function ApplicationsView({ nav, roleName, canDecide = true }: Props) {
       refetch();
     } catch (err) {
       toast.error(t("Could not update application"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };

@@ -37,7 +37,7 @@ export const REQUIRED_DOCUMENTS: Record<string, VerificationDocumentKind[][]> = 
 };
 
 export const VERIFICATION_REQUIRED_MESSAGE =
-  "Verify your account before anything goes public. Send your documents in Settings, Verification.";
+  "Verify your account before anything goes public. Send your documents in Settings, Identity & verification.";
 export const VERIFICATION_REQUIRED_CODE = "verification_required";
 
 /** Which "one of these" groups are still missing. */

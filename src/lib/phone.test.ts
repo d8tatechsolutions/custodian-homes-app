@@ -5,6 +5,7 @@ import {
   DEFAULT_COUNTRY,
   formatPhone,
   isValidE164,
+  isValidMobile,
   isValidNationalId,
   nationalDigits,
   normalizeNationalId,
@@ -137,5 +138,42 @@ describe("countries", () => {
 
   it("includes Kenya among the options", () => {
     expect(COUNTRIES.map((c) => c.code)).toContain("KE");
+  });
+});
+
+describe("isValidMobile (decision 2026-12-05)", () => {
+  it("Kenya: +254 then 9 digits starting 7 or 1; 0712… and 712… both become that", () => {
+    expect(isValidMobile("+254712345678")).toBe(true);
+    expect(isValidMobile("+254700000000")).toBe(true);
+    expect(isValidMobile("+254112345678")).toBe(true);
+    expect(isValidMobile(toE164("+254", "0712 345 678"))).toBe(true);
+    expect(isValidMobile(toE164("+254", "712345678"))).toBe(true);
+  });
+
+  it("refuses too many or too few digits, landlines and junk", () => {
+    expect(isValidMobile("+2547123456789")).toBe(false);
+    expect(isValidMobile(toE164("+254", "07123456789"))).toBe(false);
+    expect(isValidMobile("+25471234567")).toBe(false);
+    expect(isValidMobile("+254202345678")).toBe(false); // Nairobi landline
+    expect(isValidMobile("")).toBe(false);
+    expect(isValidMobile("0712345678")).toBe(false);
+    expect(isValidMobile("+254 712 345 678")).toBe(false);
+  });
+
+  it("checks each listed country's own plan", () => {
+    for (const valid of [
+      "+256772123456",
+      "+255754123456",
+      "+250788123456",
+      "+251911234567",
+      "+2348031234567",
+      "+27821234567",
+      "+447911123456",
+      "+12025550123",
+    ]) {
+      expect(isValidMobile(valid), valid).toBe(true);
+    }
+    expect(isValidMobile("+256772123")).toBe(false);
+    expect(isValidMobile("+44791112345678")).toBe(false);
   });
 });

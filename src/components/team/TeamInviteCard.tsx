@@ -25,7 +25,8 @@ import {
 } from "@/components/ui/select";
 import { type TeamInviteRole, useTeamInvites } from "@/hooks/use-team-invites";
 import { useT } from "@/lib/i18n/client";
-import { DEFAULT_COUNTRY, formatPhone, isValidE164, toE164 } from "@/lib/phone";
+import { DEFAULT_COUNTRY, formatPhone, isValidMobile, toE164 } from "@/lib/phone";
+import { isUserFacingError } from "@/lib/public-error";
 
 const ROLE_LABELS: Record<TeamInviteRole, string> = {
   custodian: "Custodian",
@@ -102,7 +103,7 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
     } else if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       next.email = "Enter a valid email";
     }
-    if (nationalPhone.trim() && !isValidE164(phone)) {
+    if (nationalPhone.trim() && !isValidMobile(phone)) {
       next.phone = "Enter a valid phone number";
     }
     if (systemAdmin && role === "custodian" && !ownerId.trim()) {
@@ -182,7 +183,7 @@ export const TeamInviteCard = ({ allowedRoles, systemAdmin = false }: TeamInvite
       resetForm();
     } catch (err) {
       toast.error(t("Could not check or invite team member"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     } finally {
       setCheckingIdentity(false);

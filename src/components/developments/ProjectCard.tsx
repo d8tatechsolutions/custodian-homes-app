@@ -26,6 +26,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatDate, formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { reasonText } from "@/lib/listing-check/rules";
+import { isUserFacingError } from "@/lib/public-error";
 
 const STATUS_WORD: Record<Project["status"], string> = {
   draft: "Draft",
@@ -60,7 +61,7 @@ function useAction(onChanged: () => void) {
       return true;
     } catch (err) {
       const reasons = (err as { reasons?: { code: string; field?: string }[] }).reasons;
-      toast.error(err instanceof Error ? t(err.message) : t("Something went wrong"), {
+      toast.error(isUserFacingError(err) ? t(err.message) : t("Something went wrong"), {
         description: reasons?.length
           ? reasons.map((r) => reasonText(r as never, t)).join(" · ")
           : undefined,

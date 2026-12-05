@@ -60,6 +60,8 @@ export interface IUser {
   };
   isActive: boolean;
   isVerified: boolean;
+  /** When the email link was opened (accounts confirmed before 2026-12-05 have none). */
+  emailVerifiedAt?: Date | null;
   phone: string;
   whatsapp: string;
   nationalId: string;
@@ -204,6 +206,7 @@ const userSchema = new Schema<IUser>(
     },
     isActive: { type: Boolean, default: true },
     isVerified: { type: Boolean, default: false },
+    emailVerifiedAt: { type: Date, default: null },
     // Mobile number in E.164 form, e.g. "+254712345678" (country code included).
     phone: { type: String, trim: true, default: "" },
     // WhatsApp number in E.164 form. An empty string means "same as phone".

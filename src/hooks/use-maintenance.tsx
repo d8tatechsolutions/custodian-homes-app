@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isUserFacingError } from "@/lib/public-error";
 import type {
   AssigneeOptions,
   ComplaintProgress,
@@ -55,7 +56,7 @@ function useResource<T>(url: string | null, initial: T) {
         setError(null);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Something went wrong");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Something went wrong");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

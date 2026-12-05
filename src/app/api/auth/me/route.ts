@@ -1,6 +1,5 @@
 import jwt from "jsonwebtoken";
 import { NextResponse } from "next/server";
-import { decryptFieldOrEmpty } from "@/lib/crypto";
 import { isLanguage } from "@/lib/i18n";
 import { getJwtSecret, JWT_VERIFY_OPTIONS } from "@/lib/jwt";
 import { getManagedOwnerId } from "@/lib/managed-owner";
@@ -81,7 +80,6 @@ export async function GET(request: Request) {
             : "",
         phone: user.phone ?? "",
         whatsapp: user.whatsapp ?? "",
-        nationalId: decryptFieldOrEmpty(user.nationalId ?? ""),
         userCode: user.userCode ?? "",
         language: isLanguage(user.settings?.language) ? user.settings.language : "en",
         // An invited account that just opened its email link may choose a password

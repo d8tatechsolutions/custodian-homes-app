@@ -50,6 +50,7 @@ import { useProperties } from "@/hooks/use-properties";
 import { LEAD_STATUSES, type LeadStatus } from "@/lib/domain-enums";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { matchesQuery } from "@/lib/search";
 
 const STATUS_CLASS: Record<LeadStatus, string> = {
@@ -133,7 +134,7 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
       refetch();
     } catch (err) {
       toast.error(t("Could not add the lead"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };
@@ -149,7 +150,7 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
       refetch();
     } catch (err) {
       toast.error(t("Could not update the lead"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };

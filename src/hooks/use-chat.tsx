@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isUserFacingError } from "@/lib/public-error";
 import type { ChatMessage, ChatRequest, ChatThread } from "@/types/communications";
 
 const DEFAULT_POLL_MS = 10_000;
@@ -55,7 +56,7 @@ export function useChatThreads(pollMs?: number) {
         setError(json.error || "Failed to fetch conversations");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Network error");
+      setError(isUserFacingError(err) ? err.message : "Network error");
     } finally {
       inFlightRef.current = false;
       setLoading(false);
@@ -130,7 +131,7 @@ export function useChatRequests(pollMs?: number) {
         setError(json.error || "Failed to fetch message requests");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Network error");
+      setError(isUserFacingError(err) ? err.message : "Network error");
     } finally {
       inFlightRef.current = false;
       setLoading(false);
@@ -178,7 +179,7 @@ export function useThreadMessages(threadId: string | null, pollMs?: number) {
           setError(json.error || "Failed to fetch messages");
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       } finally {
         inFlightRef.current = false;
         if (!cancelled) setLoading(false);
@@ -247,7 +248,7 @@ export function useChatContacts(enabled = true) {
           setError(json.error || "Failed to fetch contacts");
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       } finally {
         if (!cancelled) setLoading(false);
       }

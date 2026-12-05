@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { TaskStatus } from "@/lib/domain-enums";
+import { isUserFacingError } from "@/lib/public-error";
 import type { Task } from "@/types/communications";
 
 export interface TaskFilters {
@@ -61,7 +62,7 @@ export function useTasks(filters?: TaskFilters) {
           setError(json.error || "Failed to fetch tasks");
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       } finally {
         if (!cancelled) setLoading(false);
       }

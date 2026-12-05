@@ -31,6 +31,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProperties } from "@/hooks/use-properties";
 import { formatDate, relativeTime } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { matchesQuery } from "@/lib/search";
 import type { Announcement } from "@/types/communications";
 
@@ -92,7 +93,7 @@ export function StaffAnnouncementsPanel() {
       setPinned(false);
       setOpen(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to publish announcement");
+      toast.error(isUserFacingError(err) ? err.message : "Failed to publish announcement");
     }
   };
 
@@ -102,7 +103,7 @@ export function StaffAnnouncementsPanel() {
       toast.info(t("Announcement removed"));
       refetch();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to delete announcement");
+      toast.error(isUserFacingError(err) ? err.message : "Failed to delete announcement");
     }
   };
 

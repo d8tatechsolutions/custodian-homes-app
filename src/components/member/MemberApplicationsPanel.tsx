@@ -18,6 +18,7 @@ import { useApplicationMutations, useApplications } from "@/hooks/use-applicatio
 import type { ApplicationStatus } from "@/lib/applications";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 const statusIcon: Record<ApplicationStatus, React.ReactNode> = {
   approved: <CheckCircle2 className="h-3.5 w-3.5" />,
@@ -53,7 +54,7 @@ export function MemberApplicationsPanel({ limit }: { limit?: number }) {
       });
     } catch (err) {
       toast.error(t("Could not withdraw application"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     }
   };

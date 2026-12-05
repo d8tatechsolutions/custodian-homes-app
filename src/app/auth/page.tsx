@@ -24,28 +24,23 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AuthError, EMAIL_NOT_VERIFIED, TwoFactorStep, useAuth } from "@/hooks/use-auth";
 import { BRAND } from "@/lib/brand";
 import { useT } from "@/lib/i18n/client";
-import { DEFAULT_COUNTRY, isValidE164, normalizeNationalId, toE164 } from "@/lib/phone";
+import { DEFAULT_COUNTRY, isValidMobile, toE164 } from "@/lib/phone";
 import { roleRoute } from "@/lib/role-routes";
 import { isSignupChoice, SIGNUP_CHOICES } from "@/lib/roles";
 
 const signInSchema = z.object({
-  identifier: z.string().min(1, "Enter email or phone"),
-  password: z.string().min(6, "At least 6 characters"),
+  identifier: z.string().trim().min(1, "Enter email or phone").max(320),
+  password: z.string().min(6, "At least 6 characters").max(200),
 });
 
 const signUpSchema = z.object({
-  name: z.string().min(2, "Tell us your name"),
-  email: z.string().email("Enter a valid email"),
-  password: z.string().min(8, "At least 8 characters"),
+  name: z.string().trim().min(2, "Tell us your name").max(120),
+  email: z.string().trim().max(254, "Enter a valid email").email("Enter a valid email"),
+  password: z.string().min(8, "At least 8 characters").max(200, "Password is too long"),
   role: z.enum(SIGNUP_CHOICES),
   phone: z.string().min(1, "Enter your mobile number"),
-  nationalId: z
-    .string()
-    .min(4, "Enter your national ID number")
-    .refine(
-      (value) => /^[A-Z0-9]{4,32}$/.test(normalizeNationalId(value)),
-      "Use letters and numbers only (4–32 characters)",
-    ),
+  // No ID number here: it is given later in Settings, Identity & verification,
+  // and only to be verified (decision 2026-12-05).
 });
 
 /** What each sign-up choice is for, shown under the picker. */
@@ -105,7 +100,6 @@ const AuthForm = () => {
           ? "owner"
           : "member",
       phone: "",
-      nationalId: "",
     },
   });
 
@@ -135,16 +129,13 @@ const AuthForm = () => {
 
   const onSignUp = async (values: SignUpValues) => {
     const phone = toE164(dial, values.phone);
-    if (!isValidE164(phone)) {
+    if (!isValidMobile(phone)) {
       signUpForm.setError("phone", { message: "Enter a valid mobile number" });
       return;
     }
     setSubmitting(true);
     try {
-      await signUp(values.name, values.email, values.password, values.role, {
-        phone,
-        nationalId: normalizeNationalId(values.nationalId),
-      });
+      await signUp(values.name, values.email, values.password, values.role, { phone });
       setPendingNotice("sent");
       setPendingEmail(values.email);
     } catch (err) {
@@ -360,20 +351,6 @@ const AuthForm = () => {
                 {signUpForm.formState.errors.phone && (
                   <p className="text-xs text-destructive">
                     {t(signUpForm.formState.errors.phone.message ?? "")}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="su-national-id">{t("National ID number")}</Label>
-                <Input
-                  id="su-national-id"
-                  placeholder="12345678"
-                  autoCapitalize="characters"
-                  {...signUpForm.register("nationalId")}
-                />
-                {signUpForm.formState.errors.nationalId && (
-                  <p className="text-xs text-destructive">
-                    {t(signUpForm.formState.errors.nationalId.message ?? "")}
                   </p>
                 )}
               </div>

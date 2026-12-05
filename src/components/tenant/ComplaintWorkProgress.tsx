@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { apiRequest } from "@/hooks/use-maintenance";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import type { ComplaintProgress } from "@/types/maintenance";
 
 interface ComplaintWorkProgressProps {
@@ -83,7 +84,7 @@ export function ComplaintWorkProgress({
       toast.success(fixed ? "Thanks for confirming" : "Thanks — we've reopened your request");
       onConfirmed();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not send your answer");
+      toast.error(isUserFacingError(e) ? e.message : "Could not send your answer");
     } finally {
       setAnswering(null);
     }

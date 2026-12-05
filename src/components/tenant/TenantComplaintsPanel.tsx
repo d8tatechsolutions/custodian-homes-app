@@ -33,6 +33,7 @@ import { useComplaintProgress } from "@/hooks/use-maintenance";
 import type { ComplaintCategory, ComplaintPriority, ComplaintStatus } from "@/lib/domain-enums";
 import { relativeTime } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { matchesQuery } from "@/lib/search";
 
 const statusClass: Record<ComplaintStatus, string> = {
@@ -123,7 +124,7 @@ export function TenantComplaintsPanel() {
       setOpen(false);
       void refetch();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to submit complaint");
+      toast.error(isUserFacingError(err) ? err.message : "Failed to submit complaint");
     }
   };
 

@@ -11,6 +11,7 @@ import { apiRequest } from "@/hooks/use-maintenance";
 import { formatPeriod } from "@/lib/format";
 import { formatCurrency } from "@/lib/fx-math";
 import { TASK_PAYER_LABELS, type TaskPayer } from "@/lib/maintenance/enums";
+import { isUserFacingError } from "@/lib/public-error";
 import { cn } from "@/lib/utils";
 
 interface Summary {
@@ -42,7 +43,7 @@ export function OwnerReportSection() {
       .then((d) => !cancelled && setData(d))
       .catch(
         (e: unknown) =>
-          !cancelled && setError(e instanceof Error ? e.message : "Could not load the report"),
+          !cancelled && setError(isUserFacingError(e) ? e.message : "Could not load the report"),
       );
     return () => {
       cancelled = true;

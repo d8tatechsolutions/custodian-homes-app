@@ -36,6 +36,7 @@ import { useMyTenancy } from "@/hooks/use-my-tenancy";
 import type { Unit } from "@/hooks/use-units";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { matchesQuery } from "@/lib/search";
 
 type UnifiedStatus = "pending" | "approved" | "rejected" | "cancelled";
@@ -191,7 +192,7 @@ export function TenantRequestsPanel() {
       });
     } catch (err) {
       toast.error(t("Could not withdraw application"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };
@@ -208,7 +209,7 @@ export function TenantRequestsPanel() {
       return true;
     } catch (err) {
       toast.error(errMsg, {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
       return false;
     }

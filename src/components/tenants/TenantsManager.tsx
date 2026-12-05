@@ -67,7 +67,8 @@ import { useUnits } from "@/hooks/use-units";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { isAccessNotice } from "@/lib/not-assigned";
-import { DEFAULT_COUNTRY, formatPhone, isValidE164, parsePhone, toE164 } from "@/lib/phone";
+import { DEFAULT_COUNTRY, formatPhone, isValidMobile, parsePhone, toE164 } from "@/lib/phone";
+import { isUserFacingError } from "@/lib/public-error";
 import { matchesQuery } from "@/lib/search";
 
 type StatusFilter = "all" | TenantStatus;
@@ -226,7 +227,7 @@ export const TenantsManager = ({
     } else if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       next.email = "Enter a valid email";
     }
-    if (nationalPhone && !isValidE164(phone)) {
+    if (nationalPhone && !isValidMobile(phone)) {
       next.phone = "Enter a valid phone number";
     }
     if (!form.propertyId) next.propertyId = "Select a property";
@@ -277,7 +278,7 @@ export const TenantsManager = ({
       setDialogOpen(false);
       refetch();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : "Something went wrong";
       toast.error(t(editing ? "Could not update tenant" : "Could not add tenant"), {
         description: t(message),
       });
@@ -294,7 +295,7 @@ export const TenantsManager = ({
       setDeleting(null);
       refetch();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to delete tenant";
+      const message = isUserFacingError(err) ? err.message : "Failed to delete tenant";
       toast.error(t("Could not remove tenant"), { description: t(message) });
     }
   };
@@ -319,7 +320,7 @@ export const TenantsManager = ({
       setAssignUnitId("");
       refetch();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to assign unit";
+      const message = isUserFacingError(err) ? err.message : "Failed to assign unit";
       toast.error(t("Could not assign unit"), { description: t(message) });
     }
   };
@@ -334,7 +335,7 @@ export const TenantsManager = ({
       setVacating(null);
       refetch();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to vacate unit";
+      const message = isUserFacingError(err) ? err.message : "Failed to vacate unit";
       toast.error(t("Could not vacate unit"), { description: t(message) });
     }
   };

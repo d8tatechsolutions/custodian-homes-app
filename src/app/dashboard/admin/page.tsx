@@ -183,7 +183,10 @@ const AdminDashboard = () => {
           </p>
           <div className="mt-6 flex h-24 gap-3">
             {amountBars.map((bar) => (
-              <div key={bar.label} className="flex h-full flex-1 flex-col items-center gap-1.5">
+              <div
+                key={bar.label}
+                className="flex h-full min-w-0 flex-1 flex-col items-center gap-1.5"
+              >
                 {/* Bars are placed against a box of known height: a percentage height
                     inside an auto-height flex item resolves to zero. */}
                 <div className="relative w-full flex-1">
@@ -196,7 +199,7 @@ const AdminDashboard = () => {
                     }}
                   />
                 </div>
-                <span className="text-[10px] uppercase tracking-wider text-secondary-foreground/70">
+                <span className="max-w-full text-center text-[10px] uppercase leading-tight tracking-wide text-secondary-foreground/70 [overflow-wrap:anywhere]">
                   <T>{bar.label ?? ""}</T>
                 </span>
               </div>

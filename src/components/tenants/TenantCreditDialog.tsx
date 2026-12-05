@@ -23,6 +23,7 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { formatDate, formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface CreditEntry {
   id: string;
@@ -90,7 +91,7 @@ export function TenantCreditDialog({
       await load();
     } catch (err) {
       toast.error(t("Could not record the refund"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     } finally {
       setSaving(false);

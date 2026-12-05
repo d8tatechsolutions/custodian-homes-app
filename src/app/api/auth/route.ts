@@ -4,7 +4,6 @@ import QRCode from "qrcode";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { getAppUrl } from "@/lib/brand";
-import { encryptField } from "@/lib/crypto";
 import {
   isEmailConfigured,
   sendAccountExistsEmail,
@@ -14,7 +13,7 @@ import {
 import { languageFromCookieHeader, preferredLanguage } from "@/lib/i18n";
 import { hashLinkToken, storedLinkTokenMatch } from "@/lib/link-tokens";
 import { connectToDatabase } from "@/lib/mongoose";
-import { isValidE164, isValidNationalId, normalizeNationalId } from "@/lib/phone";
+import { isValidMobile } from "@/lib/phone";
 import { isProfileComplete } from "@/lib/profile-completion";
 import { rateLimitAccount, rateLimitAuth } from "@/lib/rate-limit-auth";
 import { type Role, roleRoute } from "@/lib/role-routes";
@@ -37,36 +36,45 @@ import { User } from "@/models/User";
 /** A bcrypt hash of a throwaway value (cost 12, like stored passwords). */
 const TIMING_EQUALISER_HASH = "$2b$12$MatdkTJdx.ikFS29K4Y0VutZ/AN7eyUpaneosMgkHt/eLkfEHNF5y";
 
+/** Longest password accepted anywhere (bcrypt reads the first 72 bytes; this caps the work). */
+const MAX_PASSWORD = 200;
+
+/**
+ * An email as typed: spaces around it are dropped and it is lowercased (emails
+ * are stored that way); at most 254 characters, 64 before the @ (RFC 5321).
+ */
+const emailField = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254, "Enter a valid email")
+  .email("Enter a valid email")
+  .refine((value) => value.split("@")[0].length <= 64, "Enter a valid email");
+
 const signInSchema = z
   .object({
-    identifier: z.string().min(1, "Email or phone required").max(320).optional(),
-    email: z.string().email("Enter a valid email").optional(),
-    password: z.string().min(6, "Password must be at least 6 characters"),
+    identifier: z.string().trim().min(1, "Email or phone required").max(320).optional(),
+    email: emailField.optional(),
+    password: z
+      .string()
+      .min(6, "Password must be at least 6 characters")
+      .max(MAX_PASSWORD, "Invalid credentials"),
   })
   .refine((data) => data.identifier || data.email, "Email or phone required");
 
 const signUpSchema = z.object({
-  name: z.string().max(120).min(2, "Tell us your name"),
-  email: z.string().email("Enter a valid email"),
-  password: z.string().min(8, "At least 8 characters"),
+  name: z.string().trim().max(120).min(2, "Tell us your name"),
+  email: emailField,
+  password: z.string().min(8, "At least 8 characters").max(MAX_PASSWORD, "Password is too long"),
   // Tenants, custodians and caretakers join by invitation only (decision 2026-12-03).
   // "admin" is the older name for an owner account.
   role: z.enum([...SIGNUP_CHOICES, "admin"]),
   phone: z
     .string()
     .trim()
-    .refine((value) => isValidE164(value), "Enter a valid mobile number with its country code"),
-  nationalId: z
-    .string()
-    .trim()
-    .refine(
-      (value) => isValidNationalId(normalizeNationalId(value)),
-      "Enter a valid national ID number",
-    ),
-});
-
-const signUpWithVerificationSchema = signUpSchema.extend({
-  name: z.string().max(120).min(2),
+    .refine((value) => isValidMobile(value), "Enter a valid mobile number with its country code"),
+  // The ID number is not asked at sign-up any more (decision 2026-12-05); an
+  // older page that still sends one is ignored (zod drops unknown keys).
 });
 
 /**
@@ -257,7 +265,7 @@ export async function POST(request: Request) {
     }
 
     if (action === "signup") {
-      const parsed = signUpWithVerificationSchema.safeParse(body);
+      const parsed = signUpSchema.safeParse(body);
       if (!parsed.success) return invalidInput(parsed.error);
 
       await connectToDatabase();
@@ -285,7 +293,6 @@ export async function POST(request: Request) {
           existing.isActive = true;
           existing.isVerified = false;
           existing.phone = parsed.data.phone;
-          existing.nationalId = encryptField(normalizeNationalId(parsed.data.nationalId));
           existing.verificationToken = hashLinkToken(verificationToken);
           existing.verificationTokenExpiry = verificationTokenExpiry;
           try {
@@ -381,7 +388,6 @@ export async function POST(request: Request) {
             passwordSetAt: new Date(),
             ...signupAccount(parsed.data.role === "admin" ? "owner" : parsed.data.role),
             phone: parsed.data.phone,
-            nationalId: encryptField(normalizeNationalId(parsed.data.nationalId)),
             verificationToken: hashLinkToken(verificationToken),
             verificationTokenExpiry,
             userCode,
@@ -446,6 +452,8 @@ export async function POST(request: Request) {
       }
 
       user.isVerified = true;
+      // Shown in Settings → Identity & verification (decision 2026-12-05).
+      if (!user.emailVerifiedAt) user.emailVerifiedAt = new Date();
       user.verificationToken = undefined;
       user.verificationTokenExpiry = undefined;
       // An invited account never chose a password: opening its own email link
@@ -480,7 +488,8 @@ export async function POST(request: Request) {
 
     if (action === "resend-verification") {
       const { email } = body;
-      if (!email) {
+      // Text only, and only an email's length: anything else is not an email.
+      if (typeof email !== "string" || !email.trim() || email.length > 320) {
         return NextResponse.json({ error: "Email required" }, { status: 400 });
       }
       const normalizedEmail = String(email).trim().toLowerCase();
@@ -536,7 +545,8 @@ export async function POST(request: Request) {
 
     if (action === "forgot-password") {
       const { email } = body;
-      if (!email) {
+      // Text only, and only an email's length: anything else is not an email.
+      if (typeof email !== "string" || !email.trim() || email.length > 320) {
         return NextResponse.json({ error: "Email required" }, { status: 400 });
       }
       const normalizedEmail = String(email).trim().toLowerCase();
@@ -603,6 +613,9 @@ export async function POST(request: Request) {
           { error: "Password must be at least 8 characters" },
           { status: 400 },
         );
+      }
+      if (password.length > MAX_PASSWORD) {
+        return NextResponse.json({ error: "Password is too long" }, { status: 400 });
       }
 
       await connectToDatabase();

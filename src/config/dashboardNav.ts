@@ -14,7 +14,6 @@ import {
   FileBarChart,
   FileText,
   Handshake,
-  Heart,
   History,
   Home,
   HousePlus,
@@ -22,7 +21,6 @@ import {
   Link2,
   Mail,
   MessagesSquare,
-  Search,
   Settings,
   Shield,
   ShieldQuestion,
@@ -51,7 +49,11 @@ export interface NavGroup {
   items: DashNavItem[];
 }
 
-/** Every menu uses these groups, always in this order (decision 2026-12-01). */
+/**
+ * Every menu uses these groups, always in this order (decision 2026-12-01).
+ * There is no Browse group any more (decision 2026-12-05): Find a Home, the
+ * Marketplace and Saved are in the top bar on every page.
+ */
 const NAV_GROUPS: Record<string, { label: string; icon: LucideIcon }> = {
   overview: { label: "Overview", icon: Home },
   properties: { label: "Properties", icon: Building2 },
@@ -63,8 +65,6 @@ const NAV_GROUPS: Record<string, { label: string; icon: LucideIcon }> = {
   finance: { label: "Finance", icon: Calculator },
   administration: { label: "Administration", icon: KeyRound },
   account: { label: "Account", icon: Settings },
-  // Browse sits at the very bottom of every menu (decision 2026-12-02).
-  browse: { label: "Browse", icon: Search },
 };
 const GROUP_ORDER = Object.keys(NAV_GROUPS);
 
@@ -96,18 +96,6 @@ export const groupNavItems = (items: DashNavItem[]): NavGroup[] => {
   };
   return [...byId.values()].sort((a, b) => rank(a.id) - rank(b.id));
 };
-
-/** Find a Home for everyone; the Marketplace once broker listings are switched on. */
-const browseItems = (): DashNavItem[] => [
-  { to: "/properties", label: "Find a Home", icon: Search, group: "browse" },
-  {
-    to: "/marketplace",
-    label: "Marketplace",
-    icon: Tags,
-    group: "browse",
-    releaseFlag: "brokerBids",
-  },
-];
 
 const isActiveRoute = (to: string, pathname: string): boolean => {
   const isRoot = /^\/dashboard\/[^/]+$/.test(to);
@@ -218,7 +206,7 @@ export const buildDashboardNav = (role: Exclude<Role, "tenant" | "member">): Das
     icon: s.icon,
     group: s.group,
   }));
-  return [...own, ...browseItems()];
+  return own;
 };
 
 export const adminNav: DashNavItem[] = [
@@ -357,7 +345,6 @@ interface TenantSection {
   label: string;
   icon: LucideIcon;
   group: string;
-  external?: string;
 }
 
 const tenantSections: TenantSection[] = [
@@ -369,33 +356,21 @@ const tenantSections: TenantSection[] = [
   { slug: "/messages", label: "Messages", icon: MessagesSquare, group: "home" },
   { slug: "/documents", label: "Documents", icon: FileText, group: "home" },
   { slug: "/purchases", label: "Purchases", icon: HousePlus, group: "home" },
-  {
-    slug: "/browse",
-    label: "Find a Home",
-    icon: Search,
-    group: "browse",
-    external: "/properties",
-  },
-  { slug: "/favourites", label: "Favourites", icon: Heart, group: "browse" },
   { slug: "/notifications", label: "Notifications", icon: Bell, group: "account" },
   { slug: "/settings", label: "Settings", icon: Settings, group: "account" },
   { slug: "/history", label: "History", icon: History, group: "account" },
 ];
 
-export const tenantNav: DashNavItem[] = [
-  ...tenantSections.map((s) => ({
-    to: s.external ?? `/dashboard/tenant${s.slug}`,
-    label: s.label,
-    icon: s.icon,
-    group: s.group,
-  })),
-  // The Marketplace joins Browse once broker listings are switched on.
-  ...browseItems().filter((item) => item.to === "/marketplace"),
-];
+export const tenantNav: DashNavItem[] = tenantSections.map((s) => ({
+  to: `/dashboard/tenant${s.slug}`,
+  label: s.label,
+  icon: s.icon,
+  group: s.group,
+}));
 
 /**
- * Members look for a home (decision 2026-12-03): visits, applications, saved
- * homes and their account. Browse stays the last group.
+ * Members look for a home (decision 2026-12-03): visits, applications and
+ * their account. Saved homes open from "Saved" in the top bar.
  */
 const memberSections: TenantSection[] = [
   { slug: "", label: "Overview", icon: Home, group: "overview" },
@@ -404,29 +379,18 @@ const memberSections: TenantSection[] = [
   { slug: "/purchases", label: "Purchases", icon: HousePlus, group: "search" },
   // Former tenants keep their invoices and receipts (decision 2026-12-03).
   { slug: "/payments", label: "Rent history", icon: CreditCard, group: "account" },
-  {
-    slug: "/browse",
-    label: "Find a Home",
-    icon: Search,
-    group: "browse",
-    external: "/properties",
-  },
-  { slug: "/favourites", label: "Favourites", icon: Heart, group: "browse" },
   { slug: "/notifications", label: "Notifications", icon: Bell, group: "account" },
   { slug: "/settings", label: "Settings", icon: Settings, group: "account" },
   { slug: "/history", label: "History", icon: History, group: "account" },
 ];
 
-export const memberNav: DashNavItem[] = [
-  ...memberSections.map((s) => ({
-    to: s.external ?? `/dashboard/member${s.slug}`,
-    label: s.label,
-    icon: s.icon,
-    group: s.group,
-  })),
-  ...browseItems().filter((item) => item.to === "/marketplace"),
-];
+export const memberNav: DashNavItem[] = memberSections.map((s) => ({
+  to: `/dashboard/member${s.slug}`,
+  label: s.label,
+  icon: s.icon,
+  group: s.group,
+}));
 
 export const tenantSubRoutes = tenantSections
-  .filter((s) => !s.external && s.slug)
+  .filter((s) => s.slug)
   .map((s) => `/dashboard/tenant${s.slug}`);

@@ -35,21 +35,21 @@ function grouped(links: NavItem[]): { group: string; items: NavItem[] }[] {
 
 export const MobileNav = ({
   links,
-  dashboardHref,
+  signedIn = false,
 }: {
   links: NavItem[];
-  /** Set when someone is signed in: the menu offers their dashboard instead of Sign in. */
-  dashboardHref?: string;
+  /** Signed in: Dashboard, Settings and Sign out are in the account menu beside this button. */
+  signedIn?: boolean;
 }) => {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const t = useT();
-  const sections = grouped(links.filter((l) => !dashboardHref || l.href !== dashboardHref));
+  const sections = grouped(links);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="md:hidden" aria-label={t("Open menu")}>
+        <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t("Open menu")}>
           <Menu className="h-5 w-5" />
         </Button>
       </SheetTrigger>
@@ -117,11 +117,11 @@ export const MobileNav = ({
           ))}
         </nav>
         <div className="space-y-3 border-t border-border p-4">
-          <Button asChild className="w-full rounded-full" onClick={() => setOpen(false)}>
-            <Link href={dashboardHref ?? "/auth"}>
-              {t(dashboardHref ? "Go to dashboard" : "Sign in")}
-            </Link>
-          </Button>
+          {signedIn ? null : (
+            <Button asChild className="w-full rounded-full" onClick={() => setOpen(false)}>
+              <Link href="/auth">{t("Sign in")}</Link>
+            </Button>
+          )}
           <div className="flex items-center justify-between px-1 text-sm text-muted-foreground">
             <span>{t("Light or dark")}</span>
             <ThemeToggle />

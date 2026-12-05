@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface Props {
   /** POST endpoint for the enquiry. */
@@ -42,7 +43,7 @@ export function EnquiryForm({ endpoint, heading, sentText, privacyText, extra }:
       if (!res.ok) throw new Error(body.error || "Could not send your enquiry");
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send your enquiry");
+      setError(isUserFacingError(err) ? err.message : "Could not send your enquiry");
     } finally {
       setSending(false);
     }

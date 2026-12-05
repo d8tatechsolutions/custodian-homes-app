@@ -19,6 +19,7 @@ import {
 import { blockLabel, floorName } from "@/lib/floor-names";
 import { formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { roleRoute } from "@/lib/role-routes";
 import { isHomeSeeker } from "@/lib/roles";
 import { statusLabel } from "@/lib/status-labels";
@@ -124,7 +125,7 @@ export function SavedOnDevice() {
       })
       .catch((cause: unknown) => {
         if (!cancelled) {
-          setError(cause instanceof Error ? cause.message : "Could not load your saved homes");
+          setError(isUserFacingError(cause) ? cause.message : "Could not load your saved homes");
         }
       });
     return () => {

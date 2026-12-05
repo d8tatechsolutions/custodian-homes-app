@@ -26,6 +26,7 @@ import { formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { MAX_TASK_ATTACHMENTS, TASK_PAYER_LABELS, type TaskPayer } from "@/lib/maintenance/enums";
 import { isActiveStatus } from "@/lib/maintenance/status";
+import { isUserFacingError } from "@/lib/public-error";
 import { cn } from "@/lib/utils";
 import type { MaintenanceTask } from "@/types/maintenance";
 
@@ -120,7 +121,7 @@ export function CostCard({
       toast.success(success);
       return true;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Something went wrong");
+      toast.error(isUserFacingError(error) ? error.message : "Something went wrong");
       return false;
     } finally {
       setBusy(null);

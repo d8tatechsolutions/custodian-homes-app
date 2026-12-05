@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/hooks/use-maintenance";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import type { BidView } from "@/types/brokers";
 
 /** The broker's requests: status, the offer history, and answers to counter-offers. */
@@ -40,7 +41,7 @@ export function BrokerRequestsPanel({
       );
       onChanged();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Something went wrong");
+      toast.error(isUserFacingError(e) ? e.message : "Something went wrong");
     } finally {
       setBusy(null);
     }

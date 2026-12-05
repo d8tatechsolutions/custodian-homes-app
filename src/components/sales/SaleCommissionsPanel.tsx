@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatDate } from "@/lib/format";
 import { formatCurrency } from "@/lib/fx-math";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { bpsLabel, COMMISSION_STATUS_LABEL, saleFetch } from "./sale-ui";
 
 interface CommissionRow {
@@ -73,7 +74,7 @@ export function SaleCommissionsPanel({
       );
       setRows(j.data ?? []);
     } catch (error) {
-      toast.error(t(error instanceof Error ? error.message : "Could not load commissions"));
+      toast.error(t(isUserFacingError(error) ? error.message : "Could not load commissions"));
     } finally {
       setLoading(false);
     }
@@ -91,7 +92,7 @@ export function SaleCommissionsPanel({
       setStep(null);
       await load();
     } catch (error) {
-      toast.error(t(error instanceof Error ? error.message : "Could not update the commission"));
+      toast.error(t(isUserFacingError(error) ? error.message : "Could not update the commission"));
     } finally {
       setBusy(false);
     }

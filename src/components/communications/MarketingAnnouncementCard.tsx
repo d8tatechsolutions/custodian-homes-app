@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 /**
  * System admin: a one-off email to everyone who switched Marketing emails on
@@ -62,7 +63,7 @@ export function MarketingAnnouncementCard() {
         setMessage("");
       }
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Could not send");
+      toast.error(isUserFacingError(cause) ? cause.message : "Could not send");
     } finally {
       setSending(false);
       setConfirming(false);

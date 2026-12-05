@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { isUserFacingError } from "@/lib/public-error";
 import { RECYCLE_BIN_TYPES, type RecycleBinType } from "@/lib/recycle-bin-types";
 
 export interface RecycleBinRecord {
@@ -47,7 +48,7 @@ export function useRecycleBinCounts() {
         }
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -86,7 +87,7 @@ export function useRecycleBinRecords(type: RecycleBinType, page: number, limit =
         }
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

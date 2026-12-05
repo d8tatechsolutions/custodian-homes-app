@@ -14,5 +14,9 @@ export async function GET(request: NextRequest) {
   const status = (VERIFICATION_STATUSES as readonly string[]).includes(param)
     ? (param as VerificationStatus)
     : "pending";
-  return NextResponse.json({ data: await verificationQueue(status) });
+  // Carries ID numbers: never stored by a browser or cache.
+  return NextResponse.json(
+    { data: await verificationQueue(status) },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
 }

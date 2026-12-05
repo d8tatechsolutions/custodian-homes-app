@@ -18,7 +18,7 @@ import { withUserCodeRetry } from "@/lib/user-code";
 import {
   createPhoneOnlyAccount,
   normalizeContactEmail,
-  normalizeContactPhone,
+  normalizeNewPhone,
   resolveUserByContact,
 } from "@/lib/user-identity";
 import { MoveRequest } from "@/models/MoveRequest";
@@ -142,7 +142,7 @@ async function createTenantWithoutAccount(
   input: z.infer<typeof tenantInput> & { status: "active" | "pending" | "rejected" },
 ) {
   const email = normalizeContactEmail(input.email);
-  const phone = normalizeContactPhone(input.phone);
+  const phone = normalizeNewPhone(input.phone);
   if (input.phone?.trim() && !phone) {
     return NextResponse.json(
       { error: "Enter a valid mobile number with its country code" },

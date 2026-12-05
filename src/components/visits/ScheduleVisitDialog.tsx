@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { Language } from "@/lib/i18n";
 import { useLanguage, useT } from "@/lib/i18n/client";
 import { formatDateIn } from "@/lib/i18n/dates";
+import { isUserFacingError } from "@/lib/public-error";
 import { cn } from "@/lib/utils";
 
 interface Slot {
@@ -100,7 +101,7 @@ export function ScheduleVisitDialog({
         if (!res.ok) throw new Error(body.error || t("Could not load times"));
         setSlots(body.data.slots ?? []);
       } catch (e) {
-        setError(e instanceof Error ? e.message : t("Could not load times"));
+        setError(isUserFacingError(e) ? e.message : t("Could not load times"));
         setSlots([]);
       } finally {
         setLoading(false);
@@ -126,7 +127,7 @@ export function ScheduleVisitDialog({
         else setLoading(false);
       })
       .catch((e) => {
-        setError(e instanceof Error ? e.message : t("Could not load times"));
+        setError(isUserFacingError(e) ? e.message : t("Could not load times"));
         setLoading(false);
       });
   }, [open, query, loadDay, t]);

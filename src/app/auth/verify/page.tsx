@@ -5,13 +5,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
-
 import AuthLayout from "@/components/AuthLayout";
 import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 type VerifyState =
   | { status: "checking" }
@@ -110,7 +110,7 @@ const VerifyForm = () => {
       toast.success(t("Check your inbox"));
     } catch (err) {
       toast.error(t("Resend failed"), {
-        description: err instanceof Error ? err.message : "Please try again later.",
+        description: isUserFacingError(err) ? err.message : "Please try again later.",
       });
     } finally {
       setResending(false);

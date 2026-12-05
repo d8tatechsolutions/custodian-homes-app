@@ -14,6 +14,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { relativeTime } from "@/lib/format";
+import { isUserFacingError } from "@/lib/public-error";
 import { cn } from "@/lib/utils";
 
 interface ContactMessage {
@@ -42,7 +43,7 @@ export const ContactMessagesList = () => {
       const data = await res.json();
       setMessages(data.data ?? []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load");
+      setError(isUserFacingError(err) ? err.message : "Failed to load");
     } finally {
       setLoading(false);
     }

@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { removeTeamMember } from "@/hooks/use-team";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 /**
  * "Remove from team" with a confirmation. Ends the person's access to the
@@ -43,7 +44,7 @@ export function RemoveFromTeamButton({
       onRemoved?.();
     } catch (error) {
       toast.error(t("Could not remove the team member"), {
-        description: error instanceof Error ? error.message : undefined,
+        description: isUserFacingError(error) ? error.message : undefined,
       });
     } finally {
       setBusy(false);

@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { formatDate, formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import type { Invoice } from "@/types/invoicing";
 
 interface LedgerRow {
@@ -98,7 +99,7 @@ export function InvoicePaymentsDialog({
       onChanged();
     } catch (err) {
       toast.error(t("Could not update the payment"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     } finally {
       setBusy("");
@@ -128,7 +129,7 @@ export function InvoicePaymentsDialog({
       onClose();
     } catch (err) {
       toast.error(t("Could not waive the late fee"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     } finally {
       setBusy("");

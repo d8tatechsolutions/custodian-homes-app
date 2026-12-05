@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { isUserFacingError } from "@/lib/public-error";
 import type { ResolvedServiceFee, ServiceFeeItem, ServiceFeeOverride } from "@/types/service-fees";
 
 export interface ServiceFeePayload {
@@ -45,7 +46,7 @@ export function usePropertyServiceFees(propertyId: string | undefined) {
       })
       .catch((cause: unknown) => {
         if (!cancelled) {
-          setError(cause instanceof Error ? cause.message : "Could not load service fees");
+          setError(isUserFacingError(cause) ? cause.message : "Could not load service fees");
         }
       })
       .finally(() => {
@@ -81,7 +82,7 @@ export function useUnitServiceFee(unitId: string | undefined, enabled = true) {
       })
       .catch((cause: unknown) => {
         if (!cancelled) {
-          setError(cause instanceof Error ? cause.message : "Could not load the unit fee");
+          setError(isUserFacingError(cause) ? cause.message : "Could not load the unit fee");
         }
       })
       .finally(() => {

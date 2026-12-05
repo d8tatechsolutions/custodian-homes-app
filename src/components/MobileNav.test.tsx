@@ -18,16 +18,12 @@ describe("MobileNav", () => {
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/auth");
   });
 
-  it("offers the dashboard, not Sign in, to signed-in users", async () => {
-    render(<MobileNav links={LINKS} dashboardHref="/dashboard/caretaker" />);
+  it("signed in: no Sign in and no second dashboard button (the account menu has them)", async () => {
+    render(<MobileNav links={LINKS.slice(0, 1)} signedIn />);
     await userEvent.click(screen.getByRole("button", { name: "Open menu" }));
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Go to dashboard" })).toHaveAttribute(
-      "href",
-      "/dashboard/caretaker",
-    );
-    // Not listed twice.
-    expect(screen.queryByRole("link", { name: "Dashboard" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Go to dashboard" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Properties" })).toHaveAttribute("href", "/properties");
   });
 
   it("shows links under their group headings, with hints, in the order given", async () => {

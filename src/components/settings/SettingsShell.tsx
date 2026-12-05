@@ -115,18 +115,23 @@ export function SettingsIndex({ account: role }: { account: SettingsRole }) {
   );
 }
 
-/** One settings section: a side menu on wide screens, a back link on phones. */
+/**
+ * One settings section: a side menu on wide screens, a back link on phones.
+ * A sub-page (Identity & verification → ID number) passes its own `back` link.
+ */
 export function SettingsSectionShell({
   role,
   section,
   title,
   description,
+  back,
   children,
 }: {
   role: SettingsRole;
   section: SettingsSectionKey;
   title: string;
   description: string;
+  back?: { href: string; label: string };
   children: ReactNode;
 }) {
   const nav = useRoleNav(role);
@@ -138,14 +143,27 @@ export function SettingsSectionShell({
       title={t(title)}
       subtitle={t(description)}
     >
-      <Link
-        href={settingsBase(role)}
-        className="-mt-2 mb-4 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground lg:hidden"
-      >
-        <ChevronLeft className="h-4 w-4" /> {t("Settings")}
-      </Link>
+      {back ? (
+        <Link
+          href={back.href}
+          className="-mt-2 mb-4 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" /> {t(back.label)}
+        </Link>
+      ) : (
+        <Link
+          href={settingsBase(role)}
+          className="-mt-2 mb-4 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground lg:hidden"
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" /> {t("Settings")}
+        </Link>
+      )}
       <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
-        <aside className="hidden lg:sticky lg:top-24 lg:block" aria-label={t("Settings sections")}>
+        {/* Below the 4rem top bar, with room above (the dashboard's own sidebar does the same). */}
+        <aside
+          className="hidden lg:sticky lg:top-[calc(5.5rem+env(safe-area-inset-top))] lg:block"
+          aria-label={t("Settings sections")}
+        >
           <SectionList role={role} active={section} compact />
         </aside>
         <div className="min-w-0 max-w-3xl space-y-6">{children}</div>

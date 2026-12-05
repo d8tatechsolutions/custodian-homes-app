@@ -31,6 +31,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { apiRequest } from "@/hooks/use-maintenance";
 import { useT } from "@/lib/i18n/client";
 import type { PublicListingProjection } from "@/lib/listings";
+import { isUserFacingError } from "@/lib/public-error";
 import { matchesQuery } from "@/lib/search";
 import type { BidView } from "@/types/brokers";
 
@@ -95,7 +96,7 @@ export function BrokerFindListings({ bids, defaultTerms, onRequested }: Props) {
       setTarget(null);
       onRequested();
     } catch (e) {
-      toast.error(t(e instanceof Error ? e.message : "Could not send the request"));
+      toast.error(t(isUserFacingError(e) ? e.message : "Could not send the request"));
     } finally {
       setSending(false);
     }

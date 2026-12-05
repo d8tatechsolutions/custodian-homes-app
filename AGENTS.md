@@ -61,15 +61,21 @@ re-implement them.
    the role from the database. Scope every query to what the actor may see.
 3. **Validate ids** with `isValidObjectId` before any lookup (an invalid id returns 400 or 404,
    never 500).
-4. **Read bodies** with `readJsonBody(request)` (`app/api/v1/_helpers`) and parse them with
+4. **Phones and emails:** a phone someone enters or changes must pass `isValidMobile`
+   (`lib/phone`, libphonenumber mobile rules; `normalizeNewPhone` in `lib/user-identity`).
+   `isValidE164` / `normalizeContactPhone` only read numbers already stored (older numbers
+   keep working). Emails are trimmed and lowercased before `.email()`, at most 254 characters.
+5. **Read bodies** with `readJsonBody(request)` (`app/api/v1/_helpers`) and parse them with
    zod. Values used in Mongo filters must be checked as strings or numbers: Mongoose passes
    objects like `{"$ne": null}` straight through.
-5. **Escape user text** before building a regex (see `escapeRegex` in the search route), and cap filter lengths (100
+6. **Escape user text** before building a regex (see `escapeRegex` in the search route), and cap filter lengths (100
    characters).
-6. **Errors:** never return `error.message` from an unknown error. Use
+7. **Errors:** never return `error.message` from an unknown error. On screens, show a caught
+   error's message only through `isUserFacingError(error)` (`lib/public-error`), never
+   `error instanceof Error`. Use
    `publicErrorMessage(error, "Generic text", [DomainErrorClass])` (`lib/public-error`), or
    return the message of your own domain error class only.
-7. **Audit** sensitive changes with `recordAudit` / `recordInvoiceAudit` / `recordLeaseAudit`
+8. **Audit** sensitive changes with `recordAudit` / `recordInvoiceAudit` / `recordLeaseAudit`
    (`lib/audit-records`). These are best-effort and never throw. Who sees which entry is
    decided in `lib/audit-view`.
 
@@ -221,6 +227,15 @@ re-implement them.
   2026-12-04). Never return the secret or recovery codes again.
 - Notices: `notifyUser` with the `"email"` channel and no `email` content sends a plain
   email built from the title and body; pass `attachments` for PDFs.
+- Identity & verification (KYC, decision 2026-12-05; `lib/kyc`, `lib/kyc-service`, Settings →
+  Identity & verification): ID number, Email and mobile, Documents (owner accounts) and
+  Business (brokers: a link to `/dashboard/broker/profile`). Sign-up and Profile no longer
+  ask for the ID number; it changes only through `PUT /api/v1/users/me/kyc` (own record,
+  encrypted, audited). It is optional except for role `admin` and brokers, who need it to be
+  verified (an owner can't send verification without it). Once checked (owner account
+  pending or verified, broker verified) it is read-only. `/api/auth/me` and
+  `/api/v1/users/me` never return it. Mobile numbers show as not confirmed (no SMS codes
+  yet); `User.emailVerifiedAt` records when the email was confirmed.
 
 ## UI conventions
 
@@ -228,9 +243,17 @@ re-implement them.
   page must work at 390px width with no sideways scroll.
 - Dialogs and sheets scroll within the screen height, and dropdown lists never run past the
   screen edge (`components/ui/select`).
+- Top bar (decision 2026-12-05): `SiteHeader` is on every page, public and dashboard
+  (`<SiteHeader inDashboard />` in `DashboardShell`): Home, Find a Home, Marketplace (behind
+  its flag), Saved and Pricing, then, signed in, the bell and `AccountMenu` (Dashboard,
+  Settings, Sign out). Per-role links come from `lib/account-links`: Saved opens the
+  account's Favourites for tenants and members, `/saved` (this device) for everyone else.
+  Don't repeat these links in a dashboard menu; below 1024px they move into the menu button
+  (public pages: `MobileNav`; dashboards: the dashboard's menu sheet), which lists
+  them once.
 - Menus: groups always show in the order set in `dashboardNav` (`NAV_GROUPS`); give each link
-  a group, never rely on list position. Every menu keeps Browse (Find a Home, Marketplace
-  behind its flag), always the last group. The footer bar (`FooterBar`: © + language switch) is on every page.
+  a group, never rely on list position. Dashboard menus hold only `/dashboard/...` pages (no
+  Browse group since 2026-12-05). The footer bar (`FooterBar`: © + language switch) is on every page.
 - Dashboard pages are added to `src/config/dashboardNav.ts` and guarded by
   `lib/role-routes.ts`. The server still enforces access on every API call.
 - Toasts: use `sonner` (`toast.success` / `toast.error`); it is the only toaster mounted.
@@ -243,7 +266,11 @@ re-implement them.
   hooks take `{ enabled }`, and pages hide buttons the person can't use.
 - Settings: every role has `/dashboard/<role>/settings` (a list) and
   `/dashboard/<role>/settings/<section>` sub-pages, defined once in
-  `components/settings/settings-config`. Add a section there, not a new page.
+  `components/settings/settings-config`. Add a section there, not a new page. A section may
+  have its own pages at `/settings/<section>/<page>` (today only Identity & verification,
+  `KYC_PAGES`); old addresses that moved redirect through `movedSectionHref`.
+- Buttons space icon and text with the button's own gap (`[&>svg]:mx-0` in
+  `components/ui/button`); don't add `mr-*`/`ml-*` to an icon inside a button.
 - Caretaker privileges: all 12 in `CARETAKER_PRIVILEGES` are switchable on the Team page.
 - No sample data on real screens: `src/data` is for types and tests, not for what users see.
 - Phones: use `dvh` heights and `env(safe-area-inset-*)` padding on anything fixed or sticky.

@@ -40,6 +40,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProperties } from "@/hooks/use-properties";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 export interface Appointment {
   id: string;
@@ -135,7 +136,7 @@ export function ManagementPanel() {
       await load();
     } catch (err) {
       toast.error(t("Could not update the appointment"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     } finally {
       setBusyId("");
@@ -415,7 +416,7 @@ function AppointDialog({
       });
       onDone();
     } catch (err) {
-      setError(err instanceof Error ? t(err.message) : t("Could not send the request"));
+      setError(isUserFacingError(err) ? t(err.message) : t("Could not send the request"));
     } finally {
       setSaving(false);
     }

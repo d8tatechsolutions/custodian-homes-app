@@ -11,7 +11,6 @@ const baseUser: AuthUser = {
   role: "tenant",
   phone: "+254712345678",
   whatsapp: "",
-  nationalId: "12345678",
 };
 
 const setup = (
@@ -30,19 +29,16 @@ const setup = (
 };
 
 describe("AccountDetailsForm", () => {
-  it("prefills the account's contact and identity fields", () => {
+  it("prefills the account's contact fields and has no ID number field (it lives in Identity & verification)", () => {
     setup();
     expect(screen.getByLabelText("Display name")).toHaveValue("Amina Otieno");
     expect(screen.getByLabelText("Mobile number")).toHaveValue("712345678");
-    expect(screen.getByLabelText("National ID number")).toHaveValue("12345678");
+    expect(screen.queryByLabelText(/national id/i)).toBeNull();
   });
 
-  it("submits the mobile number as E.164 and normalises the national id", async () => {
+  it("submits the mobile number as E.164 and never sends an ID number", async () => {
     const { onSave } = setup();
     fireEvent.change(screen.getByLabelText("Mobile number"), { target: { value: "0733 111 222" } });
-    fireEvent.change(screen.getByLabelText("National ID number"), {
-      target: { value: "12-345 678" },
-    });
     fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
 
     await waitFor(() =>
@@ -50,7 +46,6 @@ describe("AccountDetailsForm", () => {
         name: "Amina Otieno",
         phone: "+254733111222",
         whatsapp: "",
-        nationalId: "12345678",
       }),
     );
   });

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { PropertyTypeOption } from "@/lib/property-types";
+import { isUserFacingError } from "@/lib/public-error";
 
 export function usePropertyTypes(options?: { all?: boolean }) {
   const all = options?.all ?? false;
@@ -26,7 +27,7 @@ export function usePropertyTypes(options?: { all?: boolean }) {
         }
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

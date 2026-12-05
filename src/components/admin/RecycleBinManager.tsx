@@ -25,6 +25,7 @@ import {
 } from "@/hooks/use-recycle-bin";
 import { formatDateTime } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import {
   RECYCLE_BIN_TYPE_LABELS,
   RECYCLE_BIN_TYPES,
@@ -79,7 +80,7 @@ export const RecycleBinManager = () => {
       refetchCounts();
     } catch (err) {
       toast.error(t("Could not restore record"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };
@@ -100,7 +101,7 @@ export const RecycleBinManager = () => {
       refetchCounts();
     } catch (err) {
       toast.error(t("Could not delete record"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };

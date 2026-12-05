@@ -109,7 +109,7 @@ describe("PropertyTypeManager", () => {
   });
 
   it("reports a failed add", async () => {
-    mocks.createType.mockRejectedValueOnce(new Error("duplicate key"));
+    mocks.createType.mockRejectedValueOnce(new Error("That type already exists"));
     render(<PropertyTypeManager />);
 
     await userEvent.type(screen.getByLabelText("Name"), "Villa");
@@ -117,8 +117,20 @@ describe("PropertyTypeManager", () => {
 
     expect(mocks.createType).toHaveBeenCalledWith("Villa");
     expect(mocks.toast.error).toHaveBeenCalledWith("Could not add property type", {
-      description: "duplicate key",
+      description: "That type already exists",
     });
     expect(mocks.refetch).not.toHaveBeenCalled();
+  });
+
+  it("never shows a database message; says something went wrong instead", async () => {
+    mocks.createType.mockRejectedValueOnce(new Error("E11000 duplicate key error"));
+    render(<PropertyTypeManager />);
+
+    await userEvent.type(screen.getByLabelText("Name"), "Villa");
+    await userEvent.click(screen.getByRole("button", { name: "Add type" }));
+
+    expect(mocks.toast.error).toHaveBeenCalledWith("Could not add property type", {
+      description: "Something went wrong",
+    });
   });
 });

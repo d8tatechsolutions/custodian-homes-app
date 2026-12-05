@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useAccountSavesVersion, useDeviceSaved } from "@/hooks/use-device-saved";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface UnitFavoriteButtonProps {
   unitId: string;
@@ -44,7 +45,7 @@ export function UnitFavoriteButton({ unitId, onChange }: UnitFavoriteButtonProps
       .catch((error: unknown) => {
         if (!cancelled) {
           toast.error(t("Could not load favourite status"), {
-            description: error instanceof Error ? error.message : "Please try again.",
+            description: isUserFacingError(error) ? error.message : "Please try again.",
           });
         }
       })
@@ -94,7 +95,7 @@ export function UnitFavoriteButton({ unitId, onChange }: UnitFavoriteButtonProps
     } catch (error) {
       setFavourited(previous);
       toast.error(t("Could not update favourite"), {
-        description: error instanceof Error ? error.message : "Please try again.",
+        description: isUserFacingError(error) ? error.message : "Please try again.",
       });
     } finally {
       setLoading(false);

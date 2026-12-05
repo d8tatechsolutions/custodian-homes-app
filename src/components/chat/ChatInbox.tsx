@@ -29,6 +29,7 @@ import {
 import { relativeTime } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { isAccessNotice } from "@/lib/not-assigned";
+import { isUserFacingError } from "@/lib/public-error";
 import { matchesQuery } from "@/lib/search";
 import type { ChatRequest, ChatThread, ChatThreadStatus } from "@/types/communications";
 
@@ -134,7 +135,7 @@ export function ChatInbox({
       appendMessage(message);
       bumpThread(selected._id, { lastAt: message.at, lastMessageText: message.text });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to send message");
+      toast.error(isUserFacingError(err) ? err.message : "Failed to send message");
     } finally {
       setDraft("");
     }
@@ -151,7 +152,7 @@ export function ChatInbox({
       refetchRequests();
     } catch (err) {
       toast.error(t("Could not update message request"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };
@@ -175,7 +176,7 @@ export function ChatInbox({
         toast.info(t("Message request sent. You can chat once they approve it."));
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to start conversation");
+      toast.error(isUserFacingError(err) ? err.message : "Failed to start conversation");
     }
   };
 
@@ -505,7 +506,7 @@ function NewConversationDialog({
       setResult((json.data ?? [])[0] ?? null);
       setSearched(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Network error");
+      setError(isUserFacingError(err) ? err.message : "Network error");
     } finally {
       setSearching(false);
     }

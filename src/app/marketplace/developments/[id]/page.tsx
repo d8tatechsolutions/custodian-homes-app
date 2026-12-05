@@ -23,6 +23,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { formatDate, formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { isOptimizableImage } from "@/lib/image-hosts";
+import { isUserFacingError } from "@/lib/public-error";
 import { isHomeSeeker } from "@/lib/roles";
 
 interface Detail {
@@ -101,7 +102,7 @@ export default function DevelopmentPage() {
       setMessage("");
     } catch (err) {
       toast.error(t("Could not send the request"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     } finally {
       setSending(false);

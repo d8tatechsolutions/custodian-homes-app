@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { type CustodianRow, useCustodianMutations, useCustodians } from "@/hooks/use-custodians";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { matchesQuery } from "@/lib/search";
 import { RemoveFromTeamButton } from "./RemoveFromTeamButton";
 
@@ -33,7 +34,7 @@ export const CustodianManager = () => {
       refetch();
     } catch (err) {
       toast.error(t("Could not update custodian"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };

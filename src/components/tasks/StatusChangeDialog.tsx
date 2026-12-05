@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { taskActions } from "@/hooks/use-maintenance";
 import { TASK_STATUS_LABELS, type TaskStatusV2 } from "@/lib/maintenance/enums";
+import { isUserFacingError } from "@/lib/public-error";
 import type { MaintenanceTask } from "@/types/maintenance";
 
 interface StatusChangeDialogProps {
@@ -61,7 +62,7 @@ export function StatusChangeDialog({ task, to, onClose, onChanged }: StatusChang
       onChanged(updated);
       onClose();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not change the status");
+      toast.error(isUserFacingError(error) ? error.message : "Could not change the status");
     } finally {
       setSaving(false);
     }

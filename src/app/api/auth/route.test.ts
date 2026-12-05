@@ -26,7 +26,6 @@ vi.mock("@/lib/tenant-account", () => ({
 }));
 
 import { POST } from "@/app/api/auth/route";
-import { decryptField, isEncrypted } from "@/lib/crypto";
 import {
   isEmailConfigured,
   sendAccountExistsEmail,
@@ -78,7 +77,6 @@ describe("POST /api/auth — signup merge", () => {
       passwordHash: "old-hash",
       privileges: ["manage_tenants"],
       phone: "",
-      nationalId: "",
       verificationToken: undefined as string | undefined,
       verificationTokenExpiry: undefined as Date | undefined,
       save: vi.fn().mockResolvedValue(undefined),
@@ -107,8 +105,9 @@ describe("POST /api/auth — signup merge", () => {
     expect(preCreated.name).toBe("New Name");
     expect(preCreated.role).toBe("caretaker");
     expect(preCreated.phone).toBe("+254712345678");
-    expect(isEncrypted(preCreated.nationalId)).toBe(true);
-    expect(decryptField(preCreated.nationalId)).toBe("12345678");
+    // An ID number sent by an old sign-up form is ignored: it is given in
+    // Identity & verification now (decision 2026-12-05).
+    expect(preCreated).not.toHaveProperty("nationalId");
     expect(preCreated.privileges).toEqual(["manage_tenants"]);
     expect(preCreated.passwordHash).not.toBe("old-hash");
     expect(preCreated.save).toHaveBeenCalledTimes(1);
@@ -150,7 +149,6 @@ describe("POST /api/auth — signup merge", () => {
           password: "secret123",
           role: "member",
           phone: "+254712345678",
-          nationalId: "12345678",
         },
       }),
     );
@@ -174,7 +172,6 @@ describe("POST /api/auth — signup merge", () => {
           password: "secret123",
           role: "member",
           phone: "0712345678",
-          nationalId: "12345678",
         },
       }),
     );
@@ -182,7 +179,7 @@ describe("POST /api/auth — signup merge", () => {
     expect(user.create).not.toHaveBeenCalled();
   });
 
-  it("creates a fresh user with phone and a normalised national id", async () => {
+  it("creates a fresh user with phone; an ID number sent at sign-up is ignored", async () => {
     user.findOne.mockResolvedValue(null);
     user.create.mockImplementation(async (doc: Record<string, unknown>) => doc);
     vi.mocked(isEmailConfigured).mockReturnValue(true);
@@ -206,8 +203,7 @@ describe("POST /api/auth — signup merge", () => {
     expect(user.create).toHaveBeenCalledTimes(1);
     const created = user.create.mock.calls[0][0] as Record<string, unknown>;
     expect(created.phone).toBe("+254712345678");
-    expect(isEncrypted(created.nationalId as string)).toBe(true);
-    expect(decryptField(created.nationalId as string)).toBe("AB123456");
+    expect(created).not.toHaveProperty("nationalId");
   });
 });
 
@@ -243,7 +239,6 @@ describe("POST /api/auth — verify-email", () => {
     const doc = mutableUser({
       name: "Tenant Person",
       phone: "+254712345678",
-      nationalId: "12345678",
     });
     user.findOne.mockResolvedValue(doc);
 
@@ -258,6 +253,8 @@ describe("POST /api/auth — verify-email", () => {
     expect(res.cookies.get("ch-session")?.value).toBeTruthy();
 
     expect(doc.save).toHaveBeenCalledTimes(1);
+    // Identity & verification shows when the email was confirmed.
+    expect((doc as { emailVerifiedAt?: unknown }).emailVerifiedAt).toBeInstanceOf(Date);
     expect(linkMock).toHaveBeenCalledWith({ email: "tenant@home.co", userId: "" }, USER_ID);
   });
 
@@ -267,7 +264,6 @@ describe("POST /api/auth — verify-email", () => {
       email: "custodian@home.co",
       name: "custodian@home.co",
       phone: "",
-      nationalId: "",
       isActive: false,
       managedByOwnerId: "owner_123",
     }) as unknown as { isActive: boolean; isVerified: boolean };
@@ -534,7 +530,6 @@ describe("POST /api/auth — new users who have not confirmed their email", () =
           password: "secret123",
           role: "member",
           phone: "+254712345678",
-          nationalId: "12345678",
           ...overrides,
         },
       }),
@@ -632,9 +627,9 @@ describe("POST /api/auth — new users who have not confirmed their email", () =
   });
 
   it("says which field is wrong", async () => {
-    const res = await signup({ nationalId: "12/34" });
+    const res = await signup({ phone: "0712" });
     expect(res.status).toBe(400);
-    expect((await json(res)).error).toBe("Enter a valid national ID number");
+    expect((await json(res)).error).toBe("Enter a valid mobile number with its country code");
   });
 });
 

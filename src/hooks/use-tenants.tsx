@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { isUserFacingError } from "@/lib/public-error";
 
 export type TenantStatus = "active" | "pending" | "rejected";
 export type TenantType = "residential" | "commercial" | "owning";
@@ -119,7 +120,7 @@ export function useTenants(filters?: TenantFilters, options?: UseTenantsOptions)
           setError(json.error || "Failed to fetch tenants");
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       } finally {
         if (!cancelled) setLoading(false);
       }

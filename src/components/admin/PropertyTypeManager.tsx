@@ -14,10 +14,11 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { usePropertyTypeMutations, usePropertyTypes } from "@/hooks/use-property-types";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { matchesQuery } from "@/lib/search";
 
 const errorText = (error: unknown) =>
-  error instanceof Error ? error.message : "Something went wrong";
+  isUserFacingError(error) ? error.message : "Something went wrong";
 
 export const PropertyTypeManager = () => {
   const t = useT();

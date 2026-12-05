@@ -11,6 +11,7 @@ import { useUnreadCount } from "@/hooks/use-unread-count";
 import { relativeTime } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { isInAppPath } from "@/lib/in-app-path";
+import { isUserFacingError } from "@/lib/public-error";
 import { cn } from "@/lib/utils";
 import type { AppNotification } from "@/types/notifications";
 
@@ -145,7 +146,7 @@ export const NotificationsList = () => {
         );
         setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Network error");
+        setError(isUserFacingError(err) ? err.message : "Network error");
       } finally {
         setLoading(false);
       }

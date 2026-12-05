@@ -27,6 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { useProperties } from "@/hooks/use-properties";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 export interface Instalment {
   number: number;
@@ -213,7 +214,7 @@ function NewProjectDialog({
       });
       onCreated();
     } catch (err) {
-      setError(err instanceof Error ? t(err.message) : t("Could not create the project"));
+      setError(isUserFacingError(err) ? t(err.message) : t("Could not create the project"));
     } finally {
       setSaving(false);
     }

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { apiRequest } from "@/hooks/use-maintenance";
 import { formatDate } from "@/lib/format";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface Enquiry {
   _id: string;
@@ -38,7 +39,9 @@ export function BrokerEnquiriesPanel() {
   useEffect(() => {
     apiRequest<Enquiry[]>("/api/v1/broker-enquiries")
       .then(setRows)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not load enquiries"))
+      .catch((e: unknown) =>
+        setError(isUserFacingError(e) ? e.message : "Could not load enquiries"),
+      )
       .finally(() => setLoading(false));
   }, []);
 
@@ -50,7 +53,7 @@ export function BrokerEnquiriesPanel() {
       });
       setRows((prev) => prev.map((r) => (r._id === row._id ? { ...r, status } : r)));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not update");
+      toast.error(isUserFacingError(e) ? e.message : "Could not update");
     }
   };
 

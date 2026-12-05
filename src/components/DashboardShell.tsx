@@ -1,9 +1,9 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { ChevronDown, LogOut, Menu } from "lucide-react";
+import { ChevronDown, Menu } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { T } from "@/components/i18n/T";
@@ -20,8 +20,8 @@ import { roleLabel } from "@/lib/role-labels";
 import { cn } from "@/lib/utils";
 import { FooterBar } from "./FooterBar";
 import { Logo } from "./Logo";
-import { NotificationsBell } from "./NotificationsBell";
 import { SearchBar } from "./SearchBar";
+import { publicMenuLinks, SiteHeader } from "./SiteHeader";
 import { ThemeToggle } from "./ThemeToggle";
 
 export interface DashNavItem {
@@ -53,7 +53,7 @@ export const DashboardShell = ({
   children,
 }: Props) => {
   const { flags } = useReleaseFlags();
-  const { signOut, user } = useAuth();
+  const { user } = useAuth();
   const accountType = (user?.accountType || "owner") as "owner" | "manager" | "developer";
   const nav = useMemo(
     () =>
@@ -65,8 +65,9 @@ export const DashboardShell = ({
     [allNav, flags, accountType],
   );
   const pathname = usePathname();
-  const router = useRouter();
   const t = useT();
+  // The top bar's links, repeated only in the phone menu (the bar shows them from tablet width up).
+  const publicLinks = publicMenuLinks({ marketplace: flags.brokerBids, role: user?.role });
   // A caretaker the owner marked as their managing agent is shown as "Agent".
   // Owner accounts read Owner, Property manager or Developer (decision 2026-12-03).
   const roleName =
@@ -108,18 +109,6 @@ export const DashboardShell = ({
     }
     previousOpen.current = openGroup;
   }, [openGroup]);
-
-  const handleSignOut = async () => {
-    try {
-      sessionStorage.setItem("ch-return-to", pathname);
-    } catch {
-      /* ignore */
-    }
-    // Wait for the server to clear the cookie before leaving, so the next page
-    // never renders with the old session. signOut shows its own toast.
-    await signOut();
-    router.replace("/");
-  };
 
   // Inside a dashboard the logo goes to its Overview, not the public site.
   const homeHref = `/${pathname.split("/").filter(Boolean).slice(0, 2).join("/")}`;
@@ -229,11 +218,14 @@ export const DashboardShell = ({
   );
 
   return (
-    <div className="min-h-dvh bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+    <div className="min-h-dvh bg-background pb-[env(safe-area-inset-bottom)]">
+      {/* The same top bar as the public pages (decision 2026-12-05): Home, Find a
+          Home, Marketplace, Saved, Pricing, the bell and the account menu. */}
+      <SiteHeader inDashboard />
       <div className="container flex gap-8 py-6">
-        <aside className="sticky top-6 hidden h-[calc(100dvh-3rem)] w-60 shrink-0 flex-col rounded-2xl border border-border bg-card p-4 shadow-soft lg:flex">
-          <Logo className="mb-6 px-3" href={homeHref} />
-          <div className="mb-3 px-3 text-xs font-semibold uppercase tracking-widest text-foreground">
+        {/* Sticks below the 4rem top bar, with the page's 1.5rem padding above and below. */}
+        <aside className="sticky top-[calc(5.5rem+env(safe-area-inset-top))] hidden h-[calc(100dvh-7rem-env(safe-area-inset-top))] w-60 shrink-0 flex-col rounded-2xl border border-border bg-card p-4 shadow-soft lg:flex">
+          <div className="mb-3 px-3 pt-1 text-xs font-semibold uppercase tracking-widest text-foreground">
             {t(roleName)}
           </div>
           {/* The links scroll inside the sidebar, so an open group never pushes
@@ -261,17 +253,16 @@ export const DashboardShell = ({
 
         {/* At least a screen tall, so the footer rests at the bottom on short pages
             and follows the content on long ones. */}
-        <main className="flex min-h-[calc(100dvh-3rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-w-0 flex-1 flex-col">
-          {/* Phones: menu and icons share the first row and the title gets the
-              full width below, so long titles never break mid-word. */}
-          <div className="mb-8 flex flex-wrap items-start justify-between gap-x-4 gap-y-3 sm:flex-nowrap">
-            <div className="flex min-w-0 items-start gap-3 max-sm:contents">
+        <main className="flex min-h-[calc(100dvh-7rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-w-0 flex-1 flex-col">
+          {/* The menu button (below desktop width) beside the title; search on the right. */}
+          <div className="mb-8 flex items-start justify-between gap-4">
+            <div className="flex min-w-0 items-start gap-3">
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                 <SheetTrigger asChild>
                   <Button
                     variant="outline"
                     size="icon"
-                    className="mt-1 lg:hidden max-sm:order-1 max-sm:mt-0"
+                    className="mt-0.5 shrink-0 lg:hidden"
                     aria-label={t("Open menu")}
                   >
                     <Menu className="h-5 w-5" />
@@ -295,38 +286,48 @@ export const DashboardShell = ({
                     </div>
                     <SearchBar className="mb-3 max-w-none md:hidden" />
                     {navList(() => setMobileOpen(false), "mobile")}
+                    {/* Below 1024px the top bar's links live here (one menu button). */}
+                    <div className="flex flex-col gap-1 pt-3 lg:hidden">
+                      <p className="px-3 pb-0.5 text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
+                        {t("Custodian Homes")}
+                      </p>
+                      {publicLinks.map((link) => {
+                        const active = pathname === link.href;
+                        const Icon = link.icon;
+                        return (
+                          <Link
+                            key={link.href}
+                            href={link.href}
+                            onClick={() => setMobileOpen(false)}
+                            aria-current={active ? "page" : undefined}
+                            className={cn(
+                              "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
+                              active
+                                ? "bg-primary text-primary-foreground shadow-soft"
+                                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                            )}
+                          >
+                            {Icon ? <Icon className="h-4 w-4" aria-hidden="true" /> : null}
+                            {t(link.label)}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-4 flex items-center justify-between border-t border-border px-3 pt-4 text-sm text-muted-foreground sm:hidden">
+                      <span>{t("Light or dark")}</span>
+                      <ThemeToggle />
+                    </div>
                   </div>
                 </SheetContent>
               </Sheet>
-              <div className="min-w-0 max-sm:order-3 max-sm:basis-full">
+              <div className="min-w-0">
                 <h1 className="break-words font-display text-2xl font-semibold tracking-tight sm:text-3xl md:text-4xl">
                   {t(title)}
                 </h1>
                 {subtitle && <p className="mt-1 text-muted-foreground">{t(subtitle)}</p>}
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-2 max-sm:order-2">
-              <SearchBar className="hidden md:block" />
-              <NotificationsBell />
-              <ThemeToggle />
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleSignOut}
-                className="hidden sm:inline-flex"
-              >
-                <LogOut className="mr-1.5 h-4 w-4" /> {t("Sign out")}
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleSignOut}
-                className="sm:hidden"
-                aria-label={t("Sign out")}
-              >
-                <LogOut className="h-4 w-4" />
-              </Button>
-            </div>
+            <SearchBar className="hidden shrink-0 md:block" />
           </div>
           <div className="flex-1">{children}</div>
           <FooterBar className="mt-12 border-t border-border pt-6" />

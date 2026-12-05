@@ -6,7 +6,7 @@ import { readJsonBody } from "@/app/api/v1/_helpers";
 import { durableRateLimit } from "@/lib/durable-rate-limit";
 import { isBrokerBidsEnabled } from "@/lib/feature-flags";
 import { connectToDatabase } from "@/lib/mongoose";
-import { isValidE164 } from "@/lib/phone";
+import { isValidMobile } from "@/lib/phone";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
 import { notifySaleEnquiry } from "@/lib/sale-notify";
 import { isSaleLive, type SaleListingDoc } from "@/lib/sales";
@@ -15,7 +15,7 @@ import { SaleListing } from "@/models/SaleListing";
 
 const input = z.object({
   name: z.string().trim().min(2, "Enter your name").max(120),
-  phone: z.string().trim().max(32).refine(isValidE164, "Enter your phone with its country code"),
+  phone: z.string().trim().max(32).refine(isValidMobile, "Enter your phone with its country code"),
   email: z
     .union([z.string().trim().email().max(200), z.literal("")])
     .optional()

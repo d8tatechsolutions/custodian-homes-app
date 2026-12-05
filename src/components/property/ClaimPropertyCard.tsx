@@ -16,6 +16,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface MyClaim {
   id: string;
@@ -76,7 +77,7 @@ export function ClaimPropertyCard({ propertyId }: { propertyId: string }) {
       void load();
     } catch (err) {
       toast.error(t("Could not send the claim"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     } finally {
       setSending(false);

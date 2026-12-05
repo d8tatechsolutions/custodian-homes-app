@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { isUserFacingError } from "@/lib/public-error";
 import { onTeamChange } from "@/lib/team-events";
 
 export interface CaretakerRow {
@@ -69,7 +70,7 @@ export function useCaretakers(ownerId?: string, enabled = true, forPropertyAssig
           setError(json.error || "Failed to fetch caretakers");
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       } finally {
         if (!cancelled) setLoading(false);
       }

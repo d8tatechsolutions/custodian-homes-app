@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { useUploadThing } from "@/lib/uploadthing";
 
 interface Profile {
@@ -44,7 +45,9 @@ export function InvoiceDetailsSettings() {
       if (url) setForm((current) => (current ? { ...current, logoUrl: url } : current));
     },
     onUploadError: (error) => {
-      toast.error(t("Upload failed"), { description: t(error.message) });
+      toast.error(t("Upload failed"), {
+        description: isUserFacingError(error) ? t(error.message) : undefined,
+      });
     },
   });
 
@@ -80,7 +83,7 @@ export function InvoiceDetailsSettings() {
       toast.success(t("Invoice details saved"));
     } catch (err) {
       toast.error(t("Could not save the details"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     } finally {
       setSaving(false);

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { HouseStyle, UnitLayout } from "@/lib/building";
 import type { PropertyPurpose, UnitStatus } from "@/lib/domain-enums";
+import { isUserFacingError } from "@/lib/public-error";
 
 export type { PropertyPurpose, UnitStatus };
 
@@ -161,7 +162,7 @@ export function useUnits(filters?: UnitFilters, options?: UseUnitsOptions) {
           setError(json.error || "Failed to fetch units");
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Network error");
+        if (!cancelled) setError(isUserFacingError(err) ? err.message : "Network error");
       } finally {
         if (!cancelled) setLoading(false);
       }

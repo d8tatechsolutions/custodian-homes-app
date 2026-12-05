@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 /**
  * A unit held for a tenant after a successful visit: shows until when, and
@@ -39,7 +40,7 @@ export function UnitReservation({
       );
       onChange?.();
     } catch (e) {
-      toast.error(e instanceof Error ? t(e.message) : t("Could not update the reservation"));
+      toast.error(isUserFacingError(e) ? t(e.message) : t("Could not update the reservation"));
     } finally {
       setBusy(false);
     }

@@ -34,6 +34,7 @@ import { setLanguage, useT } from "@/lib/i18n/client";
 import { isInAppPath } from "@/lib/in-app-path";
 import { ROLE_ALERT_COPY } from "@/lib/notification-preferences";
 import { isProfileComplete } from "@/lib/profile-completion";
+import { isUserFacingError } from "@/lib/public-error";
 import { roleLabel } from "@/lib/role-labels";
 import type { UserSettings } from "@/lib/schemas";
 
@@ -119,7 +120,7 @@ export function SecuritySection() {
       setNext("");
       setConfirm("");
     } catch (cause) {
-      setError(t(cause instanceof Error ? cause.message : "Please try again."));
+      setError(t(isUserFacingError(cause) ? cause.message : "Please try again."));
     } finally {
       setSaving(false);
     }
@@ -129,7 +130,7 @@ export function SecuritySection() {
     try {
       toast.success(t(await securityRequest({ action: "sign-out-other-devices" })));
     } catch (cause) {
-      toast.error(t(cause instanceof Error ? cause.message : "Please try again."));
+      toast.error(t(isUserFacingError(cause) ? cause.message : "Please try again."));
     }
   };
 

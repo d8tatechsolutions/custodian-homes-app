@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/select";
 import { formatDate, formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface Statement {
   period: string;
@@ -144,7 +145,7 @@ export function StatementDialog({
       await load();
     } catch (err) {
       toast.error(t("Could not record it"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     } finally {
       setBusy(false);
@@ -164,7 +165,7 @@ export function StatementDialog({
       await load();
     } catch (err) {
       toast.error(t("Could not save your answer"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     } finally {
       setBusy(false);

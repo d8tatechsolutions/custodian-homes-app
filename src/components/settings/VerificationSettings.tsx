@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, Clock, FileText, Loader2, ShieldAlert, Trash2, Upload } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { T } from "@/components/i18n/T";
@@ -15,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { useUploadThing } from "@/lib/uploadthing";
 import { DOCUMENT_KINDS, DOCUMENT_LABELS, type VerificationDocumentKind } from "@/lib/verification";
 
@@ -33,6 +35,7 @@ interface Verification {
   documents: Doc[];
   note: string;
   missing: VerificationDocumentKind[][];
+  idNumberAdded: boolean;
 }
 
 const INTRO: Record<string, string> = {
@@ -65,7 +68,9 @@ export function VerificationSettings() {
       ]);
     },
     onUploadError: (error) => {
-      toast.error(t("Upload failed"), { description: t(error.message) });
+      toast.error(t("Upload failed"), {
+        description: isUserFacingError(error) ? t(error.message) : undefined,
+      });
     },
   });
 
@@ -114,7 +119,7 @@ export function VerificationSettings() {
       await load();
     } catch (err) {
       toast.error(t("Could not save your documents"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     } finally {
       setSaving(false);
@@ -246,12 +251,22 @@ export function VerificationSettings() {
           </ul>
         )}
 
-        {data.missing.length > 0 && !locked && (
+        {(data.missing.length > 0 || !data.idNumberAdded) && !locked && (
           <div className="rounded-xl bg-muted/50 p-3 text-xs text-muted-foreground">
             <p className="font-medium text-foreground">
               <T>{"Still needed"}</T>
             </p>
             <ul className="mt-1 list-disc pl-4">
+              {data.idNumberAdded ? null : (
+                <li>
+                  <Link
+                    href="/dashboard/admin/settings/kyc/id"
+                    className="font-medium text-foreground underline underline-offset-4"
+                  >
+                    {t("Your ID number")}
+                  </Link>
+                </li>
+              )}
               {data.missing.map((group) => (
                 <li key={group.join("|")}>
                   {group.map((k) => t(DOCUMENT_LABELS[k])).join(` ${t("or")} `)}

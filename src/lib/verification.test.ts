@@ -6,6 +6,7 @@ vi.mock("@/lib/mongoose", () => ({ connectToDatabase: vi.fn().mockResolvedValue(
 vi.mock("@/lib/notifications", () => ({ notifyUser: vi.fn().mockResolvedValue(true) }));
 vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
 
+import { encryptField } from "@/lib/crypto";
 import { notifyUser } from "@/lib/notifications";
 import { canPublish, missingDocuments } from "@/lib/verification";
 import {
@@ -48,8 +49,19 @@ describe("what each account must send (decision 2026-12-03)", () => {
 });
 
 describe("sending documents", () => {
-  const ownerDoc = (status = "none", accountType = "owner") =>
-    buildQuery({ _id: "u1", role: "admin", accountType, name: "Olive", verification: { status } });
+  const ownerDoc = (
+    status = "none",
+    accountType = "owner",
+    nationalId = encryptField("12345678"),
+  ) =>
+    buildQuery({
+      _id: "u1",
+      role: "admin",
+      accountType,
+      name: "Olive",
+      nationalId,
+      verification: { status },
+    });
 
   it("sends a complete set for checking and tells Custodian Homes", async () => {
     user.findById.mockReturnValue(ownerDoc());
@@ -86,6 +98,21 @@ describe("sending documents", () => {
         submit: false,
       }),
     ).rejects.toBeInstanceOf(VerificationError);
+    expect(user.updateOne).not.toHaveBeenCalled();
+  });
+
+  it("needs the ID number from Identity & verification before sending (decision 2026-12-05)", async () => {
+    user.findById.mockReturnValue(ownerDoc("none", "owner", ""));
+    await expect(
+      saveVerification("u1", {
+        legalName: "Olive Wanjiru",
+        documents: [
+          { kind: "id", url: UPLOAD },
+          { kind: "title_deed", url: `${UPLOAD}-2` },
+        ],
+        submit: true,
+      }),
+    ).rejects.toThrow(/ID number in Identity & verification/);
     expect(user.updateOne).not.toHaveBeenCalled();
   });
 

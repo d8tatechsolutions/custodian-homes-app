@@ -28,6 +28,7 @@ import { useProperties } from "@/hooks/use-properties";
 import { useUnits } from "@/hooks/use-units";
 import { floorName } from "@/lib/floor-names";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import type { OwnerSaleListing } from "@/lib/sales";
 import { useUploadThing } from "@/lib/uploadthing";
 import { saleFetch } from "./sale-ui";
@@ -159,7 +160,7 @@ export function SaleListingDialog({ open, editing, onClose, onSaved }: Props) {
 
   const { startUpload, isUploading } = useUploadThing("propertyImages", {
     onUploadError: (e) => {
-      toast.error(e.message || t("Upload failed"));
+      toast.error(isUserFacingError(e) ? e.message : t("Upload failed"));
     },
   });
   const addPhotos = async (files: FileList | null) => {
@@ -221,7 +222,7 @@ export function SaleListingDialog({ open, editing, onClose, onSaved }: Props) {
       }
       onSaved();
     } catch (error) {
-      toast.error(t(error instanceof Error ? error.message : "Could not save"));
+      toast.error(t(isUserFacingError(error) ? error.message : "Could not save"));
     } finally {
       setSaving(false);
     }

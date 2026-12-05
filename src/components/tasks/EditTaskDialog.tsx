@@ -31,6 +31,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { taskActions, useTaskCategories } from "@/hooks/use-maintenance";
 import { useProperties } from "@/hooks/use-properties";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import type { MaintenanceTask, TaskPriority } from "@/types/maintenance";
 
 interface EditTaskDialogProps {
@@ -94,7 +95,7 @@ export function EditTaskDialog({ open, onOpenChange, task, onSaved }: EditTaskDi
       onSaved(updated);
       onOpenChange(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not save the task");
+      toast.error(isUserFacingError(error) ? error.message : "Could not save the task");
     } finally {
       setSaving(false);
     }

@@ -35,6 +35,7 @@ import { useProperties } from "@/hooks/use-properties";
 import { useT } from "@/lib/i18n/client";
 import { addDays, nairobiToday } from "@/lib/maintenance/dates";
 import { MAX_TASK_PHOTOS_PER_SIDE } from "@/lib/maintenance/enums";
+import { isUserFacingError } from "@/lib/public-error";
 import type { MaintenanceTask, TaskPriority } from "@/types/maintenance";
 
 export interface TaskFormPrefill {
@@ -148,7 +149,7 @@ export function TaskFormSheet({
       onCreated(task);
       onOpenChange(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not create the task");
+      toast.error(isUserFacingError(error) ? error.message : "Could not create the task");
     } finally {
       setSaving(false);
     }

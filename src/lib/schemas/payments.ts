@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DARAJA_ENVIRONMENTS } from "@/lib/payments/methods";
-import { isValidE164 } from "@/lib/phone";
+import { isValidMobile } from "@/lib/phone";
 import { hex24 } from "./lease";
 
 /**
@@ -64,7 +64,7 @@ export type OwnerPaymentConfigInput = z.infer<typeof ownerPaymentConfigInput>;
 // The tenant supplies only the paying phone number; the charge amount is the
 // server-derived balance. E.164 keeps the value canonical for Daraja.
 export const mpesaInitiateInput = z.object({
-  phone: z.string().trim().refine(isValidE164, { message: "A valid phone number is required" }),
+  phone: z.string().trim().refine(isValidMobile, { message: "A valid phone number is required" }),
 });
 
 export const mpesaInitiateParams = z.object({ id: z.string().regex(hex24) });

@@ -26,7 +26,7 @@ export const PRIVACY: LegalDocs = {
         body: [
           [
             "Account details: name, email, mobile and WhatsApp numbers, role, user code, language and notification settings. Your password is stored only as a one-way hash.",
-            "National ID number, if you give it: stored encrypted and never shown to other users.",
+            "National ID or passport number, if you give it in Identity & verification (owners, property managers, developers and brokers give it to be verified): stored encrypted and never shown to other users.",
             "Owner, property manager and developer accounts: the verification documents you upload (such as ID, title deed, business registration or EARB licence), checked before your listings go public.",
             "Invoice details an owner or manager adds (business name, contact details, KRA PIN and logo), printed on the invoices and receipts their tenants get.",
             "Home and tenancy records: applications, leases, rent changes and renewals, invoices (with late fees and water readings), payments and receipts, deposits with any deductions, photos and disputes, move requests, complaints, maintenance tasks, and the photos and documents added to them.",
@@ -171,7 +171,7 @@ export const PRIVACY: LegalDocs = {
         body: [
           [
             "Maelezo ya akaunti: jina, barua pepe, nambari za simu na WhatsApp, jukumu, msimbo wa mtumiaji, lugha na mipangilio ya arifa. Nenosiri lako huhifadhiwa tu kama heshi ya njia moja.",
-            "Nambari ya kitambulisho cha taifa, ukiitoa: huhifadhiwa kwa usimbaji fiche na haionyeshwi kwa watumiaji wengine.",
+            "Nambari ya kitambulisho cha taifa au pasipoti, ukiitoa kwenye Utambulisho na uthibitishaji (wamiliki, wasimamizi wa mali, wasanidi na madalali huitoa ili kuthibitishwa): huhifadhiwa kwa usimbaji fiche na haionyeshwi kwa watumiaji wengine.",
             "Akaunti za wamiliki, wasimamizi wa mali na wasanidi: nyaraka za uthibitisho unazopakia (kama kitambulisho, hati miliki, usajili wa biashara au leseni ya EARB), hukaguliwa kabla matangazo yako hayajaonekana kwa umma.",
             "Maelezo ya ankara anayoongeza mmiliki au msimamizi (jina la biashara, mawasiliano, KRA PIN na nembo), huchapishwa kwenye ankara na risiti wanazopata wapangaji wao.",
             "Kumbukumbu za nyumba na upangaji: maombi, mikataba, mabadiliko na uhuishaji wa kodi, ankara (pamoja na faini za kuchelewa na usomaji wa maji), malipo na risiti, amana pamoja na makato, picha na pingamizi, maombi ya kuhama, malalamiko, kazi za matengenezo, na picha na nyaraka zilizoongezwa kwake.",
@@ -316,7 +316,7 @@ export const PRIVACY: LegalDocs = {
         body: [
           [
             "Faahfaahinta akoonka: magaca, iimaylka, lambarrada taleefanka iyo WhatsApp, doorka, koodhka isticmaalaha, luqadda iyo dejinta ogeysiisyada. Erayga sirta waxaa loo kaydiyaa oo keliya hash hal-dhinac ah.",
-            "Lambarka aqoonsiga qaranka, haddii aad bixiso: waxaa loo kaydiyaa si sir ah weligiisna lama tuso isticmaalayaasha kale.",
+            "Lambarka aqoonsiga qaranka ama baasaboorka, haddii aad ku bixiso Aqoonsiga iyo xaqiijinta (milkiilayaasha, maamulayaasha hantida, horumariyayaasha iyo dilaaliinta ayaa bixiya si loo xaqiijiyo): waxaa loo kaydiyaa si sir ah weligiisna lama tuso isticmaalayaasha kale.",
             "Akoonnada milkiilayaasha, maamulayaasha hantida iyo horumariyayaasha: dukumentiyada xaqiijinta ee aad soo geliso (sida aqoonsi, warqadda lahaanshaha, diiwaangelinta ganacsiga ama shatiga EARB), waxaa la hubiyaa ka hor inta aan liisaskaagu dadweynaha u muuqan.",
             "Faahfaahinta qaansheegta ee milkiile ama maamule ku daro (magaca ganacsiga, xiriirka, KRA PIN iyo astaanta), waxaa lagu daabacaa qaansheegyada iyo rasiidyada kiraystayaashoodu helaan.",
             "Diiwaannada guriga iyo kirada: codsiyada, heshiisyada, beddelka iyo cusboonaysiinta kirada, qaansheegyada (oo ay la socdaan ganaaxyada daahitaanka iyo akhrisyada biyaha), lacag bixinnada iyo rasiidyada, dammaanadaha iyo goyntooda, sawirada iyo diidmooyinka, codsiyada guuritaanka, cabashooyinka, hawlaha dayactirka, iyo sawirada iyo dukumentiyada lagu daray.",

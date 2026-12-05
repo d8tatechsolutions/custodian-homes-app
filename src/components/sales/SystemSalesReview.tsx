@@ -24,6 +24,7 @@ import { formatDate } from "@/lib/format";
 import { formatCurrency } from "@/lib/fx-math";
 import { useT } from "@/lib/i18n/client";
 import type { CheckReason } from "@/lib/listing-check/rules";
+import { isUserFacingError } from "@/lib/public-error";
 import type { OwnerSaleListing } from "@/lib/sales";
 import { SaleCommissionsPanel } from "./SaleCommissionsPanel";
 import { saleFetch } from "./sale-ui";
@@ -64,7 +65,7 @@ export function SystemSalesReview() {
       setRows(waiting.data ?? []);
       setLiveRows(live.data ?? []);
     } catch (error) {
-      toast.error(t(error instanceof Error ? error.message : "Could not load homes for sale"));
+      toast.error(t(isUserFacingError(error) ? error.message : "Could not load homes for sale"));
     } finally {
       setLoading(false);
     }
@@ -94,7 +95,7 @@ export function SystemSalesReview() {
       setDeciding(null);
       await load();
     } catch (error) {
-      toast.error(t(error instanceof Error ? error.message : "Could not save the decision"));
+      toast.error(t(isUserFacingError(error) ? error.message : "Could not save the decision"));
     } finally {
       setBusy(false);
     }

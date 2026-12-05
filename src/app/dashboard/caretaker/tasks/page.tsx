@@ -39,6 +39,7 @@ import { useTaskMutations, useTasks } from "@/hooks/use-tasks";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { isAccessNotice } from "@/lib/not-assigned";
+import { isUserFacingError } from "@/lib/public-error";
 import { matchesQuery } from "@/lib/search";
 
 const statusClass: Record<TaskStatus, string> = {
@@ -117,7 +118,7 @@ const CaretakerTasksPage = () => {
       setOpen(false);
       refetch();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to create task");
+      toast.error(isUserFacingError(err) ? err.message : "Failed to create task");
     }
   };
 
@@ -130,7 +131,7 @@ const CaretakerTasksPage = () => {
       toast.success(status === "done" ? "Task completed" : `Task moved to ${status}`);
       refetch();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to update task");
+      toast.error(isUserFacingError(err) ? err.message : "Failed to update task");
     }
   };
 
