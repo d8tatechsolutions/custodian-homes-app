@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import type { Role } from "@/lib/permissions";
-import { isValidE164, normalizeStoredPhone } from "@/lib/phone";
+import { isValidE164, isValidMobile, normalizeStoredPhone } from "@/lib/phone";
 import { withUserCodeRetry } from "@/lib/user-code";
 import { User } from "@/models/User";
 
@@ -14,6 +14,16 @@ export function normalizeContactPhone(value?: string | null): string {
   if (!trimmed) return "";
   const normalized = normalizeStoredPhone(trimmed);
   return isValidE164(normalized) ? normalized : "";
+}
+
+/**
+ * A number someone is entering now (sign-up, invites, new tenants): normalised,
+ * and "" unless it is a real mobile number for its country (decision
+ * 2026-12-05). Numbers already stored are read with `normalizeContactPhone`.
+ */
+export function normalizeNewPhone(value?: string | null): string {
+  const phone = normalizeContactPhone(value);
+  return phone && isValidMobile(phone) ? phone : "";
 }
 
 export type IdentityConflictKind = "missing-contact" | "invalid-phone" | "identity-conflict";
@@ -79,6 +89,17 @@ export async function resolveUserByContact(
     email ? User.findOne({ email }).lean() : Promise.resolve(null),
     phone ? User.findOne({ phone }).lean() : Promise.resolve(null),
   ]);
+  // A new number must be a real mobile; an account's number saved before the
+  // stricter check (2026-12-05) still finds that account.
+  if (phone && !byPhone && !isValidMobile(phone)) {
+    return {
+      ok: false,
+      email,
+      phone,
+      kind: "invalid-phone",
+      message: "Enter a valid mobile number with its country code",
+    };
+  }
 
   if (
     byEmail &&
@@ -111,9 +132,9 @@ export interface CreatePhoneOnlyAccountInput {
 }
 
 export async function createPhoneOnlyAccount(input: CreatePhoneOnlyAccountInput) {
-  const phone = normalizeContactPhone(input.phone);
+  const phone = normalizeNewPhone(input.phone);
   if (!phone) {
-    throw new Error("A valid E.164 phone number is required");
+    throw new Error("Enter a valid mobile number with its country code");
   }
 
   const plainPassword = crypto.randomBytes(12).toString("base64url");

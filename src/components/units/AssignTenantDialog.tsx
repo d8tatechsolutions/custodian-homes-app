@@ -28,7 +28,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { usePropertyTenants, useTenantMutations } from "@/hooks/use-tenants";
 import type { Unit } from "@/hooks/use-units";
 import { useT } from "@/lib/i18n/client";
-import { DEFAULT_COUNTRY, isValidE164, toE164 } from "@/lib/phone";
+import { DEFAULT_COUNTRY, isValidMobile, toE164 } from "@/lib/phone";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface Props {
   unit: Unit | null;
@@ -91,7 +92,7 @@ export function AssignTenantDialog({ unit, onClose, onAssigned }: Props) {
           setError("Name is required");
           return;
         }
-        if (fullPhone && !isValidE164(fullPhone)) {
+        if (fullPhone && !isValidMobile(fullPhone)) {
           setError("Enter a valid phone number");
           return;
         }
@@ -113,7 +114,7 @@ export function AssignTenantDialog({ unit, onClose, onAssigned }: Props) {
       onAssigned();
     } catch (err) {
       toast.error(t("Could not assign tenant"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     }
   };

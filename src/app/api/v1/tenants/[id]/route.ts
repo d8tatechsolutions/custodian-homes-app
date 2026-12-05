@@ -8,6 +8,7 @@ import { writeAuditEvent } from "@/lib/audit";
 import { connectToDatabase } from "@/lib/mongoose";
 import { asSoftDeleteModel } from "@/lib/mongoose-soft-delete";
 import { getTenantScope, requirePermission, tenantMatchesScope } from "@/lib/permissions";
+import { isValidMobile } from "@/lib/phone";
 import { normalizeContactEmail, normalizeContactPhone } from "@/lib/user-identity";
 import { Property } from "@/models/Property";
 import { TENANT_SAFE_FIELDS, Tenant } from "@/models/Tenant";
@@ -88,7 +89,10 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   if (!nextEmail && !nextPhone && !(tenant as { noAccount?: boolean }).noAccount) {
     return NextResponse.json({ error: "Email or phone is required" }, { status: 400 });
   }
-  if (parsed.data.phone?.trim() && !nextPhone) {
+  // A changed number must be a real mobile (decision 2026-12-05); one saved
+  // before the stricter check stays as it is until someone changes it.
+  const phoneChanged = nextPhone !== normalizeContactPhone(tenant.phone);
+  if (parsed.data.phone?.trim() && (!nextPhone || (phoneChanged && !isValidMobile(nextPhone)))) {
     return NextResponse.json(
       { error: "Enter a valid mobile number with its country code" },
       { status: 400 },

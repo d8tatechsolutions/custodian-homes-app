@@ -10,7 +10,7 @@ vi.mock("@/lib/mongoose", () => ({
 vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
 
 import { GET, PATCH } from "@/app/api/v1/users/me/route";
-import { decryptField, encryptField, isEncrypted } from "@/lib/crypto";
+import { encryptField } from "@/lib/crypto";
 
 const { user } = getModelStubs();
 
@@ -40,7 +40,7 @@ describe("GET /api/v1/users/me", () => {
     expect(res.status).toBe(401);
   });
 
-  it("returns the caller's contact and identity fields", async () => {
+  it("returns the caller's contact fields, never the ID number (it lives in Identity & verification)", async () => {
     user.findById.mockReturnValue(buildQuery(tenantDoc()));
     const res = await GET(buildRequest("/api/v1/users/me", { token: signToken(USER_ID) }));
     expect(res.status).toBe(200);
@@ -50,35 +50,15 @@ describe("GET /api/v1/users/me", () => {
       role: "tenant",
       phone: "+254712345678",
       whatsapp: "",
-      nationalId: "12345678",
     });
+    expect(body.data).not.toHaveProperty("nationalId");
   });
 
-  it("decrypts the stored national id for the owner", async () => {
-    user.findById.mockReturnValue(buildQuery(tenantDoc({ nationalId: encryptField("12345678") })));
+  it("never returns the ID number, even when one is stored encrypted", async () => {
+    user.findById.mockReturnValue(buildQuery(tenantDoc({ nationalId: encryptField("ZX998877") })));
     const res = await GET(buildRequest("/api/v1/users/me", { token: signToken(USER_ID) }));
     expect(res.status).toBe(200);
-    const body = await json(res);
-    expect(body.data).toMatchObject({ nationalId: "12345678" });
-  });
-
-  it("returns an empty national id (not an error) when it was encrypted under another key", async () => {
-    const original = process.env.FIELD_ENCRYPTION_KEY;
-    process.env.FIELD_ENCRYPTION_KEY = "b".repeat(64);
-    const foreign = encryptField("12345678");
-    process.env.FIELD_ENCRYPTION_KEY = "c".repeat(64);
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      user.findById.mockReturnValue(buildQuery(tenantDoc({ nationalId: foreign })));
-      const res = await GET(buildRequest("/api/v1/users/me", { token: signToken(USER_ID) }));
-      expect(res.status).toBe(200);
-      const body = await json(res);
-      expect(body.data).toMatchObject({ id: USER_ID, nationalId: "" });
-    } finally {
-      warn.mockRestore();
-      if (original === undefined) delete process.env.FIELD_ENCRYPTION_KEY;
-      else process.env.FIELD_ENCRYPTION_KEY = original;
-    }
+    expect(JSON.stringify(await json(res))).not.toContain("ZX998877");
   });
 });
 
@@ -119,8 +99,9 @@ describe("PATCH /api/v1/users/me", () => {
     expect(res.status).toBe(400);
   });
 
-  it("updates the contact fields and normalises the national id", async () => {
+  it("updates the contact fields and ignores an ID number (changed only in Identity & verification)", async () => {
     user.findById
+      .mockReturnValueOnce(buildQuery(tenantDoc()))
       .mockReturnValueOnce(buildQuery(tenantDoc()))
       .mockReturnValueOnce(
         buildQuery(tenantDoc({ phone: "+254733111222", whatsapp: "+254733111222" })),
@@ -147,8 +128,50 @@ describe("PATCH /api/v1/users/me", () => {
       phone: "+254733111222",
       whatsapp: "+254733111222",
     });
-    expect(isEncrypted(update.$set.nationalId)).toBe(true);
-    expect(decryptField(update.$set.nationalId)).toBe("12345678");
+    expect(update.$set).not.toHaveProperty("nationalId");
+  });
+
+  it("400 for a new number with a digit too many (decision 2026-12-05)", async () => {
+    user.findById.mockReturnValue(buildQuery(tenantDoc()));
+    const res = await PATCH(
+      buildRequest("/api/v1/users/me", {
+        method: "PATCH",
+        token: signToken(USER_ID),
+        body: { phone: "+2547123456789" },
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect((await json(res)).error).toBe("Enter a valid mobile number with its country code");
+    expect(user.updateOne).not.toHaveBeenCalled();
+  });
+
+  it("a number saved before the stricter check doesn't stop other changes saving", async () => {
+    user.findById.mockReturnValue(buildQuery(tenantDoc({ phone: "+2547123456789" })));
+    const res = await PATCH(
+      buildRequest("/api/v1/users/me", {
+        method: "PATCH",
+        token: signToken(USER_ID),
+        body: { name: "Amina Otieno", phone: "+2547123456789", whatsapp: "" },
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(user.updateOne).toHaveBeenCalled();
+  });
+
+  it("409 (not a 500) when another account already has the mobile number", async () => {
+    user.findById.mockReturnValue(buildQuery(tenantDoc()));
+    user.updateOne.mockRejectedValueOnce(
+      Object.assign(new Error("E11000 duplicate key"), { code: 11000, keyPattern: { phone: 1 } }),
+    );
+    const res = await PATCH(
+      buildRequest("/api/v1/users/me", {
+        method: "PATCH",
+        token: signToken(USER_ID),
+        body: { phone: "+254733111222" },
+      }),
+    );
+    expect(res.status).toBe(409);
+    expect((await json(res)).error).toBe("This mobile number is already used by another account");
   });
 
   it("allows clearing the WhatsApp number to fall back to mobile", async () => {

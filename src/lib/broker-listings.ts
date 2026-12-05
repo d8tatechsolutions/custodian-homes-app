@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { AUTO_REVIEWER, type CheckReason } from "@/lib/listing-check/rules";
 import { listerView } from "@/lib/listing-check/subjects";
-import { isValidE164 } from "@/lib/phone";
+import { isValidMobile } from "@/lib/phone";
 import {
   BROKER_LISTING_LIFETIME_DAYS,
   type BrokerListingStatus,
@@ -92,7 +92,7 @@ export function submissionProblems(
   }
   if (!doc.mandateDocument?.url) problems.push("Upload the owner's mandate letter");
   if (!doc.ownerContact?.name) problems.push("Enter the owner's name");
-  if (!doc.ownerContact?.phone || !isValidE164(doc.ownerContact.phone)) {
+  if (!doc.ownerContact?.phone || !isValidMobile(doc.ownerContact.phone)) {
     problems.push("Enter the owner's phone with its country code");
   }
   if (!doc.exactLocation?.address) problems.push("Enter the exact address");

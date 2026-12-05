@@ -1,17 +1,18 @@
 import bcrypt from "bcryptjs";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { readJsonBody } from "@/app/api/v1/_helpers";
-import { decryptFieldOrEmpty, encryptField } from "@/lib/crypto";
+import { isDuplicateKeyError, readJsonBody } from "@/app/api/v1/_helpers";
 import { connectToDatabase } from "@/lib/mongoose";
 import { authenticate, requirePermission } from "@/lib/permissions";
-import { normalizeNationalId } from "@/lib/phone";
+import { isValidMobile } from "@/lib/phone";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
 import { profileUpdate } from "@/lib/schemas";
 import { issueSession } from "@/lib/session";
 import { User } from "@/models/User";
 
-const PROFILE_FIELDS = "name email role phone whatsapp nationalId userCode";
+// The ID number is not part of the profile: it lives in Identity & verification
+// (`/api/v1/users/me/kyc`, decision 2026-12-05).
+const PROFILE_FIELDS = "name email role phone whatsapp userCode";
 
 interface ProfileDoc {
   _id: unknown;
@@ -20,7 +21,6 @@ interface ProfileDoc {
   role?: string;
   phone?: string;
   whatsapp?: string;
-  nationalId?: string;
   userCode?: string;
 }
 
@@ -32,12 +32,11 @@ function serialize(user: ProfileDoc) {
     role: user.role ?? "",
     phone: user.phone ?? "",
     whatsapp: user.whatsapp ?? "",
-    nationalId: decryptFieldOrEmpty(user.nationalId ?? ""),
     userCode: user.userCode ?? "",
   };
 }
 
-/** The authenticated user's own contact + identity details. */
+/** The authenticated user's own contact details. */
 export async function GET(request: NextRequest) {
   const authError = await requirePermission(request, "settings:read");
   if (authError) return authError;
@@ -54,7 +53,12 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({ data: serialize(user) });
 }
 
-/** Updates the authenticated user's own contact + identity details. */
+function isDuplicatePhone(error: unknown): boolean {
+  const keyPattern = (error as { keyPattern?: Record<string, unknown> }).keyPattern;
+  return isDuplicateKeyError(error) && Boolean(keyPattern && "phone" in keyPattern);
+}
+
+/** Updates the authenticated user's own contact details. */
 export async function PATCH(request: NextRequest) {
   const limit = await rateLimit(request, { windowMs: 60_000, limit: 20 });
   if (limit instanceof NextResponse) return limit;
@@ -101,25 +105,52 @@ export async function PATCH(request: NextRequest) {
     passwordChosen = true;
   }
 
+  // A new or changed number must be a real mobile for its country (decision
+  // 2026-12-05). A number saved before that check stays as it is, so saving
+  // only a new name never fails because of it.
+  const newNumbers = [parsed.data.phone, parsed.data.whatsapp].filter((value): value is string =>
+    Boolean(value),
+  );
+  if (newNumbers.length > 0) {
+    const current = await User.findById(auth.userId)
+      .select("phone whatsapp")
+      .lean<{ phone?: string; whatsapp?: string }>();
+    const kept = new Set([current?.phone ?? "", current?.whatsapp ?? ""].filter(Boolean));
+    if (newNumbers.some((value) => !kept.has(value) && !isValidMobile(value))) {
+      return NextResponse.json(
+        { error: "Enter a valid mobile number with its country code" },
+        { status: 400 },
+      );
+    }
+  }
+
   const set: Record<string, string | Date> = {};
   if (parsed.data.name !== undefined) set.name = parsed.data.name;
   if (parsed.data.phone !== undefined) set.phone = parsed.data.phone;
   if (parsed.data.whatsapp !== undefined) set.whatsapp = parsed.data.whatsapp;
-  if (parsed.data.nationalId !== undefined) {
-    set.nationalId = encryptField(normalizeNationalId(parsed.data.nationalId));
-  }
   if (passwordChosen && parsed.data.password !== undefined) {
     set.passwordHash = await bcrypt.hash(parsed.data.password, 12);
     set.passwordSetAt = new Date();
   }
 
   if (Object.keys(set).length > 0) {
-    await User.updateOne(
-      { _id: auth.userId },
-      passwordChosen
-        ? { $set: set, $unset: { passwordSetupUntil: 1 }, $inc: { tokenVersion: 1 } }
-        : { $set: set },
-    );
+    try {
+      await User.updateOne(
+        { _id: auth.userId },
+        passwordChosen
+          ? { $set: set, $unset: { passwordSetupUntil: 1 }, $inc: { tokenVersion: 1 } }
+          : { $set: set },
+      );
+    } catch (error) {
+      // Another account already has this mobile number (unique index): say so, not a 500.
+      if (isDuplicatePhone(error)) {
+        return NextResponse.json(
+          { error: "This mobile number is already used by another account" },
+          { status: 409 },
+        );
+      }
+      throw error;
+    }
   }
 
   const user = (await User.findById(auth.userId)

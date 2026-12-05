@@ -146,7 +146,31 @@ describe("createPhoneOnlyAccount", () => {
   it("rejects an invalid phone", async () => {
     await expect(
       createPhoneOnlyAccount({ role: "tenant", name: "Bad", phone: "not-a-phone" }),
-    ).rejects.toThrow("valid E.164");
+    ).rejects.toThrow("Enter a valid mobile number with its country code");
     expect(user.create).not.toHaveBeenCalled();
+  });
+
+  it("refuses a number with a digit too many (decision 2026-12-05)", async () => {
+    await expect(
+      createPhoneOnlyAccount({ role: "tenant", name: "Bad", phone: "+2547123456789" }),
+    ).rejects.toThrow("Enter a valid mobile number with its country code");
+    expect(user.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("resolveUserByContact — numbers saved before the stricter check", () => {
+  beforeEach(() => resetModelStubs());
+  it("a new number that is not a real mobile is refused", async () => {
+    user.findOne.mockReturnValue(buildQuery(null));
+    const result = await resolveUserByContact({ phone: "+2547123456789" });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.kind).toBe("invalid-phone");
+  });
+
+  it("an account's older number still finds that account", async () => {
+    user.findOne.mockReturnValue(buildQuery(leanUser({ phone: "+2547123456789" })));
+    const result = await resolveUserByContact({ phone: "+2547123456789" });
+    expect(result.ok).toBe(true);
   });
 });

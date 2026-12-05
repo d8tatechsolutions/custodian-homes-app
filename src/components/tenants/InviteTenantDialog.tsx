@@ -18,7 +18,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { type Tenant, useTenantMutations } from "@/hooks/use-tenants";
 import { useT } from "@/lib/i18n/client";
-import { DEFAULT_COUNTRY, isValidE164, parsePhone, toE164 } from "@/lib/phone";
+import { DEFAULT_COUNTRY, isValidMobile, parsePhone, toE164 } from "@/lib/phone";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface Props {
   tenant: Tenant | null;
@@ -60,7 +61,7 @@ export function InviteTenantDialog({ tenant, onClose, onInvited }: Props) {
       setError("Enter a valid email");
       return;
     }
-    if (fullPhone && !isValidE164(fullPhone)) {
+    if (fullPhone && !isValidMobile(fullPhone)) {
       setError("Enter a valid phone number");
       return;
     }
@@ -86,7 +87,7 @@ export function InviteTenantDialog({ tenant, onClose, onInvited }: Props) {
       onInvited({ phone: fullPhone, temporaryPassword: result.temporaryPassword });
     } catch (err) {
       toast.error(t("Could not send the invitation"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     }
   };

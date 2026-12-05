@@ -25,7 +25,8 @@ import {
 } from "@/components/ui/select";
 import { useUserInvites } from "@/hooks/use-user-invites";
 import { useT } from "@/lib/i18n/client";
-import { DEFAULT_COUNTRY, formatPhone, isValidE164, toE164 } from "@/lib/phone";
+import { DEFAULT_COUNTRY, formatPhone, isValidMobile, toE164 } from "@/lib/phone";
+import { isUserFacingError } from "@/lib/public-error";
 
 const ROLE_LABELS: Record<string, string> = {
   tenant: "Tenant",
@@ -60,7 +61,7 @@ export const UserInviteCard = ({ onCreated }: { onCreated?: () => void } = {}) =
     } else if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       next.email = "Enter a valid email";
     }
-    if (nationalPhone.trim() && !isValidE164(phone)) {
+    if (nationalPhone.trim() && !isValidMobile(phone)) {
       next.phone = "Enter a valid phone number";
     }
     if ((role === "caretaker" || role === "custodian") && !ownerId.trim()) {
@@ -101,7 +102,7 @@ export const UserInviteCard = ({ onCreated }: { onCreated?: () => void } = {}) =
       onCreated?.();
     } catch (err) {
       toast.error(t("Could not create user"), {
-        description: err instanceof Error ? err.message : undefined,
+        description: isUserFacingError(err) ? err.message : undefined,
       });
     }
   };

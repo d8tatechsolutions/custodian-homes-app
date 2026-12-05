@@ -52,7 +52,8 @@ import {
   isOpenInvoiceStatus,
 } from "@/lib/invoicing";
 import { manualMethodRequiresReference } from "@/lib/payments/methods";
-import { COUNTRIES, DEFAULT_COUNTRY, isValidE164, toE164 } from "@/lib/phone";
+import { COUNTRIES, DEFAULT_COUNTRY, isValidMobile, toE164 } from "@/lib/phone";
+import { isUserFacingError } from "@/lib/public-error";
 import { matchesQuery } from "@/lib/search";
 import type { Invoice } from "@/types/invoicing";
 
@@ -110,7 +111,7 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
           });
         }
       } catch (err) {
-        const message = err instanceof Error ? err.message : "Something went wrong";
+        const message = isUserFacingError(err) ? err.message : "Something went wrong";
         toast.error(t("Could not verify payment"), { description: message });
       } finally {
         window.history.replaceState({}, "", window.location.pathname);
@@ -150,7 +151,7 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
       setPaying(null);
       refetch();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : "Something went wrong";
       toast.error(t("Could not mark invoice as paid"), { description: message });
     }
   };
@@ -160,7 +161,7 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
       await initiatePay(invoice._id);
       // initiatePay redirects the browser to the Paystack checkout on success.
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : "Something went wrong";
       toast.error(t("Could not start online payment"), { description: message });
     }
   };
@@ -214,7 +215,7 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
   const handlePayMpesa = async () => {
     if (!mpesaInvoice) return;
     const phone = toE164(mpesaDial, mpesaNational);
-    if (!isValidE164(phone)) {
+    if (!isValidMobile(phone)) {
       toast.error(t("Enter a valid phone number"), {
         description: t("Use the number registered to your M-Pesa account."),
       });
@@ -225,7 +226,7 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
       setMpesaPhase("waiting");
       void pollMpesa(result.reference);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : "Something went wrong";
       toast.error(t("Could not start M-Pesa payment"), { description: message });
     }
   };

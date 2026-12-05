@@ -1,3 +1,5 @@
+import { isValidPhoneNumber as isValidMobileNumber } from "libphonenumber-js/mobile";
+
 /**
  * Phone-number and identity helpers.
  *
@@ -61,8 +63,28 @@ export function toE164(dial: string, national: string): string {
   return `${prefix}${digits}`;
 }
 
+/**
+ * The shape of a stored number only (+ and 7–15 digits). Use it to read numbers
+ * already saved (sign-in lookups, profile completeness); for a number someone
+ * enters or changes, use {@link isValidMobile}.
+ */
 export function isValidE164(value: string): boolean {
   return E164_PATTERN.test(value);
+}
+
+/**
+ * A real mobile number for its country (decision 2026-12-05): checked against
+ * the numbering plans Android and WhatsApp use (libphonenumber), so a Kenyan
+ * number must be +254 7xx… or 1xx… with exactly 9 digits after +254. Too many
+ * or too few digits and landlines are refused.
+ */
+export function isValidMobile(value: string): boolean {
+  if (!E164_PATTERN.test(value)) return false;
+  try {
+    return isValidMobileNumber(value);
+  } catch {
+    return false;
+  }
 }
 
 /**
