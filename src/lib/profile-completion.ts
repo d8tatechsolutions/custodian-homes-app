@@ -4,14 +4,15 @@ export interface ProfileCompletenessCandidate {
   name?: string | null;
   email?: string | null;
   phone?: string | null;
-  nationalId?: string | null;
 }
 
 /**
  * Checks whether a user account has filled in essential profile fields:
  * - A real name (non-empty, and not simply matching the email address)
  * - A valid mobile phone in E.164 format
- * - A non-empty national ID
+ *
+ * The ID number is not needed here: it is given in Identity & verification,
+ * and only to be verified (decision 2026-12-05).
  */
 export function isProfileComplete(user: ProfileCompletenessCandidate | null | undefined): boolean {
   if (!user) return false;
@@ -24,11 +25,6 @@ export function isProfileComplete(user: ProfileCompletenessCandidate | null | un
 
   const phone = user.phone?.trim() ?? "";
   if (!phone || !isValidE164(phone)) {
-    return false;
-  }
-
-  const nationalId = user.nationalId?.trim() ?? "";
-  if (!nationalId) {
     return false;
   }
 

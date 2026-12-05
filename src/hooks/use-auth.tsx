@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { isInstalledApp } from "@/lib/device";
+import { isUserFacingError } from "@/lib/public-error";
 import type { Role, SignupChoice } from "@/lib/roles";
 import { APP_MODE_HEADER } from "@/lib/session-constants";
 
@@ -24,8 +25,6 @@ export interface AuthUser {
   phone?: string;
   /** WhatsApp number in E.164 form; empty means "same as phone". */
   whatsapp?: string;
-  /** National ID number (PII — never exposed outside the owner's own session). */
-  nationalId?: string;
   /** Non-secret account identifier (`CXXXXXX`); shown as plain text, never masked. */
   userCode?: string;
   /** Saved language ("en" | "sw" | "so"), applied to this browser on sign-in. */
@@ -73,7 +72,6 @@ export interface ProfilePatch {
   name?: string;
   phone?: string;
   whatsapp?: string;
-  nationalId?: string;
   password?: string;
 }
 
@@ -93,7 +91,7 @@ interface AuthContextValue {
     email: string,
     password: string,
     role: SignupChoice,
-    details: { phone: string; nationalId: string },
+    details: { phone: string },
   ) => Promise<void>;
   resendVerification: (email: string) => Promise<void>;
   updateProfile: (patch: ProfilePatch) => Promise<boolean>;
@@ -264,7 +262,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // The page shows the "check your inbox" panel for unconfirmed accounts,
       // and the code step for two-step sign-in.
       if (!isNotVerified(err) && !(err instanceof TwoFactorStep)) {
-        const message = err instanceof Error ? err.message : "Sign in failed";
+        const message = isUserFacingError(err) ? err.message : "Sign in failed";
         toast.error("Sign in failed", { description: message });
       }
       throw err;
@@ -301,7 +299,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     email: string,
     password: string,
     role: SignupChoice,
-    details: { phone: string; nationalId: string },
+    details: { phone: string },
   ) => once("signup", () => signUpNow(name, email, password, role, details));
 
   const signUpNow = async (
@@ -309,7 +307,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     email: string,
     password: string,
     role: SignupChoice,
-    details: { phone: string; nationalId: string },
+    details: { phone: string },
   ) => {
     try {
       const res = await fetch("/api/auth", {
@@ -322,7 +320,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           password,
           role,
           phone: details.phone,
-          nationalId: details.nationalId,
         }),
       });
       if (!res.ok) {
@@ -333,7 +330,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       toast.success("Check your inbox");
     } catch (err) {
       if (!isNotVerified(err)) {
-        const message = err instanceof Error ? err.message : "Sign up failed";
+        const message = isUserFacingError(err) ? err.message : "Sign up failed";
         toast.error("Sign up failed", { description: message });
       }
       throw err;
@@ -355,7 +352,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
       toast.success("Check your inbox");
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to resend verification email";
+      const message = isUserFacingError(err) ? err.message : "Failed to resend verification email";
       toast.error("Resend failed", { description: message });
       throw err;
     }
@@ -379,7 +376,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       toast.success("Profile updated");
       return true;
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to update profile";
+      const message = isUserFacingError(err) ? err.message : "Failed to update profile";
       toast.error("Update failed", { description: message });
       return false;
     }

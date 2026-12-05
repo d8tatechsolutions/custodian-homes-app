@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { AuthUser, ProfilePatch } from "@/hooks/use-auth";
 import { useT } from "@/lib/i18n/client";
-import { DEFAULT_COUNTRY, normalizeNationalId, parsePhone, toE164 } from "@/lib/phone";
+import { DEFAULT_COUNTRY, isValidMobile, parsePhone, toE164 } from "@/lib/phone";
 
 interface AccountDetailsFormProps {
   user: AuthUser | null;
@@ -19,8 +19,9 @@ interface AccountDetailsFormProps {
 }
 
 /**
- * Editable contact + identity details for the signed-in account: mobile number
- * (with country code), an optional separate WhatsApp number, and a national ID.
+ * Editable contact details for the signed-in account: name, mobile number (with
+ * country code) and an optional separate WhatsApp number. The ID number is in
+ * Settings, Identity & verification (decision 2026-12-05).
  */
 export const AccountDetailsForm = ({
   user,
@@ -33,7 +34,6 @@ export const AccountDetailsForm = ({
   const [sameWhatsapp, setSameWhatsapp] = useState(true);
   const [waDial, setWaDial] = useState(DEFAULT_COUNTRY.dial);
   const [waNational, setWaNational] = useState("");
-  const [nationalId, setNationalId] = useState(user?.nationalId ?? "");
   const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const t = useT();
@@ -45,7 +45,6 @@ export const AccountDetailsForm = ({
     const phone = parsePhone(user.phone ?? "");
     const whatsapp = parsePhone(user.whatsapp ?? "");
     setName(user.name ?? "");
-    setNationalId(user.nationalId ?? "");
     setDial(phone?.country.dial ?? DEFAULT_COUNTRY.dial);
     setNational(phone?.national ?? "");
     setSameWhatsapp(!user.whatsapp);
@@ -53,15 +52,26 @@ export const AccountDetailsForm = ({
     setWaNational(whatsapp?.national ?? "");
   }, [user]);
 
+  // A number must be a real mobile for its country (decision 2026-12-05). One
+  // saved before that check is flagged but doesn't stop other changes saving.
+  const mobile = toE164(dial, national);
+  const whatsappNumber = sameWhatsapp ? "" : toE164(waDial, waNational);
+  const looksWrong = (value: string) => value !== "" && !isValidMobile(value);
+  const isNew = (value: string) =>
+    value !== (user?.phone ?? "") && value !== (user?.whatsapp ?? "");
+  const mobileWrong = looksWrong(mobile);
+  const whatsappWrong = looksWrong(whatsappNumber);
+  const blocked = (mobileWrong && isNew(mobile)) || (whatsappWrong && isNew(whatsappNumber));
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (blocked) return;
     setSaving(true);
     try {
       await onSave({
         name: name.trim(),
-        phone: toE164(dial, national),
-        whatsapp: sameWhatsapp ? "" : toE164(waDial, waNational),
-        nationalId: normalizeNationalId(nationalId),
+        phone: mobile,
+        whatsapp: whatsappNumber,
         ...(canSetPassword && password ? { password } : {}),
       });
     } finally {
@@ -90,12 +100,20 @@ export const AccountDetailsForm = ({
             inputMode="tel"
             placeholder="712 345 678"
             value={national}
+            aria-invalid={mobileWrong || undefined}
+            aria-describedby="profile-mobile-note"
             onChange={(event) => setNational(event.target.value)}
           />
         </div>
-        <p className="text-xs text-muted-foreground">
-          {t("Include the country code — it is selected for you and saved with the number.")}
-        </p>
+        {mobileWrong ? (
+          <p id="profile-mobile-note" className="text-xs text-destructive">
+            {t("This number doesn't look right. Check the country code and the number of digits.")}
+          </p>
+        ) : (
+          <p id="profile-mobile-note" className="text-xs text-muted-foreground">
+            {t("Include the country code — it is selected for you and saved with the number.")}
+          </p>
+        )}
       </div>
 
       <div className="space-y-1.5">
@@ -111,22 +129,16 @@ export const AccountDetailsForm = ({
               inputMode="tel"
               placeholder="712 345 678"
               value={waNational}
+              aria-invalid={whatsappWrong || undefined}
               onChange={(event) => setWaNational(event.target.value)}
             />
           </div>
         )}
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="national-id">{t("National ID number")}</Label>
-        <Input
-          id="national-id"
-          value={nationalId}
-          onChange={(event) => setNationalId(event.target.value)}
-        />
-        <p className="text-xs text-muted-foreground">
-          {t("Your ID is private to your account and never shown to other users.")}
-        </p>
+        {whatsappWrong ? (
+          <p className="text-xs text-destructive">
+            {t("This number doesn't look right. Check the country code and the number of digits.")}
+          </p>
+        ) : null}
       </div>
 
       {canSetPassword && (
@@ -146,7 +158,11 @@ export const AccountDetailsForm = ({
       )}
 
       <div className="pt-1">
-        <Button type="submit" className="w-full rounded-full sm:w-auto" disabled={saving}>
+        <Button
+          type="submit"
+          className="w-full rounded-full sm:w-auto"
+          disabled={saving || blocked}
+        >
           <Save className="h-4 w-4" />
           {t(saving ? "Saving…" : "Save changes")}
         </Button>

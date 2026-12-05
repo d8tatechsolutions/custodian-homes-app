@@ -1,4 +1,5 @@
 import { getAppUrl } from "@/lib/brand";
+import { decryptFieldOrEmpty } from "@/lib/crypto";
 import { escapeHtml } from "@/lib/email";
 import { connectToDatabase } from "@/lib/mongoose";
 import { notifyUser } from "@/lib/notifications";
@@ -39,6 +40,8 @@ export interface VerificationView {
   reviewedAt: string | null;
   note: string;
   missing: string[][];
+  /** The ID number is given in Identity & verification; sending needs it (decision 2026-12-05). */
+  idNumberAdded: boolean;
 }
 
 type UserVerificationDoc = {
@@ -47,6 +50,7 @@ type UserVerificationDoc = {
   email?: string;
   role?: string;
   accountType?: string;
+  nationalId?: string;
   verification?: {
     status?: VerificationStatus;
     legalName?: string;
@@ -81,13 +85,14 @@ export function verificationView(user: UserVerificationDoc): VerificationView {
     reviewedAt: iso(v.reviewedAt),
     note: v.note ?? "",
     missing: missingDocuments(accountType, documents),
+    idNumberAdded: Boolean(decryptFieldOrEmpty(user.nationalId ?? "").trim()),
   };
 }
 
 async function loadOwnerAccount(userId: string): Promise<UserVerificationDoc> {
   await connectToDatabase();
   const user = (await User.findById(userId)
-    .select("name email role accountType verification")
+    .select("name email role accountType nationalId verification")
     .lean()) as UserVerificationDoc | null;
   if (user?.role !== "admin") throw new VerificationError("Not found", 404);
   return user;
@@ -136,6 +141,12 @@ export async function saveVerification(
     }
     if (!input.legalName.trim()) {
       throw new VerificationError("Enter your full legal or business name.", 400);
+    }
+    if (!decryptFieldOrEmpty(user.nationalId ?? "").trim()) {
+      throw new VerificationError(
+        "Add your ID number in Identity & verification first, then send.",
+        400,
+      );
     }
     if (accountType === "manager" && !input.earbNumber?.trim()) {
       throw new VerificationError("Enter your EARB registration number.", 400);
@@ -234,7 +245,7 @@ export async function decideVerification(input: {
     data: {
       eventId: `${input.userId}:${now.getTime()}:${input.approve ? "verified" : "rejected"}`,
     },
-    link: "/dashboard/admin/settings/verification",
+    link: "/dashboard/admin/settings/kyc/documents",
     channels: ["in-app", "email"],
     email: {
       subjectPrefix: input.approve ? "Your account is verified" : "Verification not approved",
@@ -246,16 +257,20 @@ export async function decideVerification(input: {
       text: input.approve
         ? "Custodian Homes verified your account. Your listings can now go public."
         : `Custodian Homes could not verify your account. ${note}`,
-      linkUrl: `${getAppUrl()}/dashboard/admin/settings/verification`,
+      linkUrl: `${getAppUrl()}/dashboard/admin/settings/kyc/documents`,
     },
   });
 }
 
-/** The queue for Custodian Homes: pending first, then recent decisions. */
+/**
+ * The queue for Custodian Homes: pending first, then recent decisions. System
+ * administrators only (the route checks): it carries the ID number, so the
+ * reviewer can match it against the ID document.
+ */
 export async function verificationQueue(status: VerificationStatus) {
   await connectToDatabase();
   const rows = (await User.find({ role: "admin", "verification.status": status })
-    .select("name email phone accountType verification createdAt")
+    .select("name email phone accountType nationalId verification createdAt")
     .sort({ "verification.submittedAt": 1 })
     .limit(200)
     .lean()) as (UserVerificationDoc & { phone?: string; createdAt?: Date })[];
@@ -265,6 +280,7 @@ export async function verificationQueue(status: VerificationStatus) {
     email: row.email ?? "",
     phone: row.phone ?? "",
     joinedAt: iso(row.createdAt),
+    idNumber: decryptFieldOrEmpty(row.nationalId ?? ""),
     ...verificationView(row),
   }));
 }

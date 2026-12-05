@@ -253,7 +253,7 @@ export async function publishDevelopment(id: string, developerId: string): Promi
     throw new DevelopmentError("This project was handed over.", 409);
   if (!(await ownerCanPublish(developerId))) {
     throw new DevelopmentError(
-      "Verify your account before anything goes public. Send your documents in Settings, Verification.",
+      "Verify your account before anything goes public. Send your documents in Settings, Identity & verification.",
       403,
     );
   }

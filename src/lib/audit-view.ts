@@ -166,6 +166,8 @@ const ACTION_LABELS: Record<string, string> = {
   "user.invited": "Person invited",
   "user.role_changed": "Role changed",
   "user.status_changed": "Account activated or deactivated",
+  "user.id_number_changed": "ID number changed",
+  "user.id_number_removed": "ID number removed",
   "assignment.grant": "Access granted",
   "assignment.accept": "Access accepted",
   "assignment.revoke": "Access removed",

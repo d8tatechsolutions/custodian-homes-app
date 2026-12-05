@@ -48,6 +48,7 @@ import { PURPOSE_LABELS, UNIT_PURPOSES, type UnitPurpose } from "@/lib/domain-en
 import { useT } from "@/lib/i18n/client";
 import { mergeImageUrls } from "@/lib/images";
 import { propertyTypeLabel } from "@/lib/property-types";
+import { isUserFacingError } from "@/lib/public-error";
 import { statusLabel } from "@/lib/status-labels";
 import { useUploadThing } from "@/lib/uploadthing";
 import { cn } from "@/lib/utils";
@@ -119,7 +120,9 @@ export const PropertyDialog = ({
     },
     onUploadError: (error) => {
       setUploadProgress(0);
-      toast.error(t("Image upload failed"), { description: error.message });
+      toast.error(t("Image upload failed"), {
+        description: isUserFacingError(error) ? error.message : undefined,
+      });
     },
   });
 
@@ -283,7 +286,7 @@ export const PropertyDialog = ({
         if (saved?.verificationRequired) {
           toast.info(t("Saved, not published yet"), {
             description: t(
-              "Verify your account before anything goes public. Send your documents in Settings, Verification.",
+              "Verify your account before anything goes public. Send your documents in Settings, Identity & verification.",
             ),
           });
         } else if (saved && values.published && !saved.published) {
@@ -303,7 +306,7 @@ export const PropertyDialog = ({
       onSuccess?.();
       onOpenChange(false);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : "Something went wrong";
       toast.error(mode === "create" ? "Could not create property" : "Could not update property", {
         description: message,
       });

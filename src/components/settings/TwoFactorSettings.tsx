@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 
 interface Status {
   enabled: boolean;
@@ -53,7 +54,7 @@ export function TwoFactorSettings() {
       if (!res.ok) throw new Error(json.error || "Could not save");
       return json.data ?? {};
     } catch (err) {
-      toast.error(t(err instanceof Error ? err.message : "Could not save"));
+      toast.error(t(isUserFacingError(err) ? err.message : "Could not save"));
       return null;
     } finally {
       setBusy(false);

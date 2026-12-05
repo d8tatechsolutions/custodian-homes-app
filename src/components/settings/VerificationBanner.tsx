@@ -54,7 +54,7 @@ export function VerificationBanner() {
       </div>
       {!pending && (
         <Button asChild className="shrink-0 rounded-full">
-          <Link href="/dashboard/admin/settings/verification">
+          <Link href="/dashboard/admin/settings/kyc/documents">
             <T>{"Send documents"}</T>
           </Link>
         </Button>

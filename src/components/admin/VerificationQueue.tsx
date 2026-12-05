@@ -10,6 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { isUserFacingError } from "@/lib/public-error";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/role-labels";
 import { DOCUMENT_LABELS, type VerificationDocumentKind } from "@/lib/verification";
 
@@ -18,6 +19,8 @@ interface Row {
   name: string;
   email: string;
   phone: string;
+  /** From Identity & verification; to match against the ID document. */
+  idNumber: string;
   joinedAt: string | null;
   status: string;
   accountType: string;
@@ -74,7 +77,7 @@ export function VerificationQueue() {
       await load();
     } catch (err) {
       toast.error(t("Could not save the decision"), {
-        description: err instanceof Error ? t(err.message) : undefined,
+        description: isUserFacingError(err) ? t(err.message) : undefined,
       });
     } finally {
       setBusy("");
@@ -121,6 +124,10 @@ export function VerificationQueue() {
                 </Badge>
               </div>
               <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="inline text-muted-foreground">{t("ID number")}: </dt>
+                  <dd className="inline font-mono">{row.idNumber || t("Not given")}</dd>
+                </div>
                 {row.registrationNumber ? (
                   <div>
                     <dt className="inline text-muted-foreground">

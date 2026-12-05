@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 import { InstallAppSettings } from "@/components/settings/InstallAppSettings";
 import { InvoiceDetailsSettings } from "@/components/settings/InvoiceDetailsSettings";
+import { KycIndex } from "@/components/settings/kyc/KycViews";
 import {
   LanguageSection,
   NotificationsSection,
@@ -17,7 +18,6 @@ import {
   type SettingsRole,
   type SettingsSectionKey,
 } from "@/components/settings/settings-config";
-import { VerificationSettings } from "@/components/settings/VerificationSettings";
 
 function Body({ role, section }: { role: SettingsRole; section: SettingsSectionKey }) {
   switch (section) {
@@ -37,8 +37,8 @@ function Body({ role, section }: { role: SettingsRole; section: SettingsSectionK
       return <PaymentsSection />;
     case "team":
       return <TeamSection />;
-    case "verification":
-      return <VerificationSettings />;
+    case "kyc":
+      return <KycIndex role={role} />;
     case "app":
       return <InstallAppSettings />;
     case "invoice":

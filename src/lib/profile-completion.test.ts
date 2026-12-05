@@ -13,7 +13,6 @@ describe("isProfileComplete", () => {
         email: "tenant@home.co",
         name: "",
         phone: "+254712345678",
-        nationalId: "12345678",
       }),
     ).toBe(false);
   });
@@ -24,7 +23,6 @@ describe("isProfileComplete", () => {
         email: "custodian@home.co",
         name: "custodian@home.co",
         phone: "+254712345678",
-        nationalId: "12345678",
       }),
     ).toBe(false);
 
@@ -33,7 +31,6 @@ describe("isProfileComplete", () => {
         email: "Custodian@Home.co",
         name: "custodian@home.co",
         phone: "+254712345678",
-        nationalId: "12345678",
       }),
     ).toBe(false);
   });
@@ -44,7 +41,6 @@ describe("isProfileComplete", () => {
         email: "tenant@home.co",
         name: "Tenant Name",
         phone: "",
-        nationalId: "12345678",
       }),
     ).toBe(false);
 
@@ -53,48 +49,16 @@ describe("isProfileComplete", () => {
         email: "tenant@home.co",
         name: "Tenant Name",
         phone: "0712345678",
-        nationalId: "12345678",
       }),
     ).toBe(false);
   });
 
-  it("returns false when nationalId is missing or empty", () => {
+  it("returns true with a name and a valid phone; the ID number is not needed (decision 2026-12-05)", () => {
     expect(
       isProfileComplete({
         email: "tenant@home.co",
         name: "Tenant Name",
         phone: "+254712345678",
-        nationalId: "",
-      }),
-    ).toBe(false);
-
-    expect(
-      isProfileComplete({
-        email: "tenant@home.co",
-        name: "Tenant Name",
-        phone: "+254712345678",
-        nationalId: "   ",
-      }),
-    ).toBe(false);
-  });
-
-  it("returns true when name, valid phone and nationalId are all present", () => {
-    expect(
-      isProfileComplete({
-        email: "tenant@home.co",
-        name: "Tenant Name",
-        phone: "+254712345678",
-        nationalId: "12345678",
-      }),
-    ).toBe(true);
-
-    // Encrypted string or alphanumeric ID
-    expect(
-      isProfileComplete({
-        email: "custodian@home.co",
-        name: "Custodian Jane",
-        phone: "+254700000000",
-        nationalId: "ky:v1:somecipher",
       }),
     ).toBe(true);
   });

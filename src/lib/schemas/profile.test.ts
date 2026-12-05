@@ -21,12 +21,10 @@ describe("profileUpdate schema", () => {
     expect(profileUpdate.safeParse({ whatsapp: "" }).success).toBe(true);
   });
 
-  it("accepts a separated national id", () => {
-    expect(profileUpdate.safeParse({ nationalId: "12-345 678" }).success).toBe(true);
-  });
-
-  it("rejects a national id that is too short", () => {
-    expect(profileUpdate.safeParse({ nationalId: "12" }).success).toBe(false);
+  it("drops an ID number: it is changed only in Identity & verification", () => {
+    const result = profileUpdate.safeParse({ nationalId: "12" });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data).not.toHaveProperty("nationalId");
   });
 
   it("rejects a too-short name", () => {
