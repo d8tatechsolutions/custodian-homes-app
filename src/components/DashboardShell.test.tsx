@@ -108,7 +108,13 @@ describe("DashboardShell nav accordion", () => {
     expect(within(dialog).queryByRole("button", { name: "People" })).toBeNull();
     expect(within(dialog).getByText("People")).toBeInTheDocument();
     expect(within(dialog).getByRole("link", { name: "Portfolio" })).toBeInTheDocument();
-    expect(within(dialog).getByRole("link", { name: "Settings" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Notifications" })).toBeInTheDocument();
+    // Dashboard pages only (decision 2026-12-06): Settings and the site's own
+    // links are in the account menu, not repeated here.
+    expect(within(dialog).queryByRole("link", { name: "Settings" })).toBeNull();
+    for (const name of ["Home", "Find a Home", "Saved", "Pricing"]) {
+      expect(within(dialog).queryByRole("link", { name })).toBeNull();
+    }
 
     await user.click(within(dialog).getByRole("link", { name: "Tenants" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

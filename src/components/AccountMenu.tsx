@@ -2,8 +2,9 @@
 
 import { LayoutDashboard, LogOut, Settings } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import type { NavItem } from "@/components/MobileNav";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -28,10 +29,16 @@ function initial(user: AuthUser): string {
  * The signed-in person's menu in the top bar (decision 2026-12-05): who is
  * signed in, then Dashboard, Settings and Sign out. Shown on every page, so
  * the dashboard and the public pages share one place for these.
+ *
+ * Inside a dashboard (`siteLinks` given), the site's own links (Home, Find a
+ * Home, Marketplace, Saved, Pricing) are listed here below 1024px, where the
+ * top bar hides them (decision 2026-12-06): the dashboard menu holds only
+ * dashboard pages.
  */
-export function AccountMenu({ user }: { user: AuthUser }) {
+export function AccountMenu({ user, siteLinks }: { user: AuthUser; siteLinks?: NavItem[] }) {
   const { signOut } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const t = useT();
   const [signingOut, setSigningOut] = useState(false);
 
@@ -90,6 +97,25 @@ export function AccountMenu({ user }: { user: AuthUser }) {
             {t("Settings")}
           </Link>
         </DropdownMenuItem>
+        {siteLinks?.length ? (
+          <div className="lg:hidden">
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
+              {t("Custodian Homes")}
+            </DropdownMenuLabel>
+            {siteLinks.map((link) => {
+              const Icon = link.icon;
+              return (
+                <DropdownMenuItem key={link.href} asChild>
+                  <Link href={link.href} aria-current={pathname === link.href ? "page" : undefined}>
+                    {Icon ? <Icon aria-hidden="true" /> : null}
+                    {t(link.label)}
+                  </Link>
+                </DropdownMenuItem>
+              );
+            })}
+          </div>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           disabled={signingOut}
