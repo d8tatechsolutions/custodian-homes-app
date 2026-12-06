@@ -221,14 +221,13 @@ export function BrokerAgreementsPanel({ brokerName, propertyTitle, refreshKey = 
               <T>{"End this commission agreement?"}</T>
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {ending ? brokerName(ending.brokerId) : "The broker"}{" "}
-              <T>{"earns no further commission on"}</T>{" "}
-              {ending ? propertyTitle(ending.propertyId) : "this property"}
-              <T>
+              {t(
+                "{broker} earns no further commission on {property}. Commission already earned stays. This can't be undone; you can authorize them again later.",
                 {
-                  ". Commission already earned stays. This can't be undone; you can authorize them again later."
-                }
-              </T>
+                  broker: ending ? brokerName(ending.brokerId) : t("The broker"),
+                  property: ending ? propertyTitle(ending.propertyId) : t("this property"),
+                },
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-1.5">

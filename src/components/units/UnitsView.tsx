@@ -296,7 +296,7 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
       setUnitListing(data.listing);
       toast.success(t("Draft listing created"));
     } catch (err) {
-      toast.error(isUserFacingError(err) ? err.message : "Could not create listing");
+      toast.error(isUserFacingError(err) ? err.message : t("Could not create listing"));
     }
   };
 
@@ -314,9 +314,23 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
       }
       const data = await res.json();
       setUnitListing(data.listing);
-      toast.success(`Listing updated to ${data.listing.state}`);
+      toast.success(
+        action === "publish"
+          ? t("Listing published")
+          : action === "pause"
+            ? t("Listing paused")
+            : t("Listing withdrawn"),
+      );
     } catch (err) {
-      toast.error(isUserFacingError(err) ? err.message : `Could not ${action} listing`);
+      toast.error(
+        isUserFacingError(err)
+          ? err.message
+          : action === "publish"
+            ? t("Could not publish the listing")
+            : action === "pause"
+              ? t("Could not pause the listing")
+              : t("Could not withdraw the listing"),
+      );
     }
   };
 
@@ -746,8 +760,9 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              <T>{"Unassign tenant"}</T>
-              {vacatingUnit ? ` from ${vacatingUnit.name}` : ""}?
+              {vacatingUnit
+                ? t("Unassign tenant from {unit}?", { unit: vacatingUnit.name })
+                : t("Unassign tenant?")}
             </DialogTitle>
             <DialogDescription>
               <T>

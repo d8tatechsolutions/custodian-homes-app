@@ -129,12 +129,12 @@ function BrokersPanel({ currentUserId }: { currentUserId: string }) {
       if (!res.ok) throw new Error(body.error || "Could not update the broker");
       toast.success(
         decision === "verified"
-          ? "Broker active"
-          : "Broker suspended — earned commission is still paid",
+          ? t("Broker active")
+          : t("Broker suspended — earned commission is still paid"),
       );
       refetch();
     } catch (e) {
-      toast.error(isUserFacingError(e) ? e.message : "Could not update the broker");
+      toast.error(isUserFacingError(e) ? e.message : t("Could not update the broker"));
     }
   };
 
@@ -144,10 +144,11 @@ function BrokersPanel({ currentUserId }: { currentUserId: string }) {
         `/api/v1/brokers/invite/${row.userId}`,
         { method: "POST" },
       );
-      if (d.emailSent) toast.success(`New set-password link emailed to ${row.email}`);
+      if (d.emailSent)
+        toast.success(t("New set-password link emailed to {email}", { email: row.email }));
       else if (d.inviteUrl) setLink(d.inviteUrl);
     } catch (e) {
-      toast.error(isUserFacingError(e) ? e.message : "Could not send a new link");
+      toast.error(isUserFacingError(e) ? e.message : t("Could not send a new link"));
     }
   };
 
@@ -623,7 +624,7 @@ function ReviewPanel({ status }: { status: "submitted" | "approved" }) {
                   setDeciding(null);
                   refetch();
                 } catch (e) {
-                  toast.error(isUserFacingError(e) ? e.message : "Could not save");
+                  toast.error(isUserFacingError(e) ? e.message : t("Could not save"));
                 } finally {
                   setBusy(false);
                 }
@@ -674,10 +675,10 @@ function FlagsPanel() {
         method: "PATCH",
         json: { action, note },
       });
-      toast.success(action === "dismiss" ? "Dismissed" : "Listing taken down");
+      toast.success(action === "dismiss" ? t("Dismissed") : t("Listing taken down"));
       refetch();
     } catch (e) {
-      toast.error(isUserFacingError(e) ? e.message : "Could not save");
+      toast.error(isUserFacingError(e) ? e.message : t("Could not save"));
     } finally {
       setBusy(null);
     }

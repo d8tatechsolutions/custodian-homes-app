@@ -73,7 +73,15 @@ export function MoveRequestsView({ nav, roleName, canDecide = true }: Props) {
   const act = async (id: string, status: MoveRequestStatus) => {
     try {
       await decide(id, status);
-      toast.success(`Move request ${status}`);
+      toast.success(
+        status === "approved"
+          ? t("Move request approved")
+          : status === "rejected"
+            ? t("Move request rejected")
+            : status === "cancelled"
+              ? t("Move request cancelled")
+              : t("Move request updated"),
+      );
       refetch();
     } catch (err) {
       toast.error(t("Could not update move request"), {

@@ -81,10 +81,10 @@ export function ComplaintWorkProgress({
         method: "POST",
         json: { fixed, note: note.trim() },
       });
-      toast.success(fixed ? "Thanks for confirming" : "Thanks — we've reopened your request");
+      toast.success(fixed ? t("Thanks for confirming") : t("Thanks — we've reopened your request"));
       onConfirmed();
     } catch (e) {
-      toast.error(isUserFacingError(e) ? e.message : "Could not send your answer");
+      toast.error(isUserFacingError(e) ? e.message : t("Could not send your answer"));
     } finally {
       setAnswering(null);
     }

@@ -83,7 +83,12 @@ export function StaffAnnouncementsPanel() {
         propertyId: scope === "all" ? undefined : scope,
       });
       toast.success(t("Announcement published"), {
-        description: `Visible to ${audience === "tenants" ? "tenants" : audience}.`,
+        description:
+          audience === "all"
+            ? t("Visible to everyone.")
+            : audience === "staff"
+              ? t("Visible to staff.")
+              : t("Visible to tenants."),
       });
       refetch();
       setTitle("");
@@ -93,7 +98,7 @@ export function StaffAnnouncementsPanel() {
       setPinned(false);
       setOpen(false);
     } catch (err) {
-      toast.error(isUserFacingError(err) ? err.message : "Failed to publish announcement");
+      toast.error(isUserFacingError(err) ? err.message : t("Failed to publish announcement"));
     }
   };
 
@@ -103,7 +108,7 @@ export function StaffAnnouncementsPanel() {
       toast.info(t("Announcement removed"));
       refetch();
     } catch (err) {
-      toast.error(isUserFacingError(err) ? err.message : "Failed to delete announcement");
+      toast.error(isUserFacingError(err) ? err.message : t("Failed to delete announcement"));
     }
   };
 

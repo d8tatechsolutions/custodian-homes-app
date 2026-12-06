@@ -38,12 +38,12 @@ export const DeletePropertyDialog = ({
     try {
       await deleteProperty(property._id);
       toast.success(t("Property deleted"), {
-        description: `${property.title} was removed from your portfolio.`,
+        description: t("{title} was removed from your portfolio.", { title: property.title }),
       });
       onDeleted?.();
       onOpenChange(false);
     } catch (err) {
-      const message = isUserFacingError(err) ? err.message : "Failed to delete property";
+      const message = isUserFacingError(err) ? err.message : t("Failed to delete property");
       toast.error(t("Could not delete property"), { description: message });
     }
   };
@@ -58,7 +58,9 @@ export const DeletePropertyDialog = ({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            <T>{"Delete"}</T> {property?.title ?? "this property"}?
+            {property?.title
+              ? t("Delete {name}?", { name: property.title })
+              : t("Delete this property?")}
           </AlertDialogTitle>
           <AlertDialogDescription>
             <T>

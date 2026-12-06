@@ -42,7 +42,7 @@ export const PropertyTypeManager = () => {
       setLabel("");
       refetch();
     } catch (error) {
-      toast.error(t("Could not add property type"), { description: errorText(error) });
+      toast.error(t("Could not add property type"), { description: t(errorText(error)) });
     }
   };
 
@@ -56,17 +56,17 @@ export const PropertyTypeManager = () => {
       setEditLabel("");
       refetch();
     } catch (error) {
-      toast.error(t("Could not rename property type"), { description: errorText(error) });
+      toast.error(t("Could not rename property type"), { description: t(errorText(error)) });
     }
   };
 
   const handleToggle = async (id: string, active: boolean) => {
     try {
       await updateType(id, { active });
-      toast.success(active ? "Property type activated" : "Property type deactivated");
+      toast.success(active ? t("Property type activated") : t("Property type deactivated"));
       refetch();
     } catch (error) {
-      toast.error(t("Could not update property type"), { description: errorText(error) });
+      toast.error(t("Could not update property type"), { description: t(errorText(error)) });
     }
   };
 

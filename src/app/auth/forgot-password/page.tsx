@@ -34,7 +34,7 @@ const ForgotPasswordForm = () => {
       setSent(true);
     } catch (err) {
       toast.error(t("Reset request failed"), {
-        description: isUserFacingError(err) ? err.message : "Please try again later.",
+        description: isUserFacingError(err) ? err.message : t("Please try again later."),
       });
     } finally {
       setSubmitting(false);

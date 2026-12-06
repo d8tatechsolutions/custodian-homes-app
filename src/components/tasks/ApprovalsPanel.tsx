@@ -31,10 +31,10 @@ export function ApprovalsPanel({ basePath }: { basePath: string }) {
     setBusy(`${id}:${decision}`);
     try {
       await taskActions.approval(id, { decision, note });
-      toast.success(decision === "approve" ? "Cost approved" : "Cost rejected");
+      toast.success(decision === "approve" ? tr("Cost approved") : tr("Cost rejected"));
       refetch();
     } catch (e) {
-      toast.error(isUserFacingError(e) ? e.message : "Could not record the decision");
+      toast.error(isUserFacingError(e) ? e.message : tr("Could not record the decision"));
     } finally {
       setBusy(null);
     }

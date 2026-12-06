@@ -89,9 +89,12 @@ export function PropertyClaimsReview() {
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(json.error || "Could not save the decision");
-      toast.success(deciding.decision === "approved" ? "Claim approved" : "Claim not approved", {
-        description: t("The owner who claimed it has been notified."),
-      });
+      toast.success(
+        deciding.decision === "approved" ? t("Claim approved") : t("Claim not approved"),
+        {
+          description: t("The owner who claimed it has been notified."),
+        },
+      );
       setDeciding(null);
       setNote("");
       void load();
@@ -244,8 +247,16 @@ export function PropertyClaimsReview() {
             </DialogTitle>
             <DialogDescription>
               {deciding?.decision === "approved"
-                ? `${deciding.claim.claimantName} will manage ${deciding.claim.propertyTitle} (tenants, invoices, leases and staff) alongside its current owner.`
-                : `${deciding?.claim.claimantName ?? "The owner"} keeps no access to ${deciding?.claim.propertyTitle ?? "the property"}. They can send a new claim.`}
+                ? t(
+                    "{name} will manage {property} (tenants, invoices, leases and staff) alongside its current owner.",
+                    { name: deciding.claim.claimantName, property: deciding.claim.propertyTitle },
+                  )
+                : deciding
+                  ? t("{name} keeps no access to {property}. They can send a new claim.", {
+                      name: deciding.claim.claimantName,
+                      property: deciding.claim.propertyTitle,
+                    })
+                  : ""}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">

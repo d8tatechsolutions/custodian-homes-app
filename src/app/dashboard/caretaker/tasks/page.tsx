@@ -38,6 +38,7 @@ import { useProperties } from "@/hooks/use-properties";
 import { useTaskMutations, useTasks } from "@/hooks/use-tasks";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { TASK_STATUS_LABELS } from "@/lib/maintenance/enums";
 import { isAccessNotice } from "@/lib/not-assigned";
 import { isUserFacingError } from "@/lib/public-error";
 import { matchesQuery } from "@/lib/search";
@@ -111,14 +112,14 @@ const CaretakerTasksPage = () => {
         notes: notes.trim() || undefined,
       });
       toast.success(t("Task created"), {
-        description: `${title.trim()} has been assigned to you.`,
+        description: t("{title} has been assigned to you.", { title: title.trim() }),
       });
       setTitle("");
       setNotes("");
       setOpen(false);
       refetch();
     } catch (err) {
-      toast.error(isUserFacingError(err) ? err.message : "Failed to create task");
+      toast.error(isUserFacingError(err) ? err.message : t("Failed to create task"));
     }
   };
 
@@ -128,10 +129,14 @@ const CaretakerTasksPage = () => {
         status,
         completedAt: status === "done" ? new Date().toISOString() : "",
       });
-      toast.success(status === "done" ? "Task completed" : `Task moved to ${status}`);
+      toast.success(
+        status === "done"
+          ? t("Task completed")
+          : t("Task moved to {status}", { status: t(TASK_STATUS_LABELS[status]) }),
+      );
       refetch();
     } catch (err) {
-      toast.error(isUserFacingError(err) ? err.message : "Failed to update task");
+      toast.error(isUserFacingError(err) ? err.message : t("Failed to update task"));
     }
   };
 

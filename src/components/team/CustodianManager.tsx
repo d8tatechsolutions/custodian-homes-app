@@ -28,8 +28,8 @@ export const CustodianManager = () => {
       await updateCustodianPrivileges(c.id, next);
       toast.success(
         checked
-          ? `${c.name} can now assign caretaker privileges`
-          : `${c.name} is no longer privileged`,
+          ? t("{name} can now assign caretaker privileges", { name: c.name })
+          : t("{name} is no longer privileged", { name: c.name }),
       );
       refetch();
     } catch (err) {

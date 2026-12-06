@@ -96,15 +96,15 @@ export function BidRequestsPanel({ bids, onChanged }: { bids: BidView[]; onChang
       });
       toast.success(
         mode.action === "approve"
-          ? "Broker approved — they can now share this listing"
+          ? t("Broker approved — they can now share this listing")
           : mode.action === "counter"
-            ? "Counter-offer sent"
-            : "Request rejected",
+            ? t("Counter-offer sent")
+            : t("Request rejected"),
       );
       setMode(null);
       onChanged();
     } catch (e) {
-      toast.error(isUserFacingError(e) ? e.message : "Something went wrong");
+      toast.error(isUserFacingError(e) ? e.message : t("Something went wrong"));
     } finally {
       setBusy(false);
     }
@@ -233,7 +233,9 @@ export function BidRequestsPanel({ bids, onChanged }: { bids: BidView[]; onChang
             <DialogDescription>
               {mode?.bid.broker.name} · {mode?.bid.listingHeadline}
               {mode?.action === "approve"
-                ? ` — on ${describeTerms(mode.bid.offers[mode.bid.offers.length - 1])}. Other brokers can still be approved too.`
+                ? ` — ${t("on {terms}. Other brokers can still be approved too.", {
+                    terms: describeTerms(mode.bid.offers[mode.bid.offers.length - 1]),
+                  })}`
                 : ""}
             </DialogDescription>
           </DialogHeader>

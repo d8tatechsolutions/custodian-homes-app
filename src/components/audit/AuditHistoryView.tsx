@@ -107,7 +107,7 @@ function AddNoteForm({
       setOpen(false);
       toast.success(t("Note added"));
     } catch (err) {
-      toast.error(isUserFacingError(err) ? err.message : "Could not add the note");
+      toast.error(isUserFacingError(err) ? err.message : t("Could not add the note"));
     } finally {
       setSaving(false);
     }

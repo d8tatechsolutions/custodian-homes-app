@@ -110,7 +110,7 @@ const VerifyForm = () => {
       toast.success(t("Check your inbox"));
     } catch (err) {
       toast.error(t("Resend failed"), {
-        description: isUserFacingError(err) ? err.message : "Please try again later.",
+        description: isUserFacingError(err) ? err.message : t("Please try again later."),
       });
     } finally {
       setResending(false);

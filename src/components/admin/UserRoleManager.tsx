@@ -114,7 +114,12 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
     const target = confirmTarget;
     try {
       await promoteUserRole(target.user.id, target.role);
-      toast.success(`${target.user.name}'s role updated to ${roleLabel(target.role)}`);
+      toast.success(
+        t("{name}'s role updated to {role}", {
+          name: target.user.name,
+          role: t(roleLabel(target.role)),
+        }),
+      );
       setConfirmTarget(null);
       refetch();
     } catch (err) {
@@ -131,8 +136,8 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
       await setUserStatus(target.user.id, target.isActive);
       toast.success(
         target.isActive
-          ? `${target.user.name} can sign in again`
-          : `${target.user.name} deactivated`,
+          ? t("{name} can sign in again", { name: target.user.name })
+          : t("{name} deactivated", { name: target.user.name }),
       );
       setConfirmStatus(null);
       refetch();
@@ -429,8 +434,14 @@ export const UserRoleManager = ({ refreshKey = 0 }: { refreshKey?: number }) => 
             <AlertDialogDescription>
               {confirmStatus
                 ? confirmStatus.isActive
-                  ? `${confirmStatus.user.name} will be able to sign in again. Their portfolio assignments are not restored — re-grant access explicitly.`
-                  : `${confirmStatus.user.name} will be signed out immediately and their portfolio assignments revoked. Access must be re-granted after reactivation.`
+                  ? t(
+                      "{name} will be able to sign in again. Their portfolio assignments are not restored — re-grant access explicitly.",
+                      { name: confirmStatus.user.name },
+                    )
+                  : t(
+                      "{name} will be signed out immediately and their portfolio assignments revoked. Access must be re-granted after reactivation.",
+                      { name: confirmStatus.user.name },
+                    )
                 : ""}
             </AlertDialogDescription>
           </AlertDialogHeader>
