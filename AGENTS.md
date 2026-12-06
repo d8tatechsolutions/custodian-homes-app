@@ -250,6 +250,8 @@ re-implement them.
   account's Favourites for tenants and members, `/saved` (this device) for everyone else.
   Don't repeat these links in a dashboard menu; below 1024px they move into one menu, once
   (public pages: the `MobileNav` button; dashboards: the account menu, decision 2026-12-06).
+  Signed out, the orange "Find a Home" button beside "Sign in" shows only from 640px to
+  1023px; from 1024px the bar's own link is enough (decision 2026-12-06).
 - Menus: groups always show in the order set in `dashboardNav` (`NAV_GROUPS`); give each link
   a group, never rely on list position. Dashboard menus hold only `/dashboard/...` pages (no
   Browse group since 2026-12-05) and never Settings, which opens from the account menu

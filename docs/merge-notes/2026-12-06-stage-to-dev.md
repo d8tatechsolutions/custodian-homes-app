@@ -37,6 +37,12 @@ desktop). No business logic changed.
   toast says "Status changed to <status>".
 - Not changed: server error messages (still English), and `describeTerms` in broker bids.
 
+## Third release: no repeated Find a Home
+
+Signed out on a computer, the top bar showed "Find a Home" twice (the link and the orange
+button beside Sign in). Decision 2026-12-06: the button is hidden from 1024px, where the link
+shows; tablets (640–1023px) keep the button, phones are unchanged. Test: `SiteHeader.test.tsx`.
+
 ## Checks
 
 Second release: typecheck, Biome, the 121 related test files (two English wording slips
