@@ -52,7 +52,8 @@ export interface NavGroup {
 /**
  * Every menu uses these groups, always in this order (decision 2026-12-01).
  * There is no Browse group any more (decision 2026-12-05): Find a Home, the
- * Marketplace and Saved are in the top bar on every page.
+ * Marketplace and Saved are in the top bar on every page. Settings is in the
+ * account menu only, never in a dashboard menu (decision 2026-12-06).
  */
 const NAV_GROUPS: Record<string, { label: string; icon: LucideIcon }> = {
   overview: { label: "Overview", icon: Home },
@@ -135,7 +136,6 @@ const baseSections = [
   { slug: "/communications", label: "Communications", icon: MessagesSquare, group: "operations" },
   { slug: "/documents", label: "Tenant Documents", icon: FileText, group: "operations" },
   { slug: "/notifications", label: "Notifications", icon: Bell, group: "account" },
-  { slug: "/settings", label: "Settings", icon: Settings, group: "account" },
   { slug: "/history", label: "History", icon: History, group: "account" },
 ] satisfies readonly Section[];
 
@@ -161,7 +161,6 @@ const custodianSections = baseSections.filter((s) =>
     "/accounting",
     "/communications",
     "/notifications",
-    "/settings",
     "/history",
   ].includes(s.slug),
 );
@@ -175,7 +174,6 @@ const systemAdminSections = baseSections.filter((s) =>
     "/communications",
     "/notifications",
     "/accounting",
-    "/settings",
     "/history",
   ].includes(s.slug),
 );
@@ -189,7 +187,6 @@ const brokerSections = [
   { slug: "/messages", label: "Messages", icon: MessagesSquare, group: "operations" },
   { slug: "/commissions", label: "Commissions", icon: Calculator, group: "finance" },
   { slug: "/profile", label: "Broker Profile", icon: UserCog, group: "account" },
-  { slug: "/settings", label: "Settings", icon: Settings, group: "account" },
   { slug: "/history", label: "History", icon: History, group: "account" },
 ] satisfies readonly Section[];
 
@@ -357,7 +354,6 @@ const tenantSections: TenantSection[] = [
   { slug: "/documents", label: "Documents", icon: FileText, group: "home" },
   { slug: "/purchases", label: "Purchases", icon: HousePlus, group: "home" },
   { slug: "/notifications", label: "Notifications", icon: Bell, group: "account" },
-  { slug: "/settings", label: "Settings", icon: Settings, group: "account" },
   { slug: "/history", label: "History", icon: History, group: "account" },
 ];
 
@@ -380,7 +376,6 @@ const memberSections: TenantSection[] = [
   // Former tenants keep their invoices and receipts (decision 2026-12-03).
   { slug: "/payments", label: "Rent history", icon: CreditCard, group: "account" },
   { slug: "/notifications", label: "Notifications", icon: Bell, group: "account" },
-  { slug: "/settings", label: "Settings", icon: Settings, group: "account" },
   { slug: "/history", label: "History", icon: History, group: "account" },
 ];
 

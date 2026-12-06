@@ -4689,4 +4689,11 @@ export const SW: Readonly<Record<string, string>> = {
   "Password is too long": "Nenosiri ni refu mno",
   "Email required": "Barua pepe inahitajika",
   "Invalid credentials": "Taarifa za kuingia si sahihi",
+  // Dashboard card hints built around numbers (2026-12-06).
+  "of {total} units": "kati ya vyumba {total}",
+  "{occupied} of {total} units occupied · {vacant} vacant":
+    "Vyumba {occupied} kati ya {total} vimekaliwa · {vacant} viko wazi",
+  "{count} pending maintenance": "Matengenezo {count} yanasubiri",
+  "{count} still open": "{count} bado hazijakamilika",
+  "Avg. response {hours}h": "Wastani wa kujibu: saa {hours}",
 };

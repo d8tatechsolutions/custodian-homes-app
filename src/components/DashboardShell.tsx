@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { FooterBar } from "./FooterBar";
 import { Logo } from "./Logo";
 import { SearchBar } from "./SearchBar";
-import { publicMenuLinks, SiteHeader } from "./SiteHeader";
+import { SiteHeader } from "./SiteHeader";
 import { ThemeToggle } from "./ThemeToggle";
 
 export interface DashNavItem {
@@ -66,8 +66,6 @@ export const DashboardShell = ({
   );
   const pathname = usePathname();
   const t = useT();
-  // The top bar's links, repeated only in the phone menu (the bar shows them from tablet width up).
-  const publicLinks = publicMenuLinks({ marketplace: flags.brokerBids, role: user?.role });
   // A caretaker the owner marked as their managing agent is shown as "Agent".
   // Owner accounts read Owner, Property manager or Developer (decision 2026-12-03).
   const roleName =
@@ -285,34 +283,9 @@ export const DashboardShell = ({
                       {t(roleName)}
                     </div>
                     <SearchBar className="mb-3 max-w-none md:hidden" />
+                    {/* Dashboard pages only: the site's links and Settings are in the
+                        account menu (decision 2026-12-06). */}
                     {navList(() => setMobileOpen(false), "mobile")}
-                    {/* Below 1024px the top bar's links live here (one menu button). */}
-                    <div className="flex flex-col gap-1 pt-3 lg:hidden">
-                      <p className="px-3 pb-0.5 text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
-                        {t("Custodian Homes")}
-                      </p>
-                      {publicLinks.map((link) => {
-                        const active = pathname === link.href;
-                        const Icon = link.icon;
-                        return (
-                          <Link
-                            key={link.href}
-                            href={link.href}
-                            onClick={() => setMobileOpen(false)}
-                            aria-current={active ? "page" : undefined}
-                            className={cn(
-                              "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
-                              active
-                                ? "bg-primary text-primary-foreground shadow-soft"
-                                : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                            )}
-                          >
-                            {Icon ? <Icon className="h-4 w-4" aria-hidden="true" /> : null}
-                            {t(link.label)}
-                          </Link>
-                        );
-                      })}
-                    </div>
                     <div className="mt-4 flex items-center justify-between border-t border-border px-3 pt-4 text-sm text-muted-foreground sm:hidden">
                       <span>{t("Light or dark")}</span>
                       <ThemeToggle />

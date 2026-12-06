@@ -248,12 +248,12 @@ re-implement them.
   its flag), Saved and Pricing, then, signed in, the bell and `AccountMenu` (Dashboard,
   Settings, Sign out). Per-role links come from `lib/account-links`: Saved opens the
   account's Favourites for tenants and members, `/saved` (this device) for everyone else.
-  Don't repeat these links in a dashboard menu; below 1024px they move into the menu button
-  (public pages: `MobileNav`; dashboards: the dashboard's menu sheet), which lists
-  them once.
+  Don't repeat these links in a dashboard menu; below 1024px they move into one menu, once
+  (public pages: the `MobileNav` button; dashboards: the account menu, decision 2026-12-06).
 - Menus: groups always show in the order set in `dashboardNav` (`NAV_GROUPS`); give each link
   a group, never rely on list position. Dashboard menus hold only `/dashboard/...` pages (no
-  Browse group since 2026-12-05). The footer bar (`FooterBar`: © + language switch) is on every page.
+  Browse group since 2026-12-05) and never Settings, which opens from the account menu
+  (decision 2026-12-06). The footer bar (`FooterBar`: © + language switch) is on every page.
 - Dashboard pages are added to `src/config/dashboardNav.ts` and guarded by
   `lib/role-routes.ts`. The server still enforces access on every API call.
 - Toasts: use `sonner` (`toast.success` / `toast.error`); it is the only toaster mounted.

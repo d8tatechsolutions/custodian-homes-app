@@ -70,8 +70,9 @@ export function publicMenuLinks(options: {
 /**
  * The top bar on every page. Signed in, it adds the notifications bell and the
  * account menu (Dashboard, Settings, Sign out). Inside a dashboard
- * (`inDashboard`) the phone menu button is left out: on phones these links sit
- * in the dashboard's own menu, so there is only one menu button.
+ * (`inDashboard`) the phone menu button is left out: below 1024px these links
+ * sit in the account menu (decision 2026-12-06), and the dashboard's own menu
+ * holds only dashboard pages.
  */
 export const SiteHeader = ({ inDashboard = false }: { inDashboard?: boolean }) => {
   const pathname = usePathname();
@@ -107,7 +108,7 @@ export const SiteHeader = ({ inDashboard = false }: { inDashboard?: boolean }) =
           {user ? (
             <>
               <NotificationsBell />
-              <AccountMenu user={user} />
+              <AccountMenu user={user} siteLinks={inDashboard ? links : undefined} />
             </>
           ) : (
             <>

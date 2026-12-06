@@ -93,7 +93,11 @@ const SystemAdminDashboard = () => {
           hint={
             units.loading
               ? "…"
-              : `${units.occupied} of ${units.total} units occupied · ${units.available} vacant`
+              : t("{occupied} of {total} units occupied · {vacant} vacant", {
+                  occupied: units.occupied,
+                  total: units.total,
+                  vacant: units.available,
+                })
           }
           href="/dashboard/system-admin/portfolio"
         />

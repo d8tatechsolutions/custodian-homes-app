@@ -22,6 +22,7 @@ import { useTenantApplications } from "@/hooks/use-applications";
 import { useAuth } from "@/hooks/use-auth";
 import { useProperties } from "@/hooks/use-properties";
 import type { ApplicationStatus } from "@/lib/applications";
+import { useT } from "@/lib/i18n/client";
 
 const statusIcon: Record<ApplicationStatus, React.ReactNode> = {
   approved: <CheckCircle2 className="h-3.5 w-3.5" />,
@@ -49,6 +50,7 @@ const formatDate = (iso: string) => {
 
 const TenantDashboard = () => {
   const { user } = useAuth();
+  const t = useT();
   const { applications } = useTenantApplications(user?.email);
   const { properties, loading } = useProperties({ publicOnly: true });
   const recommended = properties.filter((p) => p.status === "available").slice(0, 3);
@@ -76,7 +78,7 @@ const TenantDashboard = () => {
   const responseHint =
     avgResponseHours === null
       ? "Awaiting your first decision"
-      : `Avg. response ${avgResponseHours}h`;
+      : t("Avg. response {hours}h", { hours: avgResponseHours });
 
   return (
     <DashboardShell

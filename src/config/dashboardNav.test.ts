@@ -26,7 +26,6 @@ describe("tenant navigation", () => {
       "Documents",
       "Purchases",
       "Notifications",
-      "Settings",
       "History",
     ]);
   });
@@ -42,7 +41,6 @@ describe("tenant navigation", () => {
       "/dashboard/tenant/documents",
       "/dashboard/tenant/purchases",
       "/dashboard/tenant/notifications",
-      "/dashboard/tenant/settings",
       "/dashboard/tenant/history",
     ]);
   });
@@ -57,7 +55,6 @@ describe("tenant navigation", () => {
       "/dashboard/tenant/documents",
       "/dashboard/tenant/purchases",
       "/dashboard/tenant/notifications",
-      "/dashboard/tenant/settings",
       "/dashboard/tenant/history",
     ]);
   });
@@ -115,7 +112,6 @@ describe("broker navigation", () => {
       "/dashboard/broker/messages",
       "/dashboard/broker/commissions",
       "/dashboard/broker/profile",
-      "/dashboard/broker/settings",
       "/dashboard/broker/history",
     ]);
   });
@@ -145,6 +141,12 @@ describe("nav grouping", () => {
     "account",
   ]);
 
+  it("never lists Settings: it opens from the account menu (decision 2026-12-06)", () => {
+    for (const nav of [...allNavs, memberNav]) {
+      expect(nav.some((item) => item.to.endsWith("/settings"))).toBe(false);
+    }
+  });
+
   it("assigns every configured item a known group", () => {
     for (const nav of allNavs) {
       for (const item of nav) {
@@ -162,7 +164,7 @@ describe("nav grouping", () => {
       ["operations", "Operations", 6],
       ["finance", "Finance", 1],
       ["administration", "Administration", 2],
-      ["account", "Account", 3],
+      ["account", "Account", 2],
     ]);
     // Links added after the base list (privileges, release flags) join their group.
     for (const nav of allNavs) {
@@ -207,7 +209,7 @@ describe("nav grouping", () => {
     expect(groupNavItems(tenantNav).map((g) => [g.id, g.items.length])).toEqual([
       ["overview", 1],
       ["home", 7],
-      ["account", 3],
+      ["account", 2],
     ]);
   });
 
@@ -215,7 +217,7 @@ describe("nav grouping", () => {
     expect(groupNavItems(memberNav).map((g) => [g.id, g.items.length])).toEqual([
       ["overview", 1],
       ["search", 3],
-      ["account", 4],
+      ["account", 3],
     ]);
     expect(memberNav.map((i) => i.to)).toContain("/dashboard/member/purchases");
   });
@@ -227,7 +229,7 @@ describe("nav grouping", () => {
       ["people", 2],
       ["operations", 1],
       ["finance", 1],
-      ["account", 3],
+      ["account", 2],
     ]);
   });
 
@@ -250,7 +252,8 @@ describe("findGroupForPath", () => {
   it("matches nested routes by prefix", () => {
     expect(findGroupForPath(adminGroups, "/dashboard/admin/portfolio/123")).toBe("properties");
     expect(findGroupForPath(adminGroups, "/dashboard/admin/notifications")).toBe("account");
-    expect(findGroupForPath(adminGroups, "/dashboard/admin/settings")).toBe("account");
+    // Settings opens from the account menu, so it belongs to no menu group.
+    expect(findGroupForPath(adminGroups, "/dashboard/admin/settings")).toBeNull();
   });
 
   it("resolves tenant deep links; top-bar pages belong to no group", () => {

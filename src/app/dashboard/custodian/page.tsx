@@ -46,7 +46,7 @@ const CustodianDashboard = () => {
         <StatCard
           label="Vacant units"
           value={unitsLoading ? "..." : units.available}
-          hint={unitsLoading ? undefined : `of ${units.total} units`}
+          hint={unitsLoading ? undefined : t("of {total} units", { total: units.total })}
           icon={DoorOpen}
           href="/dashboard/custodian/units"
         />
@@ -56,7 +56,7 @@ const CustodianDashboard = () => {
           hint={
             unitsLoading || units.maintenance === 0
               ? undefined
-              : `${units.maintenance} under maintenance`
+              : t("{count} under maintenance", { count: units.maintenance })
           }
           icon={CheckCircle2}
           href="/dashboard/custodian/units"
