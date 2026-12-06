@@ -133,7 +133,7 @@ export function AddBrokerDialog({ inviterRole, currentUserId, onAdded }: Props) 
       setInvite(data);
       onAdded?.();
     } catch (e) {
-      toast.error(isUserFacingError(e) ? e.message : "Could not add the broker");
+      toast.error(isUserFacingError(e) ? e.message : t("Could not add the broker"));
     } finally {
       setSaving(false);
     }
@@ -164,8 +164,14 @@ export function AddBrokerDialog({ inviterRole, currentUserId, onAdded }: Props) 
                 </DialogTitle>
                 <DialogDescription>
                   {invite.emailSent
-                    ? `We emailed ${invite.name} a link to set their password. It works once and expires in 24 hours; you can re-send it from the broker list.`
-                    : `We could not email ${invite.name}. Send them this link to set their password. It works once and expires in 24 hours.`}
+                    ? t(
+                        "We emailed {name} a link to set their password. It works once and expires in 24 hours; you can re-send it from the broker list.",
+                        { name: invite.name },
+                      )
+                    : t(
+                        "We could not email {name}. Send them this link to set their password. It works once and expires in 24 hours.",
+                        { name: invite.name },
+                      )}
                 </DialogDescription>
               </DialogHeader>
               {invite.inviteUrl && (

@@ -105,8 +105,11 @@ export const RecordPaymentDialog = ({
           </DialogTitle>
           <DialogDescription>
             {invoice
-              ? `Record a payment against ${invoice.invoiceNumber} (${formatPeriod(invoice.period)}).`
-              : "Record a payment against this invoice."}
+              ? t("Record a payment against {number} ({period}).", {
+                  number: invoice.invoiceNumber,
+                  period: t(formatPeriod(invoice.period)),
+                })
+              : t("Record a payment against this invoice.")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">

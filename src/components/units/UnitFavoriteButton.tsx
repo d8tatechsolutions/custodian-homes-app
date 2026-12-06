@@ -45,7 +45,7 @@ export function UnitFavoriteButton({ unitId, onChange }: UnitFavoriteButtonProps
       .catch((error: unknown) => {
         if (!cancelled) {
           toast.error(t("Could not load favourite status"), {
-            description: isUserFacingError(error) ? error.message : "Please try again.",
+            description: isUserFacingError(error) ? error.message : t("Please try again."),
           });
         }
       })
@@ -66,7 +66,7 @@ export function UnitFavoriteButton({ unitId, onChange }: UnitFavoriteButtonProps
       if (next) {
         toast.success(t("Unit saved on this device"), {
           description: t("Sign in to keep it on all your devices."),
-          action: { label: "View saved", onClick: () => router.push("/saved") },
+          action: { label: t("View saved"), onClick: () => router.push("/saved") },
         });
       }
       return;
@@ -95,7 +95,7 @@ export function UnitFavoriteButton({ unitId, onChange }: UnitFavoriteButtonProps
     } catch (error) {
       setFavourited(previous);
       toast.error(t("Could not update favourite"), {
-        description: isUserFacingError(error) ? error.message : "Please try again.",
+        description: isUserFacingError(error) ? error.message : t("Please try again."),
       });
     } finally {
       setLoading(false);

@@ -178,7 +178,7 @@ function ListingForm({
   const mandateInput = useRef<HTMLInputElement>(null);
   const { startUpload, isUploading } = useUploadThing("brokerListingMedia", {
     onUploadError: (e) => {
-      toast.error(isUserFacingError(e) ? e.message : "Upload failed");
+      toast.error(isUserFacingError(e) ? e.message : t("Upload failed"));
     },
   });
 
@@ -232,7 +232,7 @@ function ListingForm({
       onSaved();
       onOpenChange(false);
     } catch (e) {
-      toast.error(isUserFacingError(e) ? e.message : "Could not save");
+      toast.error(isUserFacingError(e) ? e.message : t("Could not save"));
     } finally {
       setSaving(false);
     }
@@ -450,7 +450,7 @@ function ListingForm({
             </div>
           </Section>
 
-          <Section title={`Photos (${form.photos.length}) — at least 3`}>
+          <Section title={t("Photos ({count}) — at least 3", { count: form.photos.length })}>
             <input
               ref={photoInput}
               type="file"
@@ -521,7 +521,7 @@ function ListingForm({
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 truncate text-primary"
                   >
-                    <FileText className="h-4 w-4" /> {form.mandate.name || "Mandate letter"}
+                    <FileText className="h-4 w-4" /> {form.mandate.name || t("Mandate letter")}
                   </a>
                   <Button
                     type="button"
@@ -640,7 +640,7 @@ export function BrokerOwnListingsPanel() {
       }
       refetch();
     } catch (e) {
-      toast.error(isUserFacingError(e) ? e.message : "Something went wrong");
+      toast.error(isUserFacingError(e) ? e.message : t("Something went wrong"));
     } finally {
       setBusy(null);
     }
@@ -798,7 +798,7 @@ export function BrokerOwnListingsPanel() {
                   toast.success(t("Withdrawn"));
                   refetch();
                 } catch (e) {
-                  toast.error(isUserFacingError(e) ? e.message : "Could not withdraw");
+                  toast.error(isUserFacingError(e) ? e.message : t("Could not withdraw"));
                 } finally {
                   setWithdrawing(null);
                 }

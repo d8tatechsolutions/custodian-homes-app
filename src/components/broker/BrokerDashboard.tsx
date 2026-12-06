@@ -220,7 +220,7 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
       toast.success(t("Profile saved successfully"));
       fetchBrokerData();
     } catch (err) {
-      toast.error(errorText(err, "Failed to update profile"));
+      toast.error(errorText(err, t("Failed to update profile")));
     } finally {
       setSavingProfile(false);
     }
@@ -240,7 +240,7 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
       toast.success(t("Share link generated!"));
       fetchBrokerData();
     } catch (err) {
-      toast.error(errorText(err, "Failed to generate link"));
+      toast.error(errorText(err, t("Failed to generate link")));
     }
   };
 
@@ -258,7 +258,7 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
       toast.success(t("Commission agreement accepted"));
       fetchBrokerData();
     } catch (err) {
-      toast.error(errorText(err, "Failed to accept agreement"));
+      toast.error(errorText(err, t("Failed to accept agreement")));
     }
   };
 

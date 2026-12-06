@@ -189,7 +189,7 @@ export function TaskDetailView({
       changed(await fn());
       toast.success(success);
     } catch (e) {
-      toast.error(isUserFacingError(e) ? e.message : "Something went wrong");
+      toast.error(isUserFacingError(e) ? e.message : t("Something went wrong"));
     } finally {
       setBusy(null);
     }
@@ -609,7 +609,9 @@ export function TaskDetailView({
                       setComment("");
                       refetchActivity();
                     } catch (e) {
-                      toast.error(isUserFacingError(e) ? e.message : "Could not add the comment");
+                      toast.error(
+                        isUserFacingError(e) ? e.message : t("Could not add the comment"),
+                      );
                     } finally {
                       setBusy(null);
                     }
@@ -657,7 +659,7 @@ export function TaskDetailView({
                   toast.success(t("Task deleted"));
                   router.push(basePath);
                 } catch (e) {
-                  toast.error(isUserFacingError(e) ? e.message : "Could not delete the task");
+                  toast.error(isUserFacingError(e) ? e.message : t("Could not delete the task"));
                 }
               }}
             >

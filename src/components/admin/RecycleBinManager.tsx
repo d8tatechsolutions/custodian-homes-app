@@ -245,8 +245,11 @@ export const RecycleBinManager = () => {
               <T>{"Delete this record permanently?"}</T>
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {purgeTarget ? describeRecord(activeType, purgeTarget) : "This record"}{" "}
-              <T>{"will be removed for good. This cannot be undone."}</T>
+              {purgeTarget
+                ? t("{record} will be removed for good. This cannot be undone.", {
+                    record: describeRecord(activeType, purgeTarget),
+                  })
+                : t("This record will be removed for good. This cannot be undone.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

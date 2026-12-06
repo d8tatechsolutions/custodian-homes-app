@@ -135,7 +135,7 @@ export function ChatInbox({
       appendMessage(message);
       bumpThread(selected._id, { lastAt: message.at, lastMessageText: message.text });
     } catch (err) {
-      toast.error(isUserFacingError(err) ? err.message : "Failed to send message");
+      toast.error(isUserFacingError(err) ? err.message : t("Failed to send message"));
     } finally {
       setDraft("");
     }
@@ -146,7 +146,7 @@ export function ChatInbox({
       if (decision === "approved") await approve(id);
       else await decline(id);
       toast.success(
-        decision === "approved" ? "Message request approved" : "Message request declined",
+        decision === "approved" ? t("Message request approved") : t("Message request declined"),
       );
       refetch();
       refetchRequests();
@@ -176,7 +176,7 @@ export function ChatInbox({
         toast.info(t("Message request sent. You can chat once they approve it."));
       }
     } catch (err) {
-      toast.error(isUserFacingError(err) ? err.message : "Failed to start conversation");
+      toast.error(isUserFacingError(err) ? err.message : t("Failed to start conversation"));
     }
   };
 

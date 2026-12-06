@@ -144,8 +144,8 @@ export function LeadsView({ nav, roleName, canAdd = true }: Props) {
       await moveLead(lead._id, status);
       toast.success(
         status === "converted"
-          ? `${lead.name} is now a tenant`
-          : `${lead.name}: ${LEAD_STATUS_LABELS[status]}`,
+          ? t("{name} is now a tenant", { name: lead.name })
+          : t("{name}: {status}", { name: lead.name, status: t(LEAD_STATUS_LABELS[status]) }),
       );
       refetch();
     } catch (err) {

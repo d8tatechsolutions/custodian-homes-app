@@ -118,11 +118,14 @@ export function TaskFormSheet({
     [properties, propertyId],
   );
   const problems = [
-    !title.trim() && "Add a title",
-    !propertyId && "Choose a property",
-    !isLocationComplete(location) && "Finish choosing where",
-    !dueDate && "Set a due date",
-    scheduledFor && dueDate && scheduledFor > dueDate && "The scheduled date is after the due date",
+    !title.trim() && t("Add a title"),
+    !propertyId && t("Choose a property"),
+    !isLocationComplete(location) && t("Finish choosing where"),
+    !dueDate && t("Set a due date"),
+    scheduledFor &&
+      dueDate &&
+      scheduledFor > dueDate &&
+      t("The scheduled date is after the due date"),
   ].filter(Boolean) as string[];
 
   const submit = async () => {
@@ -149,7 +152,7 @@ export function TaskFormSheet({
       onCreated(task);
       onOpenChange(false);
     } catch (error) {
-      toast.error(isUserFacingError(error) ? error.message : "Could not create the task");
+      toast.error(isUserFacingError(error) ? error.message : t("Could not create the task"));
     } finally {
       setSaving(false);
     }
@@ -342,7 +345,7 @@ export function TaskFormSheet({
 
         <SheetFooter className="gap-2 border-t border-border px-6 py-4 sm:justify-between">
           <p className="text-xs text-muted-foreground" aria-live="polite">
-            {problems[0] ?? "Ready to create."}
+            {problems[0] ?? t("Ready to create.")}
           </p>
           <div className="flex gap-2">
             <Button

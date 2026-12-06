@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { BRAND } from "@/lib/brand";
+import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 import { contactInput } from "@/lib/schemas/contact";
 
@@ -19,6 +20,7 @@ type FormValues = z.infer<typeof contactInput>;
 
 export default function ContactForm() {
   const { toast } = useToast();
+  const t = useT();
   const [submitting, setSubmitting] = useState(false);
   const {
     register,
@@ -40,14 +42,14 @@ export default function ContactForm() {
         throw new Error(data?.error || "Failed to send message");
       }
       toast({
-        title: "Message sent",
-        description: "We'll get back to you within one business day.",
+        title: t("Message sent"),
+        description: t("We'll get back to you within one business day."),
       });
       reset();
     } catch (err) {
       toast({
-        title: "Could not send message",
-        description: isUserFacingError(err) ? err.message : "Please try again later.",
+        title: t("Could not send message"),
+        description: isUserFacingError(err) ? err.message : t("Please try again later."),
         variant: "destructive",
       });
     } finally {

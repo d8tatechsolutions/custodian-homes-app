@@ -286,7 +286,7 @@ export function AttributionsPanel({ canDispute = false }: { canDispute?: boolean
                   <SelectTrigger aria-label={t("Broker")}>
                     <SelectValue
                       placeholder={
-                        brokers.length ? "Pick a verified broker" : "No verified brokers"
+                        brokers.length ? t("Pick a verified broker") : t("No verified brokers")
                       }
                     />
                   </SelectTrigger>

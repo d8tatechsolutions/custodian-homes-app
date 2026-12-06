@@ -95,7 +95,7 @@ export function EditTaskDialog({ open, onOpenChange, task, onSaved }: EditTaskDi
       onSaved(updated);
       onOpenChange(false);
     } catch (error) {
-      toast.error(isUserFacingError(error) ? error.message : "Could not save the task");
+      toast.error(isUserFacingError(error) ? error.message : t("Could not save the task"));
     } finally {
       setSaving(false);
     }

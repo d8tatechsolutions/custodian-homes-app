@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { isInstalledApp } from "@/lib/device";
+import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 import type { Role, SignupChoice } from "@/lib/roles";
 import { APP_MODE_HEADER } from "@/lib/session-constants";
@@ -118,6 +119,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshFailed, setRefreshFailed] = useState(false);
+  const t = useT();
+  // The session check below is memoised and runs on mount; it reads the
+  // translator through a ref so a language change never re-runs it.
+  const tRef = useRef(t);
+  tRef.current = t;
 
   // Tracks whether this provider instance has ever held an authenticated
   // session. A 401 from /api/auth/me only signals an *expired* session when
@@ -189,7 +195,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           typeof window !== "undefined" &&
           window.location.pathname.startsWith("/dashboard")
         ) {
-          toast.error("Session expired", { description: "Please sign in again." });
+          toast.error(tRef.current("Session expired"), {
+            description: tRef.current("Please sign in again."),
+          });
         }
         return;
       }
@@ -256,14 +264,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setRefreshFailed(false);
       setLoading(false);
       hadSessionRef.current = true;
-      toast.success("Welcome back!");
+      toast.success(t("Welcome back!"));
       return signedInUser;
     } catch (err) {
       // The page shows the "check your inbox" panel for unconfirmed accounts,
       // and the code step for two-step sign-in.
       if (!isNotVerified(err) && !(err instanceof TwoFactorStep)) {
-        const message = isUserFacingError(err) ? err.message : "Sign in failed";
-        toast.error("Sign in failed", { description: message });
+        const message = isUserFacingError(err) ? t(err.message) : t("Sign in failed");
+        toast.error(t("Sign in failed"), { description: message });
       }
       throw err;
     }
@@ -327,11 +335,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         throw new AuthError(data.error || "Sign up failed", data.code);
       }
       // Same words whether or not the email already had an account (see api/auth).
-      toast.success("Check your inbox");
+      toast.success(t("Check your inbox"));
     } catch (err) {
       if (!isNotVerified(err)) {
-        const message = isUserFacingError(err) ? err.message : "Sign up failed";
-        toast.error("Sign up failed", { description: message });
+        const message = isUserFacingError(err) ? t(err.message) : t("Sign up failed");
+        toast.error(t("Sign up failed"), { description: message });
       }
       throw err;
     }
@@ -350,10 +358,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const data = await res.json();
         throw new Error(data.error || "Failed to resend verification email");
       }
-      toast.success("Check your inbox");
+      toast.success(t("Check your inbox"));
     } catch (err) {
-      const message = isUserFacingError(err) ? err.message : "Failed to resend verification email";
-      toast.error("Resend failed", { description: message });
+      const message = isUserFacingError(err)
+        ? t(err.message)
+        : t("Failed to resend verification email");
+      toast.error(t("Resend failed"), { description: message });
       throw err;
     }
   };
@@ -373,11 +383,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setUser((current) =>
         current ? { ...current, ...(data.data as Partial<AuthUser>) } : data.data,
       );
-      toast.success("Profile updated");
+      toast.success(t("Profile updated"));
       return true;
     } catch (err) {
-      const message = isUserFacingError(err) ? err.message : "Failed to update profile";
-      toast.error("Update failed", { description: message });
+      const message = isUserFacingError(err) ? t(err.message) : t("Failed to update profile");
+      toast.error(t("Update failed"), { description: message });
       return false;
     }
   };
@@ -394,7 +404,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setUser(null);
       setRefreshFailed(false);
       hadSessionRef.current = false;
-      toast.success("Signed out successfully");
+      toast.success(t("Signed out successfully"));
     }
   };
 

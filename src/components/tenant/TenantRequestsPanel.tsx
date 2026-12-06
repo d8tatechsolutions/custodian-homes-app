@@ -188,7 +188,7 @@ export function TenantRequestsPanel() {
       await withdraw(id);
       refresh();
       toast.success(t("Application withdrawn"), {
-        description: `${title} removed from your requests.`,
+        description: t("{title} removed from your requests.", { title }),
       });
     } catch (err) {
       toast.error(t("Could not withdraw application"), {

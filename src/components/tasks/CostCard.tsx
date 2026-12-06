@@ -121,7 +121,7 @@ export function CostCard({
       toast.success(success);
       return true;
     } catch (error) {
-      toast.error(isUserFacingError(error) ? error.message : "Something went wrong");
+      toast.error(isUserFacingError(error) ? error.message : t("Something went wrong"));
       return false;
     } finally {
       setBusy(null);

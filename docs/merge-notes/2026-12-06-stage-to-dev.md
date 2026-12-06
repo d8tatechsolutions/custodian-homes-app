@@ -24,13 +24,24 @@ desktop). No business logic changed.
   and tenant dashboards, Portfolio and Reports.
 - Somali keeps "dashboard" as a loanword (used the same way across the dictionary).
 
-## Not in this release
+## Second release: toasts and dialogs translated
 
-Other English sentences still built around values in toasts and dialogs (for example
-"Task moved to …", role-change confirmations, broker invite messages) are listed for a
-separate translation sweep.
+- Every toast, confirm() and dialog text now goes through `t()` (about 60 files). Sentences
+  that were built around a value ("Task moved to …", "Delete <name>?", "Vacate <unit> for
+  <name>?", role changes, broker invites, payments, invoices) are now one sentence with
+  `{placeholders}`; statuses inside them use the translated label.
+- Fallback error texts shown in toasts (`isUserFacingError(err) ? err.message : "…"`) are
+  translated too.
+- About 210 new strings in Kiswahili and Somali. English wording is unchanged except: unit
+  listing toasts now say "Listing published / paused / withdrawn", and the property status
+  toast says "Status changed to <status>".
+- Not changed: server error messages (still English), and `describeTerms` in broker bids.
 
 ## Checks
+
+Second release: typecheck, Biome, the 121 related test files (two English wording slips
+fixed) and `npm run build` pass locally.
+
 
 Typecheck, Biome on changed files, the affected tests (26 files) and `npm run build` pass
 locally; CI runs the full suite.

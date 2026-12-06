@@ -48,7 +48,7 @@ export function PropertyStatusControl({
     try {
       const updated = await updateProperty(property._id, { status: next });
       onChange({ ...property, status: updated?.status ?? next });
-      toast.success(`Marked ${STATUS_LABELS[next].toLowerCase()}`);
+      toast.success(t("Status changed to {status}", { status: t(STATUS_LABELS[next]) }));
     } catch (error) {
       toast.error(t("Could not change the status"), {
         description: isUserFacingError(error) ? error.message : undefined,

@@ -115,7 +115,10 @@ export const PropertyDialog = ({
       setValue("images", mergeImageUrls(getValues("images"), urls));
       setUploadProgress(0);
       toast.success(t("Images uploaded"), {
-        description: `${urls.length} image${urls.length === 1 ? "" : "s"} added.`,
+        description:
+          urls.length === 1
+            ? t("1 image added.")
+            : t("{count} images added.", { count: urls.length }),
       });
     },
     onUploadError: (error) => {
@@ -279,7 +282,7 @@ export const PropertyDialog = ({
       if (mode === "create") {
         await createProperty(payload);
         toast.success(t("Property created"), {
-          description: `${payload.title} was added to your portfolio.`,
+          description: t("{title} was added to your portfolio.", { title: payload.title }),
         });
       } else if (property) {
         const saved = await updateProperty(property._id, payload);
@@ -299,17 +302,20 @@ export const PropertyDialog = ({
           toast.success(t("Saved and on Find a Home"));
         } else {
           toast.success(t("Property updated"), {
-            description: `${payload.title} was saved.`,
+            description: t("{title} was saved.", { title: payload.title }),
           });
         }
       }
       onSuccess?.();
       onOpenChange(false);
     } catch (err) {
-      const message = isUserFacingError(err) ? err.message : "Something went wrong";
-      toast.error(mode === "create" ? "Could not create property" : "Could not update property", {
-        description: message,
-      });
+      const message = isUserFacingError(err) ? err.message : t("Something went wrong");
+      toast.error(
+        mode === "create" ? t("Could not create property") : t("Could not update property"),
+        {
+          description: message,
+        },
+      );
     }
   };
 
@@ -462,7 +468,7 @@ export const PropertyDialog = ({
                 id="property-images"
                 rows={2}
                 className="mt-2"
-                placeholder={"One image URL per line"}
+                placeholder={t("One image URL per line")}
                 {...register("images")}
               />
             </details>
@@ -489,7 +495,9 @@ export const PropertyDialog = ({
                 onClick={() => fileInputRef.current?.click()}
               >
                 {isUploading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isUploading ? `Uploading… ${uploadProgress}%` : "Upload images"}
+                {isUploading
+                  ? t("Uploading… {percent}%", { percent: uploadProgress })
+                  : t("Upload images")}
               </Button>
               {isUploading && (
                 <div className="h-1.5 w-full rounded-full bg-muted">

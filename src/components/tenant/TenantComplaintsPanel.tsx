@@ -124,7 +124,7 @@ export function TenantComplaintsPanel() {
       setOpen(false);
       void refetch();
     } catch (err) {
-      toast.error(isUserFacingError(err) ? err.message : "Failed to submit complaint");
+      toast.error(isUserFacingError(err) ? err.message : t("Failed to submit complaint"));
     }
   };
 

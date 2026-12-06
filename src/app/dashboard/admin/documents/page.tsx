@@ -95,14 +95,16 @@ const AdminDocumentsPage = () => {
         scope: propertyId ? "property" : "landlord",
         propertyId,
       });
-      toast.success(t("Document added"), { description: `${name.trim()} saved to the vault.` });
+      toast.success(t("Document added"), {
+        description: t("{name} saved to the vault.", { name: name.trim() }),
+      });
       setName("");
       setPropertyId("");
       setOpen(false);
       refetch();
     } catch (err) {
       toast.error(t("Could not add document"), {
-        description: isUserFacingError(err) ? err.message : "Please try again.",
+        description: isUserFacingError(err) ? err.message : t("Please try again."),
       });
     }
   };

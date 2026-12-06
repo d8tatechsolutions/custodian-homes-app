@@ -88,7 +88,7 @@ export const PropertyLightbox = ({
         <DialogPrimitive.Content className="fixed inset-0 z-50 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] focus:outline-none">
           <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">
-            {`Image ${safeIndex + 1} of ${count}`}
+            {t("Image {number} of {count}", { number: safeIndex + 1, count })}
           </DialogPrimitive.Description>
 
           <div className="flex items-center justify-between p-4 text-white/90">
@@ -114,7 +114,7 @@ export const PropertyLightbox = ({
             <Image
               src={gallery[safeIndex] ?? FALLBACK_IMAGE}
               unoptimized={!isOptimizableImage(gallery[safeIndex] ?? FALLBACK_IMAGE)}
-              alt={`${title} — image ${safeIndex + 1}`}
+              alt={t("{title} — image {number}", { title, number: safeIndex + 1 })}
               fill
               sizes="100vw"
               priority
@@ -124,7 +124,7 @@ export const PropertyLightbox = ({
               <>
                 <NavButton
                   side="left"
-                  label="Previous image"
+                  label={t("Previous image")}
                   onClick={(event) => {
                     event.stopPropagation();
                     go(-1);
@@ -132,7 +132,7 @@ export const PropertyLightbox = ({
                 />
                 <NavButton
                   side="right"
-                  label="Next image"
+                  label={t("Next image")}
                   onClick={(event) => {
                     event.stopPropagation();
                     go(1);
@@ -148,7 +148,7 @@ export const PropertyLightbox = ({
                 <button
                   key={`${image}-${i}`}
                   type="button"
-                  aria-label={`Show image ${i + 1}`}
+                  aria-label={t("Show image {number}", { number: i + 1 })}
                   aria-current={i === safeIndex}
                   onClick={() => onIndexChange(i)}
                   className={cn(

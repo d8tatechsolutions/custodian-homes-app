@@ -278,7 +278,7 @@ export const TenantsManager = ({
       setDialogOpen(false);
       refetch();
     } catch (err) {
-      const message = isUserFacingError(err) ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : t("Something went wrong");
       toast.error(t(editing ? "Could not update tenant" : "Could not add tenant"), {
         description: t(message),
       });
@@ -295,7 +295,7 @@ export const TenantsManager = ({
       setDeleting(null);
       refetch();
     } catch (err) {
-      const message = isUserFacingError(err) ? err.message : "Failed to delete tenant";
+      const message = isUserFacingError(err) ? err.message : t("Failed to delete tenant");
       toast.error(t("Could not remove tenant"), { description: t(message) });
     }
   };
@@ -320,7 +320,7 @@ export const TenantsManager = ({
       setAssignUnitId("");
       refetch();
     } catch (err) {
-      const message = isUserFacingError(err) ? err.message : "Failed to assign unit";
+      const message = isUserFacingError(err) ? err.message : t("Failed to assign unit");
       toast.error(t("Could not assign unit"), { description: t(message) });
     }
   };
@@ -335,7 +335,7 @@ export const TenantsManager = ({
       setVacating(null);
       refetch();
     } catch (err) {
-      const message = isUserFacingError(err) ? err.message : "Failed to vacate unit";
+      const message = isUserFacingError(err) ? err.message : t("Failed to vacate unit");
       toast.error(t("Could not vacate unit"), { description: t(message) });
     }
   };
@@ -863,7 +863,9 @@ export const TenantsManager = ({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              <T>{"Remove"}</T> {deleting?.name ?? "this tenant"}?
+              {deleting?.name
+                ? t("Remove {name}?", { name: deleting.name })
+                : t("Remove this tenant?")}
             </AlertDialogTitle>
             <AlertDialogDescription>
               <T>{"This permanently removes the tenant from your records."}</T>
@@ -897,8 +899,8 @@ export const TenantsManager = ({
             </DialogTitle>
             <DialogDescription>
               {assigning
-                ? `Move ${assigning.name} into a vacant unit at their property.`
-                : "Select a vacant unit."}
+                ? t("Move {name} into a vacant unit at their property.", { name: assigning.name })
+                : t("Select a vacant unit.")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -965,8 +967,10 @@ export const TenantsManager = ({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              <T>{"Vacate"}</T> {vacating?.unit?.name ?? "this unit"} <T>{"for"}</T>{" "}
-              {vacating?.name ?? "this tenant"}?
+              {t("Vacate {unit} for {name}?", {
+                unit: vacating?.unit?.name ?? t("this unit"),
+                name: vacating?.name ?? t("this tenant"),
+              })}
             </AlertDialogTitle>
             <AlertDialogDescription>
               <T>

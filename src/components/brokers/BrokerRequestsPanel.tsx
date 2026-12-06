@@ -34,14 +34,14 @@ export function BrokerRequestsPanel({
       });
       toast.success(
         action === "accept"
-          ? "Counter-offer accepted — you can now share the listing"
+          ? t("Counter-offer accepted — you can now share the listing")
           : action === "decline"
-            ? "Declined"
-            : "Request withdrawn",
+            ? t("Declined")
+            : t("Request withdrawn"),
       );
       onChanged();
     } catch (e) {
-      toast.error(isUserFacingError(e) ? e.message : "Something went wrong");
+      toast.error(isUserFacingError(e) ? e.message : t("Something went wrong"));
     } finally {
       setBusy(null);
     }
@@ -53,7 +53,7 @@ export function BrokerRequestsPanel({
       await navigator.clipboard.writeText(url);
       toast.success(t("Share link copied"));
     } catch {
-      toast.error(`Could not copy — the link is ${url}`);
+      toast.error(t("Could not copy — the link is {url}", { url }));
     }
   };
 

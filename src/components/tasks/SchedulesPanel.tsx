@@ -158,7 +158,7 @@ function ScheduleFormDialog({
       onCreated();
       onOpenChange(false);
     } catch (e) {
-      toast.error(isUserFacingError(e) ? e.message : "Could not save the schedule");
+      toast.error(isUserFacingError(e) ? e.message : t("Could not save the schedule"));
     } finally {
       setSaving(false);
     }
@@ -476,10 +476,12 @@ export function SchedulesPanel() {
         method: "PATCH",
         json: { isActive: !s.isActive },
       });
-      toast.success(s.isActive ? "Paused" : "Resumed — dates missed while paused are skipped");
+      toast.success(
+        s.isActive ? t("Paused") : t("Resumed — dates missed while paused are skipped"),
+      );
       refetch();
     } catch (e) {
-      toast.error(isUserFacingError(e) ? e.message : "Could not update the schedule");
+      toast.error(isUserFacingError(e) ? e.message : t("Could not update the schedule"));
     } finally {
       setBusy(null);
     }
@@ -597,7 +599,7 @@ export function SchedulesPanel() {
                   toast.success(t("Recurring task deleted"));
                   refetch();
                 } catch (e) {
-                  toast.error(isUserFacingError(e) ? e.message : "Could not delete");
+                  toast.error(isUserFacingError(e) ? e.message : t("Could not delete"));
                 } finally {
                   setDeleting(null);
                 }

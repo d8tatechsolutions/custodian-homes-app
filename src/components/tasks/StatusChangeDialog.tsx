@@ -18,6 +18,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { taskActions } from "@/hooks/use-maintenance";
+import { useT } from "@/lib/i18n/client";
 import { TASK_STATUS_LABELS, type TaskStatusV2 } from "@/lib/maintenance/enums";
 import { isUserFacingError } from "@/lib/public-error";
 import type { MaintenanceTask } from "@/types/maintenance";
@@ -35,6 +36,7 @@ interface StatusChangeDialogProps {
  * the cancel rule), with an optional note the tenant will see.
  */
 export function StatusChangeDialog({ task, to, onClose, onChanged }: StatusChangeDialogProps) {
+  const t = useT();
   const [note, setNote] = useState("");
   const [resolve, setResolve] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -58,11 +60,11 @@ export function StatusChangeDialog({ task, to, onClose, onChanged }: StatusChang
         note: note.trim(),
         resolveComplaints: asksAboutComplaints && resolve,
       });
-      toast.success(`Moved to ${TASK_STATUS_LABELS[to]}`);
+      toast.success(t("Moved to {status}", { status: t(TASK_STATUS_LABELS[to]) }));
       onChanged(updated);
       onClose();
     } catch (error) {
-      toast.error(isUserFacingError(error) ? error.message : "Could not change the status");
+      toast.error(isUserFacingError(error) ? error.message : t("Could not change the status"));
     } finally {
       setSaving(false);
     }
@@ -119,7 +121,7 @@ export function StatusChangeDialog({ task, to, onClose, onChanged }: StatusChang
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder={
-              to === "cancelled" ? "Why is it no longer needed?" : "Anything worth recording"
+              to === "cancelled" ? t("Why is it no longer needed?") : t("Anything worth recording")
             }
           />
         </div>
@@ -135,7 +137,9 @@ export function StatusChangeDialog({ task, to, onClose, onChanged }: StatusChang
             disabled={saving}
           >
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            <T>{to ? `Mark ${TASK_STATUS_LABELS[to].toLowerCase()}` : "Confirm"}</T>
+            {to
+              ? t("Mark {status}", { status: t(TASK_STATUS_LABELS[to]).toLowerCase() })
+              : t("Confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

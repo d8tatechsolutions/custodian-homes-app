@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { apiRequest } from "@/hooks/use-maintenance";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 
 interface Enquiry {
@@ -32,6 +33,7 @@ const LABEL = { new: "New", contacted: "Contacted", closed: "Closed" } as const;
 
 /** Visitor enquiries on the broker's own listings. */
 export function BrokerEnquiriesPanel() {
+  const t = useT();
   const [rows, setRows] = useState<Enquiry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +55,7 @@ export function BrokerEnquiriesPanel() {
       });
       setRows((prev) => prev.map((r) => (r._id === row._id ? { ...r, status } : r)));
     } catch (e) {
-      toast.error(isUserFacingError(e) ? e.message : "Could not update");
+      toast.error(isUserFacingError(e) ? e.message : t("Could not update"));
     }
   };
 

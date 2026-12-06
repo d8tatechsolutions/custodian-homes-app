@@ -37,6 +37,7 @@ import { useProperties } from "@/hooks/use-properties";
 import { useTaskMutations, useTasks } from "@/hooks/use-tasks";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
+import { TASK_STATUS_LABELS } from "@/lib/maintenance/enums";
 import { isUserFacingError } from "@/lib/public-error";
 import { matchesQuery } from "@/lib/search";
 
@@ -104,7 +105,9 @@ const AdminTasksPage = () => {
         notes: notes.trim() || undefined,
       });
       toast.success(t("Task created"), {
-        description: assigned ? `Assigned to ${assigned.name}.` : "Task added.",
+        description: assigned
+          ? t("Assigned to {name}.", { name: assigned.name })
+          : t("Task added."),
       });
       setTitle("");
       setProperty("");
@@ -114,22 +117,25 @@ const AdminTasksPage = () => {
       setOpen(false);
       refetch();
     } catch (err) {
-      toast.error(isUserFacingError(err) ? err.message : "Failed to create task");
+      toast.error(isUserFacingError(err) ? err.message : t("Failed to create task"));
     }
   };
 
-  const moveTo = async (t: { _id: string }, next: TaskStatus) => {
+  const moveTo = async (task: { _id: string }, next: TaskStatus) => {
     try {
-      await updateTask(t._id, { status: next });
-      toast.success(`Task moved to ${next}`);
+      await updateTask(task._id, { status: next });
+      toast.success(t("Task moved to {status}", { status: t(TASK_STATUS_LABELS[next]) }));
       refetch();
     } catch (err) {
-      toast.error(isUserFacingError(err) ? err.message : "Failed to update task");
+      toast.error(isUserFacingError(err) ? err.message : t("Failed to update task"));
     }
   };
 
-  const advance = (t: { _id: string; status: TaskStatus }) =>
-    moveTo(t, t.status === "open" ? "in-progress" : t.status === "in-progress" ? "done" : "open");
+  const advance = (task: { _id: string; status: TaskStatus }) =>
+    moveTo(
+      task,
+      task.status === "open" ? "in-progress" : task.status === "in-progress" ? "done" : "open",
+    );
 
   return (
     <DashboardShell
@@ -196,7 +202,7 @@ const AdminTasksPage = () => {
               tasks={matching}
               resolveAssignee={resolveAssignee}
               disabled={pending}
-              onMove={(t, to) => moveTo(t, to)}
+              onMove={(task, to) => moveTo(task, to)}
             />
           )}
         </div>

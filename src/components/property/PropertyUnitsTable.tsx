@@ -584,8 +584,9 @@ export function PropertyUnitsTable({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              <T>{"Unassign tenant"}</T>
-              {vacatingUnit ? ` from ${vacatingUnit.name}` : ""}?
+              {vacatingUnit
+                ? t("Unassign tenant from {unit}?", { unit: vacatingUnit.name })
+                : t("Unassign tenant?")}
             </DialogTitle>
             <DialogDescription>
               <T>

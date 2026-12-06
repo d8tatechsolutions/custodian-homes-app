@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 import type { Invoice } from "@/types/invoicing";
 
 interface VoidConfirmDialogProps {
@@ -29,6 +30,7 @@ export const VoidConfirmDialog = ({
   pending,
   onConfirm,
 }: VoidConfirmDialogProps) => {
+  const t = useT();
   const handleConfirm = async () => {
     if (!invoice) return;
     try {
@@ -48,7 +50,9 @@ export const VoidConfirmDialog = ({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            <T>{"Void"}</T> {invoice?.invoiceNumber ?? "this invoice"}?
+            {invoice?.invoiceNumber
+              ? t("Void {number}?", { number: invoice.invoiceNumber })
+              : t("Void this invoice?")}
           </AlertDialogTitle>
           <AlertDialogDescription>
             <T>

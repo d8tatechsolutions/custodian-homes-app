@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 import { onTeamChange } from "@/lib/team-events";
 
@@ -89,6 +90,7 @@ export function useCaretakers(ownerId?: string, enabled = true, forPropertyAssig
 }
 
 export function useCaretakerMutations() {
+  const t = useT();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -108,7 +110,7 @@ export function useCaretakerMutations() {
         throw new Error(message);
       }
       if (json.emailSent === false) {
-        toast.warning("Account created, but the invite email failed — contact support.");
+        toast.warning(t("Account created, but the invite email failed — contact support."));
       }
       return {
         member: json.data as CaretakerRow,

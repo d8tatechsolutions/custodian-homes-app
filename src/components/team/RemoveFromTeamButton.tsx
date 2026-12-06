@@ -40,7 +40,7 @@ export function RemoveFromTeamButton({
     setBusy(true);
     try {
       await removeTeamMember(userId);
-      toast.success(`${name} was removed from your team`);
+      toast.success(t("{name} was removed from your team", { name }));
       onRemoved?.();
     } catch (error) {
       toast.error(t("Could not remove the team member"), {

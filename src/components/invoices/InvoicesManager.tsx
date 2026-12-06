@@ -160,22 +160,24 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
       if (editingInvoice) {
         await updateInvoice(editingInvoice._id, input as InvoiceUpdate);
         toast.success(t("Draft saved"), {
-          description: `The draft for ${formatPeriod(editingInvoice.period)} was updated.`,
+          description: t("The draft for {period} was updated.", {
+            period: t(formatPeriod(editingInvoice.period)),
+          }),
         });
       } else {
         const created = await createInvoice(input as InvoiceInput);
-        toast.success(created.status === "draft" ? "Draft saved" : "Invoice issued", {
+        toast.success(created.status === "draft" ? t("Draft saved") : t("Invoice issued"), {
           description:
             created.status === "draft"
-              ? "It gets its number when you issue it."
-              : `${created.invoiceNumber} is now Unpaid.`,
+              ? t("It gets its number when you issue it.")
+              : t("{number} is now Unpaid.", { number: created.invoiceNumber }),
         });
       }
       setCreateOpen(false);
       refetch();
     } catch (err) {
-      const message = isUserFacingError(err) ? err.message : "Something went wrong";
-      toast.error(editingInvoice ? "Could not update invoice" : "Could not create invoice", {
+      const message = isUserFacingError(err) ? err.message : t("Something went wrong");
+      toast.error(editingInvoice ? t("Could not update invoice") : t("Could not create invoice"), {
         description: message,
       });
     }
@@ -197,7 +199,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
       setRecording(null);
       refetch();
     } catch (err) {
-      const message = isUserFacingError(err) ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : t("Something went wrong");
       toast.error(t("Could not record payment"), { description: message });
     }
   };
@@ -211,7 +213,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
       setVoiding(null);
       refetch();
     } catch (err) {
-      const message = isUserFacingError(err) ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : t("Something went wrong");
       toast.error(t("Could not void invoice"), { description: message });
     }
   };
@@ -220,11 +222,11 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
     try {
       const issued = await issueInvoice(invoice._id);
       toast.success(t("Invoice issued"), {
-        description: `${issued.invoiceNumber} is now Unpaid.`,
+        description: t("{number} is now Unpaid.", { number: issued.invoiceNumber }),
       });
       refetch();
     } catch (err) {
-      const message = isUserFacingError(err) ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : t("Something went wrong");
       toast.error(t("Could not issue invoice"), { description: message });
     }
   };
@@ -234,11 +236,11 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
       // The copy is billed for the month currently selected on this page.
       await duplicateInvoice(invoice._id, period);
       toast.success(t("Draft created"), {
-        description: `Copied as a draft for ${formatPeriod(period)}.`,
+        description: t("Copied as a draft for {period}.", { period: t(formatPeriod(period)) }),
       });
       refetch();
     } catch (err) {
-      const message = isUserFacingError(err) ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : t("Something went wrong");
       toast.error(t("Could not duplicate invoice"), { description: message });
     }
   };
@@ -248,12 +250,14 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
     try {
       await deleteInvoice(deleting._id);
       toast.success(t("Draft deleted"), {
-        description: `The draft for ${formatPeriod(deleting.period)} was removed.`,
+        description: t("The draft for {period} was removed.", {
+          period: t(formatPeriod(deleting.period)),
+        }),
       });
       setDeleting(null);
       refetch();
     } catch (err) {
-      const message = isUserFacingError(err) ? err.message : "Failed to delete invoice";
+      const message = isUserFacingError(err) ? err.message : t("Failed to delete invoice");
       toast.error(t("Could not delete draft"), { description: message });
     }
   };
@@ -262,13 +266,17 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
     try {
       const result = await generate(period);
       toast.success(t("Invoices generated"), {
-        description: `${result.created} created, ${result.skipped} skipped for ${formatPeriod(period)}.`,
+        description: t("{created} created, {skipped} skipped for {period}.", {
+          created: result.created,
+          skipped: result.skipped,
+          period: t(formatPeriod(period)),
+        }),
       });
       setGenerateOpen(false);
       refetch();
       return result;
     } catch (err) {
-      const message = isUserFacingError(err) ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : t("Something went wrong");
       toast.error(t("Could not generate invoices"), { description: message });
       throw err;
     }

@@ -169,7 +169,7 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
         description: t("Blocks, floors and units have been updated."),
       });
     } catch (error) {
-      toast.error(isUserFacingError(error) ? error.message : "Failed to save structure");
+      toast.error(isUserFacingError(error) ? error.message : t("Failed to save structure"));
     }
   };
 

@@ -123,10 +123,16 @@ export default function AdminBrokersPage() {
         throw new Error(data.error || "Failed to update verification");
       }
 
-      toast.success(`Broker marked as ${decision}`);
+      toast.success(
+        decision === "verified"
+          ? t("Broker verified")
+          : decision === "rejected"
+            ? t("Broker rejected")
+            : t("Broker suspended"),
+      );
       fetchBrokersAndAuths();
     } catch (err) {
-      toast.error(errorText(err, "Action failed"));
+      toast.error(errorText(err, t("Action failed")));
     }
   };
 
@@ -198,14 +204,14 @@ export default function AdminBrokersPage() {
       fetchBrokersAndAuths();
       setAgreementsKey((k) => k + 1);
     } catch (err) {
-      toast.error(errorText(err, "Failed to complete authorization"));
+      toast.error(errorText(err, t("Failed to complete authorization")));
     } finally {
       setSubmittingAuth(false);
     }
   };
 
   const handleRevokeAuth = async (authId: string) => {
-    if (!confirm("Are you sure you want to revoke this broker authorization?")) {
+    if (!confirm(t("Are you sure you want to revoke this broker authorization?"))) {
       return;
     }
 
@@ -224,7 +230,7 @@ export default function AdminBrokersPage() {
       toast.success(t("Authorization revoked"));
       fetchBrokersAndAuths();
     } catch (err) {
-      toast.error(errorText(err, "Failed to revoke"));
+      toast.error(errorText(err, t("Failed to revoke")));
     }
   };
 
@@ -290,7 +296,7 @@ export default function AdminBrokersPage() {
                     onChange={(e) => setSelectedBrokerId(e.target.value)}
                     required
                   >
-                    <option value="">-- Choose Broker --</option>
+                    <option value="">{t("Choose a broker")}</option>
                     {verifiedBrokers.map((b) => (
                       <option key={b.userId} value={b.userId}>
                         {b.agencyName ? `${b.agencyName} (${b.phone})` : b.phone}
@@ -315,7 +321,7 @@ export default function AdminBrokersPage() {
                     }}
                     required
                   >
-                    <option value="">-- Choose Property --</option>
+                    <option value="">{t("Choose a property")}</option>
                     {properties.map((p) => (
                       <option key={p._id} value={p._id}>
                         {p.title}
@@ -335,8 +341,8 @@ export default function AdminBrokersPage() {
                       value={scopeType}
                       onChange={(e) => setScopeType(e.target.value as "property" | "unit")}
                     >
-                      <option value="property">Entire Property</option>
-                      <option value="unit">Specific Unit ID</option>
+                      <option value="property">{t("Entire property")}</option>
+                      <option value="unit">{t("Specific unit ID")}</option>
                     </select>
                   </div>
 
@@ -380,9 +386,13 @@ export default function AdminBrokersPage() {
                           if (next === "percentage_of_rent") setRateBps(1000);
                         }}
                       >
-                        <option value="first_month_rent">Share of the first month's rent</option>
-                        <option value="percentage_of_rent">Percentage of Collected Rent</option>
-                        <option value="fixed">Fixed One-off Amount</option>
+                        <option value="first_month_rent">
+                          {t("Share of the first month's rent")}
+                        </option>
+                        <option value="percentage_of_rent">
+                          {t("Percentage of collected rent")}
+                        </option>
+                        <option value="fixed">{t("Fixed one-off amount")}</option>
                       </select>
                     </div>
 

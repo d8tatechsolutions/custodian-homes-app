@@ -4,11 +4,8 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { notifyAccountSavesChanged, readDeviceSaves, removeDeviceSaves } from "@/lib/device-saves";
+import { useT } from "@/lib/i18n/client";
 import { isHomeSeeker } from "@/lib/roles";
-
-function plural(count: number, one: string, many: string) {
-  return `${count} ${count === 1 ? one : many}`;
-}
 
 /**
  * When a tenant signs in on a device holding signed-out saves, adds them to the
@@ -21,6 +18,10 @@ function plural(count: number, one: string, many: string) {
 export function DeviceSavesSync() {
   const { user } = useAuth();
   const attempted = useRef<string | null>(null);
+  // Read through a ref so a language change never re-runs the sync below.
+  const t = useT();
+  const tRef = useRef(t);
+  tRef.current = t;
 
   useEffect(() => {
     if (!isHomeSeeker(user?.role)) {
@@ -52,11 +53,19 @@ export function DeviceSavesSync() {
         const units = body.data?.addedUnits ?? 0;
         if (homes + units > 0) {
           notifyAccountSavesChanged();
-          const parts = [
-            homes > 0 ? plural(homes, "saved home", "saved homes") : "",
-            units > 0 ? plural(units, "saved unit", "saved units") : "",
-          ].filter(Boolean);
-          toast.success(`Added ${parts.join(" and ")} to your account`);
+          const tr = tRef.current;
+          const homesText =
+            homes === 1 ? tr("1 saved home") : tr("{count} saved homes", { count: homes });
+          const unitsText =
+            units === 1 ? tr("1 saved unit") : tr("{count} saved units", { count: units });
+          toast.success(
+            homes > 0 && units > 0
+              ? tr("Added {homes} and {units} to your account", {
+                  homes: homesText,
+                  units: unitsText,
+                })
+              : tr("Added {items} to your account", { items: homes > 0 ? homesText : unitsText }),
+          );
         }
       } catch {
         // Offline: try again on the next page load.

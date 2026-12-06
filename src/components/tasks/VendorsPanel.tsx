@@ -129,11 +129,11 @@ function VendorDialog({
       if (vendor)
         await apiRequest(`/api/v1/vendors/${vendor._id}`, { method: "PATCH", json: body });
       else await apiRequest("/api/v1/vendors", { method: "POST", json: body });
-      toast.success(vendor ? "Service provider updated" : "Service provider added");
+      toast.success(vendor ? t("Service provider updated") : t("Service provider added"));
       onSaved();
       onOpenChange(false);
     } catch (e) {
-      toast.error(isUserFacingError(e) ? e.message : "Could not save the service provider");
+      toast.error(isUserFacingError(e) ? e.message : t("Could not save the service provider"));
     } finally {
       setSaving(false);
     }
@@ -464,7 +464,7 @@ export function VendorsPanel() {
                   refetch();
                 } catch (e) {
                   toast.error(
-                    isUserFacingError(e) ? e.message : "Could not remove the service provider",
+                    isUserFacingError(e) ? e.message : t("Could not remove the service provider"),
                   );
                 } finally {
                   setDeleting(null);

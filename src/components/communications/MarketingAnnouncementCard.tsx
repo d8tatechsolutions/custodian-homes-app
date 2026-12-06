@@ -58,12 +58,16 @@ export function MarketingAnnouncementCard() {
       if (!body.data?.configured)
         toast.error(t("Email isn't set up on the server, so nothing was sent."));
       else {
-        toast.success(`Sent to ${body.data.sent} ${body.data.sent === 1 ? "person" : "people"}`);
+        toast.success(
+          body.data.sent === 1
+            ? t("Sent to 1 person")
+            : t("Sent to {count} people", { count: body.data.sent }),
+        );
         setSubject("");
         setMessage("");
       }
     } catch (cause) {
-      toast.error(isUserFacingError(cause) ? cause.message : "Could not send");
+      toast.error(isUserFacingError(cause) ? cause.message : t("Could not send"));
     } finally {
       setSending(false);
       setConfirming(false);

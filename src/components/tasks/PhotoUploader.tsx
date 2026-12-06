@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 import { useUploadThing } from "@/lib/uploadthing";
 import { cn } from "@/lib/utils";
@@ -49,25 +50,27 @@ export function PhotoUploader({
   onUploaded,
   onRemove,
 }: PhotoUploaderProps) {
+  const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const remaining = Math.max(0, max - items.length);
   const { startUpload, isUploading } = useUploadThing("taskMedia", {
     onUploadError: (error) => {
-      toast.error(isUserFacingError(error) ? error.message : "Upload failed");
+      toast.error(isUserFacingError(error) ? error.message : t("Upload failed"));
     },
   });
 
   const pick = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const chosen = Array.from(files).slice(0, remaining);
-    if (files.length > remaining) toast.info(`Only ${remaining} more can be added`);
+    if (files.length > remaining)
+      toast.info(t("Only {count} more can be added", { count: remaining }));
     const result = await startUpload(chosen);
     for (const file of result ?? []) {
       try {
         await onUploaded({ url: file.ufsUrl, key: file.key, name: file.name });
       } catch (error) {
-        toast.error(isUserFacingError(error) ? error.message : "Could not attach the file");
+        toast.error(isUserFacingError(error) ? error.message : t("Could not attach the file"));
       }
     }
     if (inputRef.current) inputRef.current.value = "";
@@ -79,7 +82,7 @@ export function PhotoUploader({
     try {
       await onRemove(id);
     } catch (error) {
-      toast.error(isUserFacingError(error) ? error.message : "Could not remove the file");
+      toast.error(isUserFacingError(error) ? error.message : t("Could not remove the file"));
     } finally {
       setBusyId(null);
     }
@@ -98,7 +101,7 @@ export function PhotoUploader({
           ref={inputRef}
           type="file"
           className="sr-only"
-          aria-label={`Add ${label.toLowerCase()}`}
+          aria-label={t("Add {label}", { label: t(label).toLowerCase() })}
           accept={accept === "images" ? "image/*" : "image/*,application/pdf"}
           multiple={remaining > 1}
           capture={accept === "images" ? "environment" : undefined}

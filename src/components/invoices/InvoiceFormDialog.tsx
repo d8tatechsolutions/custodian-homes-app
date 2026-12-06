@@ -248,8 +248,10 @@ export const InvoiceFormDialog = ({
           </DialogTitle>
           <DialogDescription>
             {editing
-              ? `Edit this draft for ${invoice ? formatPeriod(invoice.period) : ""}. It gets its number when issued.`
-              : "Save a draft template, or issue it now as Unpaid."}
+              ? t("Edit this draft for {period}. It gets its number when issued.", {
+                  period: invoice ? t(formatPeriod(invoice.period)) : "",
+                })
+              : t("Save a draft template, or issue it now as Unpaid.")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">

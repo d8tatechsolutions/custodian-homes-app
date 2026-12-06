@@ -102,7 +102,9 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
         const result = await checkPaymentReference(reference);
         if (result.invoice?.status === "paid") {
           toast.success(t("Payment confirmed"), {
-            description: `Payment of ${formatKES(result.payment.amountMinor / 100)} received.`,
+            description: t("Payment of {amount} received.", {
+              amount: formatKES(result.payment.amountMinor / 100),
+            }),
           });
           refetch();
         } else {
@@ -111,7 +113,7 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
           });
         }
       } catch (err) {
-        const message = isUserFacingError(err) ? err.message : "Something went wrong";
+        const message = isUserFacingError(err) ? err.message : t("Something went wrong");
         toast.error(t("Could not verify payment"), { description: message });
       } finally {
         window.history.replaceState({}, "", window.location.pathname);
@@ -146,12 +148,15 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
         reference: reference.trim() || undefined,
       });
       toast.success(t("Payment recorded"), {
-        description: `Payment recorded for ${paying.invoiceNumber} via ${method}.`,
+        description: t("Payment recorded for {number} via {method}.", {
+          number: paying.invoiceNumber,
+          method: t(method),
+        }),
       });
       setPaying(null);
       refetch();
     } catch (err) {
-      const message = isUserFacingError(err) ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : t("Something went wrong");
       toast.error(t("Could not mark invoice as paid"), { description: message });
     }
   };
@@ -161,7 +166,7 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
       await initiatePay(invoice._id);
       // initiatePay redirects the browser to the Paystack checkout on success.
     } catch (err) {
-      const message = isUserFacingError(err) ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : t("Something went wrong");
       toast.error(t("Could not start online payment"), { description: message });
     }
   };
@@ -187,7 +192,9 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
         if (mpesaAbort.current) return;
         if (result.invoice?.status === "paid") {
           toast.success(t("Payment confirmed"), {
-            description: `Payment of ${formatKES(result.payment.amountMinor / 100)} received.`,
+            description: t("Payment of {amount} received.", {
+              amount: formatKES(result.payment.amountMinor / 100),
+            }),
           });
           refetch();
           closeMpesa();
@@ -226,7 +233,7 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
       setMpesaPhase("waiting");
       void pollMpesa(result.reference);
     } catch (err) {
-      const message = isUserFacingError(err) ? err.message : "Something went wrong";
+      const message = isUserFacingError(err) ? err.message : t("Something went wrong");
       toast.error(t("Could not start M-Pesa payment"), { description: message });
     }
   };
@@ -474,8 +481,11 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
               <T>{"Settle bill"}</T>
             </DialogTitle>
             <DialogDescription>
-              <T>{"Mark"}</T> {paying?.invoiceNumber ?? "this bill"}{" "}
-              <T>{"as paid. Your landlord can verify this offline."}</T>
+              {paying?.invoiceNumber
+                ? t("Mark {number} as paid. Your landlord can verify this offline.", {
+                    number: paying.invoiceNumber,
+                  })
+                : t("Mark this bill as paid. Your landlord can verify this offline.")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -505,7 +515,7 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
                 value={reference}
                 onChange={(e) => setReference(e.target.value)}
                 placeholder={
-                  method === "M-Pesa" ? "e.g. QK12ABC3XY" : "Bank slip or transfer reference"
+                  method === "M-Pesa" ? t("e.g. QK12ABC3XY") : t("Bank slip or transfer reference")
                 }
               />
               <p className="text-xs text-muted-foreground">
@@ -550,8 +560,12 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
             </DialogTitle>
             <DialogDescription>
               {mpesaPhase === "waiting"
-                ? "Approve the request on your phone to complete the payment."
-                : `We will send an STK prompt to your phone for ${mpesaInvoice?.invoiceNumber ?? "this bill"}.`}
+                ? t("Approve the request on your phone to complete the payment.")
+                : mpesaInvoice?.invoiceNumber
+                  ? t("We will send an STK prompt to your phone for {number}.", {
+                      number: mpesaInvoice.invoiceNumber,
+                    })
+                  : t("We will send an STK prompt to your phone for this bill.")}
             </DialogDescription>
           </DialogHeader>
 

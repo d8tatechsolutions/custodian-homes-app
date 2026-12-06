@@ -95,10 +95,10 @@ export const CaretakerPrivilegesTable = ({
       setRows((rs) =>
         rs.map((r) => (r.id === updated.id ? { ...r, privileges: updated.privileges } : r)),
       );
-      toast.success(`${row.name}'s privileges updated`);
+      toast.success(t("{name}'s privileges updated", { name: row.name }));
     } catch (err) {
       setRows((rs) => rs.map((r) => (r.id === row.id ? row : r)));
-      const message = isUserFacingError(err) ? err.message : "Failed to update privileges";
+      const message = isUserFacingError(err) ? err.message : t("Failed to update privileges");
       toast.error(t("Could not update privileges"), { description: message });
     }
   };
@@ -112,11 +112,13 @@ export const CaretakerPrivilegesTable = ({
       const staffTitle = await setAgent(row.id, agent);
       setRows((rs) => rs.map((r) => (r.id === row.id ? { ...r, staffTitle } : r)));
       toast.success(
-        agent ? `${row.name} is now shown as your agent` : `${row.name} is shown as a caretaker`,
+        agent
+          ? t("{name} is now shown as your agent", { name: row.name })
+          : t("{name} is shown as a caretaker", { name: row.name }),
       );
     } catch (err) {
       setRows((rs) => rs.map((r) => (r.id === row.id ? row : r)));
-      const message = isUserFacingError(err) ? err.message : "Failed to update title";
+      const message = isUserFacingError(err) ? err.message : t("Failed to update title");
       toast.error(t("Could not update title"), { description: message });
     }
   };

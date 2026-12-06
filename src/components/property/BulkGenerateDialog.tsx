@@ -474,7 +474,7 @@ export function BulkGenerateDialog({
               <Input
                 id="bulk-prefix"
                 maxLength={6}
-                placeholder={houses ? "House " : "e.g. A-"}
+                placeholder={houses ? `${t("House")} ` : t("e.g. A-")}
                 disabled={disabled}
                 value={spec.prefix}
                 onChange={(e) =>
