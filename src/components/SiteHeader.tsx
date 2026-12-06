@@ -115,8 +115,9 @@ export const SiteHeader = ({ inDashboard = false }: { inDashboard?: boolean }) =
               <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
                 <Link href="/auth">{t("Sign in")}</Link>
               </Button>
-              {/* Always beside Sign in from tablet width: the menu links sit in the menu below 1024px. */}
-              <Button asChild size="sm" className="hidden rounded-full sm:inline-flex">
+              {/* Tablets only (640–1023px): there the links sit in the menu. From 1024px the
+                  links show in the bar, so the button would repeat Find a Home (decision 2026-12-06). */}
+              <Button asChild size="sm" className="hidden rounded-full sm:inline-flex lg:hidden">
                 <Link href="/properties">{t("Find a Home")}</Link>
               </Button>
             </>
