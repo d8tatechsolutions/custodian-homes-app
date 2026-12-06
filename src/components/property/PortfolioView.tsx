@@ -72,7 +72,7 @@ export const PortfolioView = ({
         <StatCard
           label="Occupied units"
           value={units.loading ? "…" : units.occupied}
-          hint={units.loading ? undefined : `of ${units.total} units`}
+          hint={units.loading ? undefined : t("of {total} units", { total: units.total })}
           icon={CheckCircle2}
         />
         <StatCard
@@ -82,8 +82,8 @@ export const PortfolioView = ({
             units.loading
               ? undefined
               : units.maintenance > 0
-                ? `${units.maintenance} under maintenance`
-                : `of ${units.total} units`
+                ? t("{count} under maintenance", { count: units.maintenance })
+                : t("of {total} units", { total: units.total })
           }
           icon={DoorOpen}
         />

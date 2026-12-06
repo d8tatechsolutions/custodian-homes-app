@@ -25,6 +25,7 @@ import { useProperties } from "@/hooks/use-properties";
 import { useTenants } from "@/hooks/use-tenants";
 import { useUnitSummary } from "@/hooks/use-unit-summary";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/i18n/client";
 import { isNotAssignedMessage } from "@/lib/not-assigned";
 import { statusLabel } from "@/lib/status-labels";
 
@@ -35,6 +36,7 @@ import { statusLabel } from "@/lib/status-labels";
  */
 const CaretakerDashboard = () => {
   const nav = useCaretakerNav();
+  const t = useT();
   const { user } = useAuth();
 
   const { properties: listed, loading, error } = useProperties();
@@ -94,7 +96,7 @@ const CaretakerDashboard = () => {
         <StatCard
           label="Occupied units"
           value={units.loading ? "…" : units.occupied}
-          hint={units.loading ? undefined : `of ${units.total} units`}
+          hint={units.loading ? undefined : t("of {total} units", { total: units.total })}
           icon={CheckCircle2}
           href="/dashboard/caretaker/portfolio"
         />
@@ -105,8 +107,8 @@ const CaretakerDashboard = () => {
             units.loading
               ? undefined
               : units.maintenance > 0
-                ? `${units.maintenance} under maintenance`
-                : `of ${units.total} units`
+                ? t("{count} under maintenance", { count: units.maintenance })
+                : t("of {total} units", { total: units.total })
           }
           icon={DoorOpen}
           href="/dashboard/caretaker/portfolio"

@@ -101,7 +101,11 @@ const AdminReportsPage = () => {
           hint={
             units.loading
               ? "…"
-              : `${units.occupied} of ${units.total} units occupied · ${units.available} vacant`
+              : t("{occupied} of {total} units occupied · {vacant} vacant", {
+                  occupied: units.occupied,
+                  total: units.total,
+                  vacant: units.available,
+                })
           }
         />
         <StatCard
@@ -127,7 +131,7 @@ const AdminReportsPage = () => {
           label="Resolved tasks"
           value={doneTasks}
           icon={CheckCircle2}
-          hint={`${pendingTasks} pending maintenance`}
+          hint={t("{count} pending maintenance", { count: pendingTasks })}
         />
       </div>
 

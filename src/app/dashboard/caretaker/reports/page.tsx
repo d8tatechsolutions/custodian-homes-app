@@ -128,7 +128,7 @@ const CaretakerReportsPage = () => {
           <StatCard
             label="Tasks completed"
             value={doneTasks}
-            hint={`${openTasks} still open`}
+            hint={t("{count} still open", { count: openTasks })}
             icon={CheckCircle2}
           />
         )}
@@ -153,7 +153,11 @@ const CaretakerReportsPage = () => {
           hint={
             loading || units.loading
               ? "…"
-              : `${unitTotals.occupied} of ${unitTotals.total} units occupied · ${unitTotals.available} vacant`
+              : t("{occupied} of {total} units occupied · {vacant} vacant", {
+                  occupied: unitTotals.occupied,
+                  total: unitTotals.total,
+                  vacant: unitTotals.available,
+                })
           }
           icon={TrendingUp}
         />

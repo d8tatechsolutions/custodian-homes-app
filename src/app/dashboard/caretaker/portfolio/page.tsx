@@ -86,7 +86,7 @@ const CaretakerPortfolioPage = () => {
     { total: 0, occupied: 0, available: 0, maintenance: 0 },
   );
   const unitValue = (n: number) => (units.loading ? "…" : n);
-  const unitHint = units.loading ? undefined : `of ${unitTotals.total} units`;
+  const unitHint = units.loading ? undefined : t("of {total} units", { total: unitTotals.total });
 
   const handleEdit = (property: Property) => {
     const ownerApproved = property.ownerId === (user?.managedByOwnerId ?? "");
@@ -225,9 +225,9 @@ const CaretakerPortfolioPage = () => {
                               {units.byProperty[p._id].total} <T>{"units vacant"}</T>
                             </span>
                             {units.byProperty[p._id].occupied > 0 &&
-                              ` · ${units.byProperty[p._id].occupied} occupied`}
+                              ` · ${t("{count} occupied", { count: units.byProperty[p._id].occupied })}`}
                             {units.byProperty[p._id].maintenance > 0 &&
-                              ` · ${units.byProperty[p._id].maintenance} under maintenance`}
+                              ` · ${t("{count} under maintenance", { count: units.byProperty[p._id].maintenance })}`}
                           </p>
                         )}
                         <div className="mt-4 flex items-center gap-4 border-t border-border pt-3 text-xs text-muted-foreground">

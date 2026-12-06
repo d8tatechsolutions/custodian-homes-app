@@ -4709,4 +4709,11 @@ export const SO: Readonly<Record<string, string>> = {
   "Password is too long": "Erayga sirta ah aad buu u dheer yahay",
   "Email required": "Iimaylka waa loo baahan yahay",
   "Invalid credentials": "Xogta gelitaanka sax ma aha",
+  // Dashboard card hints built around numbers (2026-12-06).
+  "of {total} units": "ka mid ah {total} qol",
+  "{occupied} of {total} units occupied · {vacant} vacant":
+    "{occupied} ka mid ah {total} qol waa la deggan yahay · {vacant} waa bannaan",
+  "{count} pending maintenance": "{count} dayactir ayaa sugaya",
+  "{count} still open": "{count} weli furan",
+  "Avg. response {hours}h": "Celceliska jawaabta: {hours} saacadood",
 };
