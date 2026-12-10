@@ -109,9 +109,13 @@ re-implement them.
 - Task status moves follow `lib/maintenance/status.ts` (v2) or the existing buttons (v1).
   The drag-and-drop board (`components/tasks/DndTaskBoard`) only applies those rules.
 - Teams: inviting an existing account sends a team request (`lib/team-membership`); nothing
-  on that account changes until they accept. A person is on one owner's team at a time, and
-  only team members can be given a property (`lib/property-staff`). Use `getTeamOwnerId`
-  for "whose team is this person on"; data scoping stays assignment-based. Leaving or
+  on that account changes until they accept. A person is on one owner's team at a time,
+  except agents, who may be on several (decision 2026-12-10, `lib/team-privileges`: each
+  owner's switches live on the team place and apply only on that owner's properties; the
+  account holds the union, for buttons only). Only team members can be given a property
+  (`lib/property-staff`). Use `getTeamOwnerIds` (or `getTeamOwnerId` for the oldest) for
+  "whose team is this person on"; caretaker scoping uses `managedOwnerIds` (`$in`), and data
+  scoping stays assignment-based. Leaving or
   removal goes through `endTeamPlace` (`lib/team-leave`): it ends all of that owner's
   assignments, moves open tasks by the owner-fallback rule and never deactivates the account.
 - Floors: level 0 = Ground floor, negative = Basement N (units BNA), positive = Floor N. Name
