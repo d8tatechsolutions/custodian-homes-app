@@ -5966,4 +5966,40 @@ export const SO: Readonly<Record<string, string>> = {
   "It goes to 1 person over the next hours.": "Waxay gaaraysaa 1 qof saacadaha soo socda.",
   "1 booking cancelled in this period": "1 dalab ayaa la joojiyay muddadan",
   "1 permission on": "1 oggolaansho ayaa shidan",
+  "Your teams": "Kooxahaaga",
+  "You work for several owners. Each owner decides what you may do on their properties.":
+    "Waxaad u shaqaysaa dhowr milkiile. Milkiile kastaa wuxuu go'aamiyaa waxaad ka samayn karto hantidiisa.",
+  "You're on {name}'s team.": "Waxaad ku jirtaa kooxda {name}.",
+  "Leave {name}'s team?": "Ma ka baxaysaa kooxda {name}?",
+  "You lose access to their properties at once, and your open tasks there go back to their team. Your other teams stay as they are.":
+    "Isla markiiba waad waysaa gelitaanka hantidooda, hawlahaaga furan ee halkaasna waxay ku noqonayaan kooxdooda. Kooxahaaga kale sidooda ayay ahaanayaan.",
+  "All owners": "Dhammaan milkiilayaasha",
+  "Choose the owner": "Dooro milkiilaha",
+  "The property is added to this owner's portfolio.":
+    "Hantida waxaa lagu darayaa hantida milkiilahan.",
+  "Choose the owner this property belongs to.": "Dooro milkiilaha ay hantidani leedahay.",
+  "Choose which team to leave.": "Dooro kooxda aad ka baxayso.",
+  "This agent works on several owners' teams, so they stay an agent until they are on one team.":
+    "Wakiilkan wuxuu ku jiraa kooxo dhowr milkiile, sidaas darteed wakiil ayuu ahaanayaa ilaa uu hal koox ku jiro.",
+  "This agent works on several owners' teams, so they can't be given a sales title.":
+    "Wakiilkan wuxuu ku jiraa kooxo dhowr milkiile, sidaas darteed looma siin karo magac iib.",
+  "Choose a property so the lead goes to the right owner.":
+    "Dooro hanti si macmiilka la filayo uu u gaaro milkiilaha saxda ah.",
+  "Choose a property so the notice goes to the right owner.":
+    "Dooro hanti si ogeysiisku u gaaro milkiilaha saxda ah.",
+  "Choose a property so the document goes to the right owner.":
+    "Dooro hanti si dukumeentigu u gaaro milkiilaha saxda ah.",
+  Kenya: "Kenya",
+  Somalia: "Soomaaliya",
+  Uganda: "Uganda",
+  Tanzania: "Tansaaniya",
+  Rwanda: "Ruwanda",
+  Burundi: "Burundi",
+  "South Sudan": "Koonfur Suudaan",
+  Ethiopia: "Itoobiya",
+  Nigeria: "Nayjeeriya",
+  "South Africa": "Koonfur Afrika",
+  "United Kingdom": "Boqortooyada Midowday",
+  "United States": "Maraykanka",
+  "Choose a country from the list": "Ka dooro dal liiska",
 };
