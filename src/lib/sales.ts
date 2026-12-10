@@ -27,6 +27,8 @@ export const saleListingFields = z.object({
   title: z.string().trim().min(3, "Add a title").max(150),
   description: z.string().trim().max(5000).optional().default(""),
   propertyType: z.string().trim().max(60).optional().default(""),
+  // Launch countries only (decision 2026-12-10).
+  country: z.enum(["KE", "SO"], { message: "Homes can be in Kenya or Somalia for now" }).optional(),
   county: z.string().trim().min(2, "Enter the county").max(80),
   area: z.string().trim().min(2, "Enter the area / estate").max(120),
   price: z.coerce.number().finite().int().min(1, "Enter the asking price").max(100_000_000_000),

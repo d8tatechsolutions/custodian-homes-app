@@ -7,6 +7,7 @@ export interface Property {
   title: string;
   type: PropertyType;
   location: string;
+  country?: "KE" | "SO";
   price: number;
   description: string;
   images: string[];

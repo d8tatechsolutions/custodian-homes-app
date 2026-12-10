@@ -57,6 +57,7 @@ const formSchema = z.object({
   title: z.string().trim().min(1, "Title is required"),
   type: z.string().trim().min(1, "Type is required"),
   location: z.string().trim().min(1, "Location is required"),
+  country: z.enum(["KE", "SO"]),
   price: z.number().positive("Price must be greater than 0"),
   description: z.string(),
   images: z.string(),
@@ -134,6 +135,7 @@ export const PropertyDialog = ({
       title: property?.title ?? "",
       type: property?.type ?? "apartment",
       location: property?.location ?? "",
+      country: property?.country === "SO" ? "SO" : "KE",
       price: property?.price ?? 0,
       description: property?.description ?? "",
       images: (property?.images ?? []).join("\n"),
@@ -258,6 +260,7 @@ export const PropertyDialog = ({
       title: values.title,
       type: values.type,
       location: values.location,
+      country: values.country,
       price: values.price,
       // Editing: an emptied description is saved as empty (so an owner can remove text).
       description: values.description.trim() || (mode === "edit" ? "" : undefined),
@@ -390,18 +393,38 @@ export const PropertyDialog = ({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="property-location">
-              <T>{"Location"}</T>
-            </Label>
-            <Input
-              id="property-location"
-              placeholder={t("e.g. Kilimani, Nairobi")}
-              {...register("location")}
-            />
-            {errors.location && (
-              <p className="text-xs text-destructive">{errors.location.message}</p>
-            )}
+          <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+            <div className="space-y-2">
+              <Label htmlFor="property-location">
+                <T>{"Location"}</T>
+              </Label>
+              <Input
+                id="property-location"
+                placeholder={t("e.g. Kilimani, Nairobi")}
+                {...register("location")}
+              />
+              {errors.location && (
+                <p className="text-xs text-destructive">{t(errors.location.message ?? "")}</p>
+              )}
+            </div>
+            {/* Kenya or Somalia only for now (launch countries, decision 2026-12-10). */}
+            <div className="space-y-2">
+              <Label htmlFor="property-country">
+                <T>{"Country"}</T>
+              </Label>
+              <Select
+                value={watch("country")}
+                onValueChange={(v) => setValue("country", v as "KE" | "SO", { shouldDirty: true })}
+              >
+                <SelectTrigger id="property-country">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="KE">{t("Kenya")}</SelectItem>
+                  <SelectItem value="SO">{t("Somalia")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">

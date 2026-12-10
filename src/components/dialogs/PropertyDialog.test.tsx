@@ -154,6 +154,7 @@ describe("PropertyDialog", () => {
       title: "Sunset Villa",
       type: "apartment",
       location: "Kilimani, Nairobi",
+      country: "KE",
       price: 45000,
       description: undefined,
       images: [],

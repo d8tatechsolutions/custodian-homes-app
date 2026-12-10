@@ -9,6 +9,7 @@ import { BROKER_INVITE_TTL_MS, deliverBrokerInvite } from "@/lib/broker-invite";
 import { authorizeBroker, createCommissionAgreement } from "@/lib/brokers";
 import { encryptField } from "@/lib/crypto";
 import { isBrokerBidsEnabled } from "@/lib/feature-flags";
+import { COMING_SOON_CODE, COMING_SOON_MESSAGE, isLaunchPhone } from "@/lib/launch-countries";
 import { hashLinkToken } from "@/lib/link-tokens";
 import { connectToDatabase } from "@/lib/mongoose";
 import type { Role } from "@/lib/permissions";
@@ -114,6 +115,13 @@ export async function POST(request: NextRequest) {
 
   const identity = await resolveUserByContact({ email: input.email, phone: input.phone });
   if (!identity.ok) return NextResponse.json({ error: identity.message }, { status: 400 });
+  // Brokers work in Kenya and Somalia first (decision 2026-12-10).
+  if (!isLaunchPhone(identity.phone)) {
+    return NextResponse.json(
+      { error: COMING_SOON_MESSAGE, code: COMING_SOON_CODE },
+      { status: 400 },
+    );
+  }
   if (identity.user) {
     return NextResponse.json(
       { error: "An account with this email or phone already exists" },

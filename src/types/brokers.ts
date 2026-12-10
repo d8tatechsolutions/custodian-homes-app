@@ -31,6 +31,7 @@ export interface BrokerListingView {
   title: string;
   description: string;
   propertyType: string;
+  country?: "KE" | "SO";
   county: string;
   area: string;
   price: number;
@@ -69,6 +70,7 @@ export interface PublicBrokerListing {
   title: string;
   description: string;
   propertyType: string;
+  country?: "KE" | "SO";
   county: string;
   area: string;
   price: number;

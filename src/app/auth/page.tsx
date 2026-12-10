@@ -4,11 +4,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, MailCheck } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import AuthLayout from "@/components/AuthLayout";
 import { CountryCodeSelect } from "@/components/account/CountryCodeSelect";
+import { ComingSoonNotice } from "@/components/auth/ComingSoonNotice";
 import { TwoFactorPanel } from "@/components/auth/TwoFactorPanel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +25,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AuthError, EMAIL_NOT_VERIFIED, TwoFactorStep, useAuth } from "@/hooks/use-auth";
 import { BRAND } from "@/lib/brand";
 import { useT } from "@/lib/i18n/client";
-import { DEFAULT_COUNTRY, isValidMobile, toE164 } from "@/lib/phone";
+import { isBusinessChoice, isLaunchDial } from "@/lib/launch-countries";
+import { DEFAULT_COUNTRY, isCountryDial, isValidMobile, toE164 } from "@/lib/phone";
 import { roleRoute } from "@/lib/role-routes";
 import { isSignupChoice, SIGNUP_CHOICES } from "@/lib/roles";
 
@@ -82,6 +84,20 @@ const AuthForm = () => {
   const [twoFactor, setTwoFactor] = useState<TwoFactorStep | null>(null);
   const [resending, setResending] = useState(false);
   const [dial, setDial] = useState(DEFAULT_COUNTRY.dial);
+  // Where the visitor connects from only picks the first dial code shown (decision 2026-12-10).
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/v1/launch")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { data?: { dial?: string } } | null) => {
+        const first = body?.data?.dial;
+        if (!cancelled && first && isCountryDial(first)) setDial(first);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const signInForm = useForm<SignInValues>({
     resolver: zodResolver(signInSchema),
@@ -382,10 +398,19 @@ const AuthForm = () => {
                   </p>
                 </div>
               )}
-              <Button type="submit" className="w-full rounded-full" disabled={submitting}>
-                {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{" "}
-                {t(isInvited ? "Complete sign up" : "Create account")}
-              </Button>
+              {isBusinessChoice(signUpForm.watch("role")) && !isLaunchDial(dial) ? (
+                <ComingSoonNotice
+                  choice={signUpForm.watch("role") as "owner" | "manager" | "developer"}
+                  dial={dial}
+                  email={signUpForm.watch("email")}
+                  onUseMember={isInvited ? undefined : () => signUpForm.setValue("role", "member")}
+                />
+              ) : (
+                <Button type="submit" className="w-full rounded-full" disabled={submitting}>
+                  {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{" "}
+                  {t(isInvited ? "Complete sign up" : "Create account")}
+                </Button>
+              )}
             </form>
           </TabsContent>
         </Tabs>

@@ -59,6 +59,7 @@ interface FormState {
   title: string;
   description: string;
   propertyType: string;
+  country: "KE" | "SO";
   county: string;
   area: string;
   price: MoneyValue;
@@ -80,6 +81,7 @@ const EMPTY: FormState = {
   title: "",
   description: "",
   propertyType: "",
+  country: "KE",
   county: "",
   area: "",
   price: { amount: "", currency: "KES" },
@@ -102,6 +104,7 @@ function fromView(v: BrokerListingView): FormState {
     title: v.title,
     description: v.description,
     propertyType: v.propertyType,
+    country: v.country === "SO" ? "SO" : "KE",
     county: v.county,
     area: v.area,
     price: { amount: v.price, currency: "KES" },
@@ -129,6 +132,7 @@ function payload(f: FormState) {
     title: f.title.trim(),
     description: f.description.trim(),
     propertyType: f.propertyType.trim(),
+    country: f.country,
     county: f.county.trim(),
     area: f.area.trim(),
     price: Number(f.price.amount || 0),
@@ -408,6 +412,24 @@ function ListingForm({
 
           <Section title={t("Location")}>
             <div className="grid gap-3 sm:grid-cols-2">
+              {/* Kenya or Somalia only for now (launch countries, decision 2026-12-10). */}
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="bl-country">
+                  <T>{"Country"}</T>
+                </Label>
+                <Select
+                  value={form.country}
+                  onValueChange={(v) => set("country", v as "KE" | "SO")}
+                >
+                  <SelectTrigger id="bl-country">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="KE">{t("Kenya")}</SelectItem>
+                    <SelectItem value="SO">{t("Somalia")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="space-y-1.5">
                 <Label htmlFor="bl-county">
                   <T>{"County"}</T>
