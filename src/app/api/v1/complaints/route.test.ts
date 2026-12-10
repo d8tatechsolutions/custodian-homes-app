@@ -191,7 +191,7 @@ describe("GET /api/v1/complaints", () => {
     const res = await GET(buildRequest("/api/v1/complaints", { token: signToken(caretakerId) }));
     expect(res.status).toBe(200);
     expect(complaint.find).toHaveBeenCalledWith({
-      ownerId: OWNER_ID,
+      ownerId: { $in: [OWNER_ID] },
       propertyId: { $in: [PROPERTY_ID] },
     });
   });

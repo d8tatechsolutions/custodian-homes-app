@@ -6,6 +6,7 @@ import { readJsonBody } from "@/app/api/v1/_helpers";
 import { normalizeAmenities } from "@/lib/amenities";
 import { UNIT_PURPOSES } from "@/lib/domain-enums";
 import { isBrokerBidsEnabled } from "@/lib/feature-flags";
+import { HOME_COUNTRY_CODES } from "@/lib/home-countries";
 import { getPropertyStaffIds } from "@/lib/managed-owner";
 import { activeAppointmentFor, closeAppointmentsForProperty } from "@/lib/manager-appointments";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -44,9 +45,7 @@ const propertyUpdate = z.object({
   title: z.string().max(150).trim().min(1).optional(),
   type: z.string().trim().min(1).optional(),
   location: z.string().trim().min(1).optional(),
-  country: z
-    .enum(["KE", "SO"], { message: "Properties can be in Kenya or Somalia for now" })
-    .optional(),
+  country: z.enum(HOME_COUNTRY_CODES, { message: "Choose a country from the list" }).optional(),
   price: z.coerce.number().nonnegative().optional(),
   beds: z.coerce.number().int().nonnegative().optional(),
   baths: z.coerce.number().int().nonnegative().optional(),

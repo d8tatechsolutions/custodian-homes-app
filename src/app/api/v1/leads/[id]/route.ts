@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
-import { getManagedOwnerId } from "@/lib/managed-owner";
+import { getManagedOwnerId, getManagedOwnerIds } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
 import { authenticate, getAdminAssignmentScope, requirePermission } from "@/lib/permissions";
 import { Lead } from "@/models/Lead";
@@ -113,6 +113,10 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     user.role === "custodian" || user.role === "caretaker"
       ? await getManagedOwnerId(String(user._id))
       : "";
+  // A caretaker's owners: every owner of their assigned properties (an agent may
+  // work for several, decision 2026-12-10).
+  const managedOwnerIds =
+    user.role === "caretaker" ? await getManagedOwnerIds(String(user._id)) : [];
 
   const filter: Record<string, unknown> = { _id: id };
   if (user.role === "custodian") {
@@ -121,10 +125,10 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     }
     filter.ownerId = managedOwnerId;
   } else if (user.role === "caretaker") {
-    if (!managedOwnerId) {
+    if (managedOwnerIds.length === 0) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-    filter.ownerId = managedOwnerId;
+    filter.ownerId = { $in: managedOwnerIds };
   } else if (user.role === "admin") {
     const scope = await getAdminAssignmentScope(authUser.userId, "lead:manage");
     // An owner always sees the leads they own (a lead saved without a property was

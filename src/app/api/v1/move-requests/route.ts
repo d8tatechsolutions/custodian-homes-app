@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { authenticateSession } from "@/lib/auth-scope";
-import { getAssignedPropertyIds, getManagedOwnerId } from "@/lib/managed-owner";
+import { getAssignedPropertyIds, getManagedOwnerId, getManagedOwnerIds } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
 import { notifyMoveRequestCreated } from "@/lib/notifications";
 import { buildPaginationResult, parsePagination } from "@/lib/pagination";
@@ -39,9 +39,12 @@ export async function GET(request: NextRequest) {
     if (!managedOwnerId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     filter.ownerId = managedOwnerId;
   } else if (role === "caretaker") {
-    const managedOwnerId = await getManagedOwnerId(String(user._id));
-    if (!managedOwnerId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    filter.ownerId = managedOwnerId;
+    // Every owner of the assigned properties: an agent may work for several.
+    const managedOwnerIds = await getManagedOwnerIds(String(user._id));
+    if (managedOwnerIds.length === 0) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    filter.ownerId = { $in: managedOwnerIds };
     filter.propertyId = {
       $in: await getAssignedPropertyIds(String(user._id), "caretaker"),
     };
@@ -206,6 +209,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
     scopeOwnerId = property.ownerId;
+  } else if (role === "caretaker") {
+    // An agent may work for several owners: the property's owner must be one.
+    const owners = await getManagedOwnerIds(String(user._id));
+    scopeOwnerId = owners.includes(property.ownerId) ? property.ownerId : undefined;
   } else {
     scopeOwnerId = await getManagedOwnerId(String(user._id));
   }

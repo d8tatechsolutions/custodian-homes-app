@@ -1,3 +1,4 @@
+import type { HomeCountryCode } from "@/lib/home-countries";
 import type { PropertyStatus, PropertyType } from "@/lib/property-types";
 
 export type { PropertyStatus, PropertyType };
@@ -7,7 +8,7 @@ export interface Property {
   title: string;
   type: PropertyType;
   location: string;
-  country?: "KE" | "SO";
+  country?: HomeCountryCode;
   price: number;
   description: string;
   images: string[];

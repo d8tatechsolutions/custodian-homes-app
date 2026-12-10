@@ -139,7 +139,19 @@ describe("PUT /api/v1/caretakers/[id]/title", () => {
     stubActorAndTarget("system-admin", SYS_ID);
     const res = await put(signToken(SYS_ID), { agent: true });
     expect(res.status).toBe(200);
-    expect(mocks.getManagedOwnerId).not.toHaveBeenCalled();
+  });
+
+  it("an agent on several owners' teams keeps the title (409)", async () => {
+    stubActorAndTarget("system-admin", SYS_ID);
+    getModelStubs().teamMembership.find.mockReturnValue(
+      buildQuery([
+        { ownerId: OWNER_ID, memberUserId: CARE_ID },
+        { ownerId: OTHER_OWNER_ID, memberUserId: CARE_ID },
+      ]),
+    );
+    const res = await put(signToken(SYS_ID), { agent: false });
+    expect(res.status).toBe(409);
+    expect(user.updateOne).not.toHaveBeenCalled();
   });
 
   it("400 when the target is not a caretaker", async () => {

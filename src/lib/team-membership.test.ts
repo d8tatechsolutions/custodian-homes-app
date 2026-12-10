@@ -93,20 +93,38 @@ describe("sendTeamRequest", () => {
   });
 
   it("refuses someone already on another owner's team", async () => {
-    teamMembership.findOne.mockReturnValueOnce(buildQuery({ ownerId: OTHER_OWNER }));
+    teamMembership.find.mockReturnValue(
+      buildQuery([{ ownerId: OTHER_OWNER, memberUserId: MEMBER, privileges: ["view_tenants"] }]),
+    );
     await expect(sendTeamRequest(input)).rejects.toBeInstanceOf(TeamRequestError);
     expect(teamMembership.create).not.toHaveBeenCalled();
   });
 
+  it("an agent on another owner's team may get a request (decision 2026-12-10)", async () => {
+    teamMembership.find.mockReturnValue(
+      buildQuery([{ ownerId: OTHER_OWNER, memberUserId: MEMBER, privileges: ["view_tenants"] }]),
+    );
+    user.findById.mockReturnValue(
+      buildQuery({ name: "Ann", role: "caretaker", staffTitle: "agent" }),
+    );
+    teamMembership.create.mockResolvedValue({ _id: REQUEST });
+    const result = await sendTeamRequest(input);
+    expect(result).toEqual({ id: String(REQUEST), alreadyPending: false });
+    expect(teamMembership.create).toHaveBeenCalled();
+  });
+
   it("refuses someone already on this team", async () => {
-    teamMembership.findOne.mockReturnValueOnce(buildQuery({ ownerId: OWNER }));
+    teamMembership.find.mockReturnValue(
+      buildQuery([{ ownerId: OWNER, memberUserId: MEMBER, privileges: ["view_tenants"] }]),
+    );
+    user.findById.mockReturnValue(
+      buildQuery({ name: "Ann", role: "caretaker", staffTitle: "agent" }),
+    );
     await expect(sendTeamRequest(input)).rejects.toThrow(/already on your team/);
   });
 
   it("does not send a second request while one is open", async () => {
-    teamMembership.findOne
-      .mockReturnValueOnce(buildQuery(null)) // not on a team
-      .mockReturnValueOnce(buildQuery({ _id: REQUEST })); // open request
+    teamMembership.findOne.mockReturnValueOnce(buildQuery({ _id: REQUEST })); // open request
     const result = await sendTeamRequest(input);
     expect(result).toEqual({ id: String(REQUEST), alreadyPending: true });
     expect(teamMembership.create).not.toHaveBeenCalled();
@@ -160,11 +178,48 @@ describe("answering a request", () => {
   });
 
   it("accept is refused while the person works on another owner's team", async () => {
-    teamMembership.findOne
-      .mockReturnValueOnce(buildQuery(pendingRow()))
-      .mockReturnValueOnce(buildQuery({ ownerId: OTHER_OWNER }));
+    teamMembership.findOne.mockReturnValueOnce(buildQuery(pendingRow()));
+    teamMembership.find.mockReturnValue(
+      buildQuery([{ ownerId: OTHER_OWNER, memberUserId: MEMBER, privileges: ["view_tenants"] }]),
+    );
     await expect(acceptTeamRequest(String(REQUEST), MEMBER)).rejects.toThrow(/another owner/);
     expect(user.updateOne).not.toHaveBeenCalled();
+  });
+
+  it("an agent joins a second team, and each owner keeps their own switches", async () => {
+    user.findById.mockReturnValue(
+      buildQuery({
+        name: "Ann",
+        role: "caretaker",
+        staffTitle: "agent",
+        privileges: ["view_tenants"],
+      }),
+    );
+    teamMembership.findOne
+      .mockReturnValueOnce(buildQuery(pendingRow())) // the request
+      .mockReturnValueOnce(buildQuery({ _id: "place-1" })); // the existing place
+    teamMembership.find
+      .mockReturnValueOnce(
+        buildQuery([{ ownerId: OTHER_OWNER, memberUserId: MEMBER, privileges: ["view_tenants"] }]),
+      )
+      .mockReturnValueOnce(
+        buildQuery([{ ownerId: OTHER_OWNER, memberUserId: MEMBER, privileges: ["view_tenants"] }]),
+      )
+      .mockReturnValueOnce(
+        buildQuery([{ privileges: ["view_tenants"] }, { privileges: ["manage_tenants"] }]),
+      );
+    teamMembership.updateOne.mockResolvedValue({ modifiedCount: 1 });
+
+    await acceptTeamRequest(String(REQUEST), MEMBER);
+
+    expect(teamMembership.updateOne).toHaveBeenCalledWith(
+      { _id: "place-1" },
+      { $set: { privileges: ["view_tenants"] } },
+    );
+    expect(user.updateOne).toHaveBeenCalledWith(
+      { _id: MEMBER },
+      { $set: expect.objectContaining({ privileges: ["view_tenants", "manage_tenants"] }) },
+    );
   });
 
   it("only the invited person can answer", async () => {

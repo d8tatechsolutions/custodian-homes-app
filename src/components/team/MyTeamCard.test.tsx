@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MyTeamCard } from "@/components/team/MyTeamCard";
 
-function stubFetch(team: { ownerName: string } | null) {
+type Place = { id: string; name: string; propertyIds: string[] };
+function stubFetch(team: { ownerName: string; teams: Place[] } | null) {
   const fetchMock = vi.fn(async (url: string) => {
     if (url === "/api/v1/team/leave") return { ok: true, json: async () => ({ data: {} }) };
     return { ok: true, json: async () => ({ data: team }) };
@@ -23,7 +24,10 @@ describe("MyTeamCard", () => {
   });
 
   it("asks before leaving, then leaves", async () => {
-    const fetchMock = stubFetch({ ownerName: "Owner One" });
+    const fetchMock = stubFetch({
+      ownerName: "Owner One",
+      teams: [{ id: "o1", name: "Owner One", propertyIds: [] }],
+    });
     const reload = vi.fn();
     vi.stubGlobal("location", { ...window.location, reload });
     render(<MyTeamCard />);
@@ -35,7 +39,36 @@ describe("MyTeamCard", () => {
     const confirm = screen.getAllByRole("button", { name: /leave team/i }).at(-1) as HTMLElement;
     await userEvent.click(confirm);
     await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith("/api/v1/team/leave", { method: "POST" }),
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/v1/team/leave",
+        expect.objectContaining({ method: "POST", body: "{}" }),
+      ),
+    );
+  });
+
+  it("an agent on several teams leaves the one they choose", async () => {
+    const fetchMock = stubFetch({
+      ownerName: "Owner One",
+      teams: [
+        { id: "o1", name: "Owner One", propertyIds: [] },
+        { id: "o2", name: "Owner Two", propertyIds: [] },
+      ],
+    });
+    vi.stubGlobal("location", { ...window.location, reload: vi.fn() });
+    render(<MyTeamCard />);
+
+    expect(await screen.findByText("Your teams")).toBeInTheDocument();
+    const buttons = await screen.findAllByRole("button", { name: /leave team/i });
+    expect(buttons).toHaveLength(2);
+    await userEvent.click(buttons[1] as HTMLElement);
+    expect(screen.getByText("Leave Owner Two's team?")).toBeInTheDocument();
+    const confirm = screen.getAllByRole("button", { name: /leave team/i }).at(-1) as HTMLElement;
+    await userEvent.click(confirm);
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/v1/team/leave",
+        expect.objectContaining({ method: "POST", body: JSON.stringify({ ownerId: "o2" }) }),
+      ),
     );
   });
 });

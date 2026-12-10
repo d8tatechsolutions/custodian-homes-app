@@ -4,14 +4,23 @@ import { getManagedOwnerId } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
 import { notifyUser } from "@/lib/notifications";
 import { roleRoute } from "@/lib/role-routes";
+import {
+  getTeamOwnerIds,
+  keepCurrentTeamPrivileges,
+  maySeveralTeams,
+  unionPrivileges,
+} from "@/lib/team-privileges";
 import { type TeamMemberRole, TeamMembership } from "@/models/TeamMembership";
 import { User } from "@/models/User";
 
 /**
  * Team requests (client decision 2026-11-29): an owner's side asks an existing
  * caretaker, agent or custodian to join; nothing on the person's account
- * changes until they accept. A person is on one owner's team at a time.
+ * changes until they accept. A person is on one owner's team at a time, except
+ * agents, who may be on several (decision 2026-12-10, `lib/team-privileges`).
  */
+
+export { getTeamOwnerIds } from "@/lib/team-privileges";
 
 export class TeamRequestError extends Error {
   constructor(
@@ -32,10 +41,15 @@ function isDuplicateKey(error: unknown): boolean {
   return Boolean(error && typeof error === "object" && (error as { code?: number }).code === 11000);
 }
 
-/** The owner whose team this person is on: an accepted membership, else their property assignments. */
+/**
+ * The owner whose team this person is on: an accepted membership, else their
+ * property assignments. An agent on several teams has more than one; this is
+ * the oldest. Use `getTeamOwnerIds` when every team matters.
+ */
 export async function getTeamOwnerId(userId: string): Promise<string> {
   await connectToDatabase();
   const membership = await TeamMembership.findOne({ memberUserId: userId, status: "active" })
+    .sort({ createdAt: 1 })
     .select("ownerId")
     .lean<{ ownerId: string } | null>();
   if (membership?.ownerId) return membership.ownerId;
@@ -59,7 +73,9 @@ async function ownerName(ownerId: string): Promise<string> {
 
 /**
  * Sends a request to an existing, active account. Refuses (409) when the person
- * is already on a team, and is idempotent for a request that is still open.
+ * is already on this team, or on another team unless they are an agent (agents
+ * may be on several owners' teams), and is idempotent for a request that is
+ * still open.
  */
 export async function sendTeamRequest(input: {
   ownerId: string;
@@ -71,11 +87,15 @@ export async function sendTeamRequest(input: {
 }): Promise<{ id: string; alreadyPending: boolean }> {
   await connectToDatabase();
   const memberUserId = String(input.member._id);
-  const currentOwner = await getTeamOwnerId(memberUserId);
-  if (currentOwner === input.ownerId) {
+  const currentOwners = await getTeamOwnerIds(memberUserId);
+  if (currentOwners.includes(input.ownerId)) {
     throw new TeamRequestError("This person is already on your team.", 409);
   }
-  if (currentOwner) {
+  const account = await User.findById(memberUserId)
+    .select("role staffTitle")
+    .lean<{ role?: string; staffTitle?: string } | null>();
+  const severalAllowed = input.role === "caretaker" && maySeveralTeams(account);
+  if (currentOwners.length > 0 && !severalAllowed) {
     throw new TeamRequestError(
       `This ${ROLE_WORD[input.role]} already works on another owner's team, so they can't join yours.`,
       409,
@@ -253,19 +273,31 @@ async function notifyDecision(row: MembershipRow, accepted: boolean, memberName:
 export async function acceptTeamRequest(id: string, memberUserId: string): Promise<void> {
   await connectToDatabase();
   const row = await loadPendingFor(id, memberUserId);
-  const member = await User.findById(memberUserId)
-    .select("name role")
-    .lean<{ name?: string; role?: string } | null>();
+  const member = await User.findById(memberUserId).select("name role staffTitle privileges").lean<{
+    name?: string;
+    role?: string;
+    staffTitle?: string;
+    privileges?: string[];
+  } | null>();
   if (!member || (member.role !== row.role && member.role !== "member")) {
     throw new TeamRequestError("This request is no longer open.", 404);
   }
-  const currentOwner = await getTeamOwnerId(memberUserId);
-  if (currentOwner && currentOwner !== row.ownerId) {
+  const currentOwners = await getTeamOwnerIds(memberUserId);
+  const currentOwner = currentOwners.includes(row.ownerId) ? row.ownerId : (currentOwners[0] ?? "");
+  // Agents may join several owners' teams (decision 2026-12-10); everyone else one.
+  const joinsAnother =
+    currentOwners.length > 0 &&
+    !currentOwners.includes(row.ownerId) &&
+    row.role === "caretaker" &&
+    maySeveralTeams(member);
+  if (currentOwner && currentOwner !== row.ownerId && !joinsAnother) {
     throw new TeamRequestError(
       "You already work on another owner's team. Ask them to remove you before joining a new one.",
       409,
     );
   }
+  // Each current owner keeps the switches they set before a second team arrives.
+  if (joinsAnother) await keepCurrentTeamPrivileges(memberUserId, member.privileges ?? []);
 
   try {
     const result = await TeamMembership.updateOne(
@@ -293,7 +325,17 @@ export async function acceptTeamRequest(id: string, memberUserId: string): Promi
   const update: Record<string, unknown> = {};
   // A member who accepts takes the team role (decision 2026-12-03).
   if (member.role === "member") update.role = row.role;
-  if (row.role === "caretaker") update.privileges = row.privileges ?? [];
+  if (row.role === "caretaker") {
+    // On several teams the account holds every team's switches (they only
+    // decide which buttons show); each property uses its own team's.
+    update.privileges = joinsAnother
+      ? unionPrivileges(
+          await TeamMembership.find({ memberUserId, status: "active" })
+            .select("privileges")
+            .lean<{ privileges?: string[] }[]>(),
+        )
+      : (row.privileges ?? []);
+  }
   if (!member.name?.trim() && row.invitedName) update.name = row.invitedName;
   if (Object.keys(update).length > 0) {
     await User.updateOne({ _id: memberUserId }, { $set: update });

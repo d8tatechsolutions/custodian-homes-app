@@ -1,6 +1,11 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { propertyTitleMap, readJsonBody, resolveDashboardActor } from "@/app/api/v1/_helpers";
+import {
+  propertyTitleMap,
+  readJsonBody,
+  resolveDashboardActor,
+  staffOwnerFor,
+} from "@/app/api/v1/_helpers";
 import { serializeAnnouncement } from "@/lib/announcements";
 import { connectToDatabase } from "@/lib/mongoose";
 import { notifyAnnouncement, resolveAnnouncementRecipients } from "@/lib/notifications";
@@ -43,7 +48,8 @@ export async function GET(request: NextRequest) {
     ];
     filter.audience = { $in: ["all", "tenants"] };
   } else if (actor.role === "caretaker") {
-    filter.ownerId = actor.managedByOwnerId;
+    // Every owner of the assigned properties: an agent may work for several.
+    filter.ownerId = { $in: actor.managedOwnerIds };
     // Assigned properties plus the owner's portfolio-wide postings.
     filter.$and = [
       { $or: [{ propertyId: { $in: actor.assignedPropertyIds } }, { propertyId: "" }] },
@@ -116,13 +122,20 @@ export async function POST(request: NextRequest) {
   const propertyId = parsed.data.propertyId ?? "";
   // The portfolio the post belongs to: the actor's own for owners/admins, the
   // managing owner's for caretakers/custodians (a delegation).
-  let portfolioOwnerId =
-    actor.role === "caretaker" || actor.role === "custodian"
-      ? actor.managedByOwnerId
-      : actor.userId;
   if (actor.role === "caretaker" && propertyId && !actor.assignedPropertyIds.includes(propertyId)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+  const staffOwner =
+    actor.role === "caretaker" || actor.role === "custodian"
+      ? await staffOwnerFor(actor, propertyId)
+      : actor.userId;
+  if (staffOwner === null) {
+    return NextResponse.json(
+      { error: "Choose a property so the notice goes to the right owner." },
+      { status: 400 },
+    );
+  }
+  let portfolioOwnerId = staffOwner;
   if (actor.role === "admin" && !propertyId) {
     return NextResponse.json(
       { error: "propertyId is required for admin announcements" },

@@ -20,6 +20,7 @@ import {
   sendTeamRequest,
   TeamRequestError,
 } from "@/lib/team-membership";
+import { teamPrivilegesFor, teamPropertyIds } from "@/lib/team-privileges";
 import { withUserCodeRetry } from "@/lib/user-code";
 import { createPhoneOnlyAccount, resolveUserByContact } from "@/lib/user-identity";
 import { ManagementAssignment } from "@/models/ManagementAssignment";
@@ -115,8 +116,17 @@ export async function GET(request: NextRequest) {
     .sort({ name: 1 })
     .lean();
 
-  // Property counts derived from active assignments.
+  // Property counts derived from active assignments, on the listed owners'
+  // properties only: an agent on several teams (decision 2026-12-10) shows each
+  // owner nothing of the others.
   const caretakerIds = caretakers.map((c) => String(c._id));
+  const ownerPropertyIds =
+    allowedOwnerIds.length > 0
+      ? [...new Set((await Promise.all(allowedOwnerIds.map(teamPropertyIds))).flat())]
+      : null;
+  const ownerPrivileges = forPropertyAssignment
+    ? new Map<string, string[]>()
+    : await teamPrivilegesFor(caretakerIds, allowedOwnerIds);
   let counts: Array<{ _id: string; count: number }> = [];
   if (caretakerIds.length > 0) {
     counts = await ManagementAssignment.aggregate<{ _id: string; count: number }>([
@@ -125,6 +135,7 @@ export async function GET(request: NextRequest) {
           principalUserId: { $in: caretakerIds },
           accessRole: "caretaker",
           status: "active",
+          ...(ownerPropertyIds ? { propertyId: { $in: ownerPropertyIds } } : {}),
         },
       },
       { $group: { _id: "$principalUserId", count: { $sum: 1 } } },
@@ -138,7 +149,9 @@ export async function GET(request: NextRequest) {
     email: forPropertyAssignment ? undefined : c.email,
     phone: forPropertyAssignment ? "" : (c.phone ?? ""),
     managedByOwnerId: forPropertyAssignment ? "" : (allowedOwnerIds[0] ?? ""),
-    privileges: forPropertyAssignment ? [] : (c.privileges ?? []),
+    privileges: forPropertyAssignment
+      ? []
+      : (ownerPrivileges.get(String(c._id)) ?? c.privileges ?? []),
     userCode: forPropertyAssignment ? undefined : (c.userCode ?? ""),
     propertyCount: countByCaretaker.get(String(c._id)) ?? 0,
     staffTitle: forPropertyAssignment ? "" : (c.staffTitle ?? ""),

@@ -5933,4 +5933,40 @@ export const SW: Readonly<Record<string, string>> = {
   "It goes to 1 person over the next hours.": "Unaenda kwa mtu 1 katika saa zijazo.",
   "1 booking cancelled in this period": "Uhifadhi 1 umeghairiwa katika kipindi hiki",
   "1 permission on": "Ruhusa 1 imewashwa",
+  "Your teams": "Timu zako",
+  "You work for several owners. Each owner decides what you may do on their properties.":
+    "Unafanya kazi kwa wamiliki kadhaa. Kila mmiliki anaamua unachoweza kufanya kwenye mali zake.",
+  "You're on {name}'s team.": "Uko kwenye timu ya {name}.",
+  "Leave {name}'s team?": "Uondoke kwenye timu ya {name}?",
+  "You lose access to their properties at once, and your open tasks there go back to their team. Your other teams stay as they are.":
+    "Unapoteza ufikiaji wa mali zao mara moja, na kazi zako zilizo wazi huko zinarudi kwa timu yao. Timu zako nyingine zinabaki kama zilivyo.",
+  "All owners": "Wamiliki wote",
+  "Choose the owner": "Chagua mmiliki",
+  "The property is added to this owner's portfolio.":
+    "Mali inaongezwa kwenye jalada la mmiliki huyu.",
+  "Choose the owner this property belongs to.": "Chagua mmiliki wa mali hii.",
+  "Choose which team to leave.": "Chagua timu ya kuondoka.",
+  "This agent works on several owners' teams, so they stay an agent until they are on one team.":
+    "Wakala huyu yuko kwenye timu za wamiliki kadhaa, kwa hivyo anabaki wakala hadi awe kwenye timu moja.",
+  "This agent works on several owners' teams, so they can't be given a sales title.":
+    "Wakala huyu yuko kwenye timu za wamiliki kadhaa, kwa hivyo hawezi kupewa cheo cha mauzo.",
+  "Choose a property so the lead goes to the right owner.":
+    "Chagua mali ili mteja mtarajiwa aende kwa mmiliki sahihi.",
+  "Choose a property so the notice goes to the right owner.":
+    "Chagua mali ili tangazo liende kwa mmiliki sahihi.",
+  "Choose a property so the document goes to the right owner.":
+    "Chagua mali ili hati iende kwa mmiliki sahihi.",
+  Kenya: "Kenya",
+  Somalia: "Somalia",
+  Uganda: "Uganda",
+  Tanzania: "Tanzania",
+  Rwanda: "Rwanda",
+  Burundi: "Burundi",
+  "South Sudan": "Sudan Kusini",
+  Ethiopia: "Ethiopia",
+  Nigeria: "Nigeria",
+  "South Africa": "Afrika Kusini",
+  "United Kingdom": "Uingereza",
+  "United States": "Marekani",
+  "Choose a country from the list": "Chagua nchi kutoka kwenye orodha",
 };

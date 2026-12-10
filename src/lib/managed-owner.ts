@@ -22,6 +22,31 @@ export async function getManagedOwnerId(userId: string): Promise<string> {
 }
 
 /**
+ * Every owner whose properties the staff user holds an active assignment on.
+ * An agent on several owners' teams (decision 2026-12-10), or staff on a
+ * property manager's team working on several owners' homes, has more than one;
+ * staff lists match all of them (each list is still limited to the properties
+ * the person is assigned to).
+ */
+export async function getManagedOwnerIds(userId: string): Promise<string[]> {
+  await connectToDatabase();
+  const assignments = await ManagementAssignment.find({
+    principalUserId: userId,
+    status: "active",
+  })
+    .select("propertyId")
+    .lean<{ propertyId?: string }[]>();
+  const propertyIds = [...new Set(assignments.map((a) => String(a.propertyId ?? "")))].filter(
+    Boolean,
+  );
+  if (propertyIds.length === 0) return [];
+  const properties = await Property.find({ _id: { $in: propertyIds } })
+    .select("ownerId")
+    .lean<{ ownerId?: string }[]>();
+  return [...new Set(properties.map((p) => String(p.ownerId ?? "")).filter(Boolean))];
+}
+
+/**
  * Returns the user ids of active staff of `role` bound to properties owned by
  * `ownerId`, derived from assignments (replaces legacy managedByOwnerId filter),
  * plus people who accepted a team request (`TeamMembership`).

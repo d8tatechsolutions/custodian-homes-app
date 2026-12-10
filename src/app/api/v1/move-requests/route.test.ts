@@ -124,7 +124,7 @@ describe("GET /api/v1/move-requests", () => {
     );
     expect(res.status).toBe(200);
     expect(moverrequest.find).toHaveBeenCalledWith({
-      ownerId: OWNER_ID,
+      ownerId: { $in: [OWNER_ID] },
       propertyId: { $in: [PROP_ID] },
     });
   });

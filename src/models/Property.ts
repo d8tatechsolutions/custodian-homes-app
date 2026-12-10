@@ -14,6 +14,7 @@ import {
   PROPERTY_PURPOSES,
 } from "@/lib/domain-enums";
 import { UPPER_FLOOR_MODES } from "@/lib/duplex-layout";
+import { DEFAULT_HOME_COUNTRY, HOME_COUNTRY_CODES } from "@/lib/home-countries";
 import { softDeletePlugin } from "@/lib/mongoose-soft-delete";
 import { checkReasonSchema } from "@/models/ListingCheck";
 
@@ -80,8 +81,8 @@ const propertySchema = new Schema(
     // (`PropertyType`). Not an enum so administrators can add new types.
     type: { type: String, default: "apartment" },
     location: { type: String, required: true, trim: true },
-    /** Kenya or Somalia only for now (launch countries, decision 2026-12-10). */
-    country: { type: String, enum: ["KE", "SO"], default: "KE" },
+    /** Any country of the phone list (`lib/home-countries`). */
+    country: { type: String, enum: [...HOME_COUNTRY_CODES], default: DEFAULT_HOME_COUNTRY },
     price: { type: Number, required: true, min: 0 },
     description: { type: String, default: "" },
     images: { type: [String], default: [] },

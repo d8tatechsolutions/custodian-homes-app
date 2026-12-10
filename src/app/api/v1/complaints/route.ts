@@ -46,7 +46,8 @@ export async function GET(request: NextRequest) {
     }
     filter.tenantId = { $in: actor.tenantIds };
   } else if (actor.role === "caretaker") {
-    filter.ownerId = actor.managedByOwnerId;
+    // Every owner of the assigned properties: an agent may work for several.
+    filter.ownerId = { $in: actor.managedOwnerIds };
     filter.propertyId = { $in: actor.assignedPropertyIds };
   } else if (actor.role === "custodian") {
     // Custodians are owner-delegates: only the managing owner's portfolio.

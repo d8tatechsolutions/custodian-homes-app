@@ -254,7 +254,7 @@ describe("GET /api/v1/announcements", () => {
     );
     expect(res.status).toBe(200);
     expect(announcement.find).toHaveBeenCalledWith({
-      ownerId: OWNER_ID,
+      ownerId: { $in: [OWNER_ID] },
       $and: [
         { $or: [{ propertyId: { $in: [PROPERTY_ID] } }, { propertyId: "" }] },
         { $or: [{ audience: { $in: ["all", "staff"] } }, { authorId: CARETAKER_ID }] },

@@ -2,7 +2,7 @@ import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
-import { getManagedOwnerId } from "@/lib/managed-owner";
+import { getManagedOwnerId, getManagedOwnerIds } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
 import { buildPaginationResult, parsePagination } from "@/lib/pagination";
 import { authenticate, getAdminAssignmentScope, requirePermission } from "@/lib/permissions";
@@ -37,6 +37,10 @@ export async function GET(request: NextRequest) {
     user.role === "custodian" || user.role === "caretaker"
       ? await getManagedOwnerId(String(user._id))
       : "";
+  // A caretaker's owners: every owner of their assigned properties (an agent may
+  // work for several, decision 2026-12-10).
+  const managedOwnerIds =
+    user.role === "caretaker" ? await getManagedOwnerIds(String(user._id)) : [];
 
   const filter: Record<string, unknown> = {};
   if (user.role === "custodian") {
@@ -45,10 +49,10 @@ export async function GET(request: NextRequest) {
     }
     filter.ownerId = managedOwnerId;
   } else if (user.role === "caretaker") {
-    if (!managedOwnerId) {
+    if (managedOwnerIds.length === 0) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-    filter.ownerId = managedOwnerId;
+    filter.ownerId = { $in: managedOwnerIds };
   } else if (user.role === "admin") {
     const scope = await getAdminAssignmentScope(authUser.userId, "lead:read");
     // An owner always sees the leads they own (a lead saved without a property was
@@ -105,6 +109,10 @@ export async function POST(request: NextRequest) {
     user.role === "custodian" || user.role === "caretaker"
       ? await getManagedOwnerId(String(user._id))
       : "";
+  // A caretaker's owners: every owner of their assigned properties (an agent may
+  // work for several, decision 2026-12-10).
+  const managedOwnerIds =
+    user.role === "caretaker" ? await getManagedOwnerIds(String(user._id)) : [];
 
   let ownerId: string;
   if (user.role === "system-admin") {
@@ -115,10 +123,32 @@ export async function POST(request: NextRequest) {
     }
     ownerId = managedOwnerId;
   } else if (user.role === "caretaker") {
-    if (!managedOwnerId) {
+    if (managedOwnerIds.length === 0) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-    ownerId = managedOwnerId;
+    // The lead goes to the owner of the property it is about; with no property,
+    // to the one owner the caretaker works for (an agent on several teams
+    // chooses a property).
+    let leadOwner = "";
+    if (parsed.data.propertyId) {
+      const property = isValidObjectId(parsed.data.propertyId)
+        ? await Property.findOne({ _id: parsed.data.propertyId, deletedAt: null })
+            .select("ownerId")
+            .lean<{ ownerId?: string } | null>()
+        : null;
+      leadOwner = String(property?.ownerId ?? "");
+      if (!managedOwnerIds.includes(leadOwner)) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+    } else if (managedOwnerIds.length === 1) {
+      leadOwner = managedOwnerIds[0] as string;
+    } else {
+      return NextResponse.json(
+        { error: "Choose a property so the lead goes to the right owner." },
+        { status: 400 },
+      );
+    }
+    ownerId = leadOwner;
   } else if (user.role === "admin") {
     ownerId = authUser.userId;
     if (parsed.data.propertyId || parsed.data.unitId) {

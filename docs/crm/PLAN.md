@@ -54,9 +54,9 @@ Project settings (per project, defaults in brackets) live in `Development.sales`
   owner). Built fully; switched off until the client's Didit keys are set.
 - Outside services are built switched off until their keys exist. Bulk email uses info@ in
   small batches for now.
-- Launch countries: Owner, Property manager, Developer and Broker sign-up need a +254 or +252
-  mobile; others see "Coming soon to your country" with "Notify me". Members sign up from
-  anywhere; anyone browses. Properties, homes for sale and projects only in Kenya or Somalia.
+- Launch countries: removed on 2026-12-10 (project lead). Every account signs up with a mobile
+  from any listed country, and properties, homes for sale, broker listings and projects can
+  be in any country of the phone list (`lib/home-countries`).
 - HR is out of scope.
 
 ## Architecture

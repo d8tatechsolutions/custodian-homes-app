@@ -121,7 +121,7 @@ describe("GET /api/v1/applications", () => {
     const res = await GET(buildRequest("/api/v1/applications", { token: signToken(CARETAKER_ID) }));
     expect(res.status).toBe(200);
     expect(application.find).toHaveBeenCalledWith({
-      ownerId: OWNER_ID,
+      ownerId: { $in: [OWNER_ID] },
       propertyId: { $in: [PROP_ID] },
     });
   });

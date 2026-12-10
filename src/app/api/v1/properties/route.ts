@@ -10,6 +10,7 @@ import {
   normalizeUpperFloorMode,
 } from "@/lib/duplex-layout";
 import { PUBLIC_EDGE_CACHE } from "@/lib/edge-cache";
+import { HOME_COUNTRY_CODES } from "@/lib/home-countries";
 import {
   getAssignedPropertyIds,
   getManagedOwnerId,
@@ -32,6 +33,7 @@ import { isActivePropertyTypeKey } from "@/lib/property-type-store";
 import { publicErrorMessage } from "@/lib/public-error";
 import { PUBLIC_PROPERTY_FIELDS } from "@/lib/public-property";
 import { MAX_UNITS_PER_PROPERTY, propertyBlocksInput } from "@/lib/schemas/structure";
+import { getTeamOwnerIds, teamPrivilegesFor } from "@/lib/team-privileges";
 import { withUnitCounts } from "@/lib/unit-counts";
 import { buildUnitInserts, countRequestedUnits, validateBlockLayouts } from "@/lib/units";
 import { isPropertyImageUrl, MAX_PROPERTY_IMAGES, PROPERTY_IMAGE_ERROR } from "@/lib/upload-rules";
@@ -88,9 +90,7 @@ const propertyInput = z.object({
   type: z.string().trim().min(1).optional(),
   location: z.string().trim().min(1),
   // Launch countries only (decision 2026-12-10).
-  country: z
-    .enum(["KE", "SO"], { message: "Properties can be in Kenya or Somalia for now" })
-    .optional(),
+  country: z.enum(HOME_COUNTRY_CODES, { message: "Choose a country from the list" }).optional(),
   price: z.coerce.number().nonnegative(),
   beds: z.coerce.number().int().nonnegative(),
   baths: z.coerce.number().int().nonnegative(),
@@ -347,7 +347,29 @@ export async function POST(request: NextRequest) {
         { status: 403 },
       );
     }
-    const managingOwnerId = await getManagedOwnerId(String(user._id));
+    // An agent on several owners' teams (decision 2026-12-10) names the owner
+    // (`targetOwnerId`), who must have switched "create property" on for them.
+    const teamOwners = await getTeamOwnerIds(String(user._id));
+    let managingOwnerId = "";
+    if (teamOwners.length > 1) {
+      const target = parsed.data.targetOwnerId ?? "";
+      if (!target) {
+        return NextResponse.json(
+          { error: "Choose the owner this property belongs to." },
+          { status: 400 },
+        );
+      }
+      if (!teamOwners.includes(target)) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+      const ownerSwitches = (await teamPrivilegesFor([actorId], [target])).get(actorId) ?? [];
+      if (!ownerSwitches.includes("create_property")) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+      managingOwnerId = target;
+    } else {
+      managingOwnerId = await getManagedOwnerId(String(user._id));
+    }
     if (!managingOwnerId) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
