@@ -153,9 +153,10 @@ export async function clientForMember(developerId: string, userId: string): Prom
 
 export async function getClient(actor: CrmActor, id: string): Promise<ClientRow> {
   await connectToDatabase();
-  const row = (await SalesClient.findOne({ _id: id, ...clientScope(actor) }).lean()) as
-    | ClientRow
-    | null;
+  const row = (await SalesClient.findOne({
+    _id: id,
+    ...clientScope(actor),
+  }).lean()) as ClientRow | null;
   if (!row) throw new CrmError("Client not found", 404);
   return row;
 }
@@ -212,9 +213,7 @@ export async function updateClient(
     if (input[key] !== undefined) set[key] = input[key];
   }
   if (input.phone !== undefined || input.otherPhones !== undefined) {
-    const main = input.phone
-      ? normalizeContactPhone(input.phone)
-      : (row.phones[0] ?? "");
+    const main = input.phone ? normalizeContactPhone(input.phone) : (row.phones[0] ?? "");
     if (!main) throw new CrmError("Enter a valid mobile number with its country code", 400);
     const others = (input.otherPhones ?? row.phones.slice(1))
       .map((p) => normalizeContactPhone(p))

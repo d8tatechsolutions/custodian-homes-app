@@ -134,12 +134,26 @@ const HEADERS: Record<string, keyof ImportedLead> = {
 export function readLeadSheet(rows: unknown[][]): { leads: ImportedLead[]; skipped: number } {
   const [head, ...body] = rows;
   if (!head) return { leads: [], skipped: 0 };
-  const columns = head.map((cell) => HEADERS[String(cell ?? "").trim().toLowerCase()]);
+  const columns = head.map(
+    (cell) =>
+      HEADERS[
+        String(cell ?? "")
+          .trim()
+          .toLowerCase()
+      ],
+  );
   const leads: ImportedLead[] = [];
   let skipped = 0;
   for (const row of body) {
     if (!row || row.every((cell) => String(cell ?? "").trim() === "")) continue;
-    const lead: ImportedLead = { name: "", phone: "", email: "", unitType: "", budget: 0, notes: "" };
+    const lead: ImportedLead = {
+      name: "",
+      phone: "",
+      email: "",
+      unitType: "",
+      budget: 0,
+      notes: "",
+    };
     columns.forEach((key, i) => {
       if (!key) return;
       const value = String(row[i] ?? "").trim();

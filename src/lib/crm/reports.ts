@@ -61,7 +61,9 @@ export async function salesReport(
         : {
             developmentId: {
               $in: (
-                (await (await import("@/models/Development")).Development.find({
+                (await (
+                  await import("@/models/Development")
+                ).Development.find({
                   developerId: actor.developerId,
                 })
                   .select("_id")
@@ -97,7 +99,11 @@ export async function salesReport(
       .select("hostUserId attendees")
       .lean() as Promise<{ hostUserId: string; attendees: { attendance: string }[] }[]>,
     seesMoney(actor)
-      ? (SalesCommission.find({ developerId: actor.developerId, type: "earned", createdAt: inPeriod })
+      ? (SalesCommission.find({
+          developerId: actor.developerId,
+          type: "earned",
+          createdAt: inPeriod,
+        })
           .select("userId amount")
           .lean() as Promise<{ userId: string; amount: number }[]>)
       : Promise.resolve([] as { userId: string; amount: number }[]),
@@ -117,7 +123,8 @@ export async function salesReport(
     .map((source) => ({
       source,
       leads: leads.filter((l) => l.source === source).length,
-      booked: leads.filter((l) => l.source === source && ["booked", "won"].includes(l.stage)).length,
+      booked: leads.filter((l) => l.source === source && ["booked", "won"].includes(l.stage))
+        .length,
     }))
     .sort((a, b) => b.leads - a.leads);
 
@@ -131,7 +138,9 @@ export async function salesReport(
     if (b.brokerUserId) ids.add(b.brokerUserId);
   }
   for (const v of visits) ids.add(v.hostUserId);
-  const users = (await User.find({ _id: { $in: [...ids].filter((id) => Types.ObjectId.isValid(id)) } })
+  const users = (await User.find({
+    _id: { $in: [...ids].filter((id) => Types.ObjectId.isValid(id)) },
+  })
     .select("name role")
     .lean()) as { _id: unknown; name?: string; role?: string }[];
   const people = users
@@ -140,7 +149,9 @@ export async function salesReport(
       const broker = u.role === "broker";
       const mine = (b: { agentUserId?: string; brokerUserId?: string }) =>
         broker ? b.brokerUserId === id : b.agentUserId === id;
-      const commission = commissions.filter((c) => c.userId === id).reduce((s, c) => s + c.amount, 0);
+      const commission = commissions
+        .filter((c) => c.userId === id)
+        .reduce((s, c) => s + c.amount, 0);
       return {
         userId: id,
         name: u.name ?? "",

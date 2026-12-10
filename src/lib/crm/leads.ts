@@ -221,7 +221,14 @@ export async function captureLead(
       marketingConsent: Boolean(input.marketingConsent),
       tags: input.tags ?? [],
       notes: input.note
-        ? [{ text: input.note, byUserId: input.registeredByUserId || "system", at: now, kind: "note" }]
+        ? [
+            {
+              text: input.note,
+              byUserId: input.registeredByUserId || "system",
+              at: now,
+              kind: "note",
+            },
+          ]
         : [],
     })) as { _id: unknown };
   } catch (error) {
@@ -282,7 +289,8 @@ export async function addLead(
     developerId: actor.developerId,
     registeredByUserId: actor.userId,
     brokerUserId: actor.kind === "broker" ? actor.userId : "",
-    assignTo: input.assignTo ?? (actor.kind === "staff" && can(actor, "leads_work") ? actor.userId : ""),
+    assignTo:
+      input.assignTo ?? (actor.kind === "staff" && can(actor, "leads_work") ? actor.userId : ""),
   });
   return { id: result.id, created: result.created };
 }
@@ -457,7 +465,8 @@ export interface LeadDetail extends LeadListItem {
 export async function getLead(actor: CrmActor, id: string): Promise<LeadDetail> {
   const row = await loadLead(actor, id);
   const [item] = await listLeads(actor, { q: row.phone, developmentId: row.developmentId });
-  const base = item && item.id === id ? item : (await listLeads(actor, {})).find((l) => l.id === id);
+  const base =
+    item && item.id === id ? item : (await listLeads(actor, {})).find((l) => l.id === id);
   if (!base) throw new CrmError("Lead not found", 404);
   const now = new Date();
   const { automatic } = leadScore(row, now);
@@ -466,7 +475,10 @@ export async function getLead(actor: CrmActor, id: string): Promise<LeadDetail> 
     ...(row.notes ?? []).map((n) => n.byUserId),
   ]);
   let otherNotes: LeadDetail["otherNotes"] = [];
-  if (actor.kind !== "broker" && (actor.kind === "developer" || actor.permissions.includes("money_view"))) {
+  if (
+    actor.kind !== "broker" &&
+    (actor.kind === "developer" || actor.permissions.includes("money_view"))
+  ) {
     const others = (await SalesLead.find({
       developerId: actor.developerId,
       phone: row.phone,
@@ -551,7 +563,8 @@ export async function updateLead(actor: CrmActor, id: string, input: LeadUpdate)
     if (input.stage === "lost") set.lostReason = input.lostReason;
     notes.push({ text: `Stage: ${input.stage}`, byUserId: actor.userId, at: now, kind: "system" });
   }
-  if (input.tags) set.tags = [...new Set(input.tags.map((t) => t.trim()).filter(Boolean))].slice(0, 20);
+  if (input.tags)
+    set.tags = [...new Set(input.tags.map((t) => t.trim()).filter(Boolean))].slice(0, 20);
   if (input.facts) {
     for (const [key, value] of Object.entries(input.facts)) {
       if (typeof value === "boolean") set[`facts.${key}`] = value;
@@ -661,7 +674,10 @@ export async function leadToClient(actor: CrmActor, id: string): Promise<{ clien
   );
   // The broker who brought the lead keeps the client's credit.
   if (row.brokerUserId && !client.brokerUserId) {
-    await SalesClient.updateOne({ _id: clientId, brokerUserId: "" }, { $set: { brokerUserId: row.brokerUserId } });
+    await SalesClient.updateOne(
+      { _id: clientId, brokerUserId: "" },
+      { $set: { brokerUserId: row.brokerUserId } },
+    );
   }
   return { clientId };
 }
@@ -704,7 +720,12 @@ export async function leadWon(reservationId: string): Promise<void> {
     {
       $set: { stage: "won", open: false },
       $push: {
-        notes: { text: "Sale agreement signed", byUserId: "system", at: new Date(), kind: "system" },
+        notes: {
+          text: "Sale agreement signed",
+          byUserId: "system",
+          at: new Date(),
+          kind: "system",
+        },
       },
     },
   );
@@ -715,7 +736,12 @@ export async function leadReopened(reservationId: string): Promise<void> {
   const found = await leadsOfBooking(reservationId);
   if (!found) return;
   await SalesLead.updateMany(
-    { developmentId: found.developmentId, phone: { $in: found.phones }, open: true, stage: "booked" },
+    {
+      developmentId: found.developmentId,
+      phone: { $in: found.phones },
+      open: true,
+      stage: "booked",
+    },
     {
       $set: { stage: "negotiating" },
       $push: {
@@ -737,7 +763,9 @@ export async function runLeadAlerts(now: Date): Promise<{ alerted: number }> {
     alertedAt: null,
     createdAt: { $lte: new Date(now.getTime() - 3_600_000) },
   })
-    .select("developerId developmentId name assignedToUserId stage lastContactAt alertedAt createdAt")
+    .select(
+      "developerId developmentId name assignedToUserId stage lastContactAt alertedAt createdAt",
+    )
     .limit(2000)
     .lean()) as LeadRow[];
   const projectIds = [...new Set(candidates.map((c) => c.developmentId))];
@@ -861,17 +889,23 @@ export async function resolveLeadCode(code: string): Promise<{
       .select("developerId")
       .lean()) as { developerId: string } | null;
     if (project) {
-      return { developerId: project.developerId, developmentId: clean, campaignId: "", source: "project_link" };
+      return {
+        developerId: project.developerId,
+        developmentId: clean,
+        campaignId: "",
+        source: "project_link",
+      };
     }
   }
   return null;
 }
 
 /** A broker's link is valid only while the broker sells the project. */
-export async function brokerOnProject(developmentId: string, brokerUserId: string): Promise<boolean> {
+export async function brokerOnProject(
+  developmentId: string,
+  brokerUserId: string,
+): Promise<boolean> {
   if (!Types.ObjectId.isValid(brokerUserId)) return false;
   await connectToDatabase();
-  return Boolean(
-    await DevelopmentBroker.exists({ developmentId, brokerUserId, status: "active" }),
-  );
+  return Boolean(await DevelopmentBroker.exists({ developmentId, brokerUserId, status: "active" }));
 }

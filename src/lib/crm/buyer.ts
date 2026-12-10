@@ -4,8 +4,8 @@ import { CrmError } from "@/lib/crm/actor";
 import { buyerDefects, listSnags } from "@/lib/crm/aftercare";
 import { checklist, requiredDocuments } from "@/lib/crm/documents";
 import { statementOf } from "@/lib/crm/money";
-import { connectToDatabase } from "@/lib/mongoose";
 import { isSalesTitle } from "@/lib/crm/permissions";
+import { connectToDatabase } from "@/lib/mongoose";
 import { getTeamOwnerId } from "@/lib/team-membership";
 import { SalesClient } from "@/models/crm/Sales";
 import { Development, Reservation } from "@/models/Development";
@@ -21,7 +21,9 @@ import { User } from "@/models/User";
 /** Who may upload sale papers and photos: the developer, sales staff, and buyers with a booking. */
 export async function mayUploadSalesDocs(userId: string): Promise<boolean> {
   await connectToDatabase();
-  const user = (await User.findById(userId).select("role accountType isActive staffTitle").lean()) as {
+  const user = (await User.findById(userId)
+    .select("role accountType isActive staffTitle")
+    .lean()) as {
     role?: string;
     accountType?: string;
     isActive?: boolean;
@@ -66,7 +68,8 @@ export async function claimPurchase(userId: string, code: string): Promise<{ lin
     throw new CrmError("Sign in with a member account to see your purchase.", 403);
   }
   const emailMatch =
-    Boolean(user.email && user.emailVerifiedAt) && user.email?.toLowerCase() === client?.email?.toLowerCase();
+    Boolean(user.email && user.emailVerifiedAt) &&
+    user.email?.toLowerCase() === client?.email?.toLowerCase();
   const phoneMatch = Boolean(user.phone) && (client?.phones ?? []).includes(user.phone ?? "");
   if (!client || !(emailMatch || phoneMatch)) {
     throw new CrmError("That code does not match your account's email or mobile number.", 404);
@@ -91,7 +94,8 @@ export async function claimPurchase(userId: string, code: string): Promise<{ lin
 /** Everything the buyer sees about one purchase. */
 export async function buyerPurchaseDetail(buyerUserId: string, reservationId: string) {
   await connectToDatabase();
-  if (!Types.ObjectId.isValid(reservationId) || !buyerUserId) throw new CrmError("Purchase not found", 404);
+  if (!Types.ObjectId.isValid(reservationId) || !buyerUserId)
+    throw new CrmError("Purchase not found", 404);
   const row = (await Reservation.findOne({ _id: reservationId, buyerUserId }).lean()) as {
     _id: unknown;
     developerId: string;
@@ -111,7 +115,9 @@ export async function buyerPurchaseDetail(buyerUserId: string, reservationId: st
   const live = row.status === "confirmed" || row.status === "sold";
   const [client, project] = await Promise.all([
     row.clientId && Types.ObjectId.isValid(row.clientId)
-      ? (SalesClient.findById(row.clientId).select("kind").lean() as Promise<{ kind?: string } | null>)
+      ? (SalesClient.findById(row.clientId).select("kind").lean() as Promise<{
+          kind?: string;
+        } | null>)
       : Promise.resolve(null),
     Development.findById(row.developmentId)
       .select("status completedAt serviceCharge")
@@ -129,20 +135,36 @@ export async function buyerPurchaseDetail(buyerUserId: string, reservationId: st
     } | null>,
   ]);
   const statement = live ? await statementOf(row.developerId, reservationId) : null;
-  const complete = Boolean(project?.completedAt) || project?.status === "completed" || project?.status === "handed_over";
+  const complete =
+    Boolean(project?.completedAt) ||
+    project?.status === "completed" ||
+    project?.status === "handed_over";
   return {
     id: reservationId,
     status: row.status,
     statement,
     documents: live
-      ? checklist(row.documents ?? [], requiredDocuments({ clientKind: client?.kind ?? "person", planType: row.planType ?? "instalments" }))
+      ? checklist(
+          row.documents ?? [],
+          requiredDocuments({
+            clientKind: client?.kind ?? "person",
+            planType: row.planType ?? "instalments",
+          }),
+        )
       : [],
     conveyancing: {
       stage: row.conveyancing?.stage ?? "",
-      history: (row.conveyancing?.history ?? []).map((h) => ({ stage: h.stage, at: new Date(h.at).toISOString() })),
+      history: (row.conveyancing?.history ?? []).map((h) => ({
+        stage: h.stage,
+        at: new Date(h.at).toISOString(),
+      })),
     },
     finance: row.finance?.lender
-      ? { lender: row.finance.lender, stage: row.finance.stage ?? "", amount: row.finance.amount ?? 0 }
+      ? {
+          lender: row.finance.lender,
+          stage: row.finance.stage ?? "",
+          amount: row.finance.amount ?? 0,
+        }
       : null,
     agreementDueAt: row.agreementDueAt ? new Date(row.agreementDueAt).toISOString() : null,
     agreementSignedAt: row.agreementSignedAt ? new Date(row.agreementSignedAt).toISOString() : null,

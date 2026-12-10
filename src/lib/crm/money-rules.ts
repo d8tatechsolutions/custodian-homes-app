@@ -143,7 +143,10 @@ export function latePenalty(
   return MONEY((left * rule.percent) / 100);
 }
 
-export function receiptNumber(kind: "receipt" | "credit_note" | "debit_note" | "refund", value: number) {
+export function receiptNumber(
+  kind: "receipt" | "credit_note" | "debit_note" | "refund",
+  value: number,
+) {
   const prefix = { receipt: "RCT", credit_note: "CRN", debit_note: "DBN", refund: "RFD" }[kind];
   return `${prefix}-${String(value).padStart(6, "0")}`;
 }
@@ -196,10 +199,24 @@ const MPESA_HEADERS: Record<string, keyof StatementLine> = {
 /** Reads a statement exported from M-Pesa (or a bank) into payment lines; money out is skipped. */
 export function readStatement(rows: unknown[][]): StatementLine[] {
   const headIndex = rows.findIndex((row) =>
-    row.some((cell) => MPESA_HEADERS[String(cell ?? "").trim().toLowerCase()] === "reference"),
+    row.some(
+      (cell) =>
+        MPESA_HEADERS[
+          String(cell ?? "")
+            .trim()
+            .toLowerCase()
+        ] === "reference",
+    ),
   );
   if (headIndex < 0) return [];
-  const columns = rows[headIndex].map((c) => MPESA_HEADERS[String(c ?? "").trim().toLowerCase()]);
+  const columns = rows[headIndex].map(
+    (c) =>
+      MPESA_HEADERS[
+        String(c ?? "")
+          .trim()
+          .toLowerCase()
+      ],
+  );
   const out: StatementLine[] = [];
   for (const row of rows.slice(headIndex + 1)) {
     const line: StatementLine = {

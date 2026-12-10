@@ -1,7 +1,14 @@
 import { Types } from "mongoose";
 import { recordAudit } from "@/lib/audit-records";
 import { unitKindLabel } from "@/lib/building";
-import { type CrmActor, CrmError, can, requireCan, requireDeveloper } from "@/lib/crm/actor";
+import {
+  type CrmActor,
+  CrmError,
+  can,
+  requireCan,
+  requireDeveloper,
+  seesMoney,
+} from "@/lib/crm/actor";
 import { takeApproved } from "@/lib/crm/approvals";
 import { type ClientInput, clientScope, findOrCreateClient } from "@/lib/crm/clients";
 import {
@@ -22,12 +29,7 @@ import { blockLabel, floorName } from "@/lib/floor-names";
 import { connectToDatabase } from "@/lib/mongoose";
 import { notifyUser } from "@/lib/notifications";
 import { SalesClient } from "@/models/crm/Sales";
-import {
-  Development,
-  DevelopmentBroker,
-  DevelopmentUnit,
-  Reservation,
-} from "@/models/Development";
+import { Development, DevelopmentBroker, DevelopmentUnit, Reservation } from "@/models/Development";
 import { Unit } from "@/models/Unit";
 import { User } from "@/models/User";
 
@@ -281,13 +283,16 @@ export async function getStock(actor: CrmActor, developmentId: string): Promise<
           ? {
               byUserId: sale.hold?.byUserId ?? "",
               byName: holders.get(sale.hold?.byUserId ?? "") ?? "",
-              clientId: clientNames.has(sale.hold?.clientId ?? "") ? (sale.hold?.clientId ?? "") : "",
+              clientId: clientNames.has(sale.hold?.clientId ?? "")
+                ? (sale.hold?.clientId ?? "")
+                : "",
               clientName: clientNames.get(sale.hold?.clientId ?? "") ?? "",
               until: new Date(sale.hold?.until ?? now).toISOString(),
               mine: sale.hold?.byUserId === actor.userId,
             }
           : null,
-        offSaleReason: state === "blocked" || state === "withheld" ? (sale?.offSaleReason ?? "") : "",
+        offSaleReason:
+          state === "blocked" || state === "withheld" ? (sale?.offSaleReason ?? "") : "",
         allocation:
           state === "allocated" && bucket ? { bucket, party: sale?.allocation?.party ?? "" } : null,
         reservationId: actor.kind === "broker" ? "" : (sale?.reservationId ?? ""),
@@ -317,7 +322,10 @@ export async function getStock(actor: CrmActor, developmentId: string): Promise<
 }
 
 async function loadSaleUnit(developmentId: string, unitId: string): Promise<DevUnitRow> {
-  const row = (await DevelopmentUnit.findOne({ developmentId, unitId }).lean()) as DevUnitRow | null;
+  const row = (await DevelopmentUnit.findOne({
+    developmentId,
+    unitId,
+  }).lean()) as DevUnitRow | null;
   if (!row) throw new CrmError("This unit has no price yet.", 404);
   return row;
 }
@@ -613,9 +621,11 @@ export async function updateProjectSales(
   }
   if (input.serviceCharge) {
     const current =
-      ((await Development.findById(developmentId).select("serviceCharge").lean()) as {
-        serviceCharge?: Record<string, unknown>;
-      } | null)?.serviceCharge ?? {};
+      (
+        (await Development.findById(developmentId).select("serviceCharge").lean()) as {
+          serviceCharge?: Record<string, unknown>;
+        } | null
+      )?.serviceCharge ?? {};
     set.serviceCharge = { ...current, ...input.serviceCharge };
   }
   if (Object.keys(set).length === 0) return;
@@ -905,7 +915,7 @@ export async function loadBooking(actor: CrmActor, id: string): Promise<BookingR
   if (!row) throw new CrmError("Booking not found", 404);
   if (actor.kind === "broker") {
     if (row.brokerUserId !== actor.userId) throw new CrmError("Booking not found", 404);
-  } else if (!can(actor, "clients_all") && !seesBooking(actor.userId, row)) {
+  } else if (!can(actor, "clients_all") && !seesMoney(actor) && !seesBooking(actor.userId, row)) {
     throw new CrmError("Booking not found", 404);
   }
   return row;
@@ -969,7 +979,10 @@ export async function cancelBooking(
   },
 ): Promise<{ refundDue: number }> {
   await connectToDatabase();
-  const row = (await Reservation.findOne({ _id: input.id, developerId }).lean()) as BookingRow | null;
+  const row = (await Reservation.findOne({
+    _id: input.id,
+    developerId,
+  }).lean()) as BookingRow | null;
   if (!row) throw new CrmError("Booking not found", 404);
   if (row.status !== "confirmed") throw new CrmError("Only a booked unit can be cancelled.", 409);
   const project = (await Development.findById(row.developmentId).lean()) as ProjectRow | null;
@@ -997,7 +1010,8 @@ export async function cancelBooking(
       },
     },
   );
-  if ((result?.modifiedCount ?? 0) === 0) throw new CrmError("Only a booked unit can be cancelled.", 409);
+  if ((result?.modifiedCount ?? 0) === 0)
+    throw new CrmError("Only a booked unit can be cancelled.", 409);
   await DevelopmentUnit.updateOne(
     { unitId: row.unitId, reservationId: String(row._id) },
     { $set: { saleStatus: "available", buyerUserId: "", reservationId: "" } },
@@ -1037,7 +1051,10 @@ export async function swapUnit(
   input: { id: string; toUnitId: string; byUserId: string; approvalId?: string },
 ): Promise<void> {
   await connectToDatabase();
-  const row = (await Reservation.findOne({ _id: input.id, developerId }).lean()) as BookingRow | null;
+  const row = (await Reservation.findOne({
+    _id: input.id,
+    developerId,
+  }).lean()) as BookingRow | null;
   if (!row) throw new CrmError("Booking not found", 404);
   if (row.status !== "confirmed") throw new CrmError("Only a booked unit can be swapped.", 409);
   if (input.toUnitId === row.unitId) throw new CrmError("Choose a different unit", 400);
@@ -1047,7 +1064,10 @@ export async function swapUnit(
     {
       developmentId: row.developmentId,
       unitId: input.toUnitId,
-      $or: [...takeableFilter(now).$or, { saleStatus: "held", "hold.clientId": row.clientId ?? "" }],
+      $or: [
+        ...takeableFilter(now).$or,
+        { saleStatus: "held", "hold.clientId": row.clientId ?? "" },
+      ],
     },
     {
       $set: {
@@ -1058,7 +1078,8 @@ export async function swapUnit(
       },
     },
   );
-  if ((taken?.modifiedCount ?? 0) === 0) throw new CrmError("That unit is no longer available.", 409);
+  if ((taken?.modifiedCount ?? 0) === 0)
+    throw new CrmError("That unit is no longer available.", 409);
 
   const discount = row.listPrice && row.listPrice > 0 ? 1 - row.price / row.listPrice : 0;
   const newList = target.listPrice || target.price;
@@ -1099,8 +1120,8 @@ export async function swapUnit(
         listPrice: newList,
         instalments: schedule.map((i) => ({
           ...i,
-          payments: row.instalments.find((o) => o.number === i.number && i.paidAmount > 0)
-            ?.payments ?? [],
+          payments:
+            row.instalments.find((o) => o.number === i.number && i.paidAmount > 0)?.payments ?? [],
         })),
       },
       $push: {
@@ -1142,7 +1163,10 @@ export async function reviseBookingSchedule(
   },
 ): Promise<void> {
   await connectToDatabase();
-  const row = (await Reservation.findOne({ _id: input.id, developerId }).lean()) as BookingRow | null;
+  const row = (await Reservation.findOne({
+    _id: input.id,
+    developerId,
+  }).lean()) as BookingRow | null;
   if (!row) throw new CrmError("Booking not found", 404);
   if (row.status !== "confirmed" && row.status !== "sold") {
     throw new CrmError("This booking can't be changed now.", 409);
@@ -1160,8 +1184,8 @@ export async function reviseBookingSchedule(
       $set: {
         instalments: schedule.map((i) => ({
           ...i,
-          payments: row.instalments.find((o) => o.number === i.number && i.paidAmount > 0)
-            ?.payments ?? [],
+          payments:
+            row.instalments.find((o) => o.number === i.number && i.paidAmount > 0)?.payments ?? [],
         })),
       },
       $push: {

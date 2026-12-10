@@ -24,6 +24,10 @@ export const MACHINE_PATHS = [
   /^\/api\/v1\/cron\//,
   // Mail providers' one-click unsubscribe (RFC 8058); each link is signed per person.
   /^\/api\/v1\/marketing\/unsubscribe$/,
+  // Developers' bulk email opt-out (one-click), signed per contact.
+  /^\/api\/v1\/crm\/opt-out$/,
+  // Didit's identity check results; each call is signed (HMAC) and checked.
+  /^\/api\/v1\/identity\/webhook$/,
 ];
 
 /** True for the server-to-server endpoints above. */

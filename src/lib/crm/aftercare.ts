@@ -40,7 +40,13 @@ function checkPhotos(photos: string[] | undefined) {
 
 export async function addSnag(
   actor: CrmActor,
-  input: { reservationId: string; title: string; details?: string; room?: string; photos?: string[] },
+  input: {
+    reservationId: string;
+    title: string;
+    details?: string;
+    room?: string;
+    photos?: string[];
+  },
 ): Promise<{ id: string }> {
   requireCan(actor, "aftercare_manage");
   const booking = await loadBooking(actor, input.reservationId);
@@ -112,14 +118,24 @@ export async function buyerSnag(
     input.accept
       ? {
           $set: { status: "signed_off", signedOffAt: now, signedOffByUserId: buyerUserId },
-          $push: { timeline: { at: now, byUserId: buyerUserId, status: "signed_off", note: input.note ?? "" } },
+          $push: {
+            timeline: {
+              at: now,
+              byUserId: buyerUserId,
+              status: "signed_off",
+              note: input.note ?? "",
+            },
+          },
         }
       : {
           $set: { status: "open", fixedAt: null },
-          $push: { timeline: { at: now, byUserId: buyerUserId, status: "open", note: input.note ?? "" } },
+          $push: {
+            timeline: { at: now, byUserId: buyerUserId, status: "open", note: input.note ?? "" },
+          },
         },
   );
-  if ((result?.modifiedCount ?? 0) === 0) throw new CrmError("This snag can't be changed now.", 409);
+  if ((result?.modifiedCount ?? 0) === 0)
+    throw new CrmError("This snag can't be changed now.", 409);
 }
 
 /** Staff sign off for a buyer who has no account (recorded as staff). */
@@ -142,7 +158,8 @@ export async function staffSignOffSnag(actor: CrmActor, id: string, note: string
       $push: { timeline: { at: now, byUserId: actor.userId, status: "signed_off", note } },
     },
   );
-  if ((result?.modifiedCount ?? 0) === 0) throw new CrmError("This snag can't be changed now.", 409);
+  if ((result?.modifiedCount ?? 0) === 0)
+    throw new CrmError("This snag can't be changed now.", 409);
 }
 
 export async function listSnags(reservationId: string) {
@@ -247,7 +264,10 @@ export async function keysFromCrm(
     status: { $ne: "signed_off" },
   });
   if (open === 0) {
-    await handKeysOver(actor.developerId, { reservationId: input.reservationId, byUserId: actor.userId });
+    await handKeysOver(actor.developerId, {
+      reservationId: input.reservationId,
+      byUserId: actor.userId,
+    });
     return { requested: false };
   }
   if (!input.overrideReason?.trim()) {
@@ -322,7 +342,8 @@ export async function reportDefect(
     keysHandedAt?: Date | null;
   } | null;
   if (!booking || booking.status !== "sold") throw new CrmError("Purchase not found", 404);
-  if (!booking.keysHandedAt) throw new CrmError("Defects are reported after the keys are handed over.", 409);
+  if (!booking.keysHandedAt)
+    throw new CrmError("Defects are reported after the keys are handed over.", 409);
   const { until, settings, name } = await defectsWindow(booking);
   const now = new Date();
   if (!until || now > until) throw new CrmError("The defects period for this home has ended.", 409);
@@ -359,7 +380,8 @@ export async function reportDefect(
         body: `${input.title} (${name})`,
       }),
       data: { eventId: `${id}:reported:${userId}`, defectId: id },
-      link: userId === booking.developerId ? AFTERCARE_PATH : "/dashboard/caretaker/sales/aftercare",
+      link:
+        userId === booking.developerId ? AFTERCARE_PATH : "/dashboard/caretaker/sales/aftercare",
       channels: ["in-app", "email"],
     });
   }
@@ -389,13 +411,21 @@ export async function assignDefect(
     {
       $set: { status: "assigned", vendorId: input.vendorId },
       $push: {
-        timeline: { at: now, byUserId: actor.userId, status: "assigned", note: `${vendor.name}${input.note ? `: ${input.note}` : ""}` },
+        timeline: {
+          at: now,
+          byUserId: actor.userId,
+          status: "assigned",
+          note: `${vendor.name}${input.note ? `: ${input.note}` : ""}`,
+        },
       },
     },
   ).lean()) as DefectRow | null;
   if (!row) throw new CrmError("This defect can't be changed now.", 409);
   const unit = (await Unit.findById(row.unitId).select("name").lean()) as { name?: string } | null;
-  await sendSms(vendor.phone, smsText(`Defect: ${row.title}`, `Unit ${unit?.name ?? ""}. ${input.note ?? ""}`));
+  await sendSms(
+    vendor.phone,
+    smsText(`Defect: ${row.title}`, `Unit ${unit?.name ?? ""}. ${input.note ?? ""}`),
+  );
 }
 
 export async function setDefectStatus(
@@ -411,8 +441,13 @@ export async function setDefectStatus(
   const row = (await Defect.findOneAndUpdate(
     { _id: id, developerId: actor.developerId, status: { $in: ["open", "assigned"] } },
     {
-      $set: { status: input.status, ...(input.status === "fixed" ? { fixedAt: now } : { closedAt: now }) },
-      $push: { timeline: { at: now, byUserId: actor.userId, status: input.status, note: input.note ?? "" } },
+      $set: {
+        status: input.status,
+        ...(input.status === "fixed" ? { fixedAt: now } : { closedAt: now }),
+      },
+      $push: {
+        timeline: { at: now, byUserId: actor.userId, status: input.status, note: input.note ?? "" },
+      },
     },
   ).lean()) as DefectRow | null;
   if (!row) throw new CrmError("This defect can't be changed now.", 409);
@@ -447,14 +482,24 @@ export async function buyerConfirmDefect(
     input.fixed
       ? {
           $set: { status: "closed", closedAt: now },
-          $push: { timeline: { at: now, byUserId: buyerUserId, status: "closed", note: input.note ?? "" } },
+          $push: {
+            timeline: { at: now, byUserId: buyerUserId, status: "closed", note: input.note ?? "" },
+          },
         }
       : {
           $set: { status: "assigned", fixedAt: null },
-          $push: { timeline: { at: now, byUserId: buyerUserId, status: "reopened", note: input.note ?? "" } },
+          $push: {
+            timeline: {
+              at: now,
+              byUserId: buyerUserId,
+              status: "reopened",
+              note: input.note ?? "",
+            },
+          },
         },
   );
-  if ((result?.modifiedCount ?? 0) === 0) throw new CrmError("This defect can't be changed now.", 409);
+  if ((result?.modifiedCount ?? 0) === 0)
+    throw new CrmError("This defect can't be changed now.", 409);
 }
 
 export interface DefectView {
@@ -483,12 +528,16 @@ async function defectViews(rows: DefectRow[]): Promise<DefectView[]> {
     Unit.find({ _id: { $in: rows.map((r) => r.unitId) } })
       .select("name blockName")
       .lean() as Promise<{ _id: unknown; name: string; blockName?: string }[]>,
-    Vendor.find({ _id: { $in: rows.map((r) => r.vendorId).filter((v) => v && Types.ObjectId.isValid(v)) } })
+    Vendor.find({
+      _id: { $in: rows.map((r) => r.vendorId).filter((v) => v && Types.ObjectId.isValid(v)) },
+    })
       .select("name")
       .lean() as Promise<{ _id: unknown; name: string }[]>,
   ]);
   const p = new Map(projects.map((x) => [String(x._id), x.name]));
-  const u = new Map(units.map((x) => [String(x._id), [x.name, x.blockName].filter(Boolean).join(" · ")]));
+  const u = new Map(
+    units.map((x) => [String(x._id), [x.name, x.blockName].filter(Boolean).join(" · ")]),
+  );
   const v = new Map(vendors.map((x) => [String(x._id), x.name]));
   const now = Date.now();
   return rows.map((r) => ({
@@ -530,7 +579,10 @@ export async function listDefects(
 export async function buyerDefects(buyerUserId: string): Promise<DefectView[]> {
   await connectToDatabase();
   if (!buyerUserId) return [];
-  const rows = (await Defect.find({ buyerUserId }).sort({ createdAt: -1 }).limit(200).lean()) as DefectRow[];
+  const rows = (await Defect.find({ buyerUserId })
+    .sort({ createdAt: -1 })
+    .limit(200)
+    .lean()) as DefectRow[];
   return defectViews(rows);
 }
 

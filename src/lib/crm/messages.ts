@@ -45,7 +45,8 @@ export function optOutUrl(developerId: string, contact: string, channel: "email"
 }
 
 export function verifyOptOut(input: { d: string; c: string; ch: string; t: string }): boolean {
-  if (!input.d || !input.c || !input.t || (input.ch !== "email" && input.ch !== "sms")) return false;
+  if (!input.d || !input.c || !input.t || (input.ch !== "email" && input.ch !== "sms"))
+    return false;
   const expected = Buffer.from(optOutSignature(input.d, input.c, input.ch));
   const given = Buffer.from(input.t);
   return expected.length === given.length && timingSafeEqual(expected, given);
@@ -59,7 +60,11 @@ export async function optOut(input: {
 }): Promise<void> {
   await connectToDatabase();
   await ContactOptOut.updateOne(
-    { developerId: input.developerId, contact: input.contact.toLowerCase(), channel: input.channel },
+    {
+      developerId: input.developerId,
+      contact: input.contact.toLowerCase(),
+      channel: input.channel,
+    },
     { $setOnInsert: { reason: input.reason ?? "" } },
     { upsert: true },
   );
@@ -297,7 +302,13 @@ async function audienceOf(
       skipped += 1;
       continue;
     }
-    recipients.push({ leadId: r.leadId, clientId: r.clientId, name: r.name, to: r.to, project: r.project });
+    recipients.push({
+      leadId: r.leadId,
+      clientId: r.clientId,
+      name: r.name,
+      to: r.to,
+      project: r.project,
+    });
   }
   return { recipients, skipped };
 }
@@ -308,8 +319,17 @@ export async function previewAudience(
   input: { channel: "email" | "sms"; purpose: "marketing" | "service"; audience: Audience },
 ): Promise<{ count: number; skipped: number; smsOff: boolean }> {
   requireCan(actor, "messages_bulk");
-  const { recipients, skipped } = await audienceOf(actor, input.channel, input.purpose, input.audience);
-  return { count: recipients.length, skipped, smsOff: input.channel === "sms" && !isSmsConfigured() };
+  const { recipients, skipped } = await audienceOf(
+    actor,
+    input.channel,
+    input.purpose,
+    input.audience,
+  );
+  return {
+    count: recipients.length,
+    skipped,
+    smsOff: input.channel === "sms" && !isSmsConfigured(),
+  };
 }
 
 /** Queues a bulk message; the daily job (and the Send now button) works it in small batches. */
@@ -328,7 +348,12 @@ export async function queueBulkMessage(
     throw new CrmError("Text messages are not switched on yet.", 409);
   }
   if (input.channel === "email" && !input.subject?.trim()) throw new CrmError("Add a subject", 400);
-  const { recipients, skipped } = await audienceOf(actor, input.channel, input.purpose, input.audience);
+  const { recipients, skipped } = await audienceOf(
+    actor,
+    input.channel,
+    input.purpose,
+    input.audience,
+  );
   if (recipients.length === 0) throw new CrmError("Nobody to send to.", 400);
   const created = (await BulkMessage.create({
     developerId: actor.developerId,
@@ -337,7 +362,12 @@ export async function queueBulkMessage(
     subject: input.subject ?? "",
     body: input.body,
     audience: input.audience,
-    recipients: recipients.map((r) => ({ leadId: r.leadId, clientId: r.clientId, name: `${r.name}\u0000${r.project}`, to: r.to })),
+    recipients: recipients.map((r) => ({
+      leadId: r.leadId,
+      clientId: r.clientId,
+      name: `${r.name}\u0000${r.project}`,
+      to: r.to,
+    })),
     createdByUserId: actor.userId,
   })) as { _id: unknown };
   await recordAudit({
@@ -390,7 +420,8 @@ export async function cancelBulkMessage(actor: CrmActor, id: string): Promise<vo
     { _id: id, developerId: actor.developerId, status: { $in: ["queued", "sending"] } },
     { $set: { status: "cancelled", doneAt: new Date() } },
   );
-  if ((result?.modifiedCount ?? 0) === 0) throw new CrmError("This message can't be stopped now.", 409);
+  if ((result?.modifiedCount ?? 0) === 0)
+    throw new CrmError("This message can't be stopped now.", 409);
 }
 
 // ------------------------------------------------------------------ the queue
@@ -420,7 +451,9 @@ export async function runBulkMessages(now: Date, budgetMs = 20_000): Promise<{ s
       recipients: { to: string; name: string; status: string }[];
     } | null;
     if (!message) break;
-    const developer = (await (await import("@/models/User")).User.findById(message.developerId)
+    const developer = (await (
+      await import("@/models/User")
+    ).User.findById(message.developerId)
       .select("name")
       .lean()) as { name?: string } | null;
     const from = developer?.name ?? BRAND.name;
@@ -436,7 +469,9 @@ export async function runBulkMessages(now: Date, budgetMs = 20_000): Promise<{ s
         const unsubscribe = optOutUrl(message.developerId, r.to, "email");
         ok = await sendEmail({
           to: r.to,
-          subject: sanitizeHeader(fillTemplate(message.subject, { name: name ?? "", project: project ?? "" })),
+          subject: sanitizeHeader(
+            fillTemplate(message.subject, { name: name ?? "", project: project ?? "" }),
+          ),
           html: emailHtml(
             text,
             `${escapeHtml(from)} · <a href="${escapeHtml(unsubscribe)}">Unsubscribe</a>`,

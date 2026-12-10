@@ -73,7 +73,9 @@ export function canonicalJson(value: unknown): string {
   if (value && typeof value === "object") {
     const entries = Object.keys(value as Record<string, unknown>)
       .sort()
-      .map((key) => `${JSON.stringify(key)}:${canonicalJson((value as Record<string, unknown>)[key])}`);
+      .map(
+        (key) => `${JSON.stringify(key)}:${canonicalJson((value as Record<string, unknown>)[key])}`,
+      );
     return `{${entries.join(",")}}`;
   }
   return JSON.stringify(value) ?? "null";
@@ -112,9 +114,10 @@ export function verifyWebhook(input: {
     input.headers.get("x-signature-v2-previous"),
   ].filter(Boolean) as string[];
   if (given.some((sig) => sameHex(sig.toLowerCase(), v2))) return true;
-  const givenRaw = [input.headers.get("x-signature"), input.headers.get("x-signature-previous")].filter(
-    Boolean,
-  ) as string[];
+  const givenRaw = [
+    input.headers.get("x-signature"),
+    input.headers.get("x-signature-previous"),
+  ].filter(Boolean) as string[];
   return givenRaw.some((sig) => sameHex(sig.toLowerCase(), raw));
 }
 
@@ -441,11 +444,16 @@ export async function decideReview(input: {
   if (check.clientId) {
     await SalesClient.updateOne(
       { _id: check.clientId },
-      { $set: { "identity.status": status, "identity.verifiedAt": input.approve ? new Date() : null } },
+      {
+        $set: {
+          "identity.status": status,
+          "identity.verifiedAt": input.approve ? new Date() : null,
+        },
+      },
     );
   }
   await recordAudit({
-    actor: { userId: input.byUserId, role: "system_admin" },
+    actor: { userId: input.byUserId, role: "system-admin" },
     action: `identity.review_${status}`,
     entityType: "identity_check",
     entityId: input.sessionId,

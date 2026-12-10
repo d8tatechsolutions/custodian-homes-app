@@ -3,14 +3,14 @@ import { Types } from "mongoose";
 import { recordAudit } from "@/lib/audit-records";
 import { BRAND } from "@/lib/brand";
 import { type CrmActor, CrmError, requireCan } from "@/lib/crm/actor";
-import { owedOn } from "@/lib/crm/money-rules";
 import { statementOf } from "@/lib/crm/money";
+import { owedOn } from "@/lib/crm/money-rules";
 import { renderSalesPdf, type SalesPdf } from "@/lib/crm/sales-pdf";
 import { loadBooking } from "@/lib/crm/stock";
 import { PLAN_LABELS, type PlanType } from "@/lib/crm/stock-rules";
+import type { Language } from "@/lib/i18n";
 import { formatDateIn } from "@/lib/i18n/dates";
 import type { Translate } from "@/lib/i18n/plain";
-import type { Language } from "@/lib/i18n";
 import { issuerFor } from "@/lib/invoice-documents";
 import { connectToDatabase } from "@/lib/mongoose";
 import { notifyUser } from "@/lib/notifications";
@@ -52,7 +52,12 @@ export const DOCUMENT_LABELS: Record<DocumentKind, string> = {
 
 /** The papers a sale needs: companies need their documents; bank plans the bank's letter. */
 export function requiredDocuments(input: { clientKind: string; planType: string }): DocumentKind[] {
-  const kinds: DocumentKind[] = ["id_copy", "tax_pin", "offer_letter_signed", "sale_agreement_signed"];
+  const kinds: DocumentKind[] = [
+    "id_copy",
+    "tax_pin",
+    "offer_letter_signed",
+    "sale_agreement_signed",
+  ];
   if (input.clientKind === "company") kinds.push("company_documents");
   if (input.planType === "bank") kinds.push("bank_offer_letter");
   return kinds;
@@ -89,14 +94,28 @@ interface DocRow {
 export function checklist(
   rows: DocRow[],
   required: DocumentKind[],
-): { kind: string; status: DocRow["status"]; fileUrl: string; fileName: string; required: boolean; uploadedAt: string | null }[] {
+): {
+  kind: string;
+  status: DocRow["status"];
+  fileUrl: string;
+  fileName: string;
+  required: boolean;
+  uploadedAt: string | null;
+}[] {
   const byKind = new Map<string, DocRow[]>();
   for (const row of rows) byKind.set(row.kind, [...(byKind.get(row.kind) ?? []), row]);
   const out: ReturnType<typeof checklist> = [];
   for (const kind of required) {
     const own = byKind.get(kind) ?? [];
     if (own.length === 0) {
-      out.push({ kind, status: "missing", fileUrl: "", fileName: "", required: true, uploadedAt: null });
+      out.push({
+        kind,
+        status: "missing",
+        fileUrl: "",
+        fileName: "",
+        required: true,
+        uploadedAt: null,
+      });
     }
     for (const row of own) {
       out.push({
@@ -148,7 +167,8 @@ async function addDocument(
       },
     },
   );
-  if ((result?.modifiedCount ?? 0) === 0) throw new CrmError("This sale has the most documents allowed.", 409);
+  if ((result?.modifiedCount ?? 0) === 0)
+    throw new CrmError("This sale has the most documents allowed.", 409);
 }
 
 /** Staff upload a paper for the sale. */
@@ -180,7 +200,8 @@ export async function buyerUploadDocument(
   const row = (await Reservation.findOne({ _id: input.reservationId, buyerUserId })
     .select("developerId status")
     .lean()) as { developerId: string; status: string } | null;
-  if (!row || !["confirmed", "sold"].includes(row.status)) throw new CrmError("Purchase not found", 404);
+  if (!row || !["confirmed", "sold"].includes(row.status))
+    throw new CrmError("Purchase not found", 404);
   await addDocument(input.reservationId, buyerUserId, input);
   const { salesStaffWith } = await import("@/lib/crm/team");
   const staff = await salesStaffWith(row.developerId, "documents_manage");
@@ -189,8 +210,14 @@ export async function buyerUploadDocument(
       type: "crm:document",
       title: "Buyer sent a document",
       body: DOCUMENT_LABELS[input.kind],
-      localize: (t) => ({ title: t("Buyer sent a document"), body: t(DOCUMENT_LABELS[input.kind]) }),
-      data: { eventId: `${input.reservationId}:doc:${input.kind}:${Date.now()}`, reservationId: input.reservationId },
+      localize: (t) => ({
+        title: t("Buyer sent a document"),
+        body: t(DOCUMENT_LABELS[input.kind]),
+      }),
+      data: {
+        eventId: `${input.reservationId}:doc:${input.kind}:${Date.now()}`,
+        reservationId: input.reservationId,
+      },
       link:
         userId === row.developerId
           ? `/dashboard/admin/sales/bookings/${input.reservationId}`
@@ -210,7 +237,10 @@ export async function reviewSaleDocument(
   const result =
     input.action === "check"
       ? await Reservation.updateOne(
-          { _id: row._id, documents: { $elemMatch: { fileKey: input.fileUrl, status: "uploaded" } } },
+          {
+            _id: row._id,
+            documents: { $elemMatch: { fileKey: input.fileUrl, status: "uploaded" } },
+          },
           {
             $set: {
               "documents.$.status": "checked",
@@ -219,7 +249,10 @@ export async function reviewSaleDocument(
             },
           },
         )
-      : await Reservation.updateOne({ _id: row._id }, { $pull: { documents: { fileKey: input.fileUrl } } });
+      : await Reservation.updateOne(
+          { _id: row._id },
+          { $pull: { documents: { fileKey: input.fileUrl } } },
+        );
   if ((result?.modifiedCount ?? 0) === 0) throw new CrmError("Document not found", 404);
   await recordAudit({
     actor: { userId: actor.userId, role: actor.kind },
@@ -236,14 +269,20 @@ export async function setConveyancing(
 ): Promise<void> {
   requireCan(actor, "documents_manage");
   const row = await loadBooking(actor, input.reservationId);
-  if (!["confirmed", "sold"].includes(row.status)) throw new CrmError("This booking can't be changed now.", 409);
+  if (!["confirmed", "sold"].includes(row.status))
+    throw new CrmError("This booking can't be changed now.", 409);
   if (!CONVEYANCING_STAGES.includes(input.stage)) throw new CrmError("Choose a step", 400);
   await Reservation.updateOne(
     { _id: row._id },
     {
       $set: { "conveyancing.stage": input.stage },
       $push: {
-        "conveyancing.history": { stage: input.stage, at: new Date(), byUserId: actor.userId, note: input.note ?? "" },
+        "conveyancing.history": {
+          stage: input.stage,
+          at: new Date(),
+          byUserId: actor.userId,
+          note: input.note ?? "",
+        },
       },
     },
   );
@@ -291,12 +330,25 @@ interface PdfContext {
     discountPercent?: number;
     depositAmount?: number;
     planType?: string;
-    instalments: { number: number; label?: string; dueDate: Date; amount: number; paidAmount: number }[];
+    instalments: {
+      number: number;
+      label?: string;
+      dueDate: Date;
+      amount: number;
+      paidAmount: number;
+    }[];
     agreementDueAt?: Date | null;
     confirmedAt?: Date | null;
     demandNotes?: { number: string; at: Date; overdue: number; payBy: Date }[];
   };
-  client: { name: string; phones?: string[]; email?: string; taxPin?: string; address?: string; claimCode?: string };
+  client: {
+    name: string;
+    phones?: string[];
+    email?: string;
+    taxPin?: string;
+    address?: string;
+    claimCode?: string;
+  };
   project: { name: string; location?: string };
   unit: string;
 }
@@ -304,14 +356,21 @@ interface PdfContext {
 async function pdfContext(developerId: string, reservationId: string): Promise<PdfContext> {
   await connectToDatabase();
   if (!Types.ObjectId.isValid(reservationId)) throw new CrmError("Booking not found", 404);
-  const booking = (await Reservation.findOne({ _id: reservationId, developerId }).lean()) as PdfContext["booking"] | null;
+  const booking = (await Reservation.findOne({ _id: reservationId, developerId }).lean()) as
+    | PdfContext["booking"]
+    | null;
   if (!booking) throw new CrmError("Booking not found", 404);
   const [client, project, unit] = await Promise.all([
     booking.clientId && Types.ObjectId.isValid(booking.clientId)
       ? (SalesClient.findById(booking.clientId).lean() as Promise<PdfContext["client"] | null>)
       : Promise.resolve(null),
-    Development.findById(booking.developmentId).select("name location").lean() as Promise<PdfContext["project"] | null>,
-    Unit.findById(booking.unitId).select("name blockName").lean() as Promise<{ name?: string; blockName?: string } | null>,
+    Development.findById(booking.developmentId).select("name location").lean() as Promise<
+      PdfContext["project"] | null
+    >,
+    Unit.findById(booking.unitId).select("name blockName").lean() as Promise<{
+      name?: string;
+      blockName?: string;
+    } | null>,
   ]);
   return {
     booking,
@@ -321,34 +380,62 @@ async function pdfContext(developerId: string, reservationId: string): Promise<P
   };
 }
 
-const kes = (value: number) => `KES ${(Math.round(value * 100) / 100).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const kes = (value: number) =>
+  `KES ${(Math.round(value * 100) / 100).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function toBlock(ctx: PdfContext) {
   return {
     name: ctx.client.name,
-    lines: [ctx.client.phones?.[0] ?? "", ctx.client.email ?? "", ctx.client.taxPin ? `PIN ${ctx.client.taxPin}` : "", ctx.client.address ?? ""].filter(Boolean),
+    lines: [
+      ctx.client.phones?.[0] ?? "",
+      ctx.client.email ?? "",
+      ctx.client.taxPin ? `PIN ${ctx.client.taxPin}` : "",
+      ctx.client.address ?? "",
+    ].filter(Boolean),
   };
 }
 
-export type SalesDocumentKind = "receipt" | "statement" | "offer_letter" | "schedule" | "demand_note";
+export type SalesDocumentKind =
+  | "receipt"
+  | "statement"
+  | "offer_letter"
+  | "schedule"
+  | "demand_note";
 
 /** Makes one PDF. `ref` is the receipt id or the demand note number where needed. */
 export async function salesDocumentPdf(
   developerId: string,
-  input: { reservationId: string; kind: SalesDocumentKind; ref?: string; language?: string | null; t: Translate },
+  input: {
+    reservationId: string;
+    kind: SalesDocumentKind;
+    ref?: string;
+    language?: string | null;
+    t: Translate;
+  },
 ): Promise<{ filename: string; bytes: Uint8Array }> {
   const ctx = await pdfContext(developerId, input.reservationId);
   const t = input.t;
-  const lang = (input.language === "sw" || input.language === "so" ? input.language : "en") as Language;
+  const lang = (
+    input.language === "sw" || input.language === "so" ? input.language : "en"
+  ) as Language;
   const date = (d: Date | string) =>
-    formatDateIn(lang, new Date(d), { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Nairobi" });
+    formatDateIn(lang, new Date(d), {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "Africa/Nairobi",
+    });
   const issuer = await issuerFor({ propertyId: ctx.booking.propertyId, ownerId: developerId });
-  const about = { label: t("Home"), lines: [ctx.project.name, ctx.unit, ctx.project.location ?? ""].filter(Boolean) };
+  const about = {
+    label: t("Home"),
+    lines: [ctx.project.name, ctx.unit, ctx.project.location ?? ""].filter(Boolean),
+  };
   let doc: SalesPdf;
   let filename: string;
 
   if (input.kind === "receipt") {
-    if (!input.ref || !Types.ObjectId.isValid(input.ref)) throw new CrmError("Receipt not found", 404);
+    if (!input.ref || !Types.ObjectId.isValid(input.ref))
+      throw new CrmError("Receipt not found", 404);
     const receipt = (await SalesReceipt.findOne({
       _id: input.ref,
       developerId,
@@ -366,7 +453,12 @@ export async function salesDocumentPdf(
       voidedAt?: Date | null;
     } | null;
     if (!receipt) throw new CrmError("Receipt not found", 404);
-    const titles = { receipt: "Receipt", credit_note: "Credit note", debit_note: "Debit note", refund: "Refund note" };
+    const titles = {
+      receipt: "Receipt",
+      credit_note: "Credit note",
+      debit_note: "Debit note",
+      refund: "Refund note",
+    };
     doc = {
       title: t(titles[receipt.kind]),
       number: receipt.number,
@@ -387,7 +479,9 @@ export async function salesDocumentPdf(
             ],
             rows: receipt.allocations.map((a) => {
               const row = ctx.booking.instalments.find((i) => i.number === a.number);
-              const name = row?.label || (a.number === 0 ? t("Deposit") : t("Instalment {n}", { n: String(a.number) }));
+              const name =
+                row?.label ||
+                (a.number === 0 ? t("Deposit") : t("Instalment {n}", { n: String(a.number) }));
               return [name, kes(a.amount)];
             }),
           }
@@ -440,7 +534,11 @@ export async function salesDocumentPdf(
         { label: t("Amount"), right: true, width: 1.5 },
       ],
       rows: ctx.booking.instalments.map((i) => [
-        i.label ? t(i.label) : i.number === 0 ? t("Deposit") : t("Instalment {n}", { n: String(i.number) }),
+        i.label
+          ? t(i.label)
+          : i.number === 0
+            ? t("Deposit")
+            : t("Instalment {n}", { n: String(i.number) }),
         date(i.dueDate),
         kes(i.amount),
       ]),
@@ -486,13 +584,21 @@ export async function salesDocumentPdf(
           ...(ctx.booking.agreementDueAt
             ? [{ label: t("Sign the sale agreement by"), value: date(ctx.booking.agreementDueAt) }]
             : []),
-          ...(ctx.client.claimCode ? [{ label: t("Your buyer code"), value: ctx.client.claimCode }] : []),
+          ...(ctx.client.claimCode
+            ? [{ label: t("Your buyer code"), value: ctx.client.claimCode }]
+            : []),
         ],
         table,
         closing: [
-          t("Payments are made to the developer directly; keep every reference. This offer becomes binding when the sale agreement is signed."),
+          t(
+            "Payments are made to the developer directly; keep every reference. This offer becomes binding when the sale agreement is signed.",
+          ),
           ...(ctx.client.claimCode
-            ? [t("Open a free member account and enter your buyer code on the Purchases page to follow your payments and documents.")]
+            ? [
+                t(
+                  "Open a free member account and enter your buyer code on the Purchases page to follow your payments and documents.",
+                ),
+              ]
             : []),
         ],
         signatures: [t("For the developer"), t("Buyer")],
@@ -524,7 +630,11 @@ export async function salesDocumentPdf(
         rows: ctx.booking.instalments
           .filter((i) => i.amount - i.paidAmount > 0.009 && new Date(i.dueDate) < new Date(note.at))
           .map((i) => [
-            i.label ? t(i.label) : i.number === 0 ? t("Deposit") : t("Instalment {n}", { n: String(i.number) }),
+            i.label
+              ? t(i.label)
+              : i.number === 0
+                ? t("Deposit")
+                : t("Instalment {n}", { n: String(i.number) }),
             date(i.dueDate),
             kes(i.amount - i.paidAmount),
           ]),
@@ -556,7 +666,11 @@ export async function sendDemandNote(
   const payBy = new Date(now.getTime() + Math.max(1, input.payByDays) * 86_400_000);
   await Reservation.updateOne(
     { _id: row._id },
-    { $push: { demandNotes: { number, at: now, overdue: statement.overdue, payBy, byUserId: actor.userId } } },
+    {
+      $push: {
+        demandNotes: { number, at: now, overdue: statement.overdue, payBy, byUserId: actor.userId },
+      },
+    },
   );
   const { plainText } = await import("@/lib/i18n/plain");
   const pdf = await salesDocumentPdf(actor.developerId, {
@@ -576,12 +690,16 @@ export async function sendDemandNote(
       body: `${statement.overdue.toLocaleString("en-KE")} KES is overdue on your home.`,
       localize: (tt) => ({
         title: tt("Demand note"),
-        body: tt("{amount} KES is overdue on your home.", { amount: statement.overdue.toLocaleString("en-KE") }),
+        body: tt("{amount} KES is overdue on your home.", {
+          amount: statement.overdue.toLocaleString("en-KE"),
+        }),
       }),
       data: { eventId: `${input.reservationId}:${number}` },
       link: "/dashboard/member/purchases",
       channels: ["in-app", "email"],
-      attachments: [{ filename: pdf.filename, content: Buffer.from(pdf.bytes), contentType: "application/pdf" }],
+      attachments: [
+        { filename: pdf.filename, content: Buffer.from(pdf.bytes), contentType: "application/pdf" },
+      ],
     });
   } else if (client?.email) {
     const { sendEmail } = await import("@/lib/email");
@@ -590,7 +708,9 @@ export async function sendDemandNote(
       subject: `Demand note ${number}`,
       html: `<p>Dear ${(client.name ?? "").replace(/[<>&"]/g, "")},</p><p>Please find the demand note attached.</p>`,
       text: `Dear ${client.name ?? ""},\n\nPlease find the demand note attached.`,
-      attachments: [{ filename: pdf.filename, content: Buffer.from(pdf.bytes), contentType: "application/pdf" }],
+      attachments: [
+        { filename: pdf.filename, content: Buffer.from(pdf.bytes), contentType: "application/pdf" },
+      ],
     });
   }
   await recordAudit({

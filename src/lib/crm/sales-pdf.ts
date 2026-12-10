@@ -144,7 +144,11 @@ export async function renderSalesPdf(
   y -= 14;
   for (const [i, line] of doc.about.lines.entries()) {
     for (const part of wrap(line, i === 0 ? bold : regular, i === 0 ? 11 : 9, 225)) {
-      draw(part, 320, { size: i === 0 ? 11 : 9, font: i === 0 ? bold : regular, color: i === 0 ? INK : MUTED });
+      draw(part, 320, {
+        size: i === 0 ? 11 : 9,
+        font: i === 0 ? bold : regular,
+        color: i === 0 ? INK : MUTED,
+      });
       y -= i === 0 ? 13 : 11;
     }
   }
@@ -177,7 +181,13 @@ export async function renderSalesPdf(
       x += ((RIGHT - LEFT) * c.width) / total;
     }
     const header = () => {
-      page.drawRectangle({ x: LEFT, y: y - 6, width: RIGHT - LEFT, height: 20, color: rgb(0.96, 0.95, 0.94) });
+      page.drawRectangle({
+        x: LEFT,
+        y: y - 6,
+        width: RIGHT - LEFT,
+        height: 20,
+        color: rgb(0.96, 0.95, 0.94),
+      });
       cols.forEach((c, i) => {
         const end = i === cols.length - 1 ? RIGHT - 6 : xs[i + 1] - 6;
         draw(c.label, c.right ? end : xs[i] + 6, { size: 9, font: bold, right: c.right });
@@ -198,14 +208,23 @@ export async function renderSalesPdf(
         draw(text, c.right ? end : xs[i] + 6, { size: 9, right: c.right });
       });
       y -= 15;
-      page.drawLine({ start: { x: LEFT, y: y + 5 }, end: { x: RIGHT, y: y + 5 }, thickness: 0.5, color: RULE });
+      page.drawLine({
+        start: { x: LEFT, y: y + 5 },
+        end: { x: RIGHT, y: y + 5 },
+        thickness: 0.5,
+        color: RULE,
+      });
     }
     y -= 6;
   }
 
   for (const line of doc.totals ?? []) {
     room(16);
-    draw(line.label, RIGHT - 140, { size: line.strong ? 11 : 10, font: line.strong ? bold : regular, right: true });
+    draw(line.label, RIGHT - 140, {
+      size: line.strong ? 11 : 10,
+      font: line.strong ? bold : regular,
+      right: true,
+    });
     draw(line.value, RIGHT - 6, {
       size: line.strong ? 11 : 10,
       font: line.strong ? bold : regular,

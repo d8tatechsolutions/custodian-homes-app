@@ -295,18 +295,40 @@ export async function closeMeeting(
   const now = new Date();
   if (row.kind === "site_visit" && came.length > 0) {
     await SalesLead.updateMany(
-      { _id: { $in: came.filter((x) => Types.ObjectId.isValid(x)) }, developerId: actor.developerId },
+      {
+        _id: { $in: came.filter((x) => Types.ObjectId.isValid(x)) },
+        developerId: actor.developerId,
+      },
       {
         $set: { "facts.siteVisitAttended": true, lastContactAt: now },
-        $push: { notes: { text: "Attended the site visit", byUserId: actor.userId, at: now, kind: "meeting" } },
+        $push: {
+          notes: {
+            text: "Attended the site visit",
+            byUserId: actor.userId,
+            at: now,
+            kind: "meeting",
+          },
+        },
       },
     );
   }
   const noShows = attendees.filter((a) => a.attendance === "no_show").map((a) => a.leadId);
   if (noShows.length > 0) {
     await SalesLead.updateMany(
-      { _id: { $in: noShows.filter((x) => Types.ObjectId.isValid(x)) }, developerId: actor.developerId },
-      { $push: { notes: { text: "Did not come to the site visit", byUserId: actor.userId, at: now, kind: "system" } } },
+      {
+        _id: { $in: noShows.filter((x) => Types.ObjectId.isValid(x)) },
+        developerId: actor.developerId,
+      },
+      {
+        $push: {
+          notes: {
+            text: "Did not come to the site visit",
+            byUserId: actor.userId,
+            at: now,
+            kind: "system",
+          },
+        },
+      },
     );
   }
   if (row.kind === "site_visit") {
@@ -332,7 +354,8 @@ export async function closeMeeting(
       ).catch(() => null);
       if (task) ids.push(task.id);
     }
-    if (ids.length) await SalesMeeting.updateOne({ _id: row._id }, { $set: { followUpTaskIds: ids } });
+    if (ids.length)
+      await SalesMeeting.updateOne({ _id: row._id }, { $set: { followUpTaskIds: ids } });
   }
 }
 
@@ -381,7 +404,10 @@ export async function createTask(actor: CrmActor, input: TaskInput): Promise<{ i
         body: input.title,
         localize: (t) => ({ title: t("New task"), body: input.title }),
         data: { eventId: `${id}:assigned`, taskId: id },
-        link: assignee === actor.developerId ? `${OFFICE_PATH}?tab=tasks` : `${STAFF_OFFICE_PATH}?tab=tasks`,
+        link:
+          assignee === actor.developerId
+            ? `${OFFICE_PATH}?tab=tasks`
+            : `${STAFF_OFFICE_PATH}?tab=tasks`,
         channels: ["in-app"],
       });
     }
@@ -418,7 +444,10 @@ export async function listTasks(
   const query: Record<string, unknown> = { developerId: actor.developerId };
   if (filter.mine || !can(actor, "tasks_manage")) query.assigneeUserId = actor.userId;
   query.status = filter.status ?? "open";
-  const rows = (await SalesTask.find(query).sort({ dueAt: 1, createdAt: -1 }).limit(500).lean()) as {
+  const rows = (await SalesTask.find(query)
+    .sort({ dueAt: 1, createdAt: -1 })
+    .limit(500)
+    .lean()) as {
     _id: unknown;
     title: string;
     details?: string;
@@ -522,9 +551,13 @@ async function tellHost(developerId: string, hostUserId: string, visitId: string
     type: "crm:lobby",
     title: "Visitor waiting",
     body: `${name} is at reception.`,
-    localize: (t) => ({ title: t("Visitor waiting"), body: t("{name} is at reception.", { name }) }),
+    localize: (t) => ({
+      title: t("Visitor waiting"),
+      body: t("{name} is at reception.", { name }),
+    }),
     data: { eventId: `${visitId}:host:${hostUserId}`, visitId },
-    link: hostUserId === developerId ? `${OFFICE_PATH}?tab=lobby` : `${STAFF_OFFICE_PATH}?tab=lobby`,
+    link:
+      hostUserId === developerId ? `${OFFICE_PATH}?tab=lobby` : `${STAFF_OFFICE_PATH}?tab=lobby`,
     channels: ["in-app"],
   });
 }
@@ -532,7 +565,13 @@ async function tellHost(developerId: string, hostUserId: string, visitId: string
 /** Front desk checks a visitor in; the host hears at once. */
 export async function checkIn(
   actor: CrmActor,
-  input: { name: string; phone?: string; purpose?: string; hostUserId?: string; developmentId?: string },
+  input: {
+    name: string;
+    phone?: string;
+    purpose?: string;
+    hostUserId?: string;
+    developmentId?: string;
+  },
 ): Promise<{ id: string }> {
   requireCan(actor, "lobby_manage");
   await connectToDatabase();
@@ -608,9 +647,13 @@ export async function officeCode(actor: CrmActor, renew = false): Promise<string
     { upsert: true, new: true },
   ).lean()) as { officeCode?: string };
   if (books.officeCode && !renew) return books.officeCode;
-  if (renew && actor.kind !== "developer") throw new CrmError("Only the developer can do this.", 403);
+  if (renew && actor.kind !== "developer")
+    throw new CrmError("Only the developer can do this.", 403);
   const code = randomBytes(9).toString("base64url");
-  await DeveloperBooks.updateOne({ developerId: actor.developerId }, { $set: { officeCode: code } });
+  await DeveloperBooks.updateOne(
+    { developerId: actor.developerId },
+    { $set: { officeCode: code } },
+  );
   return code;
 }
 

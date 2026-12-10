@@ -97,7 +97,10 @@ export async function earnCommissions(reservationId: string): Promise<{ added: n
           body: t("KES {amount} on a sale in {project}.", { amount, project: project.name }),
         }),
         data: { eventId: `${reservationId}:${row.userId}:step${row.step}`, reservationId },
-        link: row.party === "broker" ? "/dashboard/broker/commission" : "/dashboard/caretaker/sales/commission",
+        link:
+          row.party === "broker"
+            ? "/dashboard/broker/commission"
+            : "/dashboard/caretaker/sales/commission",
         channels: ["in-app"],
       });
     } catch (error) {
@@ -126,7 +129,8 @@ export async function flagClawback(reservationId: string): Promise<void> {
   const byUser = new Map<string, { party: string; amount: number }>();
   for (const row of rows) {
     const current = byUser.get(row.userId) ?? { party: row.party, amount: 0 };
-    current.amount += row.type === "earned" ? row.amount : row.type === "clawback" ? -row.amount : 0;
+    current.amount +=
+      row.type === "earned" ? row.amount : row.type === "clawback" ? -row.amount : 0;
     byUser.set(row.userId, current);
   }
   const people = [...byUser.entries()]
@@ -136,7 +140,12 @@ export async function flagClawback(reservationId: string): Promise<void> {
   const exists = await SalesApproval.exists({ reservationId, kind: "clawback", status: "pending" });
   if (exists) return;
   await requestApproval(
-    { kind: "developer", userId: booking.developerId, developerId: booking.developerId, permissions: [] },
+    {
+      kind: "developer",
+      userId: booking.developerId,
+      developerId: booking.developerId,
+      permissions: [],
+    },
     {
       kind: "clawback",
       developmentId: booking.developmentId,
@@ -151,7 +160,12 @@ export async function flagClawback(reservationId: string): Promise<void> {
 /** Carries out an approved clawback: reclaims what each person earned on the booking. */
 export async function applyClawback(
   developerId: string,
-  input: { reservationId: string; people: { userId: string; party: string; amount: number }[]; approvalId: string; byUserId: string },
+  input: {
+    reservationId: string;
+    people: { userId: string; party: string; amount: number }[];
+    approvalId: string;
+    byUserId: string;
+  },
 ): Promise<void> {
   for (const person of input.people) {
     if (!(person.amount > 0)) continue;
@@ -231,7 +245,10 @@ export async function applyPayout(
       body: t("KES {amount} was recorded as paid to you.", { amount }),
     }),
     data: { eventId: `${input.approvalId}:paid` },
-    link: party?.party === "broker" ? "/dashboard/broker/commission" : "/dashboard/caretaker/sales/commission",
+    link:
+      party?.party === "broker"
+        ? "/dashboard/broker/commission"
+        : "/dashboard/caretaker/sales/commission",
     channels: ["in-app", "email"],
   });
 }
@@ -302,10 +319,7 @@ export async function listCommission(
   await connectToDatabase();
   const query: Record<string, unknown> = { developerId: actor.developerId };
   if (!seesMoney(actor)) query.userId = actor.userId;
-  const rows = (await SalesCommission.find(query)
-    .sort({ createdAt: -1 })
-    .limit(2000)
-    .lean()) as {
+  const rows = (await SalesCommission.find(query).sort({ createdAt: -1 }).limit(2000).lean()) as {
     _id: unknown;
     userId: string;
     party: "staff" | "broker";

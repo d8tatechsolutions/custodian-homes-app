@@ -21,12 +21,7 @@ import {
 import { loadBooking, settingsOf } from "@/lib/crm/stock";
 import { connectToDatabase } from "@/lib/mongoose";
 import { notifyUser } from "@/lib/notifications";
-import {
-  DeveloperBooks,
-  SalesAccount,
-  SalesCounter,
-  SalesReceipt,
-} from "@/models/crm/Money";
+import { DeveloperBooks, SalesAccount, SalesCounter, SalesReceipt } from "@/models/crm/Money";
 import { SalesClient } from "@/models/crm/Sales";
 import { Development, type PaymentMethod, Reservation } from "@/models/Development";
 import { Unit } from "@/models/Unit";
@@ -86,7 +81,10 @@ async function checkOpenPeriod(developerId: string, date: Date): Promise<void> {
 async function loadMoneyBooking(developerId: string, id: string): Promise<BookingMoneyRow> {
   await connectToDatabase();
   if (!Types.ObjectId.isValid(id)) throw new CrmError("Booking not found", 404);
-  const row = (await Reservation.findOne({ _id: id, developerId }).lean()) as BookingMoneyRow | null;
+  const row = (await Reservation.findOne({
+    _id: id,
+    developerId,
+  }).lean()) as BookingMoneyRow | null;
   if (!row) throw new CrmError("Booking not found", 404);
   return row;
 }
@@ -500,13 +498,17 @@ export async function statementOf(
         reference?: string;
       }[]
     >,
-    Development.findById(row.developmentId).select("name").lean() as Promise<{ name?: string } | null>,
+    Development.findById(row.developmentId).select("name").lean() as Promise<{
+      name?: string;
+    } | null>,
     Unit.findById(row.unitId).select("name blockName").lean() as Promise<{
       name?: string;
       blockName?: string;
     } | null>,
     row.clientId && Types.ObjectId.isValid(row.clientId)
-      ? (SalesClient.findById(row.clientId).select("name").lean() as Promise<{ name?: string } | null>)
+      ? (SalesClient.findById(row.clientId).select("name").lean() as Promise<{
+          name?: string;
+        } | null>)
       : Promise.resolve(null),
   ]);
   const now = new Date();
@@ -663,11 +665,13 @@ export async function moneyOverview(
 async function bookingNames(
   bookings: { _id: unknown; developmentId: string; unitId: string; clientId?: string }[],
 ): Promise<Map<string, { client: string; project: string; unit: string }>> {
-  const clientIds = bookings.map((b) => b.clientId ?? "").filter((id) => Types.ObjectId.isValid(id));
+  const clientIds = bookings
+    .map((b) => b.clientId ?? "")
+    .filter((id) => Types.ObjectId.isValid(id));
   const [clients, projects, units] = await Promise.all([
-    SalesClient.find({ _id: { $in: clientIds } }).select("name").lean() as Promise<
-      { _id: unknown; name: string }[]
-    >,
+    SalesClient.find({ _id: { $in: clientIds } })
+      .select("name")
+      .lean() as Promise<{ _id: unknown; name: string }[]>,
     Development.find({ _id: { $in: [...new Set(bookings.map((b) => b.developmentId))] } })
       .select("name")
       .lean() as Promise<{ _id: unknown; name: string }[]>,
@@ -969,7 +973,10 @@ export interface StatementMatch extends StatementLine {
  * Reads a statement (rows from an Excel or CSV export) and suggests the
  * booking for each payment. Finance confirms each one; nothing is recorded here.
  */
-export async function matchStatement(actor: CrmActor, rows: unknown[][]): Promise<StatementMatch[]> {
+export async function matchStatement(
+  actor: CrmActor,
+  rows: unknown[][],
+): Promise<StatementMatch[]> {
   requireCan(actor, "payments_record");
   await connectToDatabase();
   const lines = readStatement(rows).slice(0, 2000);
@@ -1119,7 +1126,8 @@ export async function runClientReminders(now: Date): Promise<{ sent: number }> {
       let kind = "";
       if (daysLate === -3) kind = "before";
       else if (daysLate === 0) kind = "due";
-      else if (daysLate > 0 && daysLate % 7 === 0 && daysLate / 7 <= 4) kind = `late-${daysLate / 7}`;
+      else if (daysLate > 0 && daysLate % 7 === 0 && daysLate / 7 <= 4)
+        kind = `late-${daysLate / 7}`;
       if (!kind) continue;
       const amount = left.toLocaleString("en-KE");
       const due = new Date(instalment.dueDate).toISOString().slice(0, 10);
