@@ -207,6 +207,18 @@ export const RESERVATION_STATUSES = [
 ] as const;
 export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
 
+/** How a buyer paid (recorded only; the platform never holds money). */
+export const PAYMENT_METHODS = [
+  "mpesa",
+  "bank",
+  "cheque",
+  "cash",
+  "card",
+  "finance",
+  "other",
+] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
 const instalmentSchema = new Schema(
   {
     number: { type: Number, required: true, min: 0 },
@@ -220,8 +232,10 @@ const instalmentSchema = new Schema(
         {
           amount: { type: Number, required: true, min: 0.01 },
           paidOn: { type: Date, required: true },
-          method: { type: String, enum: ["mpesa", "bank", "cash", "other"], required: true },
+          method: { type: String, enum: [...PAYMENT_METHODS], required: true },
           reference: { type: String, default: "", maxlength: 100 },
+          /** The receipt issued for this payment (SalesReceipt). */
+          receiptId: { type: String, default: "" },
           recordedByUserId: { type: String, required: true },
           recordedAt: { type: Date, default: Date.now },
           _id: false,
@@ -368,8 +382,31 @@ const reservationSchema = new Schema(
       ],
       default: [],
     },
+    /** Demand notes sent for overdue amounts (the PDF is made again from these). */
+    demandNotes: {
+      type: [
+        {
+          number: { type: String, required: true },
+          at: { type: Date, required: true },
+          overdue: { type: Number, required: true, min: 0 },
+          payBy: { type: Date, required: true },
+          byUserId: { type: String, default: "" },
+          _id: false,
+        },
+      ],
+      default: [],
+    },
     /** Handover: keys may wait for the buyer's snag sign-off. */
     keysHandedAt: { type: Date, default: null },
+    /** What happened to the money when a booking was cancelled. */
+    cancellation: {
+      outcome: { type: String, enum: ["", "refund", "forfeit", "fee"], default: "" },
+      paid: { type: Number, min: 0, default: 0 },
+      kept: { type: Number, min: 0, default: 0 },
+      refundDue: { type: Number, min: 0, default: 0 },
+      refundedAt: { type: Date, default: null },
+      approvalId: { type: String, default: "" },
+    },
     keysOverride: {
       byUserId: { type: String, default: "" },
       reason: { type: String, default: "", maxlength: 500 },

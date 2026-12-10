@@ -174,6 +174,33 @@ export const ourFileRouter = {
       key: file.key,
       name: file.name,
     })),
+
+  /**
+   * Sale documents and aftercare photos (CRM, decision 2026-12-10): IDs, PIN
+   * certificates, signed letters and agreements, snag and defect photos. The
+   * developer, their sales staff and buyers with a booking. Stored with
+   * hard-to-guess links and shown only to the sale's people.
+   */
+  salesDocs: f({
+    image: { maxFileSize: "4MB", maxFileCount: 8 },
+    pdf: { maxFileSize: "8MB", maxFileCount: 4 },
+  })
+    .middleware(async ({ req, files }) => {
+      const auth = await authenticateSession(req);
+      if (!auth) throw new UploadThingError({ code: "FORBIDDEN", message: "Unauthorized" });
+      const rejected = uploadRejection(files, { allowPdf: true });
+      if (rejected) throw new UploadThingError({ code: "BAD_REQUEST", message: rejected });
+      const { mayUploadSalesDocs } = await import("@/lib/crm/buyer");
+      if (!(await mayUploadSalesDocs(auth.userId)))
+        throw new UploadThingError({ code: "FORBIDDEN", message: "Unauthorized" });
+      return { uploadedBy: auth.userId };
+    })
+    .onUploadComplete(async ({ file, metadata }) => ({
+      uploadedBy: metadata.uploadedBy,
+      ufsUrl: file.ufsUrl,
+      key: file.key,
+      name: file.name,
+    })),
 } satisfies FileRouter;
 
 export type OurFileRouter = typeof ourFileRouter;

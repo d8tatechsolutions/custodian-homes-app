@@ -54,7 +54,9 @@ const defectSchema = new Schema(
     developmentId: { type: String, required: true },
     reservationId: { type: String, required: true },
     unitId: { type: String, required: true },
-    buyerUserId: { type: String, required: true },
+    /** The buyer who logged it (empty when staff logged it for a buyer without an account). */
+    buyerUserId: { type: String, default: "" },
+    createdByUserId: { type: String, default: "" },
     title: { type: String, required: true, trim: true, maxlength: 200 },
     details: { type: String, default: "", trim: true, maxlength: 3000 },
     photos: { type: [String], default: [] },

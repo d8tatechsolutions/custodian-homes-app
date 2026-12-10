@@ -16,8 +16,12 @@ const salesReceiptSchema = new Schema(
     developmentId: { type: String, required: true },
     reservationId: { type: String, required: true },
     clientId: { type: String, default: "" },
-    kind: { type: String, enum: ["receipt", "credit_note", "debit_note"], required: true },
-    /** RCT-000123, CRN-000004, DBN-000002: sequential per developer and kind. */
+    kind: {
+      type: String,
+      enum: ["receipt", "credit_note", "debit_note", "refund"],
+      required: true,
+    },
+    /** RCT-000123, CRN-000004, DBN-000002, RFD-000001: sequential per developer and kind. */
     number: { type: String, required: true },
     amount: { type: Number, required: true, min: 0.01 },
     /** Receipts: the instalment it was applied to (the first open ones, in order). */

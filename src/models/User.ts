@@ -67,6 +67,13 @@ export interface IUser {
   phone: string;
   whatsapp: string;
   nationalId: string;
+  identityCheck?: {
+    status: "none" | "started" | "in_review" | "verified" | "failed";
+    checkId: string;
+    documentType: string;
+    last4: string;
+    verifiedAt: Date | null;
+  };
   verificationToken?: string;
   verificationTokenExpiry?: Date;
   /** SHA-256 of the password-reset link token (separate from email verification). */
@@ -223,6 +230,18 @@ const userSchema = new Schema<IUser>(
     // Government-issued identity number. Stored encrypted at rest (see
     // src/lib/crypto.ts); callers normalise it before encrypting. PII.
     nationalId: { type: String, trim: true, default: "" },
+    // Identity check (Didit, decision 2026-12-10): the result only, never the photos.
+    identityCheck: {
+      status: {
+        type: String,
+        enum: ["none", "started", "in_review", "verified", "failed"],
+        default: "none",
+      },
+      checkId: { type: String, default: "" },
+      documentType: { type: String, default: "" },
+      last4: { type: String, default: "" },
+      verifiedAt: { type: Date, default: null },
+    },
     verificationToken: { type: String },
     verificationTokenExpiry: { type: Date },
     resetPasswordToken: { type: String },

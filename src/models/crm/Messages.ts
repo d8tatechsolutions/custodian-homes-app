@@ -81,3 +81,19 @@ contactOptOutSchema.index({ developerId: 1, contact: 1, channel: 1 }, { unique: 
 export const ContactOptOut =
   mongoose.models.ContactOptOut ||
   model<InferSchemaType<typeof contactOptOutSchema>>("ContactOptOut", contactOptOutSchema);
+
+/** One-off service emails (payment reminders to buyers without accounts): sent once per key. */
+const messageLogSchema = new Schema(
+  {
+    developerId: { type: String, required: true },
+    key: { type: String, required: true, maxlength: 200 },
+    to: { type: String, required: true, maxlength: 254 },
+    sent: { type: Boolean, default: false },
+  },
+  { timestamps: true },
+);
+messageLogSchema.index({ key: 1 }, { unique: true });
+
+export const MessageLog =
+  mongoose.models.MessageLog ||
+  model<InferSchemaType<typeof messageLogSchema>>("MessageLog", messageLogSchema);

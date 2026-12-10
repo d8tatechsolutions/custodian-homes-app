@@ -45,6 +45,8 @@ const salesClientSchema = new Schema(
     creditUntil: { type: Date, default: null },
     tags: { type: [String], default: [] },
     notes: { type: String, default: "", trim: true, maxlength: 5000 },
+    /** Given to the buyer (offer letter, statement) to link their member account. */
+    claimCode: { type: String, default: "" },
     /** Marketing consent (Data Protection Act): opt-in recorded with the date. */
     marketingConsent: { type: Boolean, default: false },
     marketingConsentAt: { type: Date, default: null },
