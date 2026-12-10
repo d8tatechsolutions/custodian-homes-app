@@ -160,7 +160,7 @@ describe("task permission matrix", () => {
     const res = await listTasks(buildRequest("/api/v1/tasks", { token }));
     expect(res.status).toBe(200);
     expect(task.find).toHaveBeenCalledWith({
-      $and: [{ ownerId: ADMIN_B_ID }, { propertyId: { $in: [PROPERTY_P] } }],
+      $and: [{ ownerId: { $in: [ADMIN_B_ID] } }, { propertyId: { $in: [PROPERTY_P] } }],
     });
   });
 

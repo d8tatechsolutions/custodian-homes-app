@@ -67,7 +67,11 @@ function mockActorAndTarget(
   actor: ReturnType<typeof makeUser>,
   target: ReturnType<typeof makeUser>,
 ) {
-  user.findById.mockReturnValueOnce(buildQuery(actor)).mockReturnValueOnce(buildQuery(target));
+  // Third: the saved caretaker, read back after the switches change.
+  user.findById
+    .mockReturnValueOnce(buildQuery(actor))
+    .mockReturnValueOnce(buildQuery(target))
+    .mockReturnValueOnce(buildQuery(target));
 }
 
 function putRequest(
@@ -195,12 +199,11 @@ describe("PUT /api/v1/caretakers/[id]/privileges", () => {
       withParams(TARGET_ID),
     );
     expect(res.status).toBe(200);
-    const updateData = user.findOneAndUpdate.mock.calls[0][1] as {
-      managedByOwnerId?: string;
-      privileges?: string[];
-    };
-    expect(updateData.privileges).toEqual(["manage_tenants"]);
-    expect(updateData.managedByOwnerId).toBeUndefined();
+    expect(user.updateOne).toHaveBeenCalledWith(
+      { _id: TARGET_ID },
+      { $set: { privileges: ["manage_tenants"] } },
+    );
+    expect(JSON.stringify(user.updateOne.mock.calls)).not.toContain("managedByOwnerId");
   });
 
   it("lets a privileged custodian update a caretaker under their owner", async () => {
@@ -235,11 +238,26 @@ describe("PUT /api/v1/caretakers/[id]/privileges", () => {
       withParams(TARGET_ID),
     );
     expect(res.status).toBe(200);
-    expect(user.findOneAndUpdate).toHaveBeenCalledWith(
+    expect(user.updateOne).toHaveBeenCalledWith(
       { _id: TARGET_ID },
-      { privileges: ["manage_tenants"] },
-      { returnDocument: "after", runValidators: true },
+      { $set: { privileges: ["manage_tenants"] } },
     );
+  });
+
+  it("system-admin must name the owner for an agent on several teams", async () => {
+    mockActorAndTarget(adminDoc(), caretakerDoc(TARGET_ID, { staffTitle: "agent" } as never));
+    getModelStubs().teamMembership.find.mockReturnValue(
+      buildQuery([
+        { ownerId: OWNER_ID, memberUserId: TARGET_ID, privileges: [] },
+        { ownerId: makeObjectId("owner2"), memberUserId: TARGET_ID, privileges: [] },
+      ]),
+    );
+    const res = await PUT(
+      putRequest(signToken(ADMIN_ID), TARGET_ID, { privileges: ["manage_tenants"] }),
+      withParams(TARGET_ID),
+    );
+    expect(res.status).toBe(400);
+    expect(user.updateOne).not.toHaveBeenCalled();
   });
 
   it("403 for a non-privileged custodian", async () => {

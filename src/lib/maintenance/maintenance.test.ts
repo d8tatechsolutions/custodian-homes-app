@@ -51,6 +51,7 @@ function actor(overrides: Partial<DashboardActor>): DashboardActor {
     role: "admin",
     userId: "u-admin",
     managedByOwnerId: "",
+    managedOwnerIds: overrides.managedByOwnerId ? [overrides.managedByOwnerId] : [],
     assignedPropertyIds: [],
     tenantIds: [],
     tenantPropertyIds: [],

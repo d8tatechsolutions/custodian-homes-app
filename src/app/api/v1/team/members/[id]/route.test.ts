@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   session: null as null | { userId: string; role: string },
   end: vi.fn(),
   teamOwner: vi.fn<() => Promise<string>>(),
+  teamOwners: vi.fn<() => Promise<string[]>>(),
 }));
 vi.mock("@/lib/auth-scope", () => ({ authenticateSession: async () => mocks.session }));
 vi.mock("@/lib/mongoose", () => ({ connectToDatabase: vi.fn().mockResolvedValue(undefined) }));
@@ -16,6 +17,7 @@ vi.mock("@/lib/team-leave", () => ({ endTeamPlace: mocks.end }));
 vi.mock("@/lib/team-membership", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/team-membership")>()),
   getTeamOwnerId: mocks.teamOwner,
+  getTeamOwnerIds: mocks.teamOwners,
 }));
 vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
 
@@ -37,6 +39,7 @@ beforeEach(() => {
   mocks.session = null;
   mocks.end.mockReset().mockResolvedValue({ propertiesEnded: 1, tasksMoved: 0 });
   mocks.teamOwner.mockReset().mockResolvedValue(OWNER);
+  mocks.teamOwners.mockReset().mockResolvedValue([OWNER]);
 });
 
 describe("DELETE /api/v1/team/members/[id]", () => {
@@ -120,7 +123,30 @@ describe("POST /api/v1/team/leave", () => {
   it("404 when not on a team", async () => {
     mocks.session = { userId: MEMBER, role: "custodian" };
     mocks.teamOwner.mockResolvedValue("");
+    mocks.teamOwners.mockResolvedValue([]);
     expect((await leave()).status).toBe(404);
+  });
+
+  it("an agent on several teams must choose, then leaves only that team", async () => {
+    mocks.session = { userId: MEMBER, role: "caretaker" };
+    const SECOND = makeObjectId("owner2");
+    mocks.teamOwners.mockResolvedValue([OWNER, SECOND]);
+    expect((await leave()).status).toBe(400);
+    expect(mocks.end).not.toHaveBeenCalled();
+
+    const chosen = await LEAVE(
+      buildRequest("/api/v1/team/leave", { method: "POST", body: { ownerId: SECOND } }),
+    );
+    expect(chosen.status).toBe(200);
+    expect(mocks.end).toHaveBeenCalledWith(expect.objectContaining({ ownerId: SECOND }));
+
+    const other = await LEAVE(
+      buildRequest("/api/v1/team/leave", {
+        method: "POST",
+        body: { ownerId: makeObjectId("stranger") },
+      }),
+    );
+    expect(other.status).toBe(404);
   });
 
   it("owners and tenants have no team to leave", async () => {

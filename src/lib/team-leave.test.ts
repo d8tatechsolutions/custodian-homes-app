@@ -19,6 +19,9 @@ vi.mock("@/models/ManagementAssignment", () => ({
   ManagementAssignment: getModelStubs().managementAssignment,
 }));
 vi.mock("@/models/TeamMembership", () => ({ TeamMembership: getModelStubs().teamMembership }));
+vi.mock("@/models/ManagerAppointment", () => ({
+  ManagerAppointment: getModelStubs().managerAppointment,
+}));
 
 import { endTeamPlace } from "@/lib/team-leave";
 
@@ -111,6 +114,18 @@ describe("endTeamPlace", () => {
     expect(mocks.notify).toHaveBeenCalledWith(
       OWNER,
       expect.objectContaining({ title: "Someone left your team" }),
+    );
+  });
+
+  it("an agent leaving one of several teams keeps the title and the other team's switches", async () => {
+    task.find.mockReturnValue(buildQuery([]));
+    teamMembership.find.mockReturnValue(
+      buildQuery([{ ownerId: makeObjectId("owner2"), privileges: ["create_task"] }]),
+    );
+    await endTeamPlace({ ownerId: OWNER, memberUserId: MEMBER, byUserId: MEMBER, reason: "left" });
+    expect(user.updateOne).toHaveBeenCalledWith(
+      { _id: MEMBER },
+      { $set: { privileges: ["create_task"] } },
     );
   });
 

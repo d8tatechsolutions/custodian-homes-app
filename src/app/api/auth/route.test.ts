@@ -58,7 +58,7 @@ async function json(res: Response) {
   return (await res.json()) as Record<string, unknown>;
 }
 
-describe("POST /api/auth — signup merge", () => {
+describe("POST /api/auth â€” signup merge", () => {
   beforeEach(() => {
     resetModelStubs();
     linkMock.mockClear();
@@ -207,7 +207,7 @@ describe("POST /api/auth — signup merge", () => {
   });
 });
 
-describe("POST /api/auth — launch countries (decision 2026-12-10)", () => {
+describe("POST /api/auth â€” sign-up from any country (launch limit removed 2026-12-10)", () => {
   beforeEach(() => {
     resetModelStubs();
     resetAuthRateLimits();
@@ -228,28 +228,20 @@ describe("POST /api/auth — launch countries (decision 2026-12-10)", () => {
       }),
     );
 
-  it("refuses a business account with a number outside Kenya and Somalia", async () => {
-    for (const role of ["owner", "manager", "developer", "admin"]) {
-      const res = await signup(role, "+256712345678");
-      expect(res.status).toBe(403);
-      expect((await json(res)).code).toBe("coming_soon");
-    }
-    expect(user.create).not.toHaveBeenCalled();
-  });
-
-  it("opens business accounts for Kenyan and Somali numbers, and members anywhere", async () => {
+  it("opens business accounts for mobiles outside Kenya and Somalia", async () => {
     user.findOne.mockResolvedValue(null);
     user.create.mockImplementation(async (doc: Record<string, unknown>) => doc);
     vi.mocked(isEmailConfigured).mockReturnValue(true);
     vi.mocked(sendVerificationEmail).mockResolvedValue(true);
-    expect((await signup("developer", "+254712345678")).status).toBe(200);
-    expect((await signup("owner", "+252612345678")).status).toBe(200);
-    expect((await signup("member", "+256712345678")).status).toBe(200);
-    expect(user.create).toHaveBeenCalledTimes(3);
+    expect((await signup("owner", "+256712345678")).status).toBe(200);
+    expect((await signup("manager", "+255712345678")).status).toBe(200);
+    expect((await signup("developer", "+447911123456")).status).toBe(200);
+    expect((await signup("member", "+254712345678")).status).toBe(200);
+    expect(user.create).toHaveBeenCalledTimes(4);
   });
 });
 
-describe("POST /api/auth — verify-email", () => {
+describe("POST /api/auth â€” verify-email", () => {
   beforeEach(() => {
     resetModelStubs();
     linkMock.mockClear();
@@ -360,7 +352,7 @@ describe("POST /api/auth — verify-email", () => {
   });
 });
 
-describe("POST /api/auth — signin tenant binding", () => {
+describe("POST /api/auth â€” signin tenant binding", () => {
   beforeEach(() => {
     resetModelStubs();
     linkMock.mockClear();
@@ -408,7 +400,7 @@ describe("POST /api/auth — signin tenant binding", () => {
   });
 });
 
-describe("POST /api/auth — signin by phone", () => {
+describe("POST /api/auth â€” signin by phone", () => {
   beforeEach(() => {
     resetModelStubs();
     linkMock.mockClear();
@@ -499,7 +491,7 @@ describe("POST /api/auth — signin by phone", () => {
   });
 });
 
-describe("POST /api/auth — rate limiting", () => {
+describe("POST /api/auth â€” rate limiting", () => {
   beforeEach(() => {
     resetModelStubs();
     linkMock.mockClear();
@@ -518,7 +510,7 @@ describe("POST /api/auth — rate limiting", () => {
         }),
       );
 
-    // 10 attempts are allowed (each 401 — no such user), the 11th is throttled.
+    // 10 attempts are allowed (each 401 â€” no such user), the 11th is throttled.
     for (let i = 0; i < 10; i++) {
       expect((await signin()).status).toBe(401);
     }
@@ -554,7 +546,7 @@ describe("POST /api/auth — rate limiting", () => {
   });
 });
 
-describe("POST /api/auth — new users who have not confirmed their email", () => {
+describe("POST /api/auth â€” new users who have not confirmed their email", () => {
   beforeEach(() => {
     resetModelStubs();
     linkMock.mockClear();
@@ -675,7 +667,7 @@ describe("POST /api/auth — new users who have not confirmed their email", () =
   });
 });
 
-describe("POST /api/auth — link tokens must be text", () => {
+describe("POST /api/auth â€” link tokens must be text", () => {
   beforeEach(() => {
     resetModelStubs();
     linkMock.mockClear();
@@ -723,7 +715,7 @@ describe("POST /api/auth — link tokens must be text", () => {
   });
 });
 
-describe("POST /api/auth — reset-password", () => {
+describe("POST /api/auth â€” reset-password", () => {
   beforeEach(() => {
     resetModelStubs();
     linkMock.mockClear();
@@ -749,7 +741,7 @@ describe("POST /api/auth — reset-password", () => {
   });
 });
 
-describe("POST /api/auth — resend and reset reveal nothing and keep links apart", () => {
+describe("POST /api/auth â€” resend and reset reveal nothing and keep links apart", () => {
   beforeEach(() => {
     resetModelStubs();
     linkMock.mockClear();
@@ -847,7 +839,7 @@ describe("POST /api/auth — resend and reset reveal nothing and keep links apar
   });
 });
 
-describe("POST /api/auth — two-step sign-in (ACC-6)", () => {
+describe("POST /api/auth â€” two-step sign-in (ACC-6)", () => {
   const SECRET = base32Encode(Buffer.from("12345678901234567890"));
   const account = async (role: string) => ({
     _id: USER_ID,

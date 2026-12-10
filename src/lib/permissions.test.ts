@@ -650,6 +650,7 @@ describe("tenantMatchesScope", () => {
       userId: OWNER_ID,
       role: "admin" as Role,
       managedByOwnerId: "",
+      managedOwnerIds: [] as string[],
     };
     expect(tenantMatchesScope({ ownerId: OWNER_ID, propertyId: makeObjectId("p1") }, scope)).toBe(
       true,
@@ -665,6 +666,7 @@ describe("tenantMatchesScope", () => {
       userId: makeObjectId("admin"),
       role: "system-admin" as Role,
       managedByOwnerId: "",
+      managedOwnerIds: [] as string[],
     };
     expect(
       tenantMatchesScope({ ownerId: OTHER_OWNER_ID, propertyId: makeObjectId("p1") }, scope),
@@ -679,6 +681,7 @@ describe("tenantMatchesScope", () => {
       userId: CARETAKER_ID,
       role: "caretaker" as Role,
       managedByOwnerId: "",
+      managedOwnerIds: [] as string[],
       propertyScopeIds: [p1],
       assignedPropertyIds: [p1],
     };
@@ -693,6 +696,7 @@ describe("tenantMatchesScope", () => {
       userId: makeObjectId("tenant"),
       role: "tenant" as Role,
       managedByOwnerId: "",
+      managedOwnerIds: [] as string[],
     };
     expect(tenantMatchesScope({ ownerId: OWNER_ID, propertyId: makeObjectId("p1") }, scope)).toBe(
       false,
