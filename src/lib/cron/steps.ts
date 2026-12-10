@@ -5,7 +5,7 @@ import type { CronStep } from "@/lib/cron/daily";
 import { runInstalmentReminders } from "@/lib/developments";
 import { runQueuedInvoiceEmails } from "@/lib/document-emails";
 import { isBrokerBidsEnabled, isTasksV2Enabled } from "@/lib/feature-flags";
-import { refreshUsdKesRate } from "@/lib/fx";
+import { refreshRates } from "@/lib/fx-rates";
 import { runInvoiceReminders } from "@/lib/invoice-reminders";
 import { runAutomaticInvoices } from "@/lib/invoice-run";
 import { applyLateFees } from "@/lib/late-fees";
@@ -106,9 +106,10 @@ export function dailySteps(): CronStep[] {
     {
       name: "fx-refresh",
       run: async (now) => {
-        const quote = await refreshUsdKesRate(now);
-        if (!quote) throw new Error("Exchange-rate provider unavailable; last known rate kept");
-        return { rate: quote.rate, effectiveDate: quote.effectiveDate };
+        // Every currency (lib/fx-rates); also keeps the USD/KES rows current.
+        const quote = await refreshRates(now);
+        if (!quote) throw new Error("Exchange-rate provider unavailable; last known rates kept");
+        return { source: quote.source, publishedAt: quote.publishedAt, flagged: quote.flagged };
       },
     },
     {
