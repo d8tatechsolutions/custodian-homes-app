@@ -25,7 +25,7 @@ import { User } from "@/models/User";
  */
 
 const MONEY = (value: number) => Math.round(value * 100) / 100;
-export const COMMISSIONS_PATH = "/dashboard/admin/sales/commission";
+export const COMMISSIONS_PATH = "/dashboard/admin/crm/commission";
 
 interface BookingForCommission {
   _id: unknown;
@@ -99,8 +99,8 @@ export async function earnCommissions(reservationId: string): Promise<{ added: n
         data: { eventId: `${reservationId}:${row.userId}:step${row.step}`, reservationId },
         link:
           row.party === "broker"
-            ? "/dashboard/broker/commission"
-            : "/dashboard/caretaker/sales/commission",
+            ? "/dashboard/broker/crm/commission"
+            : "/dashboard/caretaker/crm/commission",
         channels: ["in-app"],
       });
     } catch (error) {
@@ -247,8 +247,8 @@ export async function applyPayout(
     data: { eventId: `${input.approvalId}:paid` },
     link:
       party?.party === "broker"
-        ? "/dashboard/broker/commission"
-        : "/dashboard/caretaker/sales/commission",
+        ? "/dashboard/broker/crm/commission"
+        : "/dashboard/caretaker/crm/commission",
     channels: ["in-app", "email"],
   });
 }

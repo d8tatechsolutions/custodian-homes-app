@@ -55,6 +55,8 @@ export async function GET(request: NextRequest) {
         payload: r.payload,
         reason: r.reason ?? "",
         reservationId: r.reservationId ?? "",
+        unitId: r.unitId ?? "",
+        developmentId: r.developmentId ?? "",
         requestedBy:
           r.requestedByUserId === actor.developerId ? "" : (p.get(r.requestedByUserId) ?? ""),
         mine: r.requestedByUserId === actor.userId,

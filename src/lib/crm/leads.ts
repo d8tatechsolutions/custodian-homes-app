@@ -34,8 +34,17 @@ import { User } from "@/models/User";
  * lead nobody contacted raises an alert after the project's alert hours.
  */
 
-export const LEADS_PATH = "/dashboard/admin/sales/leads";
-export const STAFF_LEADS_PATH = "/dashboard/caretaker/sales/leads";
+export const LEADS_PATH = "/dashboard/admin/crm/leads";
+export const STAFF_LEADS_PATH = "/dashboard/caretaker/crm/leads";
+
+/** The lead page for whoever is told: the developer, a broker or a staff member. */
+async function leadLink(userId: string, developerId: string, id: string): Promise<string> {
+  if (userId === developerId) return `${LEADS_PATH}/${id}`;
+  const user = (await User.findById(userId).select("role").lean()) as { role?: string } | null;
+  return user?.role === "broker"
+    ? `/dashboard/broker/crm/leads/${id}`
+    : `${STAFF_LEADS_PATH}/${id}`;
+}
 const DAY_MS = 86_400_000;
 const CONTACT_KINDS = new Set(["call", "sms", "email", "whatsapp", "meeting"]);
 
@@ -265,7 +274,7 @@ export async function captureLead(
         }),
       }),
       data: { eventId: `${id}:assigned:${assignedToUserId}`, leadId: id },
-      link: `${STAFF_LEADS_PATH}/${id}`,
+      link: await leadLink(assignedToUserId, input.developerId, id),
       channels: ["in-app"],
     });
   }
@@ -613,7 +622,7 @@ export async function updateLead(actor: CrmActor, id: string, input: LeadUpdate)
       body: row.name,
       localize: (t) => ({ title: t("Lead assigned to you"), body: row.name }),
       data: { eventId: `${id}:assigned:${assignee}:${now.getTime()}`, leadId: id },
-      link: `${STAFF_LEADS_PATH}/${id}`,
+      link: await leadLink(assignee, actor.developerId, id),
       channels: ["in-app"],
     });
   }
@@ -801,7 +810,7 @@ export async function runLeadAlerts(now: Date): Promise<{ alerted: number }> {
           }),
         }),
         data: { eventId: `${id}:uncontacted`, leadId: id },
-        link: userId === lead.developerId ? `${LEADS_PATH}/${id}` : `${STAFF_LEADS_PATH}/${id}`,
+        link: await leadLink(userId, lead.developerId, id),
         channels: ["in-app", "email"],
       });
     }

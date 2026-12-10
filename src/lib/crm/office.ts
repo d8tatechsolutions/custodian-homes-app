@@ -19,8 +19,8 @@ import { User } from "@/models/User";
  * desk lobby (desk check-in or the office QR code) and sales tasks.
  */
 
-export const OFFICE_PATH = "/dashboard/admin/sales/office";
-export const STAFF_OFFICE_PATH = "/dashboard/caretaker/sales/office";
+export const OFFICE_PATH = "/dashboard/admin/crm/office";
+export const STAFF_OFFICE_PATH = "/dashboard/caretaker/crm/office";
 const DAY_MS = 86_400_000;
 
 async function names(ids: string[]): Promise<Map<string, string>> {

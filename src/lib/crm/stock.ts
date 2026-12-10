@@ -41,7 +41,7 @@ import { User } from "@/models/User";
  * A hold runs out by time (`takeableFilter`): no job frees it.
  */
 
-export const SALES_PATH = "/dashboard/admin/sales";
+export const SALES_PATH = "/dashboard/admin/crm";
 export const PURCHASES_PATH = "/dashboard/member/purchases";
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
@@ -98,6 +98,14 @@ export interface ProjectRow {
   sales?: Partial<SalesSettings>;
   sitePin?: { latitude?: number | null; longitude?: number | null; directions?: string };
   completedAt?: Date | null;
+  serviceCharge?: {
+    monthlyAmount?: number;
+    covers?: string;
+    managedBy?: string;
+    contactPhone?: string;
+    contactEmail?: string;
+    documents?: { name: string; fileKey: string }[];
+  };
 }
 
 export function settingsOf(project: { sales?: Partial<SalesSettings> | null }): SalesSettings {
@@ -215,6 +223,15 @@ export interface StockView {
     status: string;
     zone: string;
     settings: SalesSettings;
+    sitePin: { latitude: number | null; longitude: number | null; directions: string };
+    serviceCharge: {
+      monthlyAmount: number;
+      covers: string;
+      managedBy: string;
+      contactPhone: string;
+      contactEmail: string;
+      documents: { name: string; fileKey: string }[];
+    };
   };
   units: GridUnit[];
   totals: GridTotals;
@@ -308,6 +325,22 @@ export async function getStock(actor: CrmActor, developmentId: string): Promise<
       status: project.status,
       zone: project.zone ?? "",
       settings: settingsOf(project),
+      sitePin: {
+        latitude: project.sitePin?.latitude ?? null,
+        longitude: project.sitePin?.longitude ?? null,
+        directions: project.sitePin?.directions ?? "",
+      },
+      serviceCharge: {
+        monthlyAmount: project.serviceCharge?.monthlyAmount ?? 0,
+        covers: project.serviceCharge?.covers ?? "",
+        managedBy: project.serviceCharge?.managedBy ?? "",
+        contactPhone: project.serviceCharge?.contactPhone ?? "",
+        contactEmail: project.serviceCharge?.contactEmail ?? "",
+        documents: (project.serviceCharge?.documents ?? []).map((d) => ({
+          name: d.name,
+          fileKey: d.fileKey,
+        })),
+      },
     },
     units: grid,
     totals: countStates(priced.map((u) => u.state as SaleState)),

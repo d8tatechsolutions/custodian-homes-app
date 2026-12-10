@@ -24,7 +24,7 @@ import { Vendor } from "@/models/Vendor";
  *   the buyer confirms the fix. A daily job flags late ones.
  */
 
-export const AFTERCARE_PATH = "/dashboard/admin/sales/aftercare";
+export const AFTERCARE_PATH = "/dashboard/admin/crm/aftercare";
 export const BUYER_PATH = "/dashboard/member/purchases";
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
@@ -341,7 +341,7 @@ export async function reportDefect(
     status: string;
     keysHandedAt?: Date | null;
   } | null;
-  if (!booking || booking.status !== "sold") throw new CrmError("Purchase not found", 404);
+  if (booking?.status !== "sold") throw new CrmError("Purchase not found", 404);
   if (!booking.keysHandedAt)
     throw new CrmError("Defects are reported after the keys are handed over.", 409);
   const { until, settings, name } = await defectsWindow(booking);
@@ -380,8 +380,7 @@ export async function reportDefect(
         body: `${input.title} (${name})`,
       }),
       data: { eventId: `${id}:reported:${userId}`, defectId: id },
-      link:
-        userId === booking.developerId ? AFTERCARE_PATH : "/dashboard/caretaker/sales/aftercare",
+      link: userId === booking.developerId ? AFTERCARE_PATH : "/dashboard/caretaker/crm/aftercare",
       channels: ["in-app", "email"],
     });
   }
@@ -613,7 +612,7 @@ export async function runDefectAlerts(now: Date): Promise<{ alerted: number }> {
         body: row.title,
         localize: (t) => ({ title: t("Defect past its fix time"), body: row.title }),
         data: { eventId: `${String(row._id)}:late:${userId}` },
-        link: userId === row.developerId ? AFTERCARE_PATH : "/dashboard/caretaker/sales/aftercare",
+        link: userId === row.developerId ? AFTERCARE_PATH : "/dashboard/caretaker/crm/aftercare",
         channels: ["in-app", "email"],
       });
     }

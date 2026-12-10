@@ -24,7 +24,7 @@ import { Development, Reservation } from "@/models/Development";
 
 /** Per run per message: small batches keep the mail server and the run time safe. */
 export const BULK_BATCH = 40;
-export const MESSAGES_PATH = "/dashboard/admin/sales/messages";
+export const MESSAGES_PATH = "/dashboard/admin/crm/messages";
 
 // ------------------------------------------------------------------ opt-out links
 

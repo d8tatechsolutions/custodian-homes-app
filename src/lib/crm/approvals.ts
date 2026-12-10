@@ -17,7 +17,7 @@ import { User } from "@/models/User";
  * rest are carried out when approved (`lib/crm/approval-decide`).
  */
 
-export const SALES_APPROVALS_PATH = "/dashboard/admin/sales/approvals";
+export const SALES_APPROVALS_PATH = "/dashboard/admin/crm/approvals";
 
 export interface ApprovalRow {
   _id: unknown;

@@ -8,6 +8,7 @@ import {
   Building2,
   Calculator,
   CalendarClock,
+  CircleDollarSign,
   Contact,
   CreditCard,
   DoorOpen,
@@ -21,6 +22,7 @@ import {
   Link2,
   Mail,
   MessagesSquare,
+  ScanFace,
   Settings,
   Shield,
   ShieldQuestion,
@@ -225,6 +227,14 @@ export const adminNav: DashNavItem[] = [
     accountTypes: ["developer"],
   },
   {
+    // Developer sales system: stock, leads, bookings, money, office (CRM, decision 2026-12-10).
+    to: "/dashboard/admin/crm",
+    label: "Sales",
+    icon: CircleDollarSign,
+    group: "properties",
+    accountTypes: ["developer"],
+  },
+  {
     // Property managers: appoint one per property, statements (decision 2026-12-03).
     to: "/dashboard/admin/management",
     label: "Management",
@@ -270,7 +280,24 @@ export const custodianNav: DashNavItem[] = [
     releaseFlag: "brokerBids",
   },
 ];
-export const brokerNav = buildDashboardNav("broker");
+export const brokerNav: DashNavItem[] = [
+  ...buildDashboardNav("broker"),
+  // Developers' projects the broker sells: their leads and commission (CRM, decision 2026-12-10).
+  {
+    to: "/dashboard/broker/crm",
+    label: "Project sales",
+    icon: CircleDollarSign,
+    group: "listings",
+  },
+];
+
+/** Sales agents, front desk and finance on a developer's team (shown by useCaretakerNav). */
+export const caretakerSalesItem: DashNavItem = {
+  to: "/dashboard/caretaker/crm",
+  label: "Sales",
+  icon: CircleDollarSign,
+  group: "operations",
+};
 
 export const caretakerNavWithTenants: DashNavItem[] = [
   ...caretakerNav,
@@ -308,6 +335,13 @@ export const systemAdminNav: DashNavItem[] = [
     to: "/dashboard/system-admin/verifications",
     label: "Verifications",
     icon: BadgeCheck,
+    group: "administration",
+  },
+  {
+    // Didit identity checks a person must decide (CRM, decision 2026-12-10).
+    to: "/dashboard/system-admin/identity",
+    label: "Identity checks",
+    icon: ScanFace,
     group: "administration",
   },
   {
