@@ -197,7 +197,7 @@ function CampaignDialog({
       <Field label="Name">
         <Input value={f.name} onChange={set("name")} />
       </Field>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Project">
           <Choice
             value={f.developmentId}

@@ -61,6 +61,14 @@ export function ProjectView({ id }: { id?: string }) {
   const [booking, setBooking] = useState<GridUnit | null>(null);
   const [prices, setPrices] = useState(false);
   const [settings, setSettings] = useState(false);
+  const typeLabel = (row: { type: string; beds: number }) =>
+    row.type
+      ? t(row.type)
+      : row.beds === 1
+        ? t("1 bedroom")
+        : row.beds > 1
+          ? t("{n} bedrooms", { n: row.beds })
+          : t("Other");
 
   const blocks = useMemo(() => {
     const units = stock.data?.units ?? [];
@@ -157,7 +165,7 @@ export function ProjectView({ id }: { id?: string }) {
         <Section key={b.name || "main"} title={b.name || "Units"}>
           <div className="space-y-3">
             {b.floors.map((f) => (
-              <div key={f.level} className="grid gap-2 sm:grid-cols-[8rem_1fr]">
+              <div key={f.level} className="grid grid-cols-1 gap-2 sm:grid-cols-[8rem_1fr]">
                 <p className="text-xs font-medium text-muted-foreground sm:pt-2">{t(f.label)}</p>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                   {f.units.map((u) => (
@@ -189,7 +197,37 @@ export function ProjectView({ id }: { id?: string }) {
 
       {data.typology.length > 0 && (
         <Section title="Unit types">
-          <div className="overflow-x-auto">
+          <ul className="divide-y divide-border text-sm sm:hidden">
+            {data.typology.map((row) => (
+              <li key={`${row.type}|${row.beds}`} className="py-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span className="font-medium">{typeLabel(row)}</span>
+                  <span className="text-muted-foreground">
+                    {row.minPrice === row.maxPrice
+                      ? money(row.minPrice)
+                      : `${money(row.minPrice)} – ${money(row.maxPrice)}`}
+                  </span>
+                </div>
+                <dl className="mt-1 grid grid-cols-5 gap-1 text-xs">
+                  {(
+                    [
+                      ["Available", row.available],
+                      ["Held", row.held],
+                      ["Booked", row.booked],
+                      ["Sold", row.sold],
+                      ["Total", row.total],
+                    ] as const
+                  ).map(([label, value]) => (
+                    <div key={label} className="min-w-0">
+                      <dt className="truncate text-muted-foreground">{t(label)}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[32rem] text-sm">
               <thead className="text-left text-xs text-muted-foreground">
                 <tr>
@@ -204,8 +242,8 @@ export function ProjectView({ id }: { id?: string }) {
               </thead>
               <tbody>
                 {data.typology.map((row) => (
-                  <tr key={row.type} className="border-t border-border">
-                    <td className="py-1.5 pr-3">{t(row.type)}</td>
+                  <tr key={`${row.type}|${row.beds}`} className="border-t border-border">
+                    <td className="py-1.5 pr-3">{typeLabel(row)}</td>
                     <td className="py-1.5 pr-3">
                       {row.minPrice === row.maxPrice
                         ? money(row.minPrice)
@@ -948,7 +986,7 @@ function SettingsDialog({
       onSubmit={() => void submit()}
       busy={busy}
     >
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Zone">
           <Input value={zone} onChange={(e) => setZone(e.target.value)} />
         </Field>

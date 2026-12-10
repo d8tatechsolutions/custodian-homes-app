@@ -87,23 +87,30 @@ export function countStates(states: SaleState[]): GridTotals {
 
 /** Typology table: per unit type, how many are in each state, and the price range. */
 export function typologyTable(
-  rows: { type: string; state: SaleState; price: number }[],
-): ({ type: string; minPrice: number; maxPrice: number } & GridTotals)[] {
-  const groups = new Map<string, { states: SaleState[]; prices: number[] }>();
+  rows: { type: string; beds?: number; state: SaleState; price: number }[],
+): ({ type: string; beds: number; minPrice: number; maxPrice: number } & GridTotals)[] {
+  // A unit with no layout label is grouped by its bedroom count; the screen names it.
+  const groups = new Map<
+    string,
+    { type: string; beds: number; states: SaleState[]; prices: number[] }
+  >();
   for (const row of rows) {
-    const group = groups.get(row.type) ?? { states: [], prices: [] };
+    const beds = row.type ? 0 : (row.beds ?? 0);
+    const key = `${row.type}|${beds}`;
+    const group = groups.get(key) ?? { type: row.type, beds, states: [], prices: [] };
     group.states.push(row.state);
     if (row.price > 0) group.prices.push(row.price);
-    groups.set(row.type, group);
+    groups.set(key, group);
   }
-  return [...groups.entries()]
-    .map(([type, g]) => ({
-      type,
+  return [...groups.values()]
+    .map((g) => ({
+      type: g.type,
+      beds: g.beds,
       minPrice: g.prices.length ? Math.min(...g.prices) : 0,
       maxPrice: g.prices.length ? Math.max(...g.prices) : 0,
       ...countStates(g.states),
     }))
-    .sort((a, b) => a.type.localeCompare(b.type));
+    .sort((a, b) => a.type.localeCompare(b.type) || a.beds - b.beds);
 }
 
 export function discountedPrice(listPrice: number, discountPercent: number): number {

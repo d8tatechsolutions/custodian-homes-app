@@ -5952,4 +5952,18 @@ export const SO: Readonly<Record<string, string>> = {
   "Did not come to the site visit": "Ma iman booqashada goobta",
   "Reserved by another buyer": "Iibsade kale ayaa dalbaday",
   "A buyer": "Iibsade",
+  "1 receipt": "1 rasiidh",
+  "1 lead · {booked} booked": "1 macmiil rajo ah · {booked} la dalbaday",
+  "Balance: {amount}": "Haraaga: {amount}",
+  "1 unit price": "Qiimaha 1 qol",
+  "1 instalment": "1 qayb",
+  "Revised once; the earlier schedule is kept.":
+    "Hal mar ayaa dib loo eegay; jadwalkii hore waa la hayaa.",
+  "1 snag is not signed off. Give a reason to hand over anyway (the developer approves).":
+    "1 cillad oo yar lama ansixin. Sheeg sabab aad weli ugu wareejinayso (horumariyuhu ayaa ansixinaya).",
+  "Goes to 1 person; {skipped} skipped (no consent or opted out).":
+    "Waxay gaaraysaa 1 qof; {skipped} waa laga booday (oggolaansho ma jiro ama way ka baxeen).",
+  "It goes to 1 person over the next hours.": "Waxay gaaraysaa 1 qof saacadaha soo socda.",
+  "1 booking cancelled in this period": "1 dalab ayaa la joojiyay muddadan",
+  "1 permission on": "1 oggolaansho ayaa shidan",
 };

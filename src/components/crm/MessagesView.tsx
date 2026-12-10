@@ -97,7 +97,7 @@ export function MessagesView() {
         title="New message"
         description="Marketing goes only to people who agreed to it; anyone who opted out is skipped. Every message carries an opt-out link."
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Send by">
             <Choice
               value={f.channel}
@@ -196,10 +196,14 @@ export function MessagesView() {
               ? t("Counting…")
               : preview.smsOff
                 ? t("SMS is not switched on yet.")
-                : t("Goes to {count} people; {skipped} skipped (no consent or opted out).", {
-                    count: preview.count,
-                    skipped: preview.skipped,
-                  })}
+                : preview.count === 1
+                  ? t("Goes to 1 person; {skipped} skipped (no consent or opted out).", {
+                      skipped: preview.skipped,
+                    })
+                  : t("Goes to {count} people; {skipped} skipped (no consent or opted out).", {
+                      count: preview.count,
+                      skipped: preview.skipped,
+                    })}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button disabled={!ready || busy} onClick={() => setConfirm(true)}>
@@ -310,9 +314,13 @@ export function MessagesView() {
       <FormDialog
         open={confirm}
         title="Send this message?"
-        description={t("It goes to {count} people in small batches over the next hours.", {
-          count: preview?.count ?? 0,
-        })}
+        description={
+          preview?.count === 1
+            ? t("It goes to 1 person over the next hours.")
+            : t("It goes to {count} people in small batches over the next hours.", {
+                count: preview?.count ?? 0,
+              })
+        }
         submitLabel="Send"
         busy={busy}
         onClose={() => setConfirm(false)}

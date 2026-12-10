@@ -86,60 +86,112 @@ function TeamCommission() {
             <T>{"No commission yet."}</T>
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-sm">
-              <thead className="text-left text-xs text-muted-foreground">
-                <tr>
-                  <th className="py-1 pr-3 font-medium">{t("Name")}</th>
-                  <th className="py-1 pr-3 text-right font-medium">{t("Earned")}</th>
-                  <th className="py-1 pr-3 text-right font-medium">{t("Advances")}</th>
-                  <th className="py-1 pr-3 text-right font-medium">{t("Paid out")}</th>
-                  <th className="py-1 pr-3 text-right font-medium">{t("Clawed back")}</th>
-                  <th className="py-1 pr-3 text-right font-medium">{t("Still owed")}</th>
-                  <th className="py-1" />
-                </tr>
-              </thead>
-              <tbody>
-                {data.data.people.map((p) => (
-                  <tr key={p.userId} className="border-t border-border">
-                    <td className="py-1.5 pr-3">
-                      {p.name}
-                      <span className="block text-xs text-muted-foreground">
-                        {t(p.party === "broker" ? "Broker" : "Sales agent")}
-                      </span>
-                    </td>
-                    <td className="py-1.5 pr-3 text-right">{money(p.earned)}</td>
-                    <td className="py-1.5 pr-3 text-right">{money(p.advances)}</td>
-                    <td className="py-1.5 pr-3 text-right">{money(p.paid)}</td>
-                    <td className="py-1.5 pr-3 text-right">{money(p.clawedBack)}</td>
-                    <td className="py-1.5 pr-3 text-right font-medium">{money(p.owed)}</td>
-                    <td className="py-1.5 text-right">
-                      <div className="flex justify-end gap-1">
-                        {mayPay && p.owed > 0 && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setPaying({ person: p, kind: "payout" })}
-                          >
-                            <T>{crm.isDeveloper ? "Pay out" : "Ask to pay out"}</T>
-                          </Button>
-                        )}
-                        {crm.isDeveloper && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setPaying({ person: p, kind: "advance" })}
-                          >
-                            <T>{"Advance"}</T>
-                          </Button>
-                        )}
+          <>
+            <ul className="divide-y divide-border text-sm sm:hidden">
+              {data.data.people.map((p) => (
+                <li key={p.userId} className="py-3">
+                  <div className="font-medium">{p.name}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {t(p.party === "broker" ? "Broker" : "Sales agent")}
+                  </div>
+                  <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1">
+                    {(
+                      [
+                        ["Earned", p.earned],
+                        ["Advances", p.advances],
+                        ["Paid out", p.paid],
+                        ["Clawed back", p.clawedBack],
+                        ["Still owed", p.owed],
+                      ] as const
+                    ).map(([label, value]) => (
+                      <div key={label} className="flex min-w-0 justify-between gap-2">
+                        <dt className="text-muted-foreground">{t(label)}</dt>
+                        <dd className={label === "Still owed" ? "font-medium" : undefined}>
+                          {money(value)}
+                        </dd>
                       </div>
-                    </td>
+                    ))}
+                  </dl>
+                  {(mayPay && p.owed > 0) || crm.isDeveloper ? (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {mayPay && p.owed > 0 && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setPaying({ person: p, kind: "payout" })}
+                        >
+                          <T>{crm.isDeveloper ? "Pay out" : "Ask to pay out"}</T>
+                        </Button>
+                      )}
+                      {crm.isDeveloper && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setPaying({ person: p, kind: "advance" })}
+                        >
+                          <T>{"Advance"}</T>
+                        </Button>
+                      )}
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full min-w-[40rem] text-sm">
+                <thead className="text-left text-xs text-muted-foreground">
+                  <tr>
+                    <th className="py-1 pr-3 font-medium">{t("Name")}</th>
+                    <th className="py-1 pr-3 text-right font-medium">{t("Earned")}</th>
+                    <th className="py-1 pr-3 text-right font-medium">{t("Advances")}</th>
+                    <th className="py-1 pr-3 text-right font-medium">{t("Paid out")}</th>
+                    <th className="py-1 pr-3 text-right font-medium">{t("Clawed back")}</th>
+                    <th className="py-1 pr-3 text-right font-medium">{t("Still owed")}</th>
+                    <th className="py-1" />
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {data.data.people.map((p) => (
+                    <tr key={p.userId} className="border-t border-border">
+                      <td className="py-1.5 pr-3">
+                        {p.name}
+                        <span className="block text-xs text-muted-foreground">
+                          {t(p.party === "broker" ? "Broker" : "Sales agent")}
+                        </span>
+                      </td>
+                      <td className="py-1.5 pr-3 text-right">{money(p.earned)}</td>
+                      <td className="py-1.5 pr-3 text-right">{money(p.advances)}</td>
+                      <td className="py-1.5 pr-3 text-right">{money(p.paid)}</td>
+                      <td className="py-1.5 pr-3 text-right">{money(p.clawedBack)}</td>
+                      <td className="py-1.5 pr-3 text-right font-medium">{money(p.owed)}</td>
+                      <td className="py-1.5 text-right">
+                        <div className="flex justify-end gap-1">
+                          {mayPay && p.owed > 0 && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setPaying({ person: p, kind: "payout" })}
+                            >
+                              <T>{crm.isDeveloper ? "Pay out" : "Ask to pay out"}</T>
+                            </Button>
+                          )}
+                          {crm.isDeveloper && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setPaying({ person: p, kind: "advance" })}
+                            >
+                              <T>{"Advance"}</T>
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </Section>
       <Entries entries={data.data.entries} />

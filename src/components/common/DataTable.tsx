@@ -186,7 +186,7 @@ export function DataTable<T>({
                 .map((column) => (
                   <div key={column.key} className="min-w-0">
                     <dt className="text-xs text-muted-foreground">{column.header}</dt>
-                    <dd className="truncate">{column.cell(row)}</dd>
+                    <dd className="break-words">{column.cell(row)}</dd>
                   </div>
                 ))}
             </dl>

@@ -69,7 +69,9 @@ export function TeamView() {
               </span>
               {m.permissions.length > 0 && (
                 <span className="block text-xs text-muted-foreground">
-                  {t("{count} permissions on", { count: m.permissions.length })}
+                  {m.permissions.length === 1
+                    ? t("1 permission on")
+                    : t("{count} permissions on", { count: m.permissions.length })}
                 </span>
               )}
             </span>

@@ -40,12 +40,11 @@ const DEFECT_LABELS: Record<string, string> = {
 
 /** The buyer links a sale the developer recorded, with the code on their offer letter. */
 export function ClaimPurchase({ onClaimed }: { onClaimed: () => void }) {
-  const t = useT();
   const { busy, run } = useAction();
   const [code, setCode] = useState("");
   return (
     <form
-      className="flex flex-wrap items-end gap-2 rounded-2xl border border-border bg-card p-4"
+      className="space-y-2 rounded-2xl border border-border bg-card p-4"
       onSubmit={(e) => {
         e.preventDefault();
         void run(async () => {
@@ -55,22 +54,29 @@ export function ClaimPurchase({ onClaimed }: { onClaimed: () => void }) {
         }, "Purchase linked to your account");
       }}
     >
-      <Field
-        label="Bought from a developer? Enter your buyer code"
-        hint="It is on your offer letter. Your account's email or phone must match the developer's file."
-        className="min-w-0 flex-1"
-      >
+      <label htmlFor="buyer-code" className="block text-sm font-medium">
+        <T>{"Bought from a developer? Enter your buyer code"}</T>
+      </label>
+      <div className="flex gap-2">
         <Input
+          id="buyer-code"
+          className="min-w-0 flex-1"
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
           maxLength={12}
           autoComplete="off"
-          aria-label={t("Buyer code")}
         />
-      </Field>
-      <Button type="submit" disabled={busy || code.trim().length < 6}>
-        <T>{"Link"}</T>
-      </Button>
+        <Button type="submit" className="shrink-0" disabled={busy || code.trim().length < 6}>
+          <T>{"Link"}</T>
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        <T>
+          {
+            "It is on your offer letter. Your account's email or phone must match the developer's file."
+          }
+        </T>
+      </p>
     </form>
   );
 }
@@ -523,7 +529,7 @@ function DefectDialog({
         />
         {photos.length > 0 && (
           <span className="text-xs text-muted-foreground">
-            {t("{count} photos", { count: photos.length })}
+            {photos.length === 1 ? t("1 photo") : t("{count} photos", { count: photos.length })}
           </span>
         )}
       </div>

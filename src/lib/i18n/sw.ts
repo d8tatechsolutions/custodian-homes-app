@@ -5919,4 +5919,18 @@ export const SW: Readonly<Record<string, string>> = {
   "Did not come to the site visit": "Hakuja kwenye ziara ya eneo",
   "Reserved by another buyer": "Imehifadhiwa na mnunuzi mwingine",
   "A buyer": "Mnunuzi",
+  "1 receipt": "Risiti 1",
+  "1 lead · {booked} booked": "Mteja mtarajiwa 1 · {booked} wamehifadhi",
+  "Balance: {amount}": "Salio: {amount}",
+  "1 unit price": "Bei ya nyumba 1",
+  "1 instalment": "Awamu 1",
+  "Revised once; the earlier schedule is kept.":
+    "Imerekebishwa mara moja; ratiba ya awali inahifadhiwa.",
+  "1 snag is not signed off. Give a reason to hand over anyway (the developer approves).":
+    "Kasoro ndogo 1 haijaidhinishwa. Toa sababu ya kukabidhi hata hivyo (mjenzi ataidhinisha).",
+  "Goes to 1 person; {skipped} skipped (no consent or opted out).":
+    "Inaenda kwa mtu 1; {skipped} wamerukwa (hakuna ridhaa au wamejiondoa).",
+  "It goes to 1 person over the next hours.": "Unaenda kwa mtu 1 katika saa zijazo.",
+  "1 booking cancelled in this period": "Uhifadhi 1 umeghairiwa katika kipindi hiki",
+  "1 permission on": "Ruhusa 1 imewashwa",
 };

@@ -346,7 +346,8 @@ export async function getStock(actor: CrmActor, developmentId: string): Promise<
     totals: countStates(priced.map((u) => u.state as SaleState)),
     typology: typologyTable(
       priced.map((u) => ({
-        type: u.kind || `${u.beds} bed`,
+        type: u.kind,
+        beds: u.beds,
         state: u.state as SaleState,
         price: u.price ?? 0,
       })),
