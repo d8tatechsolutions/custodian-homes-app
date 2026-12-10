@@ -12,6 +12,7 @@ import {
   resolveBillingAccountForLease,
   resolveBillingAccountForOwner,
 } from "@/lib/billing-accounts";
+import { billingCurrency } from "@/lib/billing-currency";
 import { sendInvoiceEmail, soon } from "@/lib/document-emails";
 import { buildInvoiceForLease } from "@/lib/invoice-generation";
 import { nextInvoiceNumber } from "@/lib/invoice-numbering";
@@ -378,6 +379,11 @@ export async function POST(request: NextRequest) {
         billingSnapshot: derived.billingSnapshot,
         period,
         amountDue: derived.amountDue,
+        // The lease's currency, else the property's (client decision 2026-12-11).
+        currency: await billingCurrency({
+          leaseId: derived.leaseId,
+          propertyId: derived.propertyId,
+        }),
         amountPaid: 0,
         status,
         // A date chosen on the form wins; otherwise the lease’s due day.

@@ -1,4 +1,5 @@
 import { accrueCommissionForSettledInvoice } from "@/lib/commission";
+import { currencyOf, DEFAULT_CURRENCY } from "@/lib/currency";
 import { sendReceiptEmail, soon } from "@/lib/document-emails";
 import { ISSUED_INVOICE_STATUS, OPEN_INVOICE_STATUSES } from "@/lib/invoicing";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -46,6 +47,17 @@ export interface InvoiceForPayment {
   period?: string;
   issuedAt?: Date | null;
   createdAt?: Date;
+  /** Missing on records from before currencies: KES. */
+  currency?: string;
+}
+
+/**
+ * Mongo filter for one currency. Records from before currencies have no
+ * `currency` field and are KES.
+ */
+export function currencyFilter(currency: string) {
+  const code = currencyOf(currency);
+  return code === DEFAULT_CURRENCY ? { currency: { $in: [code, null] } } : { currency: code };
 }
 
 const MONEY = (value: number) => Math.round(value * 100) / 100;
@@ -200,6 +212,7 @@ export async function recordManualPayment(input: ManualPaymentInput): Promise<{
   const receiptNumber = await nextReceiptNumber(invoice);
   if (pendingConfirmation) {
     const created = (await InvoicePayment.create({
+      currency: currencyOf(invoice.currency),
       invoiceId: String(invoice._id),
       tenantId: invoice.tenantId,
       propertyId: invoice.propertyId,
@@ -238,6 +251,7 @@ export async function recordManualPayment(input: ManualPaymentInput): Promise<{
   const updated = await addToInvoice(invoice, amount, paidOn, actor, method);
   if (!updated) throw new PaymentRecordError("Invoice was updated by another request", 409);
   const created = (await InvoicePayment.create({
+    currency: currencyOf(invoice.currency),
     invoiceId: String(invoice._id),
     tenantId: invoice.tenantId,
     propertyId: invoice.propertyId,
@@ -439,11 +453,15 @@ export async function invoicePayments(invoiceId: string) {
 }
 
 /** A tenant's credit balance (overpayments less what was used or refunded). */
-export async function creditBalance(tenantId: string): Promise<number> {
+export async function creditBalance(
+  tenantId: string,
+  currency: string = DEFAULT_CURRENCY,
+): Promise<number> {
   await connectToDatabase();
   // Summed by the database: every movement counts, however long the history.
+  // Credit is kept per currency and only spent in that currency.
   const rows = (await TenantCredit.aggregate([
-    { $match: { tenantId } },
+    { $match: { tenantId, ...currencyFilter(currency) } },
     { $group: { _id: null, total: { $sum: "$amount" } } },
   ])) as { total?: number }[] | undefined;
   return MONEY(rows?.[0]?.total ?? 0);
@@ -463,6 +481,14 @@ export async function recordOnlinePayment(input: {
   paidOn: Date;
   method: string;
   reference: string;
+  /** Paid in another currency: what was paid and the rate frozen at that moment. */
+  fx?: {
+    paidCurrency: string;
+    paidAmount: number;
+    rate: number;
+    source: string;
+    at: Date;
+  } | null;
 }): Promise<{
   applied: number;
   credit: number;
@@ -477,6 +503,8 @@ export async function recordOnlinePayment(input: {
   let claim: { _id: unknown };
   try {
     claim = (await InvoicePayment.create({
+      currency: currencyOf(input.invoice.currency),
+      fx: input.fx ?? null,
       invoiceId: String(input.invoice._id),
       tenantId: input.invoice.tenantId,
       propertyId: input.invoice.propertyId,
@@ -531,6 +559,7 @@ export async function recordOnlinePayment(input: {
   emailReceipt(String(claim._id));
   if (credit > 0) {
     await TenantCredit.create({
+      currency: currencyOf(invoice.currency),
       tenantId: invoice.tenantId,
       ownerId: invoice.ownerId,
       propertyId: invoice.propertyId,
@@ -626,11 +655,13 @@ export async function applyCreditToInvoice(
   await connectToDatabase();
   let current = invoice;
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const balance = await creditBalance(current.tenantId);
+    const currency = currencyOf(current.currency);
+    const balance = await creditBalance(current.tenantId, currency);
     const due = MONEY(current.amountDue - (current.amountPaid ?? 0));
     const amount = MONEY(Math.min(balance, due));
     if (amount <= 0 || !isOpen(current.status)) return { applied: 0, invoice: current };
     const row = (await TenantCredit.create({
+      currency,
       tenantId: current.tenantId,
       ownerId: current.ownerId,
       propertyId: current.propertyId,
@@ -639,7 +670,7 @@ export async function applyCreditToInvoice(
       invoiceId: String(current._id),
       byUserId: "system",
     })) as { _id: unknown };
-    if ((await creditBalance(current.tenantId)) < -0.001) {
+    if ((await creditBalance(current.tenantId, currency)) < -0.001) {
       // Someone spent it at the same moment: undo and look again.
       await TenantCredit.deleteOne({ _id: row._id });
       continue;
@@ -654,6 +685,7 @@ export async function applyCreditToInvoice(
       continue;
     }
     await InvoicePayment.create({
+      currency,
       invoiceId: String(current._id),
       tenantId: current.tenantId,
       propertyId: current.propertyId,
@@ -689,6 +721,8 @@ export async function recordRefund(input: {
   reference?: string;
   reason: string;
   kind?: "refund" | "deposit_refund";
+  /** The credit's currency (the tenant's property's). */
+  currency?: string;
 }): Promise<{ balance: number }> {
   if (input.actor.role !== "admin" && input.actor.role !== "system-admin") {
     throw new PaymentRecordError("Only the owner or the property manager can record a refund", 403);
@@ -696,7 +730,9 @@ export async function recordRefund(input: {
   await connectToDatabase();
   const amount = MONEY(input.amount);
   if (amount <= 0) throw new PaymentRecordError("Enter the amount", 400);
+  const currency = currencyOf(input.currency);
   const row = (await TenantCredit.create({
+    currency,
     tenantId: input.tenantId,
     ownerId: input.ownerId,
     propertyId: input.propertyId,
@@ -707,7 +743,7 @@ export async function recordRefund(input: {
     reason: input.reason,
     byUserId: input.actor.userId,
   })) as { _id: unknown };
-  const balance = await creditBalance(input.tenantId);
+  const balance = await creditBalance(input.tenantId, currency);
   if (balance < -0.001) {
     await TenantCredit.deleteOne({ _id: row._id });
     throw new PaymentRecordError("The refund is more than the tenant's credit", 400);
@@ -715,9 +751,14 @@ export async function recordRefund(input: {
   return { balance };
 }
 
-/** A tenant's credit: the balance and every movement, newest first. */
-export async function creditHistory(tenantId: string) {
+/**
+ * A tenant's credit, newest first. `currency` is the one they are billed in
+ * now; credit in any other currency (from before the property switched) is
+ * listed too, so it can still be refunded.
+ */
+export async function creditHistory(tenantId: string, currency: string = DEFAULT_CURRENCY) {
   await connectToDatabase();
+  const code = currencyOf(currency);
   const rows = (await TenantCredit.find({ tenantId })
     .sort({ createdAt: -1 })
     .limit(200)
@@ -725,17 +766,33 @@ export async function creditHistory(tenantId: string) {
     _id: unknown;
     kind: string;
     amount: number;
+    currency?: string;
     method?: string;
     reference?: string;
     reason?: string;
     createdAt?: Date;
   }[];
+  const totals = (await TenantCredit.aggregate([
+    { $match: { tenantId } },
+    { $group: { _id: { $ifNull: ["$currency", DEFAULT_CURRENCY] }, total: { $sum: "$amount" } } },
+  ])) as { _id: string; total: number }[] | undefined;
+  const balances: Record<string, number> = { [code]: 0 };
+  for (const row of totals ?? []) {
+    const total = MONEY(row.total ?? 0);
+    if (currencyOf(row._id) === code || Math.abs(total) > 0.001) {
+      balances[currencyOf(row._id)] = total;
+    }
+  }
   return {
-    balance: await creditBalance(tenantId),
+    currency: code,
+    balance: balances[code] ?? 0,
+    /** Every currency with credit left, plus the current one. */
+    balances,
     entries: rows.map((r) => ({
       id: String(r._id),
       kind: r.kind,
       amount: r.amount,
+      currency: currencyOf(r.currency),
       method: r.method ?? "",
       reference: r.reference ?? "",
       reason: r.reason ?? "",
@@ -755,6 +812,8 @@ export async function payOpenInvoicesFrom(input: {
   method: string;
   reference: string;
   actor: LedgerActor;
+  /** The money's currency: only invoices in it are paid. */
+  currency?: string;
 }): Promise<{ used: number }> {
   await connectToDatabase();
   let left = MONEY(input.amount);
@@ -763,6 +822,7 @@ export async function payOpenInvoicesFrom(input: {
     tenantId: input.tenantId,
     status: { $in: [...OPEN_INVOICE_STATUSES] },
     deletedAt: null,
+    ...currencyFilter(input.currency ?? DEFAULT_CURRENCY),
   })
     .sort({ dueDate: 1 })
     .limit(200)
@@ -777,6 +837,7 @@ export async function payOpenInvoicesFrom(input: {
       const updated = await addToInvoice(invoice, amount, new Date(), input.actor, input.method);
       if (updated) {
         await InvoicePayment.create({
+          currency: currencyOf(invoice.currency),
           invoiceId: String(invoice._id),
           tenantId: invoice.tenantId,
           propertyId: invoice.propertyId,
@@ -803,7 +864,10 @@ export async function payOpenInvoicesFrom(input: {
 }
 
 /** What a tenant still owes on issued invoices. */
-export async function outstandingFor(tenantId: string): Promise<number> {
+export async function outstandingFor(
+  tenantId: string,
+  currency: string = DEFAULT_CURRENCY,
+): Promise<number> {
   await connectToDatabase();
   const rows = (await Invoice.aggregate([
     {
@@ -811,6 +875,7 @@ export async function outstandingFor(tenantId: string): Promise<number> {
         tenantId,
         status: { $in: [...OPEN_INVOICE_STATUSES] },
         deletedAt: null,
+        ...currencyFilter(currency),
       },
     },
     { $group: { _id: null, due: { $sum: "$amountDue" }, paid: { $sum: "$amountPaid" } } },

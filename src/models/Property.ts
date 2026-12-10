@@ -8,6 +8,7 @@ import {
   NUMBERING_STYLES,
   UNIT_LAYOUTS,
 } from "@/lib/building";
+import { CURRENCY_CODES } from "@/lib/currency";
 import {
   DEFAULT_PROPERTY_PURPOSE,
   PROPERTY_LIFECYCLE_STATES,
@@ -83,6 +84,8 @@ const propertySchema = new Schema(
     location: { type: String, required: true, trim: true },
     /** Any country of the phone list (`lib/home-countries`). */
     country: { type: String, enum: [...HOME_COUNTRY_CODES], default: DEFAULT_HOME_COUNTRY },
+    /** What the property bills in: its country's currency or USD; older properties are KES (client decision 2026-12-11). */
+    currency: { type: String, enum: [...CURRENCY_CODES], default: "KES" },
     price: { type: Number, required: true, min: 0 },
     description: { type: String, default: "" },
     images: { type: [String], default: [] },

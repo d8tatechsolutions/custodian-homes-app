@@ -1,4 +1,5 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
+import { CURRENCY_CODES } from "@/lib/currency";
 
 export const SALE_COMMISSION_STATUSES = [
   "owed",
@@ -29,6 +30,8 @@ const saleCommissionSchema = new Schema(
     /** Listing title when it was sold. */
     title: { type: String, trim: true, default: "" },
     /** KES. */
+    /** Currency of the amounts (client decision 2026-12-11); records made before it are KES. */
+    currency: { type: String, enum: [...CURRENCY_CODES], default: "KES" },
     finalPrice: { type: Number, required: true, min: 1 },
     rateBps: { type: Number, required: true, min: 1, max: 10000 },
     /** KES, whole shillings. */

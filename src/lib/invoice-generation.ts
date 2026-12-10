@@ -1,4 +1,5 @@
 import { addMonths, cycleMonths, startsCycle } from "@/lib/billing-cycle";
+import { type CurrencyCode, currencyOf } from "@/lib/currency";
 import { computeDueDate, periodRange, rentDueDate } from "@/lib/invoicing";
 import { type RentChangeLike, rentForPeriod } from "@/lib/rent-period";
 import type { ServiceFeeBreakdownItem, UnitServiceFee } from "@/lib/service-fees";
@@ -13,6 +14,8 @@ export interface InvoiceLease {
   unitId?: string;
   billingAccountId?: string;
   rentAmount: number;
+  /** KES when missing (client decision 2026-12-11). */
+  currency?: string;
   // TEN-2: a month is billed at the rent in force that month.
   rentChanges?: RentChangeLike[] | null;
   frequency: string;
@@ -39,6 +42,8 @@ export interface InvoiceDraft {
   };
   period: string;
   amountDue: number;
+  /** The lease's currency (client decision 2026-12-11). */
+  currency: CurrencyCode;
   amountPaid: number;
   status: "pending";
   dueDate: Date;
@@ -202,6 +207,7 @@ export function buildInvoiceForLease(
     billingAccountId: lease.billingAccountId ?? "",
     period,
     amountDue,
+    currency: currencyOf(lease.currency),
     amountPaid: 0,
     status: "pending",
     dueDate: terms ? rentDueDate(period, terms.dueDay, lease.startDate) : computeDueDate(period),

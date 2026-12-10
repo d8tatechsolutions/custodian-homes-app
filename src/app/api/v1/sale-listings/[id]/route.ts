@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { recordAudit } from "@/lib/audit-records";
+import { pickCurrencyFor } from "@/lib/currency";
 import { guardWrite, loadSaleForOwner, requireOwner, saleActor } from "@/lib/sale-access";
 import {
   EDITABLE_SALE_STATUSES,
@@ -47,9 +48,19 @@ export async function PATCH(request: NextRequest, context: Ctx) {
       { status: 400 },
     );
   }
+  const currency = pickCurrencyFor(
+    parsed.data.country ?? (doc as { country?: string }).country,
+    parsed.data.currency ?? (doc as { currency?: string }).currency,
+  );
+  if (!currency) {
+    return NextResponse.json(
+      { error: "Price it in the country's currency or USD." },
+      { status: 400 },
+    );
+  }
   const backToDraft =
     doc.status === "submitted" || doc.status === "approved" || doc.status === "expired";
-  const set: Record<string, unknown> = { ...parsed.data };
+  const set: Record<string, unknown> = { ...parsed.data, currency };
   if (backToDraft) {
     Object.assign(set, { status: "draft", submittedAt: null, approvedAt: null, expiresAt: null });
   }

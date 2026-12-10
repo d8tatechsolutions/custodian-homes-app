@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { writeAuditEvent } from "@/lib/audit";
+import { currencyOf } from "@/lib/currency";
 import type {
   CommissionAccrualKind,
   CommissionAccrualStatus,
@@ -7,6 +8,7 @@ import type {
 } from "@/lib/domain-enums";
 import { getUsdKesRateOn } from "@/lib/fx";
 import { convertMinor } from "@/lib/fx-math";
+import { getRates } from "@/lib/fx-rates";
 import type { Lean } from "@/lib/lean";
 import { connectToDatabase } from "@/lib/mongoose";
 import { toMinorUnits } from "@/lib/payments/provider";
@@ -126,6 +128,8 @@ export interface SettledInvoiceLike {
   leaseId?: string;
   rentAmount?: number;
   amountPaid?: number;
+  /** The invoice's currency (missing: KES). */
+  currency?: string;
 }
 
 function isDuplicateKeyError(error: unknown): boolean {
@@ -177,7 +181,9 @@ async function resolveCommissionContext(
       fixedAmountMinor: agreement.fixedAmountMinor,
       // Agreements have no taxBps field yet, so this is the default today.
       taxBps: (agreement as { taxBps?: number }).taxBps ?? DEFAULT_TAX_BPS,
-      currency: agreement.currency,
+      // A share of rent is in the rent's currency; a fixed fee in the
+      // agreement's (client decision 2026-12-11).
+      currency: agreement.basis === "fixed" ? agreement.currency : currencyOf(invoice.currency),
     },
     collectedRentMinor: toMinorUnits(collectedRentMajor),
     oneMonthRentMinor: toMinorUnits(collectedRentMajor),
@@ -369,14 +375,41 @@ async function kesPayoutTotals(
   grossMinor: number;
   taxMinor: number;
   netMinor: number;
-  fx: { sourceCurrency: "USD"; sourceAmountMinor: number; rate: number; rateDate: string } | null;
+  fx: { sourceCurrency: string; sourceAmountMinor: number; rate: number; rateDate: string } | null;
 }> {
-  const isUsd = (a: { currency?: string }) =>
-    (a.currency || COMMISSION_CURRENCY).toUpperCase() === "USD";
+  const codeOf = (a: { currency?: string }) =>
+    currencyOf((a.currency || COMMISSION_CURRENCY).toUpperCase());
   const sum = (rows: typeof accruals, key: "grossMinor" | "taxMinor" | "netMinor") =>
     rows.reduce((total, a) => total + (a[key] ?? 0), 0);
-  const kes = accruals.filter((a) => !isUsd(a));
-  const usd = accruals.filter(isUsd);
+  const kes = accruals.filter((a) => codeOf(a) === "KES");
+  const foreign = accruals.filter((a) => codeOf(a) !== "KES");
+  const foreignCodes = [...new Set(foreign.map(codeOf))];
+  if (foreignCodes.length > 1) {
+    throw new Error("Pay commission in one currency at a time");
+  }
+  if (foreignCodes.length === 1 && foreignCodes[0] !== "USD") {
+    // Other currencies: today's rate through USD (lib/fx-rates).
+    const code = foreignCodes[0];
+    const quote = await getRates(on);
+    const kesPerUnit =
+      quote?.rates.KES && quote.rates[code] ? quote.rates.KES / quote.rates[code] : null;
+    if (!quote || quote.stale || !kesPerUnit) {
+      throw new Error(`No ${code}/KES exchange rate is available to pay this commission`);
+    }
+    const toKes = (minor: number) => Math.round(minor * kesPerUnit);
+    return {
+      grossMinor: sum(kes, "grossMinor") + toKes(sum(foreign, "grossMinor")),
+      taxMinor: sum(kes, "taxMinor") + toKes(sum(foreign, "taxMinor")),
+      netMinor: sum(kes, "netMinor") + toKes(sum(foreign, "netMinor")),
+      fx: {
+        sourceCurrency: code,
+        sourceAmountMinor: sum(foreign, "netMinor"),
+        rate: Number(kesPerUnit.toFixed(6)),
+        rateDate: new Date(quote.publishedAt).toISOString().slice(0, 10),
+      },
+    };
+  }
+  const usd = foreign;
   if (usd.length === 0) {
     return {
       grossMinor: sum(kes, "grossMinor"),

@@ -85,6 +85,18 @@ export function billingCurrenciesFor(country: unknown): CurrencyCode[] {
   return [...new Set<CurrencyCode>([countryCurrency(country), "USD"])];
 }
 
+/**
+ * The currency a listing or property is priced in: the one asked for when the
+ * country allows it (its own currency or USD), the country's by default, and
+ * null when the country does not allow the one asked for.
+ */
+export function pickCurrencyFor(country: unknown, requested?: unknown): CurrencyCode | null {
+  if (requested === undefined || requested === null || requested === "") {
+    return countryCurrency(country);
+  }
+  return isBillingCurrencyFor(country, requested) ? currencyOf(requested) : null;
+}
+
 export function isBillingCurrencyFor(country: unknown, currency: unknown): boolean {
   return isCurrencyCode(currency) && billingCurrenciesFor(country).includes(currency);
 }

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { readJsonBody, resolveInvoiceActor } from "@/app/api/v1/_helpers";
 import { invoiceInScope } from "@/app/api/v1/invoices/_scope";
 import { recordInvoiceAudit } from "@/lib/audit-records";
+import { currencyOf } from "@/lib/currency";
 import { computeDueDate, isFuturePeriod, serializeInvoice } from "@/lib/invoicing";
 import { connectToDatabase } from "@/lib/mongoose";
 import { requirePermission } from "@/lib/permissions";
@@ -74,6 +75,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     billingSnapshot: source.billingSnapshot,
     period,
     amountDue: source.amountDue,
+    currency: currencyOf(source.currency),
     amountPaid: 0,
     status: "draft",
     dueDate: computeDueDate(period),

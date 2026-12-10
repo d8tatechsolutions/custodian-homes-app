@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import { CURRENCY_CODES, type CurrencyCode, currencyOf } from "@/lib/currency";
 import { HOME_COUNTRY_CODES } from "@/lib/home-countries";
 import { AUTO_REVIEWER, type CheckReason } from "@/lib/listing-check/rules";
 import { listerView } from "@/lib/listing-check/subjects";
@@ -33,6 +34,8 @@ export const saleListingFields = z.object({
   county: z.string().trim().min(2, "Enter the county").max(80),
   area: z.string().trim().min(2, "Enter the area / estate").max(120),
   price: z.coerce.number().finite().int().min(1, "Enter the asking price").max(100_000_000_000),
+  /** The country's currency or USD (checked against the country by the route). */
+  currency: z.enum(CURRENCY_CODES).optional(),
   bedrooms: z.coerce.number().int().min(0).max(1000).optional().default(0),
   bathrooms: z.coerce.number().int().min(0).max(1000).optional().default(0),
   sizeSqm: z.coerce.number().finite().min(0).max(10_000_000).optional().default(0),
@@ -186,6 +189,7 @@ export function toPublicSaleListing(doc: SaleListingDoc, extra: { brokerName?: s
     county: doc.county,
     area: doc.area,
     price: doc.price,
+    currency: currencyOf(doc.currency),
     bedrooms: doc.bedrooms,
     bathrooms: doc.bathrooms,
     sizeSqm: doc.sizeSqm,
@@ -208,6 +212,7 @@ export interface SaleCard {
   county: string;
   area: string;
   price: number;
+  currency: CurrencyCode;
   bedrooms: number;
   bathrooms: number;
   photo: string;
@@ -230,6 +235,7 @@ export function toOwnerSaleListing(doc: SaleListingDoc, now = new Date()) {
     county: doc.county,
     area: doc.area,
     price: doc.price,
+    currency: currencyOf(doc.currency),
     bedrooms: doc.bedrooms ?? 0,
     bathrooms: doc.bathrooms ?? 0,
     sizeSqm: doc.sizeSqm ?? 0,

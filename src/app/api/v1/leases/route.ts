@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { auditActorFrom } from "@/lib/audit-actor";
 import { recordLeaseAudit } from "@/lib/audit-records";
+import { currencyOf } from "@/lib/currency";
 import { connectToDatabase } from "@/lib/mongoose";
 import { buildPaginationResult, parsePagination } from "@/lib/pagination";
 import { getTenantScope, requirePermission, tenantMatchesScope } from "@/lib/permissions";
@@ -142,6 +143,8 @@ export async function POST(request: NextRequest) {
     ownerId: property.ownerId,
     unitId,
     rentAmount: parsed.data.rentAmount,
+    // Rent is in the property's currency (client decision 2026-12-11).
+    currency: currencyOf(property.currency),
     frequency: parsed.data.frequency,
     startDate: parsed.data.startDate,
     endDate: parsed.data.endDate,

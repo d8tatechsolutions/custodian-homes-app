@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { writeAuditEvent } from "@/lib/audit";
+import { billingCurrency } from "@/lib/billing-currency";
 import { managementActor } from "@/lib/manager-api";
 import { notifyUser } from "@/lib/notifications";
 import { PERIOD } from "@/lib/owner-statements";
@@ -74,6 +75,7 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
     managerUserId: actor.userId,
     period: parsed.data.period,
     amount: Math.round(parsed.data.amount * 100) / 100,
+    currency: await billingCurrency({ propertyId: appointment.propertyId }),
     method: parsed.data.method,
     reference: parsed.data.reference ?? "",
     note: parsed.data.note ?? "",

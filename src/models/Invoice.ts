@@ -1,4 +1,5 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
+import { CURRENCY_CODES } from "@/lib/currency";
 import {
   INVOICE_METHODS,
   INVOICE_STATUSES,
@@ -32,6 +33,8 @@ export interface IInvoice {
   };
   period: string;
   amountDue: number;
+  /** KES when missing (client decision 2026-12-11). */
+  currency?: string;
   amountPaid: number;
   status: InvoiceStatus;
   dueDate: Date;
@@ -126,6 +129,8 @@ const invoiceSchema = new Schema<IInvoice>(
       default: () => ({}),
     },
     period: { type: String, required: true, match: PERIOD_REGEX },
+    /** Currency of the amounts (client decision 2026-12-11); records made before it are KES. */
+    currency: { type: String, enum: [...CURRENCY_CODES], default: "KES" },
     amountDue: { type: Number, required: true, min: 0 },
     amountPaid: { type: Number, default: 0 },
     status: { type: String, enum: [...INVOICE_STATUSES], default: "pending" },

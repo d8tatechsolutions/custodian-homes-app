@@ -1,4 +1,5 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
+import { CURRENCY_CODES } from "@/lib/currency";
 
 export const REMITTANCE_STATUSES = ["recorded", "confirmed", "disputed"] as const;
 export type RemittanceStatus = (typeof REMITTANCE_STATUSES)[number];
@@ -17,6 +18,8 @@ const remittanceSchema = new Schema(
     managerUserId: { type: String, required: true },
     /** The month the money is for, YYYY-MM. */
     period: { type: String, required: true, match: /^\d{4}-(0[1-9]|1[0-2])$/ },
+    /** Currency of the amounts (client decision 2026-12-11); records made before it are KES. */
+    currency: { type: String, enum: [...CURRENCY_CODES], default: "KES" },
     amount: { type: Number, required: true, min: 0.01 },
     method: { type: String, enum: ["mpesa", "bank", "cash", "other"], required: true },
     reference: { type: String, default: "", trim: true, maxlength: 100 },

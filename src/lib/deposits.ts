@@ -1,3 +1,4 @@
+import { billingCurrency } from "@/lib/billing-currency";
 import { type LedgerActor, outstandingFor, payOpenInvoicesFrom } from "@/lib/invoice-payments";
 import { connectToDatabase } from "@/lib/mongoose";
 import { notifyUser } from "@/lib/notifications";
@@ -45,6 +46,8 @@ interface DepositRow {
   ownerId: string;
   amount: number;
   paidAmount: number;
+  /** Missing on deposits from before currencies: KES. */
+  currency?: string;
   status: string;
   deductions?: DeductionInput[];
   disputeUntil?: Date | null;
@@ -107,6 +110,8 @@ export async function recordDepositPaid(input: {
     ownerId: input.tenant.ownerId,
     unitId: input.unitId ?? "",
     amount: MONEY(input.amount),
+    // In the property's currency (client decision 2026-12-11).
+    currency: await billingCurrency({ propertyId: input.tenant.propertyId }),
     paidAmount: MONEY(input.amount),
     paidAt: input.paidOn,
     status: "held",
@@ -149,7 +154,9 @@ export async function proposeDeductions(input: {
   const typed = input.deductions.filter((d) => d.kind !== "unpaid_rent");
   const problem = checkDeductions(typed);
   if (problem) throw new DepositError(problem, 400);
-  const owed = MONEY(Math.min(await outstandingFor(row.tenantId), row.paidAmount));
+  const owed = MONEY(
+    Math.min(await outstandingFor(row.tenantId, row.currency ?? "KES"), row.paidAmount),
+  );
   const deductions: DeductionInput[] = [
     ...typed,
     ...(owed > 0
@@ -285,7 +292,7 @@ export async function settleDeposit(input: {
   );
   // Unpaid rent comes out first, as it stands today: it pays the tenant's open
   // invoices (decision DEP-3). What the deposit can't cover stays owed.
-  const owedNow = await outstandingFor(row.tenantId);
+  const owedNow = await outstandingFor(row.tenantId, row.currency ?? "KES");
   const forRent = MONEY(Math.min(owedNow, row.paidAmount));
   const { used } =
     forRent > 0
@@ -295,6 +302,7 @@ export async function settleDeposit(input: {
           method: "Other",
           reference: "Taken from the deposit",
           actor: input.actor,
+          currency: row.currency ?? "KES",
         })
       : { used: 0 };
   const deducted = MONEY(Math.min(row.paidAmount - used, otherDeductions));
@@ -310,7 +318,7 @@ export async function settleDeposit(input: {
       },
     },
   );
-  const stillOwed = await outstandingFor(row.tenantId);
+  const stillOwed = await outstandingFor(row.tenantId, row.currency ?? "KES");
   const userId = await tenantAccount(row.tenantId);
   if (userId) {
     const amount = refunded.toLocaleString("en-KE");

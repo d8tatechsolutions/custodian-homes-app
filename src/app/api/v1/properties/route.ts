@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { normalizeAmenities } from "@/lib/amenities";
+import { CURRENCY_CODES, countryCurrency, isBillingCurrencyFor } from "@/lib/currency";
 import { UNIT_PURPOSES } from "@/lib/domain-enums";
 import {
   DuplexLayoutError,
@@ -89,8 +90,9 @@ const propertyInput = z.object({
   title: z.string().max(150).trim().min(1),
   type: z.string().trim().min(1).optional(),
   location: z.string().trim().min(1),
-  // Launch countries only (decision 2026-12-10).
   country: z.enum(HOME_COUNTRY_CODES, { message: "Choose a country from the list" }).optional(),
+  // The country's currency or USD (client decision 2026-12-11); defaults to the country's.
+  currency: z.enum(CURRENCY_CODES, { message: "Choose a currency from the list" }).optional(),
   price: z.coerce.number().nonnegative(),
   beds: z.coerce.number().int().nonnegative(),
   baths: z.coerce.number().int().nonnegative(),
@@ -427,7 +429,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const createData = { ...parsed.data };
+  const country = parsed.data.country ?? "KE";
+  if (parsed.data.currency && !isBillingCurrencyFor(country, parsed.data.currency)) {
+    return NextResponse.json(
+      { error: "A property can bill in its country's currency or USD." },
+      { status: 400 },
+    );
+  }
+  const createData = {
+    ...parsed.data,
+    currency: parsed.data.currency ?? countryCurrency(country),
+  };
   delete createData.targetOwnerId;
   delete createData.caretakerIds;
   delete createData.custodianIds;
