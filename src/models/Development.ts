@@ -13,6 +13,60 @@ import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
 export const DEVELOPMENT_STATUSES = ["draft", "selling", "completed", "handed_over"] as const;
 export type DevelopmentStatus = (typeof DEVELOPMENT_STATUSES)[number];
 
+/**
+ * Per-project sales rules (CRM). Each default is a client decision of
+ * 2026-12-10; the developer may change them per project.
+ */
+const salesSettingsSchema = new Schema(
+  {
+    /** A hold frees the unit after this many hours (checked by time, no job needed). */
+    holdHours: { type: Number, min: 1, max: 720, default: 48 },
+    /** Days after the booking deposit to sign the agreement and pay the next tranche. */
+    agreementDays: { type: Number, min: 1, max: 365, default: 30 },
+    /** What happens to the deposit when a booking is cancelled. */
+    cancellation: {
+      deposit: { type: String, enum: ["refund", "forfeit", "fee"], default: "refund" },
+      feePercent: { type: Number, min: 0, max: 100, default: 0 },
+    },
+    /** Days a staff member or broker keeps credit for a buyer they registered. */
+    leadCreditDays: { type: Number, min: 1, max: 730, default: 90 },
+    /** Hours before an uncontacted lead raises an alert. */
+    leadAlertHours: { type: Number, min: 1, max: 720, default: 24 },
+    /** When commission is earned: shares of the commission, in order. */
+    commissionSteps: {
+      type: [
+        {
+          trigger: { type: String, enum: ["booking", "paid_percent", "sold"], required: true },
+          /** For paid_percent: the share of the price the buyer has paid. */
+          paidPercent: { type: Number, min: 0, max: 100, default: 0 },
+          /** Share of the commission earned at this step (all steps add up to 100). */
+          share: { type: Number, min: 0, max: 100, required: true },
+          _id: false,
+        },
+      ],
+      default: () => [
+        { trigger: "booking", paidPercent: 0, share: 50 },
+        { trigger: "paid_percent", paidPercent: 50, share: 50 },
+      ],
+    },
+    /** In-house staff commission rate on the price (brokers keep their own rate). */
+    staffCommissionPercent: { type: Number, min: 0, max: 100, default: 0 },
+    /** Late penalties: off unless the developer switches them on. */
+    latePenalty: {
+      enabled: { type: Boolean, default: false },
+      percent: { type: Number, min: 0, max: 100, default: 0 },
+      graceDays: { type: Number, min: 0, max: 90, default: 0 },
+    },
+    /** Brokers on this project may place holds. */
+    brokersMayHold: { type: Boolean, default: true },
+    /** Defects Liability Period after handover, and fix times. */
+    defectsMonths: { type: Number, min: 0, max: 60, default: 6 },
+    urgentFixHours: { type: Number, min: 1, max: 720, default: 48 },
+    normalFixDays: { type: Number, min: 1, max: 365, default: 14 },
+  },
+  { _id: false },
+);
+
 const developmentSchema = new Schema(
   {
     developerId: { type: String, required: true },
@@ -38,11 +92,45 @@ const developmentSchema = new Schema(
     publishedAt: { type: Date, default: null },
     handedOverTo: { type: String, default: "" },
     handedOverAt: { type: Date, default: null },
+    // ---- Developer sales system (CRM, client approval 2026-12-10) ----
+    /** Groups the developer's projects, for example Nairobi or Mombasa. */
+    zone: { type: String, default: "", trim: true, maxlength: 80 },
+    /** Kenya or Somalia, from the property (launch countries). */
+    country: { type: String, enum: ["KE", "SO"], default: "KE" },
+    /** The site's map pin, sent to buyers with site visits. */
+    sitePin: {
+      latitude: { type: Number, min: -90, max: 90, default: null },
+      longitude: { type: Number, min: -180, max: 180, default: null },
+      directions: { type: String, default: "", trim: true, maxlength: 500 },
+    },
+    /** Sales rules for this project; defaults are the client's decisions. */
+    sales: { type: salesSettingsSchema, default: () => ({}) },
+    /** Shown to the project's buyers once it is complete (no billing here). */
+    serviceCharge: {
+      monthlyAmount: { type: Number, min: 0, default: 0 },
+      covers: { type: String, default: "", trim: true, maxlength: 2000 },
+      managedBy: { type: String, default: "", trim: true, maxlength: 150 },
+      contactPhone: { type: String, default: "", trim: true, maxlength: 32 },
+      contactEmail: { type: String, default: "", trim: true, maxlength: 254 },
+      documents: {
+        type: [
+          {
+            name: { type: String, required: true, trim: true, maxlength: 150 },
+            fileKey: { type: String, required: true, maxlength: 300 },
+            _id: false,
+          },
+        ],
+        default: [],
+      },
+    },
+    /** When the developer marked the building complete (starts the defects period). */
+    completedAt: { type: Date, default: null },
   },
   { timestamps: true },
 );
 
 developmentSchema.index({ propertyId: 1 }, { unique: true });
+developmentSchema.index({ developerId: 1, zone: 1 });
 developmentSchema.index({ developerId: 1, status: 1 });
 developmentSchema.index({ status: 1, publishedAt: -1 });
 
@@ -52,7 +140,21 @@ export const Development =
   mongoose.models.Development || model<DevelopmentDocument>("Development", developmentSchema);
 
 /** One home for sale in a development, with its price and where it stands. */
-export const SALE_UNIT_STATUSES = ["available", "reserved", "sold"] as const;
+/**
+ * available; held (for a client, until holdUntil, then available again by time);
+ * reserved (booked: deposit recorded); sold (agreement signed); blocked or
+ * withheld (kept off sale); allocated (ring-fenced for a landowner, partner or
+ * bulk buyer). The unique unitId and conditional updates stop double-selling.
+ */
+export const SALE_UNIT_STATUSES = [
+  "available",
+  "held",
+  "reserved",
+  "sold",
+  "blocked",
+  "withheld",
+  "allocated",
+] as const;
 export type SaleUnitStatus = (typeof SALE_UNIT_STATUSES)[number];
 
 const developmentUnitSchema = new Schema(
@@ -65,11 +167,26 @@ const developmentUnitSchema = new Schema(
     buyerUserId: { type: String, default: "" },
     reservationId: { type: String, default: "" },
     soldAt: { type: Date, default: null },
+    /** The price list's original price; a discount needs the developer's approval. */
+    listPrice: { type: Number, min: 0, default: 0 },
+    hold: {
+      clientId: { type: String, default: "" },
+      byUserId: { type: String, default: "" },
+      at: { type: Date, default: null },
+      until: { type: Date, default: null },
+    },
+    /** Why a unit is blocked or withheld (for example "Later phase"). */
+    offSaleReason: { type: String, default: "", trim: true, maxlength: 300 },
+    allocation: {
+      bucket: { type: String, enum: ["", "landowner", "partner", "bulk_buyer"], default: "" },
+      party: { type: String, default: "", trim: true, maxlength: 150 },
+    },
   },
   { timestamps: true },
 );
 
 developmentUnitSchema.index({ unitId: 1 }, { unique: true });
+developmentUnitSchema.index({ saleStatus: 1, "hold.until": 1 });
 developmentUnitSchema.index({ developmentId: 1, saleStatus: 1 });
 
 export const DevelopmentUnit =
@@ -133,9 +250,135 @@ const reservationSchema = new Schema(
     soldAt: { type: Date, default: null },
     closedAt: { type: Date, default: null },
     closeReason: { type: String, default: "", maxlength: 500 },
+    // ---- Developer sales system (CRM, client approval 2026-12-10) ----
+    /** The client file (SalesClient); the buyer's account may come later. */
+    clientId: { type: String, default: "" },
+    /** marketplace: the member asked online; team: staff or a broker booked it. */
+    source: { type: String, enum: ["marketplace", "team"], default: "marketplace" },
+    createdByUserId: { type: String, default: "" },
+    /** In-house sales staff credited (with the broker, if any). */
+    agentUserId: { type: String, default: "" },
+    /** Commission shares: staff and at most one broker; they add up to 100. */
+    splits: {
+      type: [
+        {
+          userId: { type: String, required: true },
+          kind: { type: String, enum: ["staff", "broker"], required: true },
+          share: { type: Number, min: 0, max: 100, required: true },
+          _id: false,
+        },
+      ],
+      default: [],
+    },
+    planType: {
+      type: String,
+      enum: ["instalments", "stages", "cash", "bank"],
+      default: "instalments",
+    },
+    listPrice: { type: Number, min: 0, default: 0 },
+    discountPercent: { type: Number, min: 0, max: 100, default: 0 },
+    /** Booking-to-agreement timer: flagged (never cancelled) when it passes. */
+    agreementDueAt: { type: Date, default: null },
+    agreementFlaggedAt: { type: Date, default: null },
+    /** Sold = the signed sale agreement is recorded (client decision). */
+    agreementSignedAt: { type: Date, default: null },
+    paidInFullAt: { type: Date, default: null },
+    /** Earlier schedules, kept when the developer approves a revised one. */
+    scheduleHistory: {
+      type: [
+        {
+          instalments: { type: [instalmentSchema], default: [] },
+          replacedAt: { type: Date, required: true },
+          approvalId: { type: String, default: "" },
+          reason: { type: String, default: "", maxlength: 500 },
+          _id: false,
+        },
+      ],
+      default: [],
+    },
+    /** Mortgage, bank or SACCO finance for the balance. */
+    finance: {
+      lender: { type: String, default: "", trim: true, maxlength: 150 },
+      lenderType: { type: String, enum: ["", "bank", "sacco", "other"], default: "" },
+      amount: { type: Number, min: 0, default: 0 },
+      stage: {
+        type: String,
+        enum: ["", "application", "offer_letter", "undertaking", "disbursing", "disbursed"],
+        default: "",
+      },
+      steps: {
+        type: [
+          {
+            stage: { type: String, required: true },
+            at: { type: Date, required: true },
+            note: { type: String, default: "", maxlength: 500 },
+            fileKey: { type: String, default: "" },
+            byUserId: { type: String, default: "" },
+            _id: false,
+          },
+        ],
+        default: [],
+      },
+    },
+    /** Conveyancing: Drafting → … → Registered (status only; the lawyer drafts). */
+    conveyancing: {
+      stage: {
+        type: String,
+        enum: [
+          "",
+          "drafting",
+          "sent_to_buyer",
+          "executed",
+          "stamp_duty_paid",
+          "registration",
+          "registered",
+        ],
+        default: "",
+      },
+      history: {
+        type: [
+          {
+            stage: { type: String, required: true },
+            at: { type: Date, required: true },
+            byUserId: { type: String, default: "" },
+            note: { type: String, default: "", maxlength: 500 },
+            _id: false,
+          },
+        ],
+        default: [],
+      },
+    },
+    /** Document checklist for this sale. */
+    documents: {
+      type: [
+        {
+          kind: { type: String, required: true },
+          status: { type: String, enum: ["missing", "uploaded", "checked"], default: "missing" },
+          fileKey: { type: String, default: "" },
+          fileName: { type: String, default: "", maxlength: 200 },
+          uploadedByUserId: { type: String, default: "" },
+          uploadedAt: { type: Date, default: null },
+          checkedByUserId: { type: String, default: "" },
+          checkedAt: { type: Date, default: null },
+          _id: false,
+        },
+      ],
+      default: [],
+    },
+    /** Handover: keys may wait for the buyer's snag sign-off. */
+    keysHandedAt: { type: Date, default: null },
+    keysOverride: {
+      byUserId: { type: String, default: "" },
+      reason: { type: String, default: "", maxlength: 500 },
+      at: { type: Date, default: null },
+    },
   },
   { timestamps: true },
 );
+
+reservationSchema.index({ developerId: 1, status: 1, agreementDueAt: 1 });
+reservationSchema.index({ clientId: 1 });
+reservationSchema.index({ developerId: 1, agentUserId: 1 });
 
 // One open reservation per unit, and one open request per buyer per unit.
 reservationSchema.index(

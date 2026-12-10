@@ -1,4 +1,5 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
+import { SALES_PERMISSIONS } from "@/lib/crm/permissions";
 import { ACCOUNT_TYPES, type AccountType, ROLES, type Role } from "@/lib/roles";
 import { generateUserCode } from "@/lib/user-code";
 
@@ -24,7 +25,8 @@ export interface IUser {
   role: Role;
   privileges: string[];
   /** Display title for staff: a caretaker marked "agent" is shown as "Agent". */
-  staffTitle?: "" | "agent";
+  staffTitle?: "" | "agent" | "sales" | "front_desk" | "finance";
+  salesPermissions?: string[];
   /** Owner accounts only: an owner, a property manager or a developer. */
   accountType?: AccountType;
   /** ACC-4: when an unconfirmed, empty account was reminded it will be removed. */
@@ -133,8 +135,15 @@ const userSchema = new Schema<IUser>(
       default: [],
     },
     // Caretakers who manage a property for its owner are shown as "Agent"
-    // (same permissions as a caretaker; label only).
-    staffTitle: { type: String, enum: ["", "agent"], default: "" },
+    // (same permissions as a caretaker; label only). On a developer's team a
+    // caretaker-role account may instead be a Sales agent, Front desk or Finance
+    // (CRM, decision 2026-12-10), with switchable sales permissions.
+    staffTitle: {
+      type: String,
+      enum: ["", "agent", "sales", "front_desk", "finance"],
+      default: "",
+    },
+    salesPermissions: { type: [String], enum: [...SALES_PERMISSIONS], default: [] },
     accountType: { type: String, enum: [...ACCOUNT_TYPES], default: "owner" },
     // ACC-4: reminder before an unconfirmed, empty account is removed.
     cleanupReminderAt: { type: Date, default: null },

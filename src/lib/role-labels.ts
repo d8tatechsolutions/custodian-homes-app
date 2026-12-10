@@ -14,7 +14,14 @@ export const ROLE_LABELS: Record<string, string> = {
   system: "System",
 };
 
-export type StaffTitle = "" | "agent";
+export type StaffTitle = "" | "agent" | "sales" | "front_desk" | "finance";
+
+/** Titles on a developer's team (CRM, decision 2026-12-10). */
+const SALES_TITLE_WORDS: Record<string, string> = {
+  sales: "Sales agent",
+  front_desk: "Front desk",
+  finance: "Finance",
+};
 
 /** What each kind of owner account is called (decision 2026-12-03). */
 export const ACCOUNT_TYPE_LABELS: Record<string, string> = {
@@ -33,6 +40,9 @@ export function roleLabel(
   accountType?: string | null,
 ): string {
   if (role === "caretaker" && staffTitle === "agent") return "Agent";
+  if (role === "caretaker" && staffTitle && SALES_TITLE_WORDS[staffTitle]) {
+    return SALES_TITLE_WORDS[staffTitle];
+  }
   if (role === "admin" && accountType && ACCOUNT_TYPE_LABELS[accountType]) {
     return ACCOUNT_TYPE_LABELS[accountType];
   }
