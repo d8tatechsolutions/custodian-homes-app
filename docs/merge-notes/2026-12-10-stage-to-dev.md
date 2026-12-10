@@ -76,3 +76,24 @@ stage → dev → live, only when every check passes.
 
 Before the push: typecheck, Biome (no errors), the full Vitest suite and `npm run build`,
 all run locally.
+
+## Follow-up: 390px check of the signed-in CRM screens (dev 3dca04c)
+
+Test data (accounts `layout-check-*@example.com`, names `TEST - layout check …`, draft
+project, never published) was seeded in the shared database. All 41 CRM, buyer, office and
+identity pages were crawled at 390px and 1280px for every role. The data was then deleted
+and scanned to 0, including the notices it sent.
+
+Fixed:
+- Phone lists instead of clipped tables: booking statement, report team results, project unit
+  types, commission people. Cashflow now fits phones.
+- CRM grids use `grid-cols-1` so wide cards keep to the screen width.
+- Buyer code form: the button sits in line with the box.
+- Shared phone cards (`DataTable`) wrap long values instead of cutting them off.
+- Reports: "New leads" counts every stage, not just the first.
+- Unit types are named on screen ("1 bedroom", "{n} bedrooms", "Other"), not as English
+  "N bed" text from the server.
+- Separate singular strings for counts of one (Kiswahili and Somali included).
+
+Not clicked through: the buyer's collapsed "Papers, receipts and handover" section and the
+dialogs.
