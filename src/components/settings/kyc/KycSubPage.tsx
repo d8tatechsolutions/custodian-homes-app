@@ -4,12 +4,18 @@ import { SettingsSectionShell } from "@/components/settings/SettingsShell";
 import { findKycPage, kycHref, type SettingsRole } from "@/components/settings/settings-config";
 import { VerificationSettings } from "@/components/settings/VerificationSettings";
 import type { KycPageKey } from "@/lib/kyc";
+import { IdentityCheckCard } from "./IdentityCheckCard";
 import { KycContact, KycIdNumber } from "./KycViews";
 
 function Body({ role, page }: { role: SettingsRole; page: KycPageKey }) {
   switch (page) {
     case "id":
-      return <KycIdNumber role={role} />;
+      return (
+        <>
+          <KycIdNumber role={role} />
+          <IdentityCheckCard />
+        </>
+      );
     case "contact":
       return <KycContact role={role} />;
     case "documents":
