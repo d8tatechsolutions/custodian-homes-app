@@ -18,6 +18,7 @@ import { notifyOverdueInvoices } from "@/lib/notifications";
 import { indexPublishedPhotos } from "@/lib/property-publish";
 import { applyDueRentChanges } from "@/lib/rent-changes";
 import { expireSaleRequests } from "@/lib/sale-requests";
+import { allowSeveralTeamPlaces } from "@/lib/team-index";
 import { runTenantRetention } from "@/lib/tenant-retention";
 import { runVisitReminders } from "@/lib/visit-service";
 import { BrokerListing } from "@/models/BrokerListing";
@@ -95,6 +96,12 @@ export function dailySteps(): CronStep[] {
       // Visits tomorrow: a reminder to the tenant and the host.
       name: "visit-reminders",
       run: async (now) => runVisitReminders(now),
+    },
+    {
+      // Older deployments may bring back the one-team-per-person index; agents
+      // on several teams need it gone (lib/team-index). Cheap and idempotent.
+      name: "team-index",
+      run: async () => ({ repaired: await allowSeveralTeamPlaces({ force: true }) }),
     },
     {
       name: "fx-refresh",

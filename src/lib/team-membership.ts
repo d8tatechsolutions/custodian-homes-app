@@ -4,6 +4,7 @@ import { getManagedOwnerId } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
 import { notifyUser } from "@/lib/notifications";
 import { roleRoute } from "@/lib/role-routes";
+import { allowSeveralTeamPlaces, isOneTeamIndexError } from "@/lib/team-index";
 import {
   getTeamOwnerIds,
   keepCurrentTeamPrivileges,
@@ -297,15 +298,29 @@ export async function acceptTeamRequest(id: string, memberUserId: string): Promi
     );
   }
   // Each current owner keeps the switches they set before a second team arrives.
-  if (joinsAnother) await keepCurrentTeamPrivileges(memberUserId, member.privileges ?? []);
+  if (joinsAnother) {
+    // An older deployment may have brought back the one-team index (lib/team-index).
+    await allowSeveralTeamPlaces();
+    await keepCurrentTeamPrivileges(memberUserId, member.privileges ?? []);
+  }
 
-  try {
+  const activate = async () => {
     const result = await TeamMembership.updateOne(
       { _id: row._id, status: "pending" },
       { $set: { status: "active", respondedAt: new Date() } },
     );
     if (result.modifiedCount === 0)
       throw new TeamRequestError("This request is no longer open.", 404);
+  };
+  try {
+    try {
+      await activate();
+    } catch (error) {
+      // The old one-team index refused an agent's second place: repair, try once more.
+      if (!(joinsAnother && isOneTeamIndexError(error))) throw error;
+      await allowSeveralTeamPlaces({ force: true });
+      await activate();
+    }
   } catch (error) {
     if (isDuplicateKey(error)) {
       // Already active somewhere (or on this team through an earlier request).
