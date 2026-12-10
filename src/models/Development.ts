@@ -211,6 +211,8 @@ const instalmentSchema = new Schema(
   {
     number: { type: Number, required: true, min: 0 },
     dueDate: { type: Date, required: true },
+    /** Construction-stage plans name each payment (for example "Roof"). */
+    label: { type: String, default: "", trim: true, maxlength: 100 },
     amount: { type: Number, required: true, min: 0 },
     paidAmount: { type: Number, min: 0, default: 0 },
     payments: {
@@ -237,7 +239,8 @@ const reservationSchema = new Schema(
     propertyId: { type: String, required: true },
     unitId: { type: String, required: true },
     developerId: { type: String, required: true },
-    buyerUserId: { type: String, required: true },
+    /** The buyer's member account; empty when staff booked a client without one. */
+    buyerUserId: { type: String, default: "" },
     status: { type: String, enum: [...RESERVATION_STATUSES], default: "requested" },
     price: { type: Number, required: true, min: 1 },
     message: { type: String, default: "", trim: true, maxlength: 2000 },
