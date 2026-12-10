@@ -11,7 +11,7 @@ import {
   nextInTurn,
 } from "@/lib/crm/lead-rules";
 import { settingsOf } from "@/lib/crm/stock";
-import { LAUNCH_COUNTRIES } from "@/lib/launch-countries";
+import { HOME_COUNTRIES } from "@/lib/home-countries";
 import { connectToDatabase } from "@/lib/mongoose";
 import { notifyUser } from "@/lib/notifications";
 import { isValidMobile, normalizeStoredPhone } from "@/lib/phone";
@@ -91,7 +91,7 @@ export function leadScope(actor: CrmActor): Record<string, unknown> {
 
 /** A phone typed for a lead: a mobile number; local numbers read in the project's country. */
 export function leadPhone(value: string, country: string): string {
-  const dial = (LAUNCH_COUNTRIES.find((c) => c.code === country) ?? LAUNCH_COUNTRIES[0]).dial;
+  const dial = (HOME_COUNTRIES.find((c) => c.code === country) ?? HOME_COUNTRIES[0]).dial;
   const phone = normalizeStoredPhone(value, dial);
   return phone && isValidMobile(phone) ? phone : "";
 }

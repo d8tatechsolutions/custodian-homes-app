@@ -11,6 +11,7 @@ import type {
 } from "@/lib/building";
 import type { PropertyPurpose } from "@/lib/domain-enums";
 import type { UpperFloorMode } from "@/lib/duplex-layout";
+import type { HomeCountryCode } from "@/lib/home-countries";
 import type { CheckReason } from "@/lib/listing-check/rules";
 import type { PropertyStatus, PropertyType } from "@/lib/property-types";
 import { isUserFacingError } from "@/lib/public-error";
@@ -139,7 +140,7 @@ export interface Property {
   title: string;
   type: PropertyType;
   location: string;
-  country?: "KE" | "SO";
+  country?: HomeCountryCode;
   price: number;
   description: string;
   images: string[];
@@ -173,8 +174,8 @@ export interface PropertyInput {
   title: string;
   type: PropertyType;
   location: string;
-  /** Kenya or Somalia (launch countries, decision 2026-12-10). */
-  country?: "KE" | "SO";
+  /** Any country of the phone list (`lib/home-countries`). */
+  country?: HomeCountryCode;
   price: number;
   description?: string;
   images?: string[];

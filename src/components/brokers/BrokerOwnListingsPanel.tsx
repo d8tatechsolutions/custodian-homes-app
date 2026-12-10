@@ -40,6 +40,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { apiRequest } from "@/hooks/use-maintenance";
 import { formatDate } from "@/lib/format";
+import { HOME_COUNTRIES, type HomeCountryCode, homeCountryCode } from "@/lib/home-countries";
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 import { useUploadThing } from "@/lib/uploadthing";
@@ -59,7 +60,7 @@ interface FormState {
   title: string;
   description: string;
   propertyType: string;
-  country: "KE" | "SO";
+  country: HomeCountryCode;
   county: string;
   area: string;
   price: MoneyValue;
@@ -104,7 +105,7 @@ function fromView(v: BrokerListingView): FormState {
     title: v.title,
     description: v.description,
     propertyType: v.propertyType,
-    country: v.country === "SO" ? "SO" : "KE",
+    country: homeCountryCode(v.country),
     county: v.county,
     area: v.area,
     price: { amount: v.price, currency: "KES" },
@@ -412,21 +413,23 @@ function ListingForm({
 
           <Section title={t("Location")}>
             <div className="grid gap-3 sm:grid-cols-2">
-              {/* Kenya or Somalia only for now (launch countries, decision 2026-12-10). */}
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="bl-country">
                   <T>{"Country"}</T>
                 </Label>
                 <Select
                   value={form.country}
-                  onValueChange={(v) => set("country", v as "KE" | "SO")}
+                  onValueChange={(v) => set("country", homeCountryCode(v))}
                 >
                   <SelectTrigger id="bl-country">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="KE">{t("Kenya")}</SelectItem>
-                    <SelectItem value="SO">{t("Somalia")}</SelectItem>
+                    {HOME_COUNTRIES.map((country) => (
+                      <SelectItem key={country.code} value={country.code}>
+                        {t(country.name)}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>

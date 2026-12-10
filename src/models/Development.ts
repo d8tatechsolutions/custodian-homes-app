@@ -1,4 +1,5 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
+import { DEFAULT_HOME_COUNTRY, HOME_COUNTRY_CODES } from "@/lib/home-countries";
 
 /**
  * Developers (client decision 2026-12-03). A development is one of the
@@ -95,8 +96,8 @@ const developmentSchema = new Schema(
     // ---- Developer sales system (CRM, client approval 2026-12-10) ----
     /** Groups the developer's projects, for example Nairobi or Mombasa. */
     zone: { type: String, default: "", trim: true, maxlength: 80 },
-    /** Kenya or Somalia, from the property (launch countries). */
-    country: { type: String, enum: ["KE", "SO"], default: "KE" },
+    /** Any country of the phone list (`lib/home-countries`). */
+    country: { type: String, enum: [...HOME_COUNTRY_CODES], default: DEFAULT_HOME_COUNTRY },
     /** The site's map pin, sent to buyers with site visits. */
     sitePin: {
       latitude: { type: Number, min: -90, max: 90, default: null },

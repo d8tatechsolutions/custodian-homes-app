@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { HOME_COUNTRY_CODES, homeCountryCode } from "@/lib/home-countries";
 import { AUTO_REVIEWER, type CheckReason } from "@/lib/listing-check/rules";
 import { listerView } from "@/lib/listing-check/subjects";
 import { isValidMobile } from "@/lib/phone";
@@ -24,7 +25,7 @@ export const brokerListingInput = z.object({
   description: z.string().trim().max(5000).optional().default(""),
   propertyType: z.string().trim().max(60).optional().default(""),
   // Launch countries only (decision 2026-12-10).
-  country: z.enum(["KE", "SO"], { message: "Homes can be in Kenya or Somalia for now" }).optional(),
+  country: z.enum(HOME_COUNTRY_CODES, { message: "Choose a country from the list" }).optional(),
   county: z.string().trim().min(2, "Choose the county").max(80),
   area: z.string().trim().min(2, "Enter the area / estate").max(120),
   price: z.coerce.number().finite().min(1, "Enter the price").max(10_000_000_000),
@@ -127,7 +128,7 @@ export function toPublicBrokerListing(
     title: doc.title,
     description: doc.description,
     propertyType: doc.propertyType,
-    country: doc.country === "SO" ? "SO" : "KE",
+    country: homeCountryCode(doc.country),
     county: doc.county,
     area: doc.area,
     price: doc.price,

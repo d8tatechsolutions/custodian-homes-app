@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { recordAudit } from "@/lib/audit-records";
+import { homeCountryCode } from "@/lib/home-countries";
 import { guardWrite, loadOwnedHome, requireOwner, saleActor } from "@/lib/sale-access";
 import { brokerDisplayName } from "@/lib/sale-requests";
 import { type SaleListingDoc, saleListingCreate, toOwnerSaleListing } from "@/lib/sales";
@@ -77,10 +78,10 @@ export async function POST(request: NextRequest) {
 
   let doc: { _id: unknown; toObject: () => unknown };
   try {
-    // A home for sale is in the country of its property (launch countries, decision 2026-12-10).
+    // A home for sale is in the country of its property.
     doc = await SaleListing.create({
       ...fields,
-      country: home.property.country === "SO" ? "SO" : "KE",
+      country: homeCountryCode(home.property.country),
       propertyId,
       unitId,
       ownerId: actor.userId,

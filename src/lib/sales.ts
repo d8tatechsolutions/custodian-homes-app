@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import { HOME_COUNTRY_CODES } from "@/lib/home-countries";
 import { AUTO_REVIEWER, type CheckReason } from "@/lib/listing-check/rules";
 import { listerView } from "@/lib/listing-check/subjects";
 import { isPropertyImageUrl, PROPERTY_IMAGE_ERROR } from "@/lib/upload-rules";
@@ -28,7 +29,7 @@ export const saleListingFields = z.object({
   description: z.string().trim().max(5000).optional().default(""),
   propertyType: z.string().trim().max(60).optional().default(""),
   // Launch countries only (decision 2026-12-10).
-  country: z.enum(["KE", "SO"], { message: "Homes can be in Kenya or Somalia for now" }).optional(),
+  country: z.enum(HOME_COUNTRY_CODES, { message: "Choose a country from the list" }).optional(),
   county: z.string().trim().min(2, "Enter the county").max(80),
   area: z.string().trim().min(2, "Enter the area / estate").max(120),
   price: z.coerce.number().finite().int().min(1, "Enter the asking price").max(100_000_000_000),

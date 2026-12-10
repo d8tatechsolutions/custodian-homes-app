@@ -1,4 +1,5 @@
 import type { StoredTerms } from "@/components/brokers/CommissionTermsFields";
+import type { HomeCountryCode } from "@/lib/home-countries";
 import type { CheckReason } from "@/lib/listing-check/rules";
 
 export interface BidOfferView extends StoredTerms {
@@ -31,7 +32,7 @@ export interface BrokerListingView {
   title: string;
   description: string;
   propertyType: string;
-  country?: "KE" | "SO";
+  country?: HomeCountryCode;
   county: string;
   area: string;
   price: number;
@@ -70,7 +71,7 @@ export interface PublicBrokerListing {
   title: string;
   description: string;
   propertyType: string;
-  country?: "KE" | "SO";
+  country?: HomeCountryCode;
   county: string;
   area: string;
   price: number;
