@@ -194,6 +194,33 @@ describe("settlement accrual", () => {
     );
   });
 
+  it("a share of rent is in the rent's currency (client decision 2026-12-11)", async () => {
+    attributionStub.findOne.mockReturnValue(
+      buildQuery({
+        _id: "attr-1",
+        status: "confirmed",
+        brokerUserId: "broker-1",
+        commissionAgreementId: "agr-1",
+      }),
+    );
+    agreementStub.findById.mockReturnValue(
+      buildQuery({ _id: "agr-1", basis: "percentage_of_rent", rateBps: 500, currency: "KES" }),
+    );
+    accrualStub.countDocuments.mockResolvedValue(0);
+    accrualStub.create.mockResolvedValue({ _id: "acc-2" });
+    accrualStub.findById.mockReturnValue(buildQuery({ _id: "acc-2", brokerUserId: "broker-1" }));
+    await accrueCommissionForSettledInvoice({
+      _id: "inv-2",
+      leaseId: "lease-2",
+      rentAmount: 400,
+      amountPaid: 400,
+      currency: "USD",
+    });
+    expect(accrualStub.create).toHaveBeenCalledWith(
+      expect.objectContaining({ grossMinor: 2_000, currency: "USD" }),
+    );
+  });
+
   it("previews an accrual without writing", async () => {
     attributionStub.findOne.mockReturnValue(
       buildQuery({
