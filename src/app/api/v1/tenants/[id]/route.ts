@@ -123,7 +123,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     if (
       scope.role === "caretaker" &&
       (!scope.assignedPropertyIds?.includes(parsed.data.propertyId) ||
-        newProperty.ownerId !== scope.managedByOwnerId)
+        !scope.managedOwnerIds.includes(newProperty.ownerId))
     ) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }

@@ -104,7 +104,8 @@ export async function GET(request: NextRequest) {
     if (actor.assignedPropertyIds.length === 0) {
       return NextResponse.json(buildPaginationResult([], 0, page, limit));
     }
-    clauses.push({ ownerId: actor.managedByOwnerId });
+    // Every owner of the assigned properties: an agent may work for several.
+    clauses.push({ ownerId: { $in: actor.managedOwnerIds } });
     clauses.push({ propertyId: { $in: actor.assignedPropertyIds } });
   } else if (actor.role === "custodian") {
     clauses.push({ ownerId: actor.managedByOwnerId });

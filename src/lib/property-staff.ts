@@ -1,6 +1,7 @@
 import { isValidObjectId } from "mongoose";
 import { caretakerPrivilegeActions, roleMaximumActions } from "@/lib/authorization-policy";
 import { getStaffIdsForOwner } from "@/lib/managed-owner";
+import { caretakerPrivilegesOn } from "@/lib/team-privileges";
 import { ManagementAssignment } from "@/models/ManagementAssignment";
 import { User } from "@/models/User";
 
@@ -51,9 +52,17 @@ export async function syncPropertyStaffAssignments(input: {
     if (accessRole === "caretaker" && user.role !== "caretaker") return;
     if (accessRole === "custodian" && user.role !== "custodian") return;
 
+    // An agent on several owners' teams gets the switches of the team that
+    // covers this property (decision 2026-12-10); everyone else their own.
     const permissions =
       accessRole === "caretaker"
-        ? caretakerPrivilegeActions((user.privileges ?? []) as string[]).actions
+        ? caretakerPrivilegeActions(
+            await caretakerPrivilegesOn(
+              principalUserId,
+              input.propertyId,
+              (user.privileges ?? []) as string[],
+            ),
+          ).actions
         : roleMaximumActions("custodian");
 
     // Deactivate any other active row for this principal/property/role so the
@@ -101,16 +110,24 @@ export async function syncPropertyStaffAssignments(input: {
 
 /**
  * Re-derives permissions on a caretaker's existing property assignments after
- * their privilege set changes.
+ * their privilege set changes. `propertyIds` limits it to one owner's
+ * properties (an agent on several teams, decision 2026-12-10).
  */
 export async function syncCaretakerPrivilegeAssignments(
   caretakerId: string,
   privileges: string[],
   grantedByUserId: string,
+  propertyIds?: string[],
 ): Promise<void> {
   const permissions = caretakerPrivilegeActions(privileges).actions;
+  if (propertyIds && propertyIds.length === 0) return;
   await ManagementAssignment.updateMany(
-    { principalUserId: caretakerId, accessRole: "caretaker", status: "active" },
+    {
+      principalUserId: caretakerId,
+      accessRole: "caretaker",
+      status: "active",
+      ...(propertyIds ? { propertyId: { $in: propertyIds } } : {}),
+    },
     { $set: { permissions: [...permissions], grantedByUserId, grantedAt: new Date() } },
   );
 }

@@ -58,7 +58,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
     adminCanDelete ||
     (actor.role === "custodian" && announcement.ownerId === actor.managedByOwnerId) ||
     (actor.role === "caretaker" &&
-      announcement.ownerId === actor.managedByOwnerId &&
+      actor.managedOwnerIds.includes(announcement.ownerId) &&
       announcement.authorId === actor.userId &&
       (!announcement.propertyId || actor.assignedPropertyIds.includes(announcement.propertyId)));
   if (!canDelete) {

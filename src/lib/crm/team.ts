@@ -8,7 +8,8 @@ import {
   TITLE_DEFAULT_PERMISSIONS,
 } from "@/lib/crm/permissions";
 import { connectToDatabase } from "@/lib/mongoose";
-import { getTeamMemberIds, getTeamOwnerId } from "@/lib/team-membership";
+import { getTeamMemberIds } from "@/lib/team-membership";
+import { getTeamOwnerIds } from "@/lib/team-privileges";
 import { User } from "@/models/User";
 
 /**
@@ -93,8 +94,17 @@ export async function setTeamTitle(input: {
   if (!member?.isActive || member.role !== "caretaker") {
     throw new CrmError("Only caretakers on your team can be given a sales title.", 400);
   }
-  if ((await getTeamOwnerId(input.memberId)) !== input.developerId) {
+  const teamOwners = await getTeamOwnerIds(input.memberId);
+  if (!teamOwners.includes(input.developerId)) {
     throw new CrmError("This person is not on your team.", 403);
+  }
+  // An agent on several owners' teams (decision 2026-12-10) stays an agent:
+  // sales staff work for one developer.
+  if (teamOwners.length > 1 && input.title !== "agent") {
+    throw new CrmError(
+      "This agent works on several owners' teams, so they can't be given a sales title.",
+      409,
+    );
   }
 
   const before = { staffTitle: member.staffTitle ?? "", salesPermissions: member.salesPermissions };

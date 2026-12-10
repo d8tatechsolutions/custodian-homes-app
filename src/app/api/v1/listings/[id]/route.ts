@@ -13,7 +13,7 @@ import { checkListingPhotos } from "@/lib/listing-fingerprint";
 import { listingFieldsError } from "@/lib/listing-input";
 import { isUploadedMediaList, LISTING_MEDIA_ERROR } from "@/lib/listing-media";
 import { transitionListingState, validateListingPublish } from "@/lib/listings";
-import { getManagedOwnerId } from "@/lib/managed-owner";
+import { getManagedOwnerIds } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
 import { Lease } from "@/models/Lease";
 import { Listing } from "@/models/Listing";
@@ -49,8 +49,9 @@ async function verifyListingAccess(
   }
 
   if (user.role === "caretaker") {
-    const managedByOwnerId = await getManagedOwnerId(userId);
-    if (!managedByOwnerId || property.ownerId !== managedByOwnerId) return false;
+    // An agent may work for several owners (decision 2026-12-10).
+    const managedOwnerIds = await getManagedOwnerIds(userId);
+    if (!managedOwnerIds.includes(String(property.ownerId ?? ""))) return false;
     const assignment = await ManagementAssignment.findOne({
       principalUserId: userId,
       propertyId,

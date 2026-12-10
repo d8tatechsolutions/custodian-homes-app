@@ -26,7 +26,8 @@
     "backfill:user-codes": "tsx scripts/backfill-user-codes.ts",
     "migrate:user-code-index": "tsx scripts/migrate-user-code-index.ts",
     "migrate:invoice-indexes": "tsx scripts/migrate-invoice-indexes.ts",
-    "migrate:invoices": "tsx scripts/migrate-invoice-statuses.ts"
+    "migrate:invoices": "tsx scripts/migrate-invoice-statuses.ts",
+    "migrate:team-membership-index": "tsx scripts/migrate-team-membership-index.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

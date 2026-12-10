@@ -4,8 +4,8 @@ import { connectToDatabase } from "@/lib/mongoose";
 import { notifyUser } from "@/lib/notifications";
 import { roleRoute } from "@/lib/role-routes";
 import { TeamRequestError } from "@/lib/team-membership";
+import { teamPropertyIds, unionPrivileges } from "@/lib/team-privileges";
 import { ManagementAssignment } from "@/models/ManagementAssignment";
-import { Property } from "@/models/Property";
 import { Task } from "@/models/Task";
 import { TeamMembership } from "@/models/TeamMembership";
 import { User } from "@/models/User";
@@ -20,11 +20,14 @@ export interface TeamExitResult {
 
 /**
  * Ends a person's place on an owner's team (client decisions 2026-11-29):
- * - every assignment on that owner's properties ends, so all access ends;
+ * - every assignment on that owner's properties (and the properties the owner
+ *   runs as an appointed manager) ends, so all access there ends;
  * - their open tasks on those properties follow the owner-fallback rule (to the
  *   owner when no other caretaker, agent or custodian covers the property,
  *   otherwise unassigned for the remaining team); finished tasks stay;
- * - privileges and the agent title the owner gave them are cleared;
+ * - privileges and the agent title the owner gave them are cleared; an agent
+ *   still on other owners' teams (decision 2026-12-10) keeps the title and the
+ *   switches those owners set;
  * - their account stays active, so they can join another owner's team.
  */
 export async function endTeamPlace(input: {
@@ -51,8 +54,7 @@ export async function endTeamPlace(input: {
   }
 
   const now = new Date();
-  const properties = await Property.find({ ownerId }).select("_id").lean<{ _id: unknown }[]>();
-  const propertyIds = properties.map((p) => String(p._id));
+  const propertyIds = await teamPropertyIds(ownerId);
 
   const revoked = propertyIds.length
     ? await ManagementAssignment.updateMany(
@@ -76,24 +78,39 @@ export async function endTeamPlace(input: {
     { ownerId, memberUserId, status: "active" },
     { $set: { status: "removed", respondedAt: now } },
   );
-  await User.updateOne(
-    { _id: memberUserId },
-    { $set: { privileges: [], ...(member.role === "caretaker" ? { staffTitle: "" } : {}) } },
-  );
+  const remaining = await TeamMembership.find({ memberUserId, status: "active" })
+    .select("privileges")
+    .lean<{ privileges?: string[] }[]>();
+  if (remaining.length > 0) {
+    // Still on other teams: keep the title and those owners' switches.
+    await User.updateOne(
+      { _id: memberUserId },
+      {
+        $set: {
+          privileges:
+            remaining.length === 1 ? (remaining[0]?.privileges ?? []) : unionPrivileges(remaining),
+        },
+      },
+    );
+  } else {
+    await User.updateOne(
+      { _id: memberUserId },
+      { $set: { privileges: [], ...(member.role === "caretaker" ? { staffTitle: "" } : {}) } },
+    );
+  }
 
   // Open tasks follow the owner-fallback rule now that the person is gone.
   let tasksMoved = 0;
   if (propertyIds.length) {
     const open = await Task.find({
-      ownerId,
       propertyId: { $in: propertyIds },
       assignedTo: memberUserId,
       status: { $nin: FINISHED_TASK_STATUSES },
     })
-      .select("_id propertyId")
-      .lean<{ _id: unknown; propertyId: string }[]>();
+      .select("_id propertyId ownerId")
+      .lean<{ _id: unknown; propertyId: string; ownerId?: string }[]>();
     for (const task of open) {
-      const fallback = await ownerFallbackAssignee(task.propertyId, ownerId, now);
+      const fallback = await ownerFallbackAssignee(task.propertyId, task.ownerId || ownerId, now);
       await Task.updateOne(
         { _id: task._id, assignedTo: memberUserId },
         {

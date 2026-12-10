@@ -15,6 +15,7 @@ import {
 import { syncCaretakerPrivilegeAssignments } from "@/lib/property-staff";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
 import { getTeamOwnerId } from "@/lib/team-membership";
+import { getTeamOwnerIds, setTeamPrivileges, teamPrivilegesFor } from "@/lib/team-privileges";
 import { Property } from "@/models/Property";
 import { User } from "@/models/User";
 
@@ -64,7 +65,10 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
   }
 
   const privileges: CaretakerPrivilege[] = [...new Set(parsed.data.privileges)];
-  const update: { privileges: CaretakerPrivilege[] } = { privileges };
+  // An agent may be on several owners' teams (decision 2026-12-10): each owner
+  // sets the switches for their own properties only.
+  const teamOwners = await getTeamOwnerIds(id);
+  let ownerId = "";
 
   if (actor.role === "admin") {
     const scope = await getAdminAssignmentScope(String(actor._id), "property:read" as never);
@@ -74,34 +78,48 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
           .lean()
       : [];
     const allowedOwners = new Set(assignedProperties.map((property) => String(property.ownerId)));
-    const targetManaged = await getTeamOwnerId(id);
-    if (targetManaged !== String(actor._id) && !allowedOwners.has(targetManaged)) {
+    const self = String(actor._id);
+    ownerId = teamOwners.includes(self)
+      ? self
+      : (teamOwners.find((owner) => allowedOwners.has(owner)) ?? "");
+    if (!ownerId) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
   }
 
   if (actor.role === "custodian") {
-    const ownerId = await getTeamOwnerId(String(actor._id));
-    const targetManaged = await getTeamOwnerId(id);
-    if (!ownerId || targetManaged !== ownerId) {
+    const custodianOwner = await getTeamOwnerId(String(actor._id));
+    if (!custodianOwner || !teamOwners.includes(custodianOwner)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    ownerId = custodianOwner;
+  }
+
+  if (actor.role === "system-admin") {
+    const param = request.nextUrl.searchParams.get("ownerId") ?? "";
+    if (param && teamOwners.includes(param)) ownerId = param;
+    else if (teamOwners.length === 1) ownerId = teamOwners[0] as string;
+    else if (teamOwners.length > 1) {
+      return NextResponse.json(
+        { error: "This agent is on several teams. Choose the owner (ownerId)." },
+        { status: 400 },
+      );
     }
   }
 
-  const updated = await User.findOneAndUpdate({ _id: id }, update, {
-    returnDocument: "after",
-    runValidators: true,
-  })
-    .select("name email phone privileges userCode")
-    .lean();
+  const before =
+    (await teamPrivilegesFor([id], ownerId ? [ownerId] : [])).get(id) ?? target.privileges ?? [];
+  const saved = await setTeamPrivileges({ memberUserId: id, ownerId, privileges });
+  const updated = await User.findById(id).select("name email phone privileges userCode").lean();
   if (!updated) {
     return NextResponse.json({ error: "Caretaker not found" }, { status: 404 });
   }
 
   await syncCaretakerPrivilegeAssignments(
     id,
-    (updated.privileges ?? privileges) as string[],
+    privileges,
     String(actor._id),
+    saved.severalTeams ? saved.propertyIds : undefined,
   );
 
   await writeAuditEvent({
@@ -109,8 +127,8 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     action: "caretaker.privileges.updated",
     entityType: "user",
     entityId: id,
-    before: { privileges: target.privileges ?? [] },
-    after: { privileges: updated.privileges ?? privileges },
+    before: { privileges: before, ...(saved.severalTeams ? { ownerId } : {}) },
+    after: { privileges, ...(saved.severalTeams ? { ownerId } : {}) },
     request: {
       ip: request.headers.get("x-forwarded-for"),
       userAgent: request.headers.get("user-agent"),
@@ -123,8 +141,9 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       name: updated.name,
       email: updated.email,
       phone: updated.phone ?? "",
-      managedByOwnerId: await getTeamOwnerId(String(updated._id)),
-      privileges: updated.privileges ?? [],
+      managedByOwnerId: ownerId || (await getTeamOwnerId(String(updated._id))),
+      // The switches this owner set (the account's own when on one team).
+      privileges,
       userCode: updated.userCode ?? "",
     },
   });

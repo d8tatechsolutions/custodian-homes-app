@@ -11,6 +11,8 @@ export interface InvoiceActor {
   role: Role;
   userId: string;
   managedByOwnerId: string;
+  /** Every owner of the staff member's assigned properties (an agent may work for several). */
+  managedOwnerIds: string[];
   assignedPropertyIds: string[];
   propertyScopeIds: string[];
   assignedBlockIds: string[];
@@ -37,6 +39,8 @@ export async function resolveInvoiceActor(
   const userId = String(user._id);
   const managedByOwnerId =
     user.role === "custodian" || user.role === "caretaker" ? await ctx.managedOwnerId() : "";
+  const managedOwnerIds =
+    user.role === "custodian" || user.role === "caretaker" ? await ctx.managedOwnerIds() : [];
   let assignedPropertyIds: string[] = [];
   let propertyScopeIds: string[] = [];
   let assignedBlockIds: string[] = [];
@@ -69,6 +73,7 @@ export async function resolveInvoiceActor(
     role: user.role,
     userId,
     managedByOwnerId,
+    managedOwnerIds,
     assignedPropertyIds,
     propertyScopeIds,
     assignedBlockIds,
@@ -95,6 +100,8 @@ export interface DashboardActor {
   role: Role;
   userId: string;
   managedByOwnerId: string;
+  /** Every owner of the staff member's assigned properties (an agent may work for several). */
+  managedOwnerIds: string[];
   assignedPropertyIds: string[];
   tenantIds: string[];
   tenantPropertyIds: string[];
@@ -130,6 +137,8 @@ export async function resolveDashboardActor(
   const userId = String(user._id);
   const managedByOwnerId =
     user.role === "custodian" || user.role === "caretaker" ? await ctx.managedOwnerId() : "";
+  const managedOwnerIds =
+    user.role === "custodian" || user.role === "caretaker" ? await ctx.managedOwnerIds() : [];
   let assignedPropertyIds: string[] = [];
   let tenantIds: string[] = [];
   let tenantPropertyIds: string[] = [];
@@ -176,6 +185,7 @@ export async function resolveDashboardActor(
     role: user.role,
     userId,
     managedByOwnerId,
+    managedOwnerIds,
     assignedPropertyIds,
     tenantIds,
     tenantPropertyIds,
@@ -248,4 +258,27 @@ export function isInvoiceNumberCollision(error: unknown): boolean {
   if (!isDuplicateKeyError(error)) return false;
   const keyPattern = (error as { keyPattern?: Record<string, unknown> }).keyPattern;
   return !keyPattern || "invoiceNumber" in keyPattern;
+}
+
+/**
+ * The owner a caretaker's or custodian's new record belongs to. Staff on one
+ * owner's team: that owner, as before. An agent on several owners' teams
+ * (decision 2026-12-10): the owner of the property it is about, which must be
+ * one of theirs; `null` when there is no property to tell (the route asks the
+ * person to choose one) or the property is not theirs.
+ */
+export async function staffOwnerFor(
+  actor: { role: Role; managedByOwnerId: string; managedOwnerIds: string[] },
+  propertyId: string,
+): Promise<string | null> {
+  if (actor.role !== "caretaker" || actor.managedOwnerIds.length <= 1) {
+    return actor.managedByOwnerId;
+  }
+  if (!propertyId) return null;
+  await connectToDatabase();
+  const property = (await Property.findById(propertyId).select("ownerId").lean()) as {
+    ownerId?: string;
+  } | null;
+  const ownerId = String(property?.ownerId ?? "");
+  return actor.managedOwnerIds.includes(ownerId) ? ownerId : null;
 }

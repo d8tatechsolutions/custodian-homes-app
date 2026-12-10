@@ -53,6 +53,8 @@ export interface RequestAuthContext {
   assignmentScope(accessRole: StaffAccessRole, action: Action): Promise<StaffAssignmentScope>;
   /** Managing owner derived from the principal's active assignments. */
   managedOwnerId(): Promise<string>;
+  /** Every owner of the properties the principal holds an active assignment on. */
+  managedOwnerIds(): Promise<string[]>;
   /** Tenant rows bound to the user (tenant role). */
   tenantRows(): Promise<TenantBindingRow[]>;
 }
@@ -84,6 +86,7 @@ function emptyContext(auth: AuthUser | null): RequestAuthContext {
     assignments: async () => [],
     assignmentScope: async () => ({ ...EMPTY_SCOPE }),
     managedOwnerId: async () => "",
+    managedOwnerIds: async () => [],
     tenantRows: async () => [],
   };
 }
@@ -101,6 +104,7 @@ async function loadRequestContext(request: NextRequest): Promise<RequestAuthCont
   const userId = String(user._id);
   let assignmentsPromise: Promise<AssignmentLike[]> | null = null;
   let managedOwnerPromise: Promise<string> | null = null;
+  let managedOwnersPromise: Promise<string[]> | null = null;
   let tenantRowsPromise: Promise<TenantBindingRow[]> | null = null;
   const scopeCache = new Map<string, Promise<StaffAssignmentScope>>();
 
@@ -131,6 +135,10 @@ async function loadRequestContext(request: NextRequest): Promise<RequestAuthCont
     managedOwnerId: () => {
       managedOwnerPromise ??= assignments().then(deriveManagedOwnerId);
       return managedOwnerPromise;
+    },
+    managedOwnerIds: () => {
+      managedOwnersPromise ??= assignments().then(deriveManagedOwnerIds);
+      return managedOwnersPromise;
     },
     tenantRows: () => {
       tenantRowsPromise ??= (async () => {
@@ -213,6 +221,19 @@ export async function deriveAssignmentScope(
  * Managing owner from the principal's active assignments (any access role,
  * no action/window filter — mirrors the legacy `getManagedOwnerId` query).
  */
+/**
+ * Every owner of the properties in the principal's active assignments. An agent
+ * on several owners' teams (decision 2026-12-10) has more than one.
+ */
+export async function deriveManagedOwnerIds(assignments: AssignmentLike[]): Promise<string[]> {
+  const propertyIds = [...new Set(assignments.map((assignment) => String(assignment.propertyId)))];
+  if (propertyIds.length === 0) return [];
+  const properties = await Property.find({ _id: { $in: propertyIds } })
+    .select("ownerId")
+    .lean();
+  return [...new Set(properties.map((property) => String(property.ownerId ?? "")).filter(Boolean))];
+}
+
 export async function deriveManagedOwnerId(assignments: AssignmentLike[]): Promise<string> {
   const propertyIds = [...new Set(assignments.map((assignment) => String(assignment.propertyId)))];
   if (propertyIds.length === 0) return "";

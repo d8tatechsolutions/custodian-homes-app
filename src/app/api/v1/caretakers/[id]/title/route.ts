@@ -7,7 +7,7 @@ import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
 import { getAdminAssignmentScope } from "@/lib/permissions";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
-import { getTeamOwnerId } from "@/lib/team-membership";
+import { getTeamOwnerIds } from "@/lib/team-privileges";
 import { Property } from "@/models/Property";
 import { User } from "@/models/User";
 
@@ -17,7 +17,8 @@ const input = z.object({ agent: z.boolean() });
  * Marks a caretaker as the owner's managing agent (shown as "Agent"
  * everywhere) or back to caretaker. Label only — permissions are unchanged.
  * Allowed for the owner the caretaker works for (or an admin delegated on
- * that owner's properties) and the system-admin.
+ * that owner's properties) and the system-admin. An agent on several owners'
+ * teams (decision 2026-12-10) keeps the title until they are on one team.
  */
 export async function PUT(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const limit = await rateLimit(request, { windowMs: 60_000, limit: 20 });
@@ -48,10 +49,10 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     return NextResponse.json({ error: "Only caretakers can be marked as agents" }, { status: 400 });
   }
 
+  const teamOwners = await getTeamOwnerIds(id);
   if (actor.role === "admin") {
-    const managedBy = await getTeamOwnerId(id);
-    let allowed = managedBy === auth.userId;
-    if (!allowed && managedBy) {
+    let allowed = teamOwners.includes(auth.userId);
+    if (!allowed && teamOwners.length > 0) {
       const scope = await getAdminAssignmentScope(auth.userId, "property:read" as never);
       const owners = scope.assignedPropertyIds.length
         ? ((await Property.find({ _id: { $in: scope.assignedPropertyIds } })
@@ -60,9 +61,19 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
             ownerId?: string;
           }[])
         : [];
-      allowed = owners.some((p) => String(p.ownerId) === managedBy);
+      allowed = owners.some((p) => teamOwners.includes(String(p.ownerId)));
     }
     if (!allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  if (!parsed.data.agent && teamOwners.length > 1) {
+    return NextResponse.json(
+      {
+        error:
+          "This agent works on several owners' teams, so they stay an agent until they are on one team.",
+      },
+      { status: 409 },
+    );
   }
 
   const staffTitle = parsed.data.agent ? "agent" : "";

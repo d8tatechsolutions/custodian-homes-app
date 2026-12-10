@@ -365,6 +365,8 @@ export interface TenantScope {
   userId: string;
   role: Role;
   managedByOwnerId: string;
+  /** Every owner of the staff member's assigned properties (an agent may work for several). */
+  managedOwnerIds: string[];
   assignedPropertyIds?: string[];
   propertyScopeIds?: string[];
   assignedUnitIds?: string[];
@@ -474,6 +476,8 @@ export async function getTenantScope(
   const userId = String(user._id);
   const managedByOwnerId =
     user.role === "custodian" || user.role === "caretaker" ? await ctx.managedOwnerId() : "";
+  const managedOwnerIds =
+    user.role === "custodian" || user.role === "caretaker" ? await ctx.managedOwnerIds() : [];
 
   if (user.role === "admin") {
     const { hasAssignments, ...assignmentScope } = await ctx.assignmentScope("admin", action);
@@ -508,6 +512,7 @@ export async function getTenantScope(
       userId,
       role: user.role,
       managedByOwnerId,
+      managedOwnerIds,
       ...assignmentScope,
     };
   }
@@ -525,12 +530,20 @@ export async function getTenantScope(
       userId,
       role: user.role,
       managedByOwnerId,
+      managedOwnerIds,
       ...staffScope,
       staffAssignmentBacked: true,
     };
   }
   if (user.role === "system-admin") {
-    return { filter: {}, leaseFilter: {}, userId, role: user.role, managedByOwnerId };
+    return {
+      filter: {},
+      leaseFilter: {},
+      userId,
+      role: user.role,
+      managedByOwnerId,
+      managedOwnerIds,
+    };
   }
 
   return NextResponse.json({ error: "Forbidden" }, { status: 403 });

@@ -42,7 +42,10 @@ export function taskScopeFilter(actor: DashboardActor): Record<string, unknown> 
       return actor.managedByOwnerId ? { ownerId: actor.managedByOwnerId } : null;
     case "caretaker":
       return actor.assignedPropertyIds.length > 0
-        ? { ownerId: actor.managedByOwnerId, propertyId: { $in: actor.assignedPropertyIds } }
+        ? {
+            ownerId: { $in: actor.managedOwnerIds },
+            propertyId: { $in: actor.assignedPropertyIds },
+          }
         : null;
     default:
       return null;

@@ -1,6 +1,11 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { propertyTitleMap, readJsonBody, resolveDashboardActor } from "@/app/api/v1/_helpers";
+import {
+  propertyTitleMap,
+  readJsonBody,
+  resolveDashboardActor,
+  staffOwnerFor,
+} from "@/app/api/v1/_helpers";
 import { serializeDocument } from "@/lib/documents";
 import { connectToDatabase } from "@/lib/mongoose";
 import { buildPaginationResult, parsePagination } from "@/lib/pagination";
@@ -40,7 +45,8 @@ export async function GET(request: NextRequest) {
   } else if (actor.role === "custodian") {
     filter.ownerId = actor.managedByOwnerId;
   } else if (actor.role === "caretaker") {
-    filter.ownerId = actor.managedByOwnerId;
+    // Every owner of the assigned properties: an agent may work for several.
+    filter.ownerId = { $in: actor.managedOwnerIds };
     filter.propertyId = { $in: actor.assignedPropertyIds };
   } else if (actor.role === "admin") {
     const scopes: Record<string, unknown>[] = [];
@@ -120,10 +126,24 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const portfolioOwnerId =
+  let ownerPropertyId = propertyId;
+  if (!ownerPropertyId && tenantId && actor.role === "caretaker") {
+    const tenantRow = (await Tenant.findById(tenantId).select("propertyId").lean()) as {
+      propertyId?: string;
+    } | null;
+    ownerPropertyId = tenantRow?.propertyId ?? "";
+  }
+  const staffOwner =
     actor.role === "caretaker" || actor.role === "custodian"
-      ? actor.managedByOwnerId
+      ? await staffOwnerFor(actor, ownerPropertyId)
       : actor.userId;
+  if (staffOwner === null) {
+    return NextResponse.json(
+      { error: "Choose a property so the document goes to the right owner." },
+      { status: 400 },
+    );
+  }
+  const portfolioOwnerId = staffOwner;
 
   if (actor.role === "caretaker" && propertyId && !actor.assignedPropertyIds.includes(propertyId)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });

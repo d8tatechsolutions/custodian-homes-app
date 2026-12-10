@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { authenticateSession } from "@/lib/auth-scope";
-import { getAssignedPropertyIds, getManagedOwnerId } from "@/lib/managed-owner";
+import { getAssignedPropertyIds, getManagedOwnerId, getManagedOwnerIds } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
 import { Invoice } from "@/models/Invoice";
 import { Property } from "@/models/Property";
@@ -49,6 +49,9 @@ export async function GET(request: NextRequest) {
   // Owner-scope used by owner/custodian; caretaker is further limited to
   // assigned properties.
   let scopeOwnerId: string | null = null;
+  // A caretaker's owners: every owner of their assigned properties (an agent may
+  // work for several, decision 2026-12-10).
+  let scopeOwnerIds: string[] | null = null;
   let assignedPropertyIds: string[] | null = null;
 
   if (role === "admin") {
@@ -58,9 +61,12 @@ export async function GET(request: NextRequest) {
     if (!managedOwnerId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     scopeOwnerId = managedOwnerId;
   } else if (role === "caretaker") {
-    const managedOwnerId = await getManagedOwnerId(String(user._id));
-    if (!managedOwnerId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    scopeOwnerId = managedOwnerId;
+    const managedOwnerIds = await getManagedOwnerIds(String(user._id));
+    if (managedOwnerIds.length === 0) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    scopeOwnerId = managedOwnerIds[0] as string;
+    scopeOwnerIds = managedOwnerIds;
     assignedPropertyIds = await getAssignedPropertyIds(String(user._id), "caretaker");
   } else if (role === "tenant") {
     const tenantDoc = await Tenant.findOne({ userId: String(user._id) })
@@ -94,7 +100,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const ownerFilter = scopeOwnerId ? { ownerId: scopeOwnerId } : {};
+  const ownerFilter = scopeOwnerIds
+    ? { ownerId: { $in: scopeOwnerIds } }
+    : scopeOwnerId
+      ? { ownerId: scopeOwnerId }
+      : {};
   const scriptFilter: Record<string, unknown> = { ...ownerFilter };
   if (assignedPropertyIds) scriptFilter.propertyId = { $in: assignedPropertyIds };
 

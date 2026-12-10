@@ -15,18 +15,28 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { useMyTeam } from "@/hooks/use-team";
+import { type MyTeamPlace, useMyTeam } from "@/hooks/use-team";
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 
-/** Settings card for caretakers, agents and custodians: whose team they're on, and Leave team. */
+/**
+ * Settings card for caretakers, agents and custodians: whose team they're on,
+ * and Leave team. An agent on several owners' teams (decision 2026-12-10) sees
+ * each team with its own Leave button; leaving one keeps the others.
+ */
 export function MyTeamCard() {
   const t = useT();
   const { team, loading, leave, leaving } = useMyTeam();
+  const teams: MyTeamPlace[] = team?.teams?.length
+    ? team.teams
+    : team
+      ? [{ id: "", name: team.ownerName, propertyIds: [] }]
+      : [];
+  const several = teams.length > 1;
 
-  const onLeave = async () => {
+  const onLeave = async (place: MyTeamPlace) => {
     try {
-      await leave();
+      await leave(several ? place.id : undefined);
       toast.success(t("You left the team"));
       // What you can see depends on the team: reload the dashboard.
       window.location.reload();
@@ -42,52 +52,71 @@ export function MyTeamCard() {
       <div className="mb-2 flex items-center gap-2">
         <Users className="h-4 w-4 text-primary" />
         <h2 className="font-display text-lg">
-          <T>{"Your team"}</T>
+          <T>{several ? "Your teams" : "Your team"}</T>
         </h2>
       </div>
       {loading ? (
         <p className="text-sm text-muted-foreground">
           <T>{"Loading…"}</T>
         </p>
-      ) : team ? (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted-foreground">
-            <T>{"You're on"}</T>{" "}
-            <span className="font-medium text-foreground">{team.ownerName}</span>
-            <T>{"'s team."}</T>
-          </p>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="outline" className="rounded-full" disabled={leaving}>
-                <LogOut className="mr-1 h-4 w-4" />
-                <T>{"Leave team"}</T>
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  <T>{"Leave"}</T> {team.ownerName}
-                  <T>{"'s team?"}</T>
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  <T>
-                    {
-                      "You lose access to all their properties at once, and your open tasks go back to their team. Your account stays active, so you can join another team later."
-                    }
-                  </T>
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>
-                  <T>{"Stay"}</T>
-                </AlertDialogCancel>
-                <AlertDialogAction onClick={() => void onLeave()}>
-                  <T>{"Leave team"}</T>
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
+      ) : teams.length > 0 ? (
+        <>
+          {several && (
+            <p className="mb-3 text-sm text-muted-foreground">
+              <T>
+                {
+                  "You work for several owners. Each owner decides what you may do on their properties."
+                }
+              </T>
+            </p>
+          )}
+          <ul className="divide-y divide-border">
+            {teams.map((place) => (
+              <li
+                key={place.id || place.name}
+                className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <p className="min-w-0 break-words text-sm text-muted-foreground">
+                  {t("You're on {name}'s team.", { name: place.name })}
+                </p>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="shrink-0 self-start rounded-full sm:self-auto"
+                      disabled={leaving}
+                    >
+                      <LogOut className="h-4 w-4" />
+                      <T>{"Leave team"}</T>
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>
+                        {t("Leave {name}'s team?", { name: place.name })}
+                      </AlertDialogTitle>
+                      <AlertDialogDescription>
+                        <T>
+                          {several
+                            ? "You lose access to their properties at once, and your open tasks there go back to their team. Your other teams stay as they are."
+                            : "You lose access to all their properties at once, and your open tasks go back to their team. Your account stays active, so you can join another team later."}
+                        </T>
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>
+                        <T>{"Stay"}</T>
+                      </AlertDialogCancel>
+                      <AlertDialogAction onClick={() => void onLeave(place)}>
+                        <T>{"Leave team"}</T>
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
         <p className="text-sm text-muted-foreground">
           <T>

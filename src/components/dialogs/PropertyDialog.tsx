@@ -45,6 +45,7 @@ import {
 } from "@/hooks/use-properties";
 import { usePropertyTypes } from "@/hooks/use-property-types";
 import { PURPOSE_LABELS, UNIT_PURPOSES, type UnitPurpose } from "@/lib/domain-enums";
+import { HOME_COUNTRIES, HOME_COUNTRY_CODES, homeCountryCode } from "@/lib/home-countries";
 import { useT } from "@/lib/i18n/client";
 import { mergeImageUrls } from "@/lib/images";
 import { propertyTypeLabel } from "@/lib/property-types";
@@ -57,7 +58,7 @@ const formSchema = z.object({
   title: z.string().trim().min(1, "Title is required"),
   type: z.string().trim().min(1, "Type is required"),
   location: z.string().trim().min(1, "Location is required"),
-  country: z.enum(["KE", "SO"]),
+  country: z.enum(HOME_COUNTRY_CODES),
   price: z.number().positive("Price must be greater than 0"),
   description: z.string(),
   images: z.string(),
@@ -83,6 +84,11 @@ interface PropertyDialogProps {
   property?: Property | null;
   allowCaretakerIds?: boolean;
   systemAdmin?: boolean;
+  /**
+   * An agent on several owners' teams (decision 2026-12-10) chooses whose
+   * property they are adding; only owners who let them add properties.
+   */
+  ownerChoices?: { id: string; name: string }[];
   onSuccess?: () => void;
 }
 
@@ -99,6 +105,7 @@ export const PropertyDialog = ({
   property = null,
   allowCaretakerIds = true,
   systemAdmin = false,
+  ownerChoices,
   onSuccess,
 }: PropertyDialogProps) => {
   const t = useT();
@@ -135,7 +142,7 @@ export const PropertyDialog = ({
       title: property?.title ?? "",
       type: property?.type ?? "apartment",
       location: property?.location ?? "",
-      country: property?.country === "SO" ? "SO" : "KE",
+      country: homeCountryCode(property?.country),
       price: property?.price ?? 0,
       description: property?.description ?? "",
       images: (property?.images ?? []).join("\n"),
@@ -164,6 +171,7 @@ export const PropertyDialog = ({
     watch,
     setValue,
     setError,
+    clearErrors,
     getValues,
     formState: { errors },
   } = useForm<FormValues>({
@@ -172,6 +180,7 @@ export const PropertyDialog = ({
   });
 
   const targetOwnerId = watch("targetOwnerId");
+  const chooseOwner = !systemAdmin && mode === "create" && (ownerChoices?.length ?? 0) > 1;
   // A property manager editing an owner's property also sees that owner's team.
   const managedOwnerId =
     !systemAdmin && mode === "edit" && property?.ownerId && user?.role === "admin"
@@ -248,6 +257,10 @@ export const PropertyDialog = ({
       setError("targetOwnerId", { message: "Property owner id is required" });
       return;
     }
+    if (chooseOwner && !values.targetOwnerId) {
+      setError("targetOwnerId", { message: t("Choose the owner this property belongs to.") });
+      return;
+    }
 
     const structureIssues = mode === "create" && blocks.length > 0 ? validateBlocks(blocks) : [];
     if (structureIssues.length > 0) {
@@ -279,6 +292,10 @@ export const PropertyDialog = ({
     }
     if (mode === "edit") payload.status = values.status;
     if (systemAdmin && mode === "create") payload.targetOwnerId = values.targetOwnerId.trim();
+    if (!systemAdmin && mode === "create" && ownerChoices && ownerChoices.length > 0) {
+      // One owner to choose from: theirs without asking.
+      payload.targetOwnerId = chooseOwner ? values.targetOwnerId : (ownerChoices[0]?.id ?? "");
+    }
     if (mode === "create" && blocks.length > 0) payload.blocks = blocks;
 
     try {
@@ -407,21 +424,25 @@ export const PropertyDialog = ({
                 <p className="text-xs text-destructive">{t(errors.location.message ?? "")}</p>
               )}
             </div>
-            {/* Kenya or Somalia only for now (launch countries, decision 2026-12-10). */}
             <div className="space-y-2">
               <Label htmlFor="property-country">
                 <T>{"Country"}</T>
               </Label>
               <Select
                 value={watch("country")}
-                onValueChange={(v) => setValue("country", v as "KE" | "SO", { shouldDirty: true })}
+                onValueChange={(v) =>
+                  setValue("country", homeCountryCode(v), { shouldDirty: true })
+                }
               >
                 <SelectTrigger id="property-country">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="KE">{t("Kenya")}</SelectItem>
-                  <SelectItem value="SO">{t("Somalia")}</SelectItem>
+                  {HOME_COUNTRIES.map((country) => (
+                    <SelectItem key={country.code} value={country.code}>
+                      {t(country.name)}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -652,6 +673,38 @@ export const PropertyDialog = ({
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+          )}
+
+          {chooseOwner && (
+            <div className="space-y-2">
+              <Label htmlFor="property-owner-choice">
+                <T>{"Owner"}</T>
+              </Label>
+              <Select
+                value={targetOwnerId}
+                onValueChange={(value) => {
+                  setValue("targetOwnerId", value);
+                  clearErrors("targetOwnerId");
+                }}
+              >
+                <SelectTrigger id="property-owner-choice">
+                  <SelectValue placeholder={t("Choose the owner")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {(ownerChoices ?? []).map((owner) => (
+                    <SelectItem key={owner.id} value={owner.id}>
+                      {owner.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.targetOwnerId && (
+                <p className="text-xs text-destructive">{errors.targetOwnerId.message}</p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                <T>{"The property is added to this owner's portfolio."}</T>
+              </p>
             </div>
           )}
 

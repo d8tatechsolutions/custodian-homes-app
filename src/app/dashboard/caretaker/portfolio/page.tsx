@@ -26,12 +26,14 @@ import { T } from "@/components/i18n/T";
 import { PropertyCover } from "@/components/property/PropertyCover";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
+import { ALL_OWNERS, matchesOwner, OwnerFilter, OwnerTag } from "@/components/team/TeamOwners";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useCaretakerNav } from "@/hooks/use-caretaker-nav";
 import { useOpenedOnce } from "@/hooks/use-opened-once";
 import { type Property, useProperties } from "@/hooks/use-properties";
+import { useTeamOwners } from "@/hooks/use-team";
 import { useUnitSummary } from "@/hooks/use-unit-summary";
 import { formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
@@ -63,12 +65,23 @@ const CaretakerPortfolioPage = () => {
   const deleteMounted = useOpenedOnce(deleting !== null);
 
   const selfId = user?.id ?? "";
-  const canCreate = user?.privileges?.includes("create_property") ?? false;
+  // An agent on several owners' teams (decision 2026-12-10): every owner's
+  // properties together, labelled, with a filter by owner.
+  const owners = useTeamOwners(user?.role === "caretaker");
+  const [ownerFilter, setOwnerFilter] = useState(ALL_OWNERS);
+  const createOwners = owners.teams.filter((team) =>
+    (team.privileges ?? []).includes("create_property"),
+  );
+  const canCreate = owners.several
+    ? createOwners.length > 0
+    : (user?.privileges?.includes("create_property") ?? false);
   const canEdit = user?.privileges?.includes("edit_property") ?? false;
   const canDelete = user?.privileges?.includes("delete_assigned_property") ?? false;
 
   const mine = properties.filter((p) => (p.caretakerIds ?? []).includes(selfId));
-  const visibleProperties = mine.filter((p) => matchesQuery(query, p.title, p.location));
+  const visibleProperties = mine.filter(
+    (p) => matchesQuery(query, p.title, p.location) && matchesOwner(owners, ownerFilter, p._id),
+  );
 
   // Exact unit counts (decision 2026-11-30), over the properties on this page.
   const units = useUnitSummary();
@@ -89,7 +102,9 @@ const CaretakerPortfolioPage = () => {
   const unitHint = units.loading ? undefined : t("of {total} units", { total: unitTotals.total });
 
   const handleEdit = (property: Property) => {
-    const ownerApproved = property.ownerId === (user?.managedByOwnerId ?? "");
+    const ownerApproved = owners.several
+      ? owners.ownerOf(property._id) !== null
+      : property.ownerId === (user?.managedByOwnerId ?? "");
     if (!ownerApproved) {
       toast.error(t("You can only edit properties owned by the landlord you manage for."));
       return;
@@ -98,7 +113,9 @@ const CaretakerPortfolioPage = () => {
   };
 
   const handleDelete = (property: Property) => {
-    const ownerApproved = property.ownerId === (user?.managedByOwnerId ?? "");
+    const ownerApproved = owners.several
+      ? owners.ownerOf(property._id) !== null
+      : property.ownerId === (user?.managedByOwnerId ?? "");
     if (!ownerApproved) {
       toast.error(t("You can only delete properties owned by the landlord you manage for."));
       return;
@@ -146,6 +163,7 @@ const CaretakerPortfolioPage = () => {
           placeholder={t("Search properties…")}
           className="w-full sm:w-64"
         />
+        <OwnerFilter owners={owners} value={ownerFilter} onChange={setOwnerFilter} />
         {canCreate && (
           <Button className="rounded-full" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
@@ -218,6 +236,7 @@ const CaretakerPortfolioPage = () => {
                           <MapPin className="h-3.5 w-3.5" />
                           {p.location}
                         </p>
+                        <OwnerTag owners={owners} propertyId={p._id} className="mt-2" />
                         {(units.byProperty[p._id]?.total ?? 0) > 0 && (
                           <p className="mt-2 text-xs text-muted-foreground">
                             <span className="font-medium text-foreground">
@@ -299,6 +318,7 @@ const CaretakerPortfolioPage = () => {
           onOpenChange={setCreateOpen}
           mode="create"
           allowCaretakerIds={false}
+          ownerChoices={owners.several ? createOwners : undefined}
           onSuccess={refetch}
         />
       )}

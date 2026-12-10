@@ -4,7 +4,7 @@ import { readJsonBody } from "@/app/api/v1/_helpers";
 import { bindApplicationAttribution } from "@/lib/attributions";
 import { authenticateSession } from "@/lib/auth-scope";
 import { notifyBrokerApplication } from "@/lib/broker-notify";
-import { getAssignedPropertyIds, getManagedOwnerId } from "@/lib/managed-owner";
+import { getAssignedPropertyIds, getManagedOwnerId, getManagedOwnerIds } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
 import { buildPaginationResult, parsePagination } from "@/lib/pagination";
 import { getAdminAssignmentScope } from "@/lib/permissions";
@@ -39,9 +39,12 @@ export async function GET(request: NextRequest) {
     if (!managedOwnerId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     filter.ownerId = managedOwnerId;
   } else if (role === "caretaker") {
-    const managedOwnerId = await getManagedOwnerId(String(user._id));
-    if (!managedOwnerId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    filter.ownerId = managedOwnerId;
+    // Every owner of the assigned properties: an agent may work for several.
+    const managedOwnerIds = await getManagedOwnerIds(String(user._id));
+    if (managedOwnerIds.length === 0) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    filter.ownerId = { $in: managedOwnerIds };
     filter.propertyId = {
       $in: await getAssignedPropertyIds(String(user._id), "caretaker"),
     };

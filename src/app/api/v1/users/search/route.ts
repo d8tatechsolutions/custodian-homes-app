@@ -5,6 +5,7 @@ import { connectToDatabase } from "@/lib/mongoose";
 import { getAdminAssignmentScope } from "@/lib/permissions";
 import { rateLimit } from "@/lib/rate-limit";
 import { getTeamOwnerId } from "@/lib/team-membership";
+import { getTeamOwnerIds, maySeveralTeams } from "@/lib/team-privileges";
 import { resolveUserByContact } from "@/lib/user-identity";
 import { Property } from "@/models/Property";
 import { User } from "@/models/User";
@@ -133,7 +134,18 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ data });
   }
 
-  const foundManagedOwnerId = found ? await getTeamOwnerId(String(found._id)) : "";
+  // Agents may be on several owners' teams (decision 2026-12-10); others one.
+  const foundOwners = found ? await getTeamOwnerIds(String(found._id)) : [];
+  const foundAccount = found
+    ? await User.findById(String(found._id))
+        .select("role staffTitle")
+        .lean<{ role?: string; staffTitle?: string } | null>()
+    : null;
+  const onThisTeam = Boolean(portfolioOwnerId && foundOwners.includes(portfolioOwnerId));
+  const onAnotherTeam =
+    Boolean(portfolioOwnerId) &&
+    foundOwners.some((owner) => owner !== portfolioOwnerId) &&
+    !(requestedRole === "caretaker" && maySeveralTeams(foundAccount));
   const foundActive = Boolean(found && found.isActive !== false && found.isVerified !== false);
 
   const data = found
@@ -151,18 +163,14 @@ export async function GET(request: NextRequest) {
                   found.role === requestedRole &&
                   // One owner's team at a time; already on this team needs no request
                   // (an invitee who never activated can still get a fresh link).
-                  (!portfolioOwnerId ||
-                    !foundManagedOwnerId ||
-                    (foundManagedOwnerId === portfolioOwnerId && !foundActive)) &&
+                  (!portfolioOwnerId || (onThisTeam ? !foundActive : !onAnotherTeam)) &&
                   (foundActive || Boolean(email)),
                 linkReason:
                   found.role !== requestedRole
                     ? "This contact is already registered to a different role."
-                    : portfolioOwnerId && foundManagedOwnerId === portfolioOwnerId && foundActive
+                    : onThisTeam && foundActive
                       ? "This person is already on your team."
-                      : portfolioOwnerId &&
-                          foundManagedOwnerId &&
-                          foundManagedOwnerId !== portfolioOwnerId
+                      : !onThisTeam && onAnotherTeam
                         ? "This person already works on another owner's team, so they can't join yours."
                         : (found.isActive === false || found.isVerified === false) && !email
                           ? "An email address is required to reactivate this account."
