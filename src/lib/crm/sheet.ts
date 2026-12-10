@@ -124,7 +124,11 @@ export function readXlsx(buffer: Buffer): string[][] {
   // The first sheet in the workbook's order.
   const workbook = files.get("xl/workbook.xml")?.toString("utf8") ?? "";
   const rels = files.get("xl/_rels/workbook.xml.rels")?.toString("utf8") ?? "";
-  const firstId = /<sheet [^>]*r:id="([^"]+)"/.exec(workbook)?.[1];
+  // The id comes from the uploaded file: escape it before it goes into a pattern.
+  const firstId = /<sheet [^>]*r:id="([^"]+)"/
+    .exec(workbook)?.[1]
+    ?.slice(0, 40)
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const target = firstId
     ? (new RegExp(`<Relationship [^>]*Id="${firstId}"[^>]*Target="([^"]+)"`).exec(rels)?.[1] ??
       new RegExp(`<Relationship [^>]*Target="([^"]+)"[^>]*Id="${firstId}"`).exec(rels)?.[1])
