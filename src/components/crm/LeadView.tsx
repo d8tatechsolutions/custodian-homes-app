@@ -121,7 +121,7 @@ export function LeadView({ id }: { id?: string }) {
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Section title="Where it stands">
           <div className="space-y-3">
             <Field label="Stage">

@@ -74,7 +74,7 @@ export function MoneyView() {
         <StatCard label={t("Overdue")} value={money(o.totals.overdue)} icon={AlertTriangle} />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Section title="Arrears by age">
           <ul className="space-y-2 text-sm">
             {AGING.map(([key, label]) => (
@@ -97,7 +97,7 @@ export function MoneyView() {
         </Section>
         <Section title="Cashflow" description="Expected instalments and money received, by month.">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[20rem] text-sm">
+            <table className="w-full text-xs sm:text-sm">
               <thead className="text-left text-xs text-muted-foreground">
                 <tr>
                   <th className="py-1 pr-3 font-medium">{t("Month")}</th>
@@ -109,8 +109,10 @@ export function MoneyView() {
                 {o.cashflow.map((row) => (
                   <tr key={row.month} className="border-t border-border">
                     <td className="py-1.5 pr-3">{monthName(row.month)}</td>
-                    <td className="py-1.5 pr-3 text-right">{money(row.expected)}</td>
-                    <td className="py-1.5 text-right">{money(row.received)}</td>
+                    <td className="whitespace-nowrap py-1.5 pr-3 text-right">
+                      {money(row.expected)}
+                    </td>
+                    <td className="whitespace-nowrap py-1.5 text-right">{money(row.received)}</td>
                   </tr>
                 ))}
               </tbody>

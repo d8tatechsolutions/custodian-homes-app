@@ -56,12 +56,16 @@ function what(a: Approval, t: ReturnType<typeof useT>): string {
   switch (a.kind) {
     case "discount":
       return t("{percent}% off", { percent: n(p.discountPercent) });
-    case "price_change":
-      return t("{count} unit prices", { count: Array.isArray(p.prices) ? p.prices.length : 0 });
+    case "price_change": {
+      const count = Array.isArray(p.prices) ? p.prices.length : 0;
+      return count === 1 ? t("1 unit price") : t("{count} unit prices", { count });
+    }
     case "cancellation":
       return t("Refund {amount}", { amount: money(n(p.refundDue)) });
-    case "schedule_revision":
-      return t("{count} instalments", { count: Array.isArray(p.rows) ? p.rows.length : 0 });
+    case "schedule_revision": {
+      const count = Array.isArray(p.rows) ? p.rows.length : 0;
+      return count === 1 ? t("1 instalment") : t("{count} instalments", { count });
+    }
     case "credit_note":
     case "refund":
     case "commission_payout":

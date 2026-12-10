@@ -52,7 +52,11 @@ export function ReportsView() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatCard label={t("New leads")} value={r.funnel[0]?.count ?? 0} icon={Users} />
+            <StatCard
+              label={t("New leads")}
+              value={r.funnel.reduce((sum, stage) => sum + stage.count, 0)}
+              icon={Users}
+            />
             <StatCard
               label={t("Bookings")}
               value={r.bookings.count}
@@ -69,12 +73,16 @@ export function ReportsView() {
               <StatCard
                 label={t("Collected")}
                 value={money(r.collections.received)}
-                hint={t("{count} receipts", { count: r.collections.receipts })}
+                hint={
+                  r.collections.receipts === 1
+                    ? t("1 receipt")
+                    : t("{count} receipts", { count: r.collections.receipts })
+                }
                 icon={Banknote}
               />
             )}
           </div>
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <Section title="Lead funnel">
               <ul className="space-y-2 text-sm">
                 {r.funnel.map((f) => (
@@ -103,7 +111,12 @@ export function ReportsView() {
                       )}
                     </span>
                     <span>
-                      {t("{leads} leads · {booked} booked", { leads: s.leads, booked: s.booked })}
+                      {s.leads === 1
+                        ? t("1 lead · {booked} booked", { booked: s.booked })
+                        : t("{leads} leads · {booked} booked", {
+                            leads: s.leads,
+                            booked: s.booked,
+                          })}
                     </span>
                   </li>
                 ))}
@@ -126,7 +139,9 @@ export function ReportsView() {
             </p>
             {r.bookings.cancelled > 0 && (
               <p className="mt-1 text-sm text-muted-foreground">
-                {t("{count} bookings cancelled in this period", { count: r.bookings.cancelled })}
+                {r.bookings.cancelled === 1
+                  ? t("1 booking cancelled in this period")
+                  : t("{count} bookings cancelled in this period", { count: r.bookings.cancelled })}
               </p>
             )}
           </Section>
@@ -134,43 +149,75 @@ export function ReportsView() {
             {r.people.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("Nothing in this period.")}</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[36rem] text-sm">
-                  <thead className="text-left text-xs text-muted-foreground">
-                    <tr>
-                      <th className="py-1 pr-3 font-medium">{t("Name")}</th>
-                      <th className="py-1 pr-3 text-right font-medium">{t("Leads")}</th>
-                      <th className="py-1 pr-3 text-right font-medium">{t("Site visits")}</th>
-                      <th className="py-1 pr-3 text-right font-medium">{t("Bookings")}</th>
-                      <th className="py-1 pr-3 text-right font-medium">{t("Sales")}</th>
-                      <th className="py-1 pr-3 text-right font-medium">{t("Value")}</th>
-                      {r.people.some((p) => p.commission !== null) && (
-                        <th className="py-1 text-right font-medium">{t("Commission")}</th>
-                      )}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {r.people.map((p) => (
-                      <tr key={p.userId} className="border-t border-border">
-                        <td className="py-1.5 pr-3">
-                          {p.name}
-                          <span className="block text-xs text-muted-foreground">
-                            {t(p.kind === "broker" ? "Broker" : "Sales agent")}
-                          </span>
-                        </td>
-                        <td className="py-1.5 pr-3 text-right">{p.leads}</td>
-                        <td className="py-1.5 pr-3 text-right">{p.siteVisits}</td>
-                        <td className="py-1.5 pr-3 text-right">{p.bookings}</td>
-                        <td className="py-1.5 pr-3 text-right">{p.sales}</td>
-                        <td className="py-1.5 pr-3 text-right">{money(p.value)}</td>
-                        {p.commission !== null && (
-                          <td className="py-1.5 text-right">{money(p.commission)}</td>
+              <>
+                {/* Phones: one card per person, every figure labelled. */}
+                <ul className="divide-y divide-border text-sm sm:hidden">
+                  {r.people.map((p) => (
+                    <li key={p.userId} className="py-2">
+                      <p className="font-medium">{p.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {t(p.kind === "broker" ? "Broker" : "Sales agent")}
+                      </p>
+                      <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5">
+                        {(
+                          [
+                            ["Leads", String(p.leads)],
+                            ["Site visits", String(p.siteVisits)],
+                            ["Bookings", String(p.bookings)],
+                            ["Sales", String(p.sales)],
+                            ["Value", money(p.value)],
+                            ...(p.commission !== null
+                              ? ([["Commission", money(p.commission)]] as const)
+                              : []),
+                          ] as const
+                        ).map(([label, value]) => (
+                          <div key={label} className="flex justify-between gap-2">
+                            <dt className="text-muted-foreground">{t(label)}</dt>
+                            <dd className="text-right">{value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </li>
+                  ))}
+                </ul>
+                <div className="hidden overflow-x-auto sm:block">
+                  <table className="w-full min-w-[36rem] text-sm">
+                    <thead className="text-left text-xs text-muted-foreground">
+                      <tr>
+                        <th className="py-1 pr-3 font-medium">{t("Name")}</th>
+                        <th className="py-1 pr-3 text-right font-medium">{t("Leads")}</th>
+                        <th className="py-1 pr-3 text-right font-medium">{t("Site visits")}</th>
+                        <th className="py-1 pr-3 text-right font-medium">{t("Bookings")}</th>
+                        <th className="py-1 pr-3 text-right font-medium">{t("Sales")}</th>
+                        <th className="py-1 pr-3 text-right font-medium">{t("Value")}</th>
+                        {r.people.some((p) => p.commission !== null) && (
+                          <th className="py-1 text-right font-medium">{t("Commission")}</th>
                         )}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {r.people.map((p) => (
+                        <tr key={p.userId} className="border-t border-border">
+                          <td className="py-1.5 pr-3">
+                            {p.name}
+                            <span className="block text-xs text-muted-foreground">
+                              {t(p.kind === "broker" ? "Broker" : "Sales agent")}
+                            </span>
+                          </td>
+                          <td className="py-1.5 pr-3 text-right">{p.leads}</td>
+                          <td className="py-1.5 pr-3 text-right">{p.siteVisits}</td>
+                          <td className="py-1.5 pr-3 text-right">{p.bookings}</td>
+                          <td className="py-1.5 pr-3 text-right">{p.sales}</td>
+                          <td className="py-1.5 pr-3 text-right">{money(p.value)}</td>
+                          {p.commission !== null && (
+                            <td className="py-1.5 text-right">{money(p.commission)}</td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </Section>
         </>

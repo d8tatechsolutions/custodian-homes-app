@@ -107,7 +107,7 @@ export function ProjectEnquiry({ code, broker }: { code: string; broker: string 
           <Field label="Email (optional)">
             <Input type="email" value={f.email} onChange={set("email")} autoComplete="email" />
           </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Home you want (optional)">
               <Input
                 value={f.unitType}

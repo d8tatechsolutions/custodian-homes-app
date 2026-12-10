@@ -265,7 +265,33 @@ export function BookingView({ id }: { id?: string }) {
             </>
           }
         >
-          <div className="overflow-x-auto">
+          {/* Phones: one row per line, so every amount shows without sideways scrolling. */}
+          <ul className="divide-y divide-border text-sm sm:hidden">
+            {d.statement.lines.map((line, i) => (
+              <li key={`${line.number}-${i}`} className="py-2">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="min-w-0">
+                    {t(RECEIPT_LABELS[line.kind] ?? line.kind)}
+                    {line.number ? ` ${line.number}` : ""}
+                    <span className="block text-xs text-muted-foreground">
+                      {day(line.date)}
+                      {line.text ? ` · ${t(line.text)}` : ""}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    {line.charge ? <span className="block">{money(line.charge)}</span> : null}
+                    {line.payment ? (
+                      <span className="block text-success">−{money(line.payment)}</span>
+                    ) : null}
+                    <span className="block text-xs text-muted-foreground">
+                      {t("Balance: {amount}", { amount: money(line.balance) })}
+                    </span>
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[36rem] text-sm">
               <thead className="text-left text-xs text-muted-foreground">
                 <tr>
@@ -363,9 +389,11 @@ export function BookingView({ id }: { id?: string }) {
         </ul>
         {d.scheduleRevisions.length > 0 && (
           <p className="mt-2 text-xs text-muted-foreground">
-            {t("Revised {count} times; earlier schedules are kept.", {
-              count: d.scheduleRevisions.length,
-            })}
+            {d.scheduleRevisions.length === 1
+              ? t("Revised once; the earlier schedule is kept.")
+              : t("Revised {count} times; earlier schedules are kept.", {
+                  count: d.scheduleRevisions.length,
+                })}
           </p>
         )}
       </Section>
@@ -937,7 +965,7 @@ function BookingDialogs({
             )
           }
         >
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Amount">
               <Input {...amountProps} value={f.amount} onChange={set("amount")} />
             </Field>
@@ -1053,7 +1081,7 @@ function BookingDialogs({
             )
           }
         >
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Amount">
               <Input {...amountProps} value={f.amount || f.refundDue} onChange={set("amount")} />
             </Field>
@@ -1362,7 +1390,7 @@ function BookingDialogs({
             />
             {photos.length > 0 && (
               <span className="text-xs text-muted-foreground">
-                {t("{count} photos", { count: photos.length })}
+                {photos.length === 1 ? t("1 photo") : t("{count} photos", { count: photos.length })}
               </span>
             )}
           </div>
@@ -1375,12 +1403,16 @@ function BookingDialogs({
           open
           title="Hand over keys"
           description={
-            open > 0
+            open === 1
               ? t(
-                  "{count} snags are not signed off. Give a reason to hand over anyway (the developer approves).",
-                  { count: open },
+                  "1 snag is not signed off. Give a reason to hand over anyway (the developer approves).",
                 )
-              : "All snags are signed off."
+              : open > 0
+                ? t(
+                    "{count} snags are not signed off. Give a reason to hand over anyway (the developer approves).",
+                    { count: open },
+                  )
+                : "All snags are signed off."
           }
           onClose={onClose}
           busy={busy}
@@ -1422,7 +1454,7 @@ function BookingDialogs({
             )
           }
         >
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Lender">
               <Input value={f.lender} onChange={set("lender")} />
             </Field>
