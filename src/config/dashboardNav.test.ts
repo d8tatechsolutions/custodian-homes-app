@@ -113,6 +113,8 @@ describe("broker navigation", () => {
       "/dashboard/broker/commissions",
       "/dashboard/broker/profile",
       "/dashboard/broker/history",
+      // Project sales (developer CRM, decision 2026-12-10).
+      "/dashboard/broker/crm",
     ]);
   });
 });
@@ -159,7 +161,8 @@ describe("nav grouping", () => {
   it("gathers each group once, in the same order for every role", () => {
     expect(groupNavItems(adminNav).map((g) => [g.id, g.label, g.items.length])).toEqual([
       ["overview", "Overview", 1],
-      ["properties", "Properties", 4],
+      // Includes Sales (developer accounts only, decision 2026-12-10).
+      ["properties", "Properties", 5],
       ["people", "People", 7],
       ["operations", "Operations", 6],
       ["finance", "Finance", 1],
@@ -225,7 +228,7 @@ describe("nav grouping", () => {
   it("groups broker messages under operations, commissions under finance and profile under account", () => {
     expect(groupNavItems(brokerNav).map((g) => [g.id, g.items.length])).toEqual([
       ["overview", 1],
-      ["listings", 2],
+      ["listings", 3],
       ["people", 2],
       ["operations", 1],
       ["finance", 1],

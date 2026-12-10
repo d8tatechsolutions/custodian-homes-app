@@ -1,4 +1,5 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
+import { SALES_PERMISSIONS } from "@/lib/crm/permissions";
 import { ACCOUNT_TYPES, type AccountType, ROLES, type Role } from "@/lib/roles";
 import { generateUserCode } from "@/lib/user-code";
 
@@ -24,7 +25,8 @@ export interface IUser {
   role: Role;
   privileges: string[];
   /** Display title for staff: a caretaker marked "agent" is shown as "Agent". */
-  staffTitle?: "" | "agent";
+  staffTitle?: "" | "agent" | "sales" | "front_desk" | "finance";
+  salesPermissions?: string[];
   /** Owner accounts only: an owner, a property manager or a developer. */
   accountType?: AccountType;
   /** ACC-4: when an unconfirmed, empty account was reminded it will be removed. */
@@ -65,6 +67,13 @@ export interface IUser {
   phone: string;
   whatsapp: string;
   nationalId: string;
+  identityCheck?: {
+    status: "none" | "started" | "in_review" | "verified" | "failed";
+    checkId: string;
+    documentType: string;
+    last4: string;
+    verifiedAt: Date | null;
+  };
   verificationToken?: string;
   verificationTokenExpiry?: Date;
   /** SHA-256 of the password-reset link token (separate from email verification). */
@@ -133,8 +142,15 @@ const userSchema = new Schema<IUser>(
       default: [],
     },
     // Caretakers who manage a property for its owner are shown as "Agent"
-    // (same permissions as a caretaker; label only).
-    staffTitle: { type: String, enum: ["", "agent"], default: "" },
+    // (same permissions as a caretaker; label only). On a developer's team a
+    // caretaker-role account may instead be a Sales agent, Front desk or Finance
+    // (CRM, decision 2026-12-10), with switchable sales permissions.
+    staffTitle: {
+      type: String,
+      enum: ["", "agent", "sales", "front_desk", "finance"],
+      default: "",
+    },
+    salesPermissions: { type: [String], enum: [...SALES_PERMISSIONS], default: [] },
     accountType: { type: String, enum: [...ACCOUNT_TYPES], default: "owner" },
     // ACC-4: reminder before an unconfirmed, empty account is removed.
     cleanupReminderAt: { type: Date, default: null },
@@ -214,6 +230,18 @@ const userSchema = new Schema<IUser>(
     // Government-issued identity number. Stored encrypted at rest (see
     // src/lib/crypto.ts); callers normalise it before encrypting. PII.
     nationalId: { type: String, trim: true, default: "" },
+    // Identity check (Didit, decision 2026-12-10): the result only, never the photos.
+    identityCheck: {
+      status: {
+        type: String,
+        enum: ["none", "started", "in_review", "verified", "failed"],
+        default: "none",
+      },
+      checkId: { type: String, default: "" },
+      documentType: { type: String, default: "" },
+      last4: { type: String, default: "" },
+      verifiedAt: { type: Date, default: null },
+    },
     verificationToken: { type: String },
     verificationTokenExpiry: { type: Date },
     resetPasswordToken: { type: String },

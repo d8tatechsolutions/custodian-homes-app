@@ -167,6 +167,36 @@ export function dailySteps(): CronStep[] {
       run: async (now) => runInstalmentReminders(now),
     },
     {
+      // CRM (decision 2026-12-10): buyers without an account get reminders by email.
+      name: "crm-client-reminders",
+      run: async (now) => (await import("@/lib/crm/money")).runClientReminders(now),
+    },
+    {
+      // CRM: the late penalty, only on projects where the developer switched it on.
+      name: "crm-late-penalties",
+      run: async (now) => (await import("@/lib/crm/money")).runLatePenalties(now),
+    },
+    {
+      // CRM: bookings past the agreement date are flagged (never cancelled).
+      name: "crm-agreement-flags",
+      run: async (now) => (await import("@/lib/crm/stock")).flagLateAgreements(now),
+    },
+    {
+      // CRM: leads nobody contacted within the project's alert hours.
+      name: "crm-lead-alerts",
+      run: async (now) => (await import("@/lib/crm/leads")).runLeadAlerts(now),
+    },
+    {
+      // CRM: defects past their fix time.
+      name: "crm-defect-alerts",
+      run: async (now) => (await import("@/lib/crm/aftercare")).runDefectAlerts(now),
+    },
+    {
+      // CRM: queued bulk email and SMS, one small batch per message.
+      name: "crm-bulk-messages",
+      run: async (now) => (await import("@/lib/crm/messages")).runBulkMessages(now, 15_000),
+    },
+    {
       // Photos of properties published before the automatic check: fingerprinted
       // a few each night so new listings are compared with them too.
       name: "index-published-photos",

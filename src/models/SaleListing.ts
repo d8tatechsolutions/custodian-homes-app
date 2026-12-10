@@ -53,6 +53,8 @@ const saleListingSchema = new Schema(
     title: { type: String, required: true, trim: true, maxlength: 160 },
     description: { type: String, trim: true, maxlength: 5000, default: "" },
     propertyType: { type: String, trim: true, maxlength: 60, default: "" },
+    /** Kenya or Somalia only for now (launch countries, decision 2026-12-10). */
+    country: { type: String, enum: ["KE", "SO"], default: "KE" },
     county: { type: String, trim: true, maxlength: 80, required: true },
     area: { type: String, trim: true, maxlength: 120, required: true },
     /** Asking price in KES. */

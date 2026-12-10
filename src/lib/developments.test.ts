@@ -16,6 +16,21 @@ vi.mock("@/models/SaleCommission", async () => {
   const { createModelStub } = await import("@/test/utils/model-mocks");
   return { SaleCommission: createModelStub() };
 });
+// The CRM side of a booking (client file, follow-ups, commission) has its own tests.
+vi.mock("@/lib/crm/hooks", () => ({
+  onBooked: vi.fn().mockResolvedValue(undefined),
+  onPayment: vi.fn().mockResolvedValue(undefined),
+  onSold: vi.fn().mockResolvedValue(undefined),
+  onCancelled: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock("@/lib/crm/clients", () => ({
+  clientForMember: vi.fn().mockResolvedValue({ _id: "c1" }),
+}));
+vi.mock("@/lib/crm/stock", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/crm/stock")>()),
+  afterBooking: vi.fn().mockResolvedValue(undefined),
+  cancelBooking: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock("@/models/Development", async () => {
   const { createModelStub } = await import("@/test/utils/model-mocks");
   return {
@@ -27,6 +42,7 @@ vi.mock("@/models/Development", async () => {
   };
 });
 
+import { onSold } from "@/lib/crm/hooks";
 import {
   acceptHandover,
   buildInstalments,
@@ -198,21 +214,16 @@ describe("payments and sale", () => {
     ).rejects.toThrow(/before the reservation/);
   });
 
-  it("selling records the broker's commission on the price", async () => {
+  it("selling hands commission to the sales system (one commission per sale)", async () => {
     Reservation.findOne.mockReturnValue(buildQuery(confirmed()));
     Development.findById.mockReturnValue(buildQuery({ name: "Skyline" }));
-    DevelopmentBroker.findOne.mockReturnValue(buildQuery({ commissionPercent: 3 }));
     await markSold({ id: "r1", developerId: "d1" });
-    expect(commission.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        saleListingId: "dev:r1",
-        ownerId: "d1",
-        brokerUserId: "br-1",
-        finalPrice: 1_000_000,
-        rateBps: 300,
-        amount: 30_000,
-      }),
+    expect(Reservation.updateOne).toHaveBeenCalledWith(
+      { _id: "r1", status: "confirmed" },
+      { $set: expect.objectContaining({ status: "sold" }) },
     );
+    expect(vi.mocked(onSold)).toHaveBeenCalledWith("r1");
+    expect(commission.create).not.toHaveBeenCalled();
   });
 });
 

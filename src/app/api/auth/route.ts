@@ -11,6 +11,12 @@ import {
   sendVerificationEmail,
 } from "@/lib/email";
 import { languageFromCookieHeader, preferredLanguage } from "@/lib/i18n";
+import {
+  COMING_SOON_CODE,
+  COMING_SOON_MESSAGE,
+  isBusinessChoice,
+  isLaunchPhone,
+} from "@/lib/launch-countries";
 import { hashLinkToken, storedLinkTokenMatch } from "@/lib/link-tokens";
 import { connectToDatabase } from "@/lib/mongoose";
 import { isValidMobile } from "@/lib/phone";
@@ -267,6 +273,14 @@ export async function POST(request: Request) {
     if (action === "signup") {
       const parsed = signUpSchema.safeParse(body);
       if (!parsed.success) return invalidInput(parsed.error);
+      // Business accounts open in Kenya and Somalia first (decision 2026-12-10);
+      // members sign up from anywhere.
+      if (isBusinessChoice(parsed.data.role) && !isLaunchPhone(parsed.data.phone)) {
+        return NextResponse.json(
+          { error: COMING_SOON_MESSAGE, code: COMING_SOON_CODE },
+          { status: 403 },
+        );
+      }
 
       await connectToDatabase();
       const email = parsed.data.email.trim().toLowerCase();

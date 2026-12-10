@@ -207,6 +207,48 @@ describe("POST /api/auth — signup merge", () => {
   });
 });
 
+describe("POST /api/auth — launch countries (decision 2026-12-10)", () => {
+  beforeEach(() => {
+    resetModelStubs();
+    resetAuthRateLimits();
+  });
+
+  const signup = (role: string, phone: string) =>
+    POST(
+      buildRequest("/api/auth", {
+        method: "POST",
+        body: {
+          action: "signup",
+          name: "TEST - Launch",
+          email: "launch@home.co",
+          password: "secret123",
+          role,
+          phone,
+        },
+      }),
+    );
+
+  it("refuses a business account with a number outside Kenya and Somalia", async () => {
+    for (const role of ["owner", "manager", "developer", "admin"]) {
+      const res = await signup(role, "+256712345678");
+      expect(res.status).toBe(403);
+      expect((await json(res)).code).toBe("coming_soon");
+    }
+    expect(user.create).not.toHaveBeenCalled();
+  });
+
+  it("opens business accounts for Kenyan and Somali numbers, and members anywhere", async () => {
+    user.findOne.mockResolvedValue(null);
+    user.create.mockImplementation(async (doc: Record<string, unknown>) => doc);
+    vi.mocked(isEmailConfigured).mockReturnValue(true);
+    vi.mocked(sendVerificationEmail).mockResolvedValue(true);
+    expect((await signup("developer", "+254712345678")).status).toBe(200);
+    expect((await signup("owner", "+252612345678")).status).toBe(200);
+    expect((await signup("member", "+256712345678")).status).toBe(200);
+    expect(user.create).toHaveBeenCalledTimes(3);
+  });
+});
+
 describe("POST /api/auth — verify-email", () => {
   beforeEach(() => {
     resetModelStubs();

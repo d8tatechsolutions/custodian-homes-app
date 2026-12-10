@@ -139,6 +139,7 @@ export interface Property {
   title: string;
   type: PropertyType;
   location: string;
+  country?: "KE" | "SO";
   price: number;
   description: string;
   images: string[];
@@ -172,6 +173,8 @@ export interface PropertyInput {
   title: string;
   type: PropertyType;
   location: string;
+  /** Kenya or Somalia (launch countries, decision 2026-12-10). */
+  country?: "KE" | "SO";
   price: number;
   description?: string;
   images?: string[];

@@ -9,12 +9,12 @@ import {
   Development,
   DevelopmentBroker,
   DevelopmentUnit,
+  type PaymentMethod,
   ProgressUpdate,
   Reservation,
 } from "@/models/Development";
 import { ManagementAssignment } from "@/models/ManagementAssignment";
 import { Property } from "@/models/Property";
-import { SaleCommission } from "@/models/SaleCommission";
 import { Tenant } from "@/models/Tenant";
 import { Unit } from "@/models/Unit";
 import { User } from "@/models/User";
@@ -54,6 +54,7 @@ interface DevelopmentRow {
   deposit: { kind: "fixed" | "percent"; value: number };
   plan: { instalments: number; everyMonths: number };
   handedOverTo?: string;
+  sales?: Record<string, never> | null;
 }
 
 interface ReservationRow {
@@ -230,7 +231,7 @@ export async function setPrices(
     await DevelopmentUnit.updateOne(
       { unitId },
       {
-        $set: { price: MONEY(price) },
+        $set: { price: MONEY(price), listPrice: MONEY(price) },
         $setOnInsert: {
           developmentId: id,
           propertyId: row.propertyId,
@@ -428,17 +429,27 @@ export async function confirmReservation(input: {
   if ((taken?.modifiedCount ?? 0) === 0) {
     throw new DevelopmentError("This home is no longer available.", 409);
   }
-  const { deposit, instalments } = buildInstalments(row.price, dev, new Date());
+  const now = new Date();
+  const { deposit, instalments } = buildInstalments(row.price, dev, now);
+  const { clientForMember } = await import("@/lib/crm/clients");
+  const { settingsOf, defaultSplits } = await import("@/lib/crm/stock");
   try {
+    const client = await clientForMember(row.developerId, row.buyerUserId);
+    const brokerUserId = input.brokerUserId ?? "";
     await Reservation.updateOne(
       { _id: row._id, status: "requested" },
       {
         $set: {
           status: "confirmed",
-          confirmedAt: new Date(),
+          confirmedAt: now,
           depositAmount: deposit,
-          instalments,
-          brokerUserId: input.brokerUserId ?? "",
+          instalments: instalments.map((i) => ({ ...i, label: i.number === 0 ? "Deposit" : "" })),
+          brokerUserId,
+          splits: defaultSplits("", brokerUserId),
+          clientId: String(client._id),
+          listPrice: row.price,
+          planType: "instalments",
+          agreementDueAt: new Date(now.getTime() + settingsOf(dev).agreementDays * DAY_MS),
         },
       },
     );
@@ -449,6 +460,9 @@ export async function confirmReservation(input: {
     );
     throw error;
   }
+
+  const { afterBooking } = await import("@/lib/crm/stock");
+  await afterBooking(String(row._id));
 
   // Other requests for the same home are declined, with a note (decision TEN-4 spirit).
   const others = (await Reservation.find({
@@ -514,26 +528,30 @@ export async function closeReservation(input: {
   if (row.status !== "requested" && row.status !== "confirmed") {
     throw new DevelopmentError("This reservation can't be changed now.", 409);
   }
-  const next = row.status === "requested" ? "declined" : "cancelled";
+  if (row.status === "confirmed") {
+    const { cancelBooking } = await import("@/lib/crm/stock");
+    await cancelBooking(input.developerId, {
+      id: input.id,
+      reason: input.reason,
+      byUserId: input.developerId,
+    });
+    return;
+  }
+  const next = "declined";
   const result = await Reservation.updateOne(
     { _id: row._id, status: row.status },
     { $set: { status: next, closedAt: new Date(), closeReason: input.reason } },
   );
   if ((result?.modifiedCount ?? 0) === 0)
     throw new DevelopmentError("This reservation can't be changed now.", 409);
-  if (row.status === "confirmed") {
-    await DevelopmentUnit.updateOne(
-      { unitId: row.unitId, reservationId: String(row._id) },
-      { $set: { saleStatus: "available", buyerUserId: "", reservationId: "" } },
-    );
-  }
   const home = await unitLabel(row.unitId);
+  if (!row.buyerUserId) return;
   await notifyUser(row.buyerUserId, {
     type: "development:reservation",
-    title: next === "declined" ? "Reservation not accepted" : "Reservation cancelled",
+    title: "Reservation not accepted",
     body: `${home}: ${input.reason}`,
     localize: (t) => ({
-      title: t(next === "declined" ? "Reservation not accepted" : "Reservation cancelled"),
+      title: t("Reservation not accepted"),
       body: `${home}: ${input.reason}`,
     }),
     data: { eventId: `${String(row._id)}:${next}`, reservationId: String(row._id) },
@@ -549,9 +567,12 @@ export async function recordInstalmentPayment(input: {
   number: number;
   amount: number;
   paidOn: Date;
-  method: "mpesa" | "bank" | "cash" | "other";
+  method: PaymentMethod;
   reference?: string;
-}): Promise<{ sold: boolean }> {
+  /** Who recorded it (finance staff); the developer when not given. */
+  recordedByUserId?: string;
+  receiptId?: string;
+}): Promise<{ paidInFull: boolean }> {
   const row = await loadReservation(input.id, input.developerId);
   if (row.status !== "confirmed")
     throw new DevelopmentError("Only a confirmed reservation takes payments.", 409);
@@ -583,7 +604,8 @@ export async function recordInstalmentPayment(input: {
           paidOn: input.paidOn,
           method: input.method,
           reference: input.reference ?? "",
-          recordedByUserId: input.developerId,
+          receiptId: input.receiptId ?? "",
+          recordedByUserId: input.recordedByUserId ?? input.developerId,
         },
       },
     },
@@ -593,22 +615,35 @@ export async function recordInstalmentPayment(input: {
   }
   const fresh = (await Reservation.findById(row._id).lean()) as ReservationRow;
   const owing = fresh.instalments.reduce((sum, i) => sum + Math.max(0, i.amount - i.paidAmount), 0);
-  if (owing <= 0.001) {
-    await markSold({ id: input.id, developerId: input.developerId });
-    return { sold: true };
+  // Fully paid is recorded; the unit is Sold only at the signed agreement (client decision).
+  const paidInFull = owing <= 0.001;
+  if (paidInFull) {
+    await Reservation.updateOne(
+      { _id: row._id, paidInFullAt: null },
+      { $set: { paidInFullAt: now } },
+    );
   }
-  return { sold: false };
+  const { onPayment } = await import("@/lib/crm/hooks");
+  await onPayment(String(row._id)).catch((error: unknown) => console.error("[crm] payment", error));
+  return { paidInFull };
 }
 
-/** Fully paid, or the developer marks it sold: the unit is sold; the broker's commission is owed. */
-export async function markSold(input: { id: string; developerId: string }): Promise<void> {
+/**
+ * The signed sale agreement is recorded: the unit is Sold (client decision
+ * 2026-12-10). Commission steps are earned by the CRM (lib/crm/commission).
+ */
+export async function markSold(input: {
+  id: string;
+  developerId: string;
+  signedOn?: Date;
+}): Promise<void> {
   const row = await loadReservation(input.id, input.developerId);
   if (row.status !== "confirmed")
     throw new DevelopmentError("Only a confirmed reservation can be sold.", 409);
   const now = new Date();
   const result = await Reservation.updateOne(
     { _id: row._id, status: "confirmed" },
-    { $set: { status: "sold", soldAt: now } },
+    { $set: { status: "sold", soldAt: now, agreementSignedAt: input.signedOn ?? now } },
   );
   if ((result?.modifiedCount ?? 0) === 0) return;
   await DevelopmentUnit.updateOne(
@@ -619,33 +654,9 @@ export async function markSold(input: { id: string; developerId: string }): Prom
     name?: string;
   } | null;
   const home = await unitLabel(row.unitId);
-  if (row.brokerUserId) {
-    const deal = (await DevelopmentBroker.findOne({
-      developmentId: row.developmentId,
-      brokerUserId: row.brokerUserId,
-    })
-      .sort({ createdAt: -1 })
-      .lean()) as { commissionPercent: number } | null;
-    if (deal) {
-      const rateBps = Math.round(deal.commissionPercent * 100);
-      try {
-        await SaleCommission.create({
-          // Namespaced: one commission per development reservation.
-          saleListingId: `dev:${String(row._id)}`,
-          ownerId: row.developerId,
-          brokerUserId: row.brokerUserId,
-          propertyId: row.propertyId,
-          unitId: row.unitId,
-          title: `${dev?.name ?? "Development"} · ${home}`,
-          finalPrice: row.price,
-          rateBps,
-          amount: MONEY((row.price * rateBps) / 10_000),
-        });
-      } catch (error) {
-        if (!isDuplicateKey(error)) throw error;
-      }
-    }
-  }
+  const { onSold } = await import("@/lib/crm/hooks");
+  await onSold(String(row._id)).catch((error: unknown) => console.error("[crm] sold", error));
+  if (!row.buyerUserId) return;
   await notifyUser(row.buyerUserId, {
     type: "development:reservation",
     title: "Your home is sold to you",
@@ -687,7 +698,7 @@ export async function addProgressUpdate(input: {
   })
     .select("buyerUserId")
     .lean()) as { buyerUserId: string }[];
-  const ids = [...new Set(buyers.map((b) => b.buyerUserId))];
+  const ids = [...new Set(buyers.map((b) => b.buyerUserId).filter(Boolean))];
   for (const buyerId of ids) {
     await notifyUser(buyerId, {
       type: "development:update",
@@ -946,6 +957,8 @@ export async function runInstalmentReminders(now: Date): Promise<{ sent: number 
   const today = Math.floor(now.getTime() / DAY_MS);
   let sent = 0;
   for (const row of rows) {
+    // Buyers without an account get reminders from the CRM (lib/crm/reminders).
+    if (!row.buyerUserId) continue;
     for (const instalment of row.instalments) {
       const left = MONEY(instalment.amount - instalment.paidAmount);
       if (left <= 0) continue;

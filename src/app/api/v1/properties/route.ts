@@ -87,6 +87,10 @@ const propertyInput = z.object({
   title: z.string().max(150).trim().min(1),
   type: z.string().trim().min(1).optional(),
   location: z.string().trim().min(1),
+  // Launch countries only (decision 2026-12-10).
+  country: z
+    .enum(["KE", "SO"], { message: "Properties can be in Kenya or Somalia for now" })
+    .optional(),
   price: z.coerce.number().nonnegative(),
   beds: z.coerce.number().int().nonnegative(),
   baths: z.coerce.number().int().nonnegative(),

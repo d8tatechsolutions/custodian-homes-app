@@ -41,6 +41,7 @@ export interface OwnedHome {
     title?: string;
     type?: string;
     location?: string;
+    country?: string;
     description?: string;
     images?: string[];
     amenities?: string[];
@@ -69,7 +70,7 @@ export async function loadOwnedHome(
     return NextResponse.json({ error: "Home not found" }, { status: 404 });
   }
   const property = (await Property.findOne({ _id: propertyId, ownerId, deletedAt: null })
-    .select("title type location description images amenities beds baths area")
+    .select("title type location country description images amenities beds baths area")
     .lean()) as OwnedHome["property"] | null;
   if (!property) return NextResponse.json({ error: "Home not found" }, { status: 404 });
   if (!unitId) return { property, unit: null };

@@ -18,6 +18,7 @@ export interface Country {
 /** Curated set — Kenya first so it is the default. Add more as needed. */
 export const COUNTRIES: Country[] = [
   { code: "KE", dial: "+254", name: "Kenya" },
+  { code: "SO", dial: "+252", name: "Somalia" },
   { code: "UG", dial: "+256", name: "Uganda" },
   { code: "TZ", dial: "+255", name: "Tanzania" },
   { code: "RW", dial: "+250", name: "Rwanda" },

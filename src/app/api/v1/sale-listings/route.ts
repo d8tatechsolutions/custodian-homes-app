@@ -77,7 +77,14 @@ export async function POST(request: NextRequest) {
 
   let doc: { _id: unknown; toObject: () => unknown };
   try {
-    doc = await SaleListing.create({ ...fields, propertyId, unitId, ownerId: actor.userId });
+    // A home for sale is in the country of its property (launch countries, decision 2026-12-10).
+    doc = await SaleListing.create({
+      ...fields,
+      country: home.property.country === "SO" ? "SO" : "KE",
+      propertyId,
+      unitId,
+      ownerId: actor.userId,
+    });
   } catch (error) {
     if ((error as { code?: number })?.code === 11000) {
       return NextResponse.json(
