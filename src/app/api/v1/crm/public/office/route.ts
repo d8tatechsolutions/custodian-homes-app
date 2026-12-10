@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { crmErrorResponse, zodIssue } from "@/lib/crm/api";
-import { qrCheckIn } from "@/lib/crm/office";
+import { officeByCode, qrCheckIn } from "@/lib/crm/office";
 import { rateLimit } from "@/lib/rate-limit";
 
 const input = z.object({
@@ -17,6 +17,17 @@ const input = z.object({
   purpose: z.string().trim().max(300).optional(),
   marketingConsent: z.boolean().optional(),
 });
+
+/** The office a QR code names, with its projects for the form (no account ids). */
+export async function GET(request: NextRequest) {
+  const limited = await rateLimit(request, { windowMs: 60_000, limit: 30 });
+  if (limited instanceof NextResponse) return limited;
+  const office = await officeByCode(
+    (new URL(request.url).searchParams.get("code") ?? "").slice(0, 40),
+  );
+  if (!office) return NextResponse.json({ error: "This code is not valid." }, { status: 404 });
+  return NextResponse.json({ data: { name: office.name, projects: office.projects } });
+}
 
 /** A visitor scans the office QR code and checks in. */
 export async function POST(request: NextRequest) {

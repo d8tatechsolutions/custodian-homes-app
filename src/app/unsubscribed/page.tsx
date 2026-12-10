@@ -13,20 +13,28 @@ export const metadata: Metadata = {
 export default async function UnsubscribedPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; developer?: string }>;
 }) {
-  const { error } = await searchParams;
+  const { error, developer } = await searchParams;
+  // A developer's offers (sales system opt-out) or the platform's marketing emails.
+  const fromDeveloper = developer === "1";
   return (
     <MarketingShell>
       <section className="container py-16 md:py-24">
         <div className="mx-auto max-w-md rounded-2xl border border-border bg-card p-8 text-center shadow-soft">
           <h1 className="font-display text-2xl font-semibold">
-            {error ? "This link didn't work" : "You're unsubscribed"}
+            <T>{error ? "This link didn't work" : "You're unsubscribed"}</T>
           </h1>
           <p className="mt-3 text-sm text-muted-foreground">
-            {error
-              ? "It may be incomplete. You can turn marketing emails off any time in Settings → Notifications."
-              : "You won't get marketing emails from us any more. Emails about your account, rent and requests still arrive."}
+            <T>
+              {error
+                ? fromDeveloper
+                  ? "It may be incomplete. Reply to the developer's message to ask them to stop."
+                  : "It may be incomplete. You can turn marketing emails off any time in Settings → Notifications."
+                : fromDeveloper
+                  ? "This developer won't send you offers or news any more. Messages about a home you bought still arrive."
+                  : "You won't get marketing emails from us any more. Emails about your account, rent and requests still arrive."}
+            </T>
           </p>
           <div className="mt-6 grid gap-2 sm:flex sm:justify-center">
             <Button asChild className="rounded-full">

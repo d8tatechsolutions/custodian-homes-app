@@ -4,7 +4,9 @@ import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { crmErrorResponse, zodIssue } from "@/lib/crm/api";
 import { brokerOnProject, captureLead, resolveLeadCode } from "@/lib/crm/leads";
+import { connectToDatabase } from "@/lib/mongoose";
 import { rateLimit } from "@/lib/rate-limit";
+import { Development } from "@/models/Development";
 
 const input = z.object({
   code: z.string().trim().min(1).max(24),
@@ -25,6 +27,28 @@ const input = z.object({
   /** Left empty by people; bots fill every field. */
   website: z.string().max(200).optional(),
 });
+
+/** What a project or campaign link (/p/<code>) opens: the project's public id and name only. */
+export async function GET(request: NextRequest) {
+  const limited = await rateLimit(request, { windowMs: 60_000, limit: 30 });
+  if (limited instanceof NextResponse) return limited;
+  const code = (new URL(request.url).searchParams.get("code") ?? "").slice(0, 24);
+  const target = code ? await resolveLeadCode(code) : null;
+  if (!target)
+    return NextResponse.json({ error: "This link is no longer active." }, { status: 404 });
+  await connectToDatabase();
+  const project = (await Development.findOne({
+    _id: target.developmentId,
+    status: { $in: ["selling", "completed"] },
+  })
+    .select("name location")
+    .lean()) as { name: string; location?: string } | null;
+  if (!project)
+    return NextResponse.json({ error: "This link is no longer active." }, { status: 404 });
+  return NextResponse.json({
+    data: { projectId: target.developmentId, name: project.name, location: project.location ?? "" },
+  });
+}
 
 /** The public enquiry form on a project or campaign link (/p/<code>). */
 export async function POST(request: NextRequest) {

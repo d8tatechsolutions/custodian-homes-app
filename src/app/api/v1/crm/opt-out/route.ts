@@ -37,7 +37,10 @@ export async function GET(request: NextRequest) {
   const limited = await rateLimit(request, { windowMs: 60_000, limit: 30 });
   if (limited instanceof NextResponse) return limited;
   const ok = await apply(request);
-  return NextResponse.redirect(new URL(`/unsubscribed${ok ? "" : "?error=1"}`, request.url), 303);
+  return NextResponse.redirect(
+    new URL(`/unsubscribed?developer=1${ok ? "" : "&error=1"}`, request.url),
+    303,
+  );
 }
 
 export async function POST(request: NextRequest) {
