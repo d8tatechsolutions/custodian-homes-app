@@ -72,17 +72,17 @@ Project settings (per project, defaults in brackets) live in `Development.sales`
 
 ## Progress
 
-- [ ] 0 Foundation: actor + permissions, staff titles, project sales settings, launch countries
-- [ ] 1 Projects and stock: zones, project tabs, unit grid, typology, price list + discount
+- [x] 0 Foundation: actor + permissions, staff titles, project sales settings, launch countries
+- [x] 1 Projects and stock: zones, project tabs, unit grid, typology, price list + discount
       approval, holds, bookings, blocked / withheld, allocation buckets, booking timer
-- [ ] 2 Leads and marketing: capture, duplicates by phone, round-robin, stages, tags, score,
+- [x] 2 Leads and marketing: capture, duplicates by phone, round-robin, stages, tags, score,
       alerts, credit, campaigns + tracked links, cross-project badge, site visits
-- [ ] 3 Clients, documents, identity: client files, checklist, offer letter / schedule PDFs,
+- [x] 3 Clients, documents, identity: client files, checklist, offer letter / schedule PDFs,
       conveyancing tracker, Didit everywhere
-- [ ] 4 Money: plan types, revised schedules, mortgage tracking, receipts, credit / debit
+- [x] 4 Money: plan types, revised schedules, mortgage tracking, receipts, credit / debit
       notes, statements, reminders / demand notes, cashflow, arrears, accounts, period close,
       Excel export, commission steps / advances / clawback / splits
-- [ ] 5 Office and messages: meetings, lobby, sales tasks + approvals, bulk email / SMS
-- [ ] 6 Buyers, handover, reports: buyer page, snag sign-off, handover, defects + SLA, service
+- [x] 5 Office and messages: meetings, lobby, sales tasks + approvals, bulk email / SMS
+- [x] 6 Buyers, handover, reports: buyer page, snag sign-off, handover, defects + SLA, service
       charge info, reports, import
-- [ ] Release: full checks, merge notes, AGENTS.md, one push stage → dev → live
+- [x] Release: full checks, merge notes, AGENTS.md, one push stage → dev → live

@@ -206,6 +206,22 @@ re-implement them.
   `Visit` (host, unit, tenant × start time), not only by code — keep them. A successful visit
   can reserve the unit for 7 days (`reservedUntil`): public lists use `notReservedFilter()`.
 
+- Developer sales system (CRM, decision 2026-12-10; rules in `docs/crm/PLAN.md`): one app,
+  `components/crm/CrmApp`, at `/dashboard/{admin,caretaker,broker}/crm`. Every route resolves
+  the actor with `crmRequestActor` / `crmWrite` (`lib/crm/api`, `lib/crm/actor`):
+  - developer: everything;
+  - staff: a caretaker with a sales title and the permissions in `lib/crm/permissions`;
+  - broker: on the project, with `?developer=` when they sell for several developers.
+  Scope every query to `actor.developerId`. Brokers see only their own leads and clients
+  (`leadScope`, `clientScope`). Check permissions with `requireCan` / `requireDeveloper` /
+  `seesMoney`. Money, discounts, cancellations and payouts go through approvals
+  (`lib/crm/approvals`), which only the developer decides. Buyers see only
+  reservations with their own `buyerUserId` (buyer code: `claimPurchase`). Screens import
+  server modules only as types; the pure `*-rules.ts`, `permissions` and `document-rules`
+  files are safe to import as values.
+- Identity checks (Didit, `lib/identity`): off until `DIDIT_*` keys are set. Keep only the
+  result, document type and country, `last4` and the keyed `documentHash`; never the number
+  or images. The webhook must stay HMAC-checked with a timestamp window.
 - Roles (decisions 2026-12-03): sign-up is Owner, Property manager, Developer or Member
   (`SIGNUP_CHOICES`, `lib/roles`); managers and developers are role `admin` with
   `accountType`. Tenants and staff are invite-only. A member becomes a tenant with a tenancy
