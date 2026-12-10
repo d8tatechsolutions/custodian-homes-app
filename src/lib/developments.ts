@@ -618,7 +618,10 @@ export async function recordInstalmentPayment(input: {
   // Fully paid is recorded; the unit is Sold only at the signed agreement (client decision).
   const paidInFull = owing <= 0.001;
   if (paidInFull) {
-    await Reservation.updateOne({ _id: row._id, paidInFullAt: null }, { $set: { paidInFullAt: now } });
+    await Reservation.updateOne(
+      { _id: row._id, paidInFullAt: null },
+      { $set: { paidInFullAt: now } },
+    );
   }
   const { onPayment } = await import("@/lib/crm/hooks");
   await onPayment(String(row._id)).catch((error: unknown) => console.error("[crm] payment", error));
