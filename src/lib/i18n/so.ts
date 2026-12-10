@@ -6002,4 +6002,11 @@ export const SO: Readonly<Record<string, string>> = {
   "United Kingdom": "Boqortooyada Midowday",
   "United States": "Maraykanka",
   "Choose a country from the list": "Ka dooro dal liiska",
+  // Paying a bill in another currency (2026-12-11).
+  "You will pay {charge} for {owed}.": "Waxaad bixin doontaa {charge}, oo u dhiganta {owed}.",
+  "Rate: 1 {from} = {rate} {to}, as of {time}. It stays fixed on your receipt.":
+    "Sicirka: 1 {from} = {rate} {to}, laga bilaabo {time}. Wuu ku sii jirayaa rasiidkaaga isagoo aan isbeddelin.",
+  "This bill is in {from}. Online card payments are charged in {to}.":
+    "Biilkan wuxuu ku qoran yahay {from}. Lacag bixinta kaarka ee onlaynka waxaa lagu dallacaa {to}.",
+  "Pay {amount}": "Bixi {amount}",
 };

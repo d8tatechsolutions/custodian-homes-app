@@ -5969,4 +5969,11 @@ export const SW: Readonly<Record<string, string>> = {
   "United Kingdom": "Uingereza",
   "United States": "Marekani",
   "Choose a country from the list": "Chagua nchi kutoka kwenye orodha",
+  // Paying a bill in another currency (2026-12-11).
+  "You will pay {charge} for {owed}.": "Utalipa {charge}, sawa na {owed}.",
+  "Rate: 1 {from} = {rate} {to}, as of {time}. It stays fixed on your receipt.":
+    "Kiwango: 1 {from} = {rate} {to}, kufikia {time}. Kinabaki vilevile kwenye risiti yako.",
+  "This bill is in {from}. Online card payments are charged in {to}.":
+    "Bili hii iko kwa {from}. Malipo ya kadi mtandaoni yanatozwa kwa {to}.",
+  "Pay {amount}": "Lipa {amount}",
 };

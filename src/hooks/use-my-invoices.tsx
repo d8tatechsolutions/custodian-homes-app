@@ -10,6 +10,28 @@ export interface MyInvoiceFilters {
   period?: string;
 }
 
+/** What paying online will charge (`GET .../pay-quote`). */
+export interface PaymentQuote {
+  invoiceCurrency: string;
+  owed: number;
+  chargeCurrency: string;
+  chargeAmount: number;
+  chargeMinor: number;
+  /** Set when the charge is converted from the bill's currency. */
+  fx: { rate: number; marketRate: number; source: string; publishedAt: string } | null;
+}
+
+/** The rate moved since the tenant looked: `quote` is the new amount (if known). */
+export class QuoteChangedError extends Error {
+  constructor(
+    message: string,
+    public quote: PaymentQuote | null,
+  ) {
+    super(message);
+    this.name = "QuoteChangedError";
+  }
+}
+
 /** Result of initiating a Paystack checkout (`POST .../pay-initiate`). */
 export interface PayInitiateResult {
   paymentId: string;
@@ -112,16 +134,34 @@ export function useMyInvoiceMutations() {
     }
   };
 
-  const initiatePay = async (id: string): Promise<PayInitiateResult> => {
+  const quotePayment = async (
+    id: string,
+    provider: "mpesa" | "paystack",
+  ): Promise<PaymentQuote> => {
+    const res = await fetch(`/api/v1/tenant/me/invoices/${id}/pay-quote?provider=${provider}`, {
+      cache: "no-store",
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || "Could not get the amount to pay");
+    return json.data as PaymentQuote;
+  };
+
+  const initiatePay = async (
+    id: string,
+    confirmedAmountMinor?: number,
+  ): Promise<PayInitiateResult> => {
     setPending(true);
     try {
       const res = await fetch(`/api/v1/tenant/me/invoices/${id}/pay-initiate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
+        body: JSON.stringify(confirmedAmountMinor ? { confirmedAmountMinor } : {}),
       });
       const json = await res.json();
       if (!res.ok) {
+        if (res.status === 409 && "quote" in json) {
+          throw new QuoteChangedError(json.error, json.quote ?? null);
+        }
         throw new Error(json.error || "Could not start online payment");
       }
       const data = json.data as PayInitiateResult;
@@ -149,16 +189,23 @@ export function useMyInvoiceMutations() {
     }
   };
 
-  const initiateMpesa = async (id: string, phone: string): Promise<MpesaInitiateResult> => {
+  const initiateMpesa = async (
+    id: string,
+    phone: string,
+    confirmedAmountMinor?: number,
+  ): Promise<MpesaInitiateResult> => {
     setPending(true);
     try {
       const res = await fetch(`/api/v1/tenant/me/invoices/${id}/pay-mpesa`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify(confirmedAmountMinor ? { phone, confirmedAmountMinor } : { phone }),
       });
       const json = await res.json();
       if (!res.ok) {
+        if (res.status === 409 && "quote" in json) {
+          throw new QuoteChangedError(json.error, json.quote ?? null);
+        }
         throw new Error(json.error || "Could not start M-Pesa payment");
       }
       return json.data as MpesaInitiateResult;
@@ -167,5 +214,12 @@ export function useMyInvoiceMutations() {
     }
   };
 
-  return { markOwnPaid, initiatePay, initiateMpesa, checkPaymentReference, pending };
+  return {
+    markOwnPaid,
+    quotePayment,
+    initiatePay,
+    initiateMpesa,
+    checkPaymentReference,
+    pending,
+  };
 }

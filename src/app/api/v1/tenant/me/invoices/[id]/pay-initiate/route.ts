@@ -10,12 +10,17 @@ import {
 import { getAppUrl } from "@/lib/brand";
 import { canPayOnline } from "@/lib/invoicing";
 import { connectToDatabase } from "@/lib/mongoose";
+import {
+  type ChargeQuote,
+  CheckoutFxError,
+  checkConfirmed,
+  quoteCharge,
+} from "@/lib/payments/checkout-fx";
 import { createCheckout, getPaystackSecret } from "@/lib/payments/paystack";
 import {
   buildPaymentReference,
   type CreateCheckoutResult,
   PAYMENT_HOLD_MINUTES,
-  toMinorUnits,
 } from "@/lib/payments/provider";
 import { authenticate, requirePermission } from "@/lib/permissions";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
@@ -84,7 +89,31 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   }
 
   const now = new Date();
-  const amountMinor = toMinorUnits(invoice.amountDue - invoice.amountPaid);
+  // Charged in the invoice's currency when Paystack takes it, else converted
+  // to KES at this moment's rate and confirmed by the tenant (2026-12-11).
+  let quote: ChargeQuote;
+  try {
+    quote = await quoteCharge({
+      provider: "paystack",
+      invoiceCurrency: invoice.currency,
+      owed: invoice.amountDue - invoice.amountPaid,
+    });
+    checkConfirmed(quote, parsed.data.confirmedAmountMinor);
+  } catch (error) {
+    if (error instanceof CheckoutFxError) {
+      const fresh =
+        error.status === 409
+          ? await quoteCharge({
+              provider: "paystack",
+              invoiceCurrency: invoice.currency,
+              owed: invoice.amountDue - invoice.amountPaid,
+            }).catch(() => null)
+          : null;
+      return NextResponse.json({ error: error.message, quote: fresh }, { status: error.status });
+    }
+    throw error;
+  }
+  const amountMinor = quote.chargeMinor;
 
   // The Payment row is the claim on the reference: create it before talking to
   // Paystack so a crash mid-checkout is still discoverable and idempotent. The
@@ -132,7 +161,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         ownerId: invoice.ownerId,
         propertyId: invoice.propertyId,
         amountMinor,
-        currency: "KES",
+        currency: quote.chargeCurrency,
+        fx: quote.fx,
         status: "pending",
         initiatedAt: now,
         expiresAt,
@@ -185,7 +215,14 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
   let checkout: CreateCheckoutResult;
   try {
-    checkout = await createCheckout({ email, invoiceId: id, amountMinor, reference, callbackUrl });
+    checkout = await createCheckout({
+      email,
+      invoiceId: id,
+      amountMinor,
+      reference,
+      callbackUrl,
+      currency: quote.chargeCurrency,
+    });
   } catch {
     await Payment.updateOne(
       { _id: payment._id },

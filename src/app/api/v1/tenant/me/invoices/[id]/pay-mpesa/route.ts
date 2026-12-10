@@ -12,18 +12,33 @@ import { canPayOnline } from "@/lib/invoicing";
 import { rentPayeeUserId } from "@/lib/manager-appointments";
 import { connectToDatabase } from "@/lib/mongoose";
 import {
+  type ChargeQuote,
+  CheckoutFxError,
+  checkConfirmed,
+  quoteCharge,
+} from "@/lib/payments/checkout-fx";
+import {
   buildMpesaCallbackToken,
   initiateStkPush,
   MpesaProviderError,
   type StkPushResult,
 } from "@/lib/payments/mpesa";
 import { getOwnerPaymentConfig, resolveDarajaConfig } from "@/lib/payments/owner-config";
-import { PAYMENT_HOLD_MINUTES, toMinorUnits } from "@/lib/payments/provider";
+import { PAYMENT_HOLD_MINUTES } from "@/lib/payments/provider";
 import { authenticate, requirePermission } from "@/lib/permissions";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
 import { mpesaInitiateInput } from "@/lib/schemas";
 import { Invoice } from "@/models/Invoice";
 import { Payment } from "@/models/Payment";
+
+/** The new amount to show after the rate moved (null if rates are unavailable). */
+async function safeQuote(invoice: { currency?: string; amountDue: number; amountPaid: number }) {
+  return quoteCharge({
+    provider: "mpesa",
+    invoiceCurrency: invoice.currency,
+    owed: invoice.amountDue - invoice.amountPaid,
+  }).catch(() => null);
+}
 
 function pendingResponse(payment: { _id: unknown; providerReference: string; expiresAt: Date }) {
   return NextResponse.json({
@@ -133,7 +148,26 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     { $set: { status: "abandoned" } },
   );
 
-  const amountMinor = toMinorUnits(invoice.amountDue - invoice.amountPaid);
+  // A non-KES invoice is converted to KES at this moment's rate; the tenant
+  // confirms the amount they were shown (client decision 2026-12-11).
+  let quote: ChargeQuote;
+  try {
+    quote = await quoteCharge({
+      provider: "mpesa",
+      invoiceCurrency: invoice.currency,
+      owed: invoice.amountDue - invoice.amountPaid,
+    });
+    checkConfirmed(quote, parsed.data.confirmedAmountMinor);
+  } catch (error) {
+    if (error instanceof CheckoutFxError) {
+      return NextResponse.json(
+        { error: error.message, quote: error.status === 409 ? await safeQuote(invoice) : null },
+        { status: error.status },
+      );
+    }
+    throw error;
+  }
+  const amountMinor = quote.chargeMinor;
   // Prefer the billing account as the callback payee so in-flight reconciliation
   // can resolve the payment without relying on the legacy owner field.
   const payeeId =
@@ -171,7 +205,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       ...(payeeUserId !== invoice.ownerId ? { payeeUserId } : {}),
       propertyId: invoice.propertyId,
       amountMinor,
-      currency: "KES",
+      currency: quote.chargeCurrency,
+      fx: quote.fx,
       status: "pending",
       channel: "mpesa",
       initiatedAt: now,

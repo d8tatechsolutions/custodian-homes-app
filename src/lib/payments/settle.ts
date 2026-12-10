@@ -1,10 +1,12 @@
 import { recordInvoiceAudit } from "@/lib/audit-records";
+import { currencyOf } from "@/lib/currency";
 import { recordOnlinePayment } from "@/lib/invoice-payments";
 import {
   computeInvoicePaymentSplit,
   computePaymentSplit,
   type PaymentSplitResult,
 } from "@/lib/payment-split";
+import { type CheckoutFx, invoiceAmountFor } from "@/lib/payments/checkout-fx";
 import type { PaymentProviderName } from "@/lib/payments/provider";
 import { mapChannelToMethod, toMinorUnits } from "@/lib/payments/provider";
 import { Invoice } from "@/models/Invoice";
@@ -12,6 +14,9 @@ import { Lease } from "@/models/Lease";
 import { Payment } from "@/models/Payment";
 import { PaymentSplit } from "@/models/PaymentSplit";
 import { Unit } from "@/models/Unit";
+
+/** Provider callbacks act as the system, not as a signed-in user. */
+const SYSTEM_ACTOR = { userId: "system", role: "system" };
 
 export type PaymentSettlementSource = "webhook" | "verify";
 
@@ -123,6 +128,60 @@ async function recordMismatch(
 }
 
 /**
+ * The provider reports a currency other than the one charged: nothing is
+ * applied automatically; the payment is noted for the owner or manager.
+ */
+async function recordCurrencyMismatch(
+  payment: PaymentLike,
+  invoice: InvoiceLike,
+  input: ApplyProviderPaymentInput,
+  charged: string,
+  paidAt: Date,
+): Promise<void> {
+  const note = `Currency mismatch: provider sent ${input.amountMinor} minor units of ${input.currency}, charged in ${charged}`;
+  try {
+    await Payment.updateOne(
+      { _id: payment._id },
+      {
+        $set: { status: "success", paidAt: payment.paidAt ?? paidAt, lastEvent: input.source },
+        $push: { notes: note },
+      },
+    );
+    await Invoice.updateOne(
+      { _id: invoice._id },
+      {
+        $set: {
+          notes: invoice.notes
+            ? `${invoice.notes}
+${note}`
+            : note,
+        },
+      },
+    );
+  } catch (error) {
+    console.warn(
+      `[payments] currency mismatch note failed reference=${String(payment._id)}`,
+      error,
+    );
+  }
+  await recordInvoiceAudit(
+    null,
+    SYSTEM_ACTOR,
+    "invoice.online_payment_mismatch",
+    invoice,
+    invoice,
+    invoice,
+    {
+      provider: input.provider,
+      providerReference: input.providerReference,
+      currencyReceived: input.currency,
+      currencyCharged: charged,
+      amountReceived: input.amountMinor / 100,
+    },
+  );
+}
+
+/**
  * Best-effort record of how a settled payment divides between rent (→ owner)
  * and service charge (→ caretaker). Never throws: a failure here must not
  * block or overturn a successful settlement.
@@ -186,8 +245,6 @@ async function recordPaymentSplit(
  * Never throws for provider/ledger inconsistencies: every outcome except a
  * genuine database failure is classified and returned so the webhook can ack.
  */
-/** Provider callbacks act as the system, not as a signed-in user. */
-const SYSTEM_ACTOR = { userId: "system", role: "system" };
 
 export async function applyProviderPayment(
   input: ApplyProviderPaymentInput,
@@ -213,7 +270,22 @@ export async function applyProviderPayment(
 
   const now = new Date();
   const paidAt = safePaidAt(input.paidAt, now);
-  const expectedMinor = toMinorUnits(invoice.amountDue - invoice.amountPaid);
+  const owedMinor = toMinorUnits(invoice.amountDue - invoice.amountPaid);
+
+  // What the money pays off, in the invoice's currency (client decision
+  // 2026-12-11). A charge in another currency converts back at the rate frozen
+  // when the tenant paid; the provider must report the currency we charged in.
+  const charged = payment as { amountMinor: number; currency?: string; fx?: CheckoutFx | null };
+  const chargedCurrency = currencyOf(charged.currency);
+  if (input.currency && currencyOf(input.currency) !== chargedCurrency) {
+    await recordCurrencyMismatch(payment, invoice, input, chargedCurrency, paidAt);
+    return { outcome: "amount-mismatch" };
+  }
+  const fx = charged.fx?.invoiceCurrency ? charged.fx : null;
+  const amount = fx
+    ? invoiceAmountFor(fx, input.amountMinor, charged.amountMinor)
+    : input.amountMinor / 100;
+  const expectedMinor = fx ? charged.amountMinor : owedMinor;
 
   // Every confirmed payment is recorded (decision PAY-1, 2026-12-03): the
   // exact balance settles the invoice, less is a part payment, more settles it
@@ -223,15 +295,28 @@ export async function applyProviderPayment(
     invoice: invoice as never,
     providerPaymentId: String(payment._id),
     provider: input.provider === "paystack" ? "paystack" : "mpesa",
-    amount: input.amountMinor / 100,
+    amount,
     paidOn: paidAt,
     method: mapChannelToMethod(input.channel),
     reference: input.providerReference,
+    fx: fx
+      ? {
+          paidCurrency: chargedCurrency,
+          paidAmount: input.amountMinor / 100,
+          rate: fx.rate,
+          source: fx.source,
+          at: new Date(fx.publishedAt || paidAt),
+        }
+      : null,
   });
   await flipPaymentToSuccess(payment, paidAt, input.source, invoice);
   if (!result) return { outcome: "already-settled" };
 
-  const exact = input.amountMinor === expectedMinor && invoice.status !== "paid";
+  const exact = fx
+    ? input.amountMinor === charged.amountMinor &&
+      Math.abs(toMinorUnits(fx.invoiceAmount) - owedMinor) <= 1 &&
+      invoice.status !== "paid"
+    : input.amountMinor === expectedMinor && invoice.status !== "paid";
   if (result.applied > 0) {
     await recordPaymentSplit(payment, invoice, toMinorUnits(result.applied));
   }
