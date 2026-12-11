@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { T } from "@/components/i18n/T";
 import {
   setVisitorCurrency,
@@ -18,22 +19,32 @@ export function CurrencyPicker({ className }: { className?: string }) {
   const t = useT();
   const mine = useVisitorCurrency();
   return (
-    <select
-      aria-label={t("Show prices in")}
-      value={mine ?? "none"}
-      onChange={(e) => setVisitorCurrency(e.target.value as CurrencyCode | "none")}
+    // The pill is as wide as the words in it; the real list lies over it, unseen,
+    // so phones still open their own picker.
+    <span
       className={cn(
-        "h-[2.375rem] max-w-[11rem] rounded-full border border-border bg-background px-3 text-xs font-medium text-foreground outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary",
+        "relative inline-flex h-[2.375rem] items-center gap-1.5 rounded-full border border-border bg-background pl-4 pr-3 text-xs font-medium text-muted-foreground transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary hover:text-foreground",
         className,
       )}
     >
-      <option value="none">{t("Prices as listed")}</option>
-      {CURRENCY_CODES.map((code) => (
-        <option key={code} value={code}>
-          {`${code} · ${t(CURRENCY_INFO[code].name)}`}
-        </option>
-      ))}
-    </select>
+      <span aria-hidden="true" className="whitespace-nowrap">
+        {mine ?? t("Prices as listed")}
+      </span>
+      <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+      <select
+        aria-label={t("Show prices in")}
+        value={mine ?? "none"}
+        onChange={(e) => setVisitorCurrency(e.target.value as CurrencyCode | "none")}
+        className="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-full bg-background text-base text-foreground opacity-0"
+      >
+        <option value="none">{t("Prices as listed")}</option>
+        {CURRENCY_CODES.map((code) => (
+          <option key={code} value={code}>
+            {`${code} · ${t(CURRENCY_INFO[code].name)}`}
+          </option>
+        ))}
+      </select>
+    </span>
   );
 }
 
