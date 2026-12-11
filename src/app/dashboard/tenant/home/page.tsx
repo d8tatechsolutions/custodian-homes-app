@@ -39,7 +39,7 @@ const TenantHomePage = () => {
     tenancies[0] ||
     null;
 
-  const { units } = useUnits(
+  const { units, loading: unitsLoading } = useUnits(
     activeTenancy?.propertyId ? { propertyId: activeTenancy.propertyId } : undefined,
     { enabled: Boolean(activeTenancy?.propertyId) },
   );
@@ -81,7 +81,7 @@ const TenantHomePage = () => {
         </div>
       )}
 
-      {tenancyLoading ? (
+      {tenancyLoading || (activeTenancy && unitsLoading) ? (
         <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center text-muted-foreground">
           <T>{"Loading your home…"}</T>
         </div>
