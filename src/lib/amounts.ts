@@ -6,7 +6,8 @@ import { roundFor } from "@/lib/currency";
  * Expected rent follows the unit → floor → block hierarchy documented on
  * `Unit.rent` ("falls back to floor/block/property rent"): a unit's own rent
  * wins, otherwise the containing floor's `rentOverride`, otherwise the
- * containing block's `rentOverride`. A unit with no resolvable rent
+ * containing block's `rentOverride`, otherwise the property's rent for the
+ * unit's type (`layoutRents`), otherwise the property price. A unit with no resolvable rent
  * contributes nothing — units are materialised with `rent: null`
  * (`buildUnitInserts`), so reading `unit.rent` alone would silently total 0.
  */
@@ -28,10 +29,13 @@ export interface RentSourceProperty {
   _id?: unknown;
   price?: number;
   blocks?: RentSourceBlock[];
+  layoutRents?: { layout?: string | null; rent?: number | null }[] | null;
 }
 
 export interface RentSourceUnit {
   rent?: number | null;
+  /** Bedsitter, 2 bedroom… for the property's rent by type. */
+  layout?: string | null;
   status?: string;
   floorId?: string;
   blockId?: string;
@@ -45,18 +49,20 @@ export interface ContractedRentSource {
 }
 
 /** Indexes floor and block subdocument ids to their rent overrides. */
-export function buildRentLookup(properties: RentSourceProperty[]): {
-  floors: Map<string, number>;
-  blocks: Map<string, number>;
-  properties: Map<string, number>;
-} {
+export function buildRentLookup(properties: RentSourceProperty[]): RentLookup {
   const floors = new Map<string, number>();
   const blocks = new Map<string, number>();
   const propertyRents = new Map<string, number>();
+  const types = new Map<string, number>();
 
   for (const property of properties) {
     if (property._id != null && property.price != null) {
       propertyRents.set(String(property._id), property.price);
+    }
+    for (const row of property.layoutRents ?? []) {
+      if (property._id != null && row?.layout && typeof row.rent === "number") {
+        types.set(`${String(property._id)}:${row.layout}`, row.rent);
+      }
     }
     for (const block of property.blocks ?? []) {
       if (block._id != null && block.rentOverride != null) {
@@ -70,18 +76,22 @@ export function buildRentLookup(properties: RentSourceProperty[]): {
     }
   }
 
-  return { floors, blocks, properties: propertyRents };
+  return { floors, blocks, properties: propertyRents, types };
 }
 
-/** Resolves one unit's monthly rent through the floor/block fallback chain. */
-export function resolveUnitRent(
-  unit: RentSourceUnit,
-  lookup: {
-    floors: Map<string, number>;
-    blocks: Map<string, number>;
-    properties?: Map<string, number>;
-  },
-): number {
+export interface RentLookup {
+  floors: Map<string, number>;
+  blocks: Map<string, number>;
+  properties?: Map<string, number>;
+  /** "<propertyId>:<layout>" → the property's rent for that type of home. */
+  types?: Map<string, number>;
+}
+
+/**
+ * Resolves one unit's monthly rent: its own, else its floor's, else its
+ * block's, else the property's rent for its type, else the property price.
+ */
+export function resolveUnitRent(unit: RentSourceUnit, lookup: RentLookup): number {
   if (unit.rent != null) return unit.rent;
 
   const floorRent = unit.floorId != null ? lookup.floors.get(String(unit.floorId)) : undefined;
@@ -90,9 +100,25 @@ export function resolveUnitRent(
   const blockRent = unit.blockId != null ? lookup.blocks.get(String(unit.blockId)) : undefined;
   if (blockRent != null) return blockRent;
 
+  const typeRent =
+    unit.propertyId != null && unit.layout
+      ? lookup.types?.get(`${String(unit.propertyId)}:${unit.layout}`)
+      : undefined;
+  if (typeRent != null) return typeRent;
+
   const propertyRent =
     unit.propertyId != null ? lookup.properties?.get(String(unit.propertyId)) : undefined;
   return propertyRent ?? 0;
+}
+
+/** One unit's monthly rent at its own property (see `resolveUnitRent`). */
+export function unitRentAt(unit: RentSourceUnit, property: RentSourceProperty | null): number {
+  if (!property) return unit.rent ?? 0;
+  const withId = { ...property, _id: property._id ?? unit.propertyId };
+  return resolveUnitRent(
+    { ...unit, propertyId: String(withId._id ?? "") },
+    buildRentLookup([withId]),
+  );
 }
 
 /** Rent potential when every rentable (available or occupied) unit is let. */
