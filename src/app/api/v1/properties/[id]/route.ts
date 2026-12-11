@@ -268,6 +268,8 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   }
   if (step !== "admin") delete updateData.published;
   const updateDoc: Record<string, unknown> = { ...updateData };
+  // New photos: the nightly job fingerprints them, published or not.
+  if (updateData.images) updateDoc["listingCheck.photosIndexedAt"] = null;
   if (step === "admin") {
     Object.assign(updateDoc, {
       "listingCheck.status": updateData.published ? "approved" : "none",

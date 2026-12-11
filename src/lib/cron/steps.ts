@@ -10,6 +10,7 @@ import { runInvoiceReminders } from "@/lib/invoice-reminders";
 import { runAutomaticInvoices } from "@/lib/invoice-run";
 import { applyLateFees } from "@/lib/late-fees";
 import { runLeaseRenewalReminders } from "@/lib/lease-renewals";
+import { upgradeFingerprints } from "@/lib/listing-fingerprint";
 import { runTaskReminders } from "@/lib/maintenance/notify";
 import { runDueSchedules } from "@/lib/maintenance/schedules";
 import { runWeeklyDigest } from "@/lib/marketing-digest";
@@ -205,10 +206,15 @@ export function dailySteps(): CronStep[] {
       run: async (now) => (await import("@/lib/crm/messages")).runBulkMessages(now, 15_000),
     },
     {
-      // Photos of properties published before the automatic check: fingerprinted
-      // a few each night so new listings are compared with them too.
+      // Photos of every property, on Find a Home or not yet: fingerprinted each
+      // night, so new listings are compared with them too.
       name: "index-published-photos",
       run: async () => indexPublishedPhotos(),
+    },
+    {
+      // Photos checked by an older version of the photo check are redone.
+      name: "upgrade-photo-fingerprints",
+      run: async () => upgradeFingerprints(),
     },
   ];
 }
