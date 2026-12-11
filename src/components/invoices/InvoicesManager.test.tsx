@@ -93,7 +93,10 @@ vi.mock("@/hooks/use-invoices", () => ({
   useStaffInvoices: mocks.useStaffInvoices,
   useInvoiceMutations: mocks.useInvoiceMutations,
 }));
-vi.mock("@/hooks/use-amounts", () => ({ useAmounts: mocks.useAmounts }));
+vi.mock("@/hooks/use-amounts", async (original) => ({
+  ...(await original<typeof import("@/hooks/use-amounts")>()),
+  useAmounts: mocks.useAmounts,
+}));
 
 import { InvoicesManager } from "@/components/invoices/InvoicesManager";
 

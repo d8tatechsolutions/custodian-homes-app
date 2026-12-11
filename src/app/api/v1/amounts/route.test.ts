@@ -118,6 +118,8 @@ describe("GET /api/v1/amounts", () => {
       [
         "byPeriod",
         "contractedRent",
+        "currencies",
+        "currency",
         "invoiceCount",
         "occupiedMonthlyRent",
         "occupiedUnitCount",
@@ -196,8 +198,27 @@ describe("GET /api/v1/amounts", () => {
     const token = signIn("admin");
     stubReads({
       periodHistory: [
-        { _id: "2026-09", billed: 50000, collected: 20000, open: 1, count: 2 },
-        { _id: "2026-08", billed: 30000, collected: 30000, open: 0, count: 2 },
+        {
+          _id: { period: "2026-09", currency: "KES" },
+          billed: 50000,
+          collected: 20000,
+          open: 1,
+          count: 2,
+        },
+        {
+          _id: { period: "2026-08", currency: "KES" },
+          billed: 30000,
+          collected: 30000,
+          open: 0,
+          count: 2,
+        },
+        {
+          _id: { period: "2026-08", currency: "USD" },
+          billed: 400,
+          collected: 100,
+          open: 1,
+          count: 1,
+        },
       ],
     });
 
@@ -207,8 +228,23 @@ describe("GET /api/v1/amounts", () => {
     >;
 
     expect(body.byPeriod).toEqual([
-      { period: "2026-09", billed: 50000, collected: 20000, open: 1, count: 2 },
-      { period: "2026-08", billed: 30000, collected: 30000, open: 0, count: 2 },
+      {
+        period: "2026-09",
+        billed: 50000,
+        collected: 20000,
+        open: 1,
+        count: 2,
+        totals: { KES: { billed: 50000, collected: 20000 } },
+      },
+      {
+        period: "2026-08",
+        billed: 30000,
+        collected: 30000,
+        open: 1,
+        count: 3,
+        // Dollars are kept apart, never added to the shillings.
+        totals: { KES: { billed: 30000, collected: 30000 }, USD: { billed: 400, collected: 100 } },
+      },
     ]);
     expect(invoice.aggregate).toHaveBeenCalledWith(
       expect.arrayContaining([

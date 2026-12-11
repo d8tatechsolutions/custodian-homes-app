@@ -48,6 +48,13 @@ describe("buildInvoiceForLease", () => {
     expect(buildInvoiceForLease(changed, "2026-10", now).amountDue).toBe(28000);
   });
 
+  it("keeps the cents of a dollar rent (2026-12-11)", () => {
+    const usd = lease({ rentAmount: 384.12, currency: "USD" });
+    expect(buildInvoiceForLease(usd, "2026-09", new Date()).amountDue).toBe(384.12);
+    const quarterly = { ...usd, frequency: "quarterly" as const };
+    expect(buildInvoiceForLease(quarterly, "2026-09", new Date()).amountDue).toBe(1152.36);
+  });
+
   it("uses the lease rentAmount as amountDue", () => {
     const draft = buildInvoiceForLease(lease({ rentAmount: 45000 }), "2026-09", new Date());
     expect(draft.amountDue).toBe(45000);
