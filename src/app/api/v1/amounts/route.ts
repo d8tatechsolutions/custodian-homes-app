@@ -158,11 +158,14 @@ function buildAmountsResponse({
       leases.filter((l) => currencyOf(l.currency) === code),
     );
   }
-  // The main currency (KES when present, else the most used) fills the plain
-  // fields, so a single-currency portfolio reads exactly as before.
-  const currency: CurrencyCode = codes.has("KES")
+  // The main currency (KES when a property bills in it, else the most used)
+  // fills the plain fields, so a single-currency portfolio reads exactly as
+  // before. Old bills from before a switch don't count while a property does.
+  const billing = new Set(propertyCurrency.values());
+  const choices = billing.size > 0 ? billing : codes;
+  const currency: CurrencyCode = choices.has("KES")
     ? "KES"
-    : ([...codes].sort(
+    : ([...choices].sort(
         (a, b) =>
           invoices.filter((i) => currencyOf(i.currency) === b).length -
           invoices.filter((i) => currencyOf(i.currency) === a).length,
