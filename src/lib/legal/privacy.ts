@@ -37,9 +37,9 @@ export const PRIVACY: LegalDocs = {
             "Enquiries about a home for sale or a broker's listing: the name, phone number, email and message you send.",
             "Homes for sale: the details, photos and price an owner lists, the final sale price when it is sold, and the broker's commission on it.",
             "Buying from a developer: when you ask about a developer's project, visit their office, book a home or buy one, the developer's sales team records your name, phone, email, what you are looking for, notes of their calls and meetings, your documents (such as ID, KRA PIN and signed letters), your payment plan, payments and receipts, handover and any defects, and whether you agreed to receive their offers.",
-            "Identity check, only when you or a developer starts one: Didit checks a photo of your ID and a selfie. We keep only the result, the document type and country, the last 4 characters of its number, and a one-way fingerprint of the number (to spot one document used on two accounts).",
+            "Identity check, only when you or a developer starts one: Didit checks a photo of your ID and a selfie. We keep only the result, the document type and country, the last 4 characters of its number, and a one-way fingerprint of the number (to spot one document used on two accounts). Your country is taken from that ID once you are verified (until then, from your mobile number); the country you connect from when a check starts is kept only as a warning sign for our team.",
             "Two-step sign-in, if you turn it on: an encrypted key for your authenticator app and one-way hashes of your recovery codes.",
-            "Security records: the IP address and browser details of sensitive actions in the audit history, and short-lived request counters used to stop abuse.",
+            "Security records: the IP address and browser details of sensitive actions in the audit history, and short-lived request counters used to stop abuse. So we can tell you about sign-ins from a new device, we keep a one-way hash of a random code for each device you sign in on (the last 20).",
           ],
           "Homes you save while signed out stay on your device only.",
         ],
@@ -140,6 +140,7 @@ export const PRIVACY: LegalDocs = {
         body: [
           [
             "ch-session keeps you signed in (7 days on the website, 30 days in the installed app);",
+            "ch-device recognises this device when you sign in, so we can warn you about new ones;",
             "ch-lang remembers your language;",
             "ch-currency remembers the currency you see prices in;",
             "your device also stores your theme, homes you saved while signed out, and whether you closed the install prompt.",
@@ -191,9 +192,9 @@ export const PRIVACY: LegalDocs = {
             "Maswali kuhusu nyumba inayouzwa au tangazo la dalali: jina, nambari ya simu, barua pepe na ujumbe unaotuma.",
             "Nyumba zinazouzwa: maelezo, picha na bei anayotangaza mmiliki, bei ya mwisho ya mauzo inapouzwa, na kamisheni ya dalali juu yake.",
             "Kununua kutoka kwa mjenzi: unapouliza kuhusu mradi wa mjenzi, kutembelea ofisi yake, kuhifadhi nyumba au kuinunua, timu ya mauzo ya mjenzi hurekodi jina lako, simu, barua pepe, unachotafuta, maelezo ya simu na mikutano yao, hati zako (kama kitambulisho, KRA PIN na barua zilizosainiwa), mpango wako wa malipo, malipo na risiti, makabidhiano na kasoro zozote, na kama ulikubali kupokea ofa zao.",
-            "Ukaguzi wa utambulisho, pale tu wewe au mjenzi anapouanzisha: Didit hukagua picha ya kitambulisho chako na selfie. Tunahifadhi matokeo tu, aina na nchi ya hati, herufi 4 za mwisho za nambari yake, na alama ya njia moja ya nambari hiyo (ili kugundua hati moja inayotumika kwenye akaunti mbili).",
+            "Ukaguzi wa utambulisho, pale tu wewe au mjenzi anapouanzisha: Didit hukagua picha ya kitambulisho chako na selfie. Tunahifadhi matokeo tu, aina na nchi ya hati, herufi 4 za mwisho za nambari yake, na alama ya njia moja ya nambari hiyo (ili kugundua hati moja inayotumika kwenye akaunti mbili). Nchi yako huchukuliwa kutoka kitambulisho hicho ukishathibitishwa (hadi hapo, kutoka nambari yako ya simu); nchi unayounganisha kutoka wakati ukaguzi unaanza huhifadhiwa tu kama ishara ya tahadhari kwa timu yetu.",
             "Kuingia kwa hatua mbili, ukikuwasha: ufunguo uliosimbwa wa programu yako ya uthibitishaji na heshi za njia moja za nambari zako za kurejesha.",
-            "Kumbukumbu za usalama: anwani ya IP na maelezo ya kivinjari ya vitendo nyeti katika historia ya ukaguzi, na vihesabu vya muda mfupi vya maombi vinavyotumika kuzuia matumizi mabaya.",
+            "Kumbukumbu za usalama: anwani ya IP na maelezo ya kivinjari ya vitendo nyeti katika historia ya ukaguzi, na vihesabu vya muda mfupi vya maombi vinavyotumika kuzuia matumizi mabaya. Ili kukujulisha kuhusu kuingia kutoka kifaa kipya, tunahifadhi heshi ya njia moja ya msimbo wa nasibu wa kila kifaa unachoingia nacho (20 vya mwisho).",
           ],
           "Nyumba unazohifadhi ukiwa hujaingia hubaki kwenye kifaa chako pekee.",
         ],
@@ -294,6 +295,7 @@ export const PRIVACY: LegalDocs = {
         body: [
           [
             "ch-session hukuweka ukiwa umeingia (siku 7 kwenye tovuti, siku 30 kwenye programu iliyosakinishwa);",
+            "ch-device hutambua kifaa hiki unapoingia, ili tuweze kukuonya kuhusu vifaa vipya;",
             "ch-lang hukumbuka lugha yako;",
             "ch-currency hukumbuka sarafu unayoonyeshwa bei;",
             "kifaa chako pia huhifadhi mandhari yako, nyumba ulizohifadhi ukiwa hujaingia, na kama ulifunga ujumbe wa kusakinisha.",
@@ -345,9 +347,9 @@ export const PRIVACY: LegalDocs = {
             "Su'aalaha ku saabsan guri iib ah ama liiska dilaal: magaca, lambarka taleefanka, iimaylka iyo fariinta aad dirto.",
             "Guryaha iibka ah: faahfaahinta, sawirada iyo qiimaha milkiiluhu soo bandhigo, qiimaha iibka ugu dambeeya marka la iibiyo, iyo komishanka dilaalka.",
             "Ka iibsashada horumariye: markaad wax ka weydiiso mashruuc horumariye, booqato xafiiskiisa, dalbato guri ama iibsato, kooxda iibka horumariyuhu waxay diiwaangeliyaan magacaaga, taleefanka, iimaylka, waxa aad raadinayso, qoraallada wicitaannadooda iyo kulammadooda, dukumentiyadaada (sida aqoonsiga, KRA PIN iyo waraaqo la saxiixay), qorshahaaga lacag-bixinta, lacag-bixinnada iyo rasiidhyada, wareejinta iyo cillad kasta, iyo haddii aad ogolaatay inaad hesho dalabyadooda.",
-            "Hubinta aqoonsiga, oo keliya marka adiga ama horumariye bilaabo: Didit wuxuu hubiyaa sawirka aqoonsigaaga iyo sawir naftaada ah. Waxaan kaydinnaa oo keliya natiijada, nooca iyo dalka dukumentiga, 4ta xaraf ee ugu dambeeya lambarkiisa, iyo faro hal-dhinac ah oo lambarka (si loo ogaado hal dukumenti oo laba akoon lagu isticmaalay).",
+            "Hubinta aqoonsiga, oo keliya marka adiga ama horumariye bilaabo: Didit wuxuu hubiyaa sawirka aqoonsigaaga iyo sawir naftaada ah. Waxaan kaydinnaa oo keliya natiijada, nooca iyo dalka dukumentiga, 4ta xaraf ee ugu dambeeya lambarkiisa, iyo faro hal-dhinac ah oo lambarka (si loo ogaado hal dukumenti oo laba akoon lagu isticmaalay). Dalkaaga waxaa laga qaataa aqoonsigaas marka lagu xaqiijiyo (ilaa markaas, lambarkaaga mobilka); dalka aad ka soo xiranto marka hubintu bilaabato waxaa loo hayaa oo keliya calaamad digniin ah oo kooxdayada.",
             "Gelitaanka laba-tallaabo, haddii aad shiddo: fure sir ah oo barnaamijkaaga xaqiijinta iyo hash hal-dhinac ah oo koodhadhkaaga soo celinta.",
-            "Diiwaannada ammaanka: cinwaanka IP-ga iyo faahfaahinta biraawsarka ee ficillada xasaasiga ah taariikhda hubinta, iyo tiriyeyaal codsi oo muddo gaaban ah oo loo isticmaalo joojinta xadgudubka.",
+            "Diiwaannada ammaanka: cinwaanka IP-ga iyo faahfaahinta biraawsarka ee ficillada xasaasiga ah taariikhda hubinta, iyo tiriyeyaal codsi oo muddo gaaban ah oo loo isticmaalo joojinta xadgudubka. Si aan kuugu sheegno gelitaanka qalab cusub, waxaan haynaa hash hal-dhinac ah oo koodh aan kala sooc lahayn oo qalab kasta oo aad ka gasho (20kii ugu dambeeyay).",
           ],
           "Guryaha aad kaydiso adigoo aan soo gelin waxay ku jiraan qalabkaaga oo keliya.",
         ],
@@ -448,6 +450,7 @@ export const PRIVACY: LegalDocs = {
         body: [
           [
             "ch-session wuxuu kaa dhigaa mid galay (7 maalmood bogga internetka, 30 maalmood barnaamijka la rakibay);",
+            "ch-device wuxuu aqoonsadaa qalabkan markaad gasho, si aan kaaga digno kuwa cusub;",
             "ch-lang wuxuu xasuustaa luqaddaada;",
             "ch-currency wuxuu xasuustaa lacagta qiimaha laguugu muujiyo;",
             "qalabkaagu wuxuu sidoo kale kaydiyaa muuqaalka aad doorato, guryaha aad kaydisay adigoon gelin, iyo haddii aad xirtay fariinta rakibidda.",

@@ -6030,4 +6030,63 @@ export const SW: Readonly<Record<string, string>> = {
     "Kiwango cha ubadilishaji kimebadilika tangu ulipoangalia. Angalia kipya na uthibitishe tena.",
   "The exchange rate has changed since you looked. Check the new amount and pay again.":
     "Kiwango cha ubadilishaji kimebadilika tangu ulipoangalia. Angalia kiasi kipya na ulipe tena.",
+  "New sign-in to your account": "Kuingia kupya kwenye akaunti yako",
+  "Your account was signed in to from a new device: {device}, on {time}. If it wasn't you, change your password in Settings, which signs out every other device.":
+    "Akaunti yako imeingiwa kutoka kifaa kipya: {device}, tarehe {time}. Ikiwa si wewe, badilisha nenosiri lako kwenye Mipangilio; vifaa vingine vyote vitatolewa.",
+  "Several wrong passwords on your account": "Manenosiri mengi yasiyo sahihi kwenye akaunti yako",
+  "Someone has tried to sign in to your account with a wrong password several times, most recently on {time}. If it wasn't you, choose a new password and turn on two-step sign-in in Settings.":
+    "Mtu amejaribu kuingia kwenye akaunti yako kwa nenosiri lisilo sahihi mara kadhaa, mara ya mwisho tarehe {time}. Ikiwa si wewe, chagua nenosiri jipya na uwashe kuingia kwa hatua mbili kwenye Mipangilio.",
+  "Your password was changed": "Nenosiri lako limebadilishwa",
+  'The password of your account was changed on {time}, from {device}. If it wasn\'t you, use "Forgot password" on the sign-in page straight away.':
+    'Nenosiri la akaunti yako limebadilishwa tarehe {time}, kutoka {device}. Ikiwa si wewe, tumia "Umesahau nenosiri" kwenye ukurasa wa kuingia mara moja.',
+  "Two-step sign-in turned on": "Kuingia kwa hatua mbili kumewashwa",
+  "Two-step sign-in was turned on for your account on {time}. If it wasn't you, change your password in Settings, which signs out every other device.":
+    "Kuingia kwa hatua mbili kumewashwa kwenye akaunti yako tarehe {time}. Ikiwa si wewe, badilisha nenosiri lako kwenye Mipangilio; vifaa vingine vyote vitatolewa.",
+  "Two-step sign-in turned off": "Kuingia kwa hatua mbili kumezimwa",
+  "Two-step sign-in was turned off for your account on {time}. If it wasn't you, change your password in Settings, which signs out every other device.":
+    "Kuingia kwa hatua mbili kumezimwa kwenye akaunti yako tarehe {time}. Ikiwa si wewe, badilisha nenosiri lako kwenye Mipangilio; vifaa vingine vyote vitatolewa.",
+  "Your mobile number was changed": "Nambari yako ya simu imebadilishwa",
+  "The mobile number on your account was changed on {time}. If it wasn't you, change your password in Settings, which signs out every other device.":
+    "Nambari ya simu kwenye akaunti yako imebadilishwa tarehe {time}. Ikiwa si wewe, badilisha nenosiri lako kwenye Mipangilio; vifaa vingine vyote vitatolewa.",
+  "Your payment details were changed": "Maelezo yako ya malipo yamebadilishwa",
+  "The M-Pesa details that receive your rent were changed on {time}. If it wasn't you, change your password in Settings and check the details at once.":
+    "Maelezo ya M-Pesa yanayopokea kodi yako yamebadilishwa tarehe {time}. Ikiwa si wewe, badilisha nenosiri lako kwenye Mipangilio na ukague maelezo hayo mara moja.",
+  "an unknown device": "kifaa kisichojulikana",
+  "Account alert": "Tahadhari ya akaunti",
+  "Monthly report": "Ripoti ya mwezi",
+  "Your country: {country}": "Nchi yako: {country}",
+  "From the ID you were verified with.": "Kutoka kitambulisho ulichothibitishwa nacho.",
+  "From your mobile number, until you are verified with an ID.":
+    "Kutoka nambari yako ya simu, hadi uthibitishwe kwa kitambulisho.",
+  "The check was started from {country}, not the document's country.":
+    "Ukaguzi ulianzishwa kutoka {country}, si nchi ya hati.",
+  "Your report for {month}": "Ripoti yako ya {month}",
+  "{property}: {collected} collected of {billed}. Fee {fee}, repairs {repairs}. Still to be sent to you: {due}.":
+    "{property}: {collected} zimekusanywa kati ya {billed}. Ada {fee}, matengenezo {repairs}. Bado utatumiwa: {due}.",
+  "{property}: {collected} collected of {billed}. Fee {fee}, repairs {repairs}. Fee to pay your manager: {due}.":
+    "{property}: {collected} zimekusanywa kati ya {billed}. Ada {fee}, matengenezo {repairs}. Ada ya kumlipa meneja wako: {due}.",
+  "Your lease ends soon": "Mkataba wako wa kupanga unaisha karibuni",
+  "Your lease ends on {date}. If you want to stay, ask your landlord to renew it.":
+    "Mkataba wako wa kupanga unaisha {date}. Ukitaka kuendelea kukaa, mwombe mwenye nyumba auongeze.",
+  "All owners, one statement": "Wamiliki wote, taarifa moja",
+  "The month of every property you manage, owner by owner.":
+    "Mwezi wa kila mali unayosimamia, mmiliki kwa mmiliki.",
+  Excel: "Excel",
+  "You managed no properties in this month.": "Hukusimamia mali yoyote mwezi huu.",
+  Repairs: "Matengenezo",
+  Today: "Leo",
+  "Nothing is planned for today.": "Hakuna kilichopangwa leo.",
+  "Call {name}": "Mpigie {name}",
+  "Previous month": "Mwezi uliopita",
+  "Next month": "Mwezi ujao",
+  "1 visit": "Ziara 1",
+  "{count} visits": "Ziara {count}",
+  "Photo of the problem": "Picha ya tatizo",
+  "Photos (optional)": "Picha (si lazima)",
+  "Sales forecast": "Makadirio ya mauzo",
+  "Instalments due in 6 months": "Awamu za kulipwa katika miezi 6",
+  "{count} open leads. A booking forecast appears once enough leads have finished.":
+    "Wateja watarajiwa {count} wazi. Makadirio ya uhifadhi yataonekana wateja wa kutosha wakishakamilika.",
+  "{count} open leads. At last year's rate of {rate}%, about {bookings} may book, worth about {value}.":
+    "Wateja watarajiwa {count} wazi. Kwa kiwango cha mwaka uliopita cha {rate}%, takriban {bookings} wanaweza kuhifadhi, thamani takriban {value}.",
 };
