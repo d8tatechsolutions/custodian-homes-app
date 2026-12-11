@@ -1,3 +1,5 @@
+import { propertyCurrencies } from "@/lib/billing-currency";
+import { roundFor, roundTo } from "@/lib/currency";
 import { ServiceFeeItem } from "@/models/ServiceFeeItem";
 import { Unit } from "@/models/Unit";
 import { UnitServiceFeeOverride } from "@/models/UnitServiceFeeOverride";
@@ -50,9 +52,10 @@ export interface UnitLikeForServiceFee {
 const LEGACY_ITEM_ID = "legacy-service-charge";
 const LEGACY_LABEL = "Service charge";
 
-function wholeKes(value: number | null | undefined): number {
+/** To whole shillings, or cents in a currency that has them. */
+function fee(value: number | null | undefined, currency?: string): number {
   if (!Number.isFinite(value ?? NaN)) return 0;
-  return Math.max(0, Math.round(value as number));
+  return Math.max(0, roundFor(currency, value as number));
 }
 
 function itemAppliesToUnit(item: ServiceFeeItemLike, unitId: string): boolean {
@@ -71,6 +74,8 @@ export function resolveServiceFee(input: {
   unitId: string;
   items: ServiceFeeItemLike[];
   overrides: UnitServiceFeeOverrideLike[];
+  /** The property's currency; missing = KES. */
+  currency?: string;
 }): ResolvedServiceFee {
   const unitId = input.unitId;
   const overrideByItemId = new Map<string, UnitServiceFeeOverrideLike>();
@@ -87,7 +92,7 @@ export function resolveServiceFee(input: {
       const override = overrideByItemId.get(String(item._id));
       const active = override?.active ?? item.active ?? true;
       if (!active) return null;
-      const amount = wholeKes(override?.amount ?? item.amount);
+      const amount = fee(override?.amount ?? item.amount, input.currency);
       if (amount <= 0) return null;
       return {
         itemId: String(item._id),
@@ -101,7 +106,10 @@ export function resolveServiceFee(input: {
     .map(({ itemId, label, amount }) => ({ itemId, label, amount }));
 
   return {
-    total: breakdown.reduce((sum, item) => sum + item.amount, 0),
+    total: roundTo(
+      breakdown.reduce((sum, item) => sum + item.amount, 0),
+      2,
+    ),
     breakdown,
   };
 }
@@ -118,6 +126,8 @@ export function resolveUnitServiceFee(input: {
   unitId: string;
   items: ServiceFeeItemLike[];
   overrides: UnitServiceFeeOverrideLike[];
+  /** The property's currency; missing = KES. */
+  currency?: string;
 }): UnitServiceFee {
   const unit = input.unit;
   if (unit.rentIncludesServiceCharge) {
@@ -141,7 +151,7 @@ export function resolveUnitServiceFee(input: {
     };
   }
 
-  const legacyAmount = wholeKes(unit.serviceCharge);
+  const legacyAmount = fee(unit.serviceCharge, input.currency);
   if (legacyAmount > 0) {
     return {
       total: legacyAmount,
@@ -203,11 +213,12 @@ export async function loadServiceFeesForUnits(
   if (units.length === 0) return new Map();
 
   const propertyIds = [...new Set(units.map((unit) => String(unit.propertyId)))];
-  const [items, overrides] = await Promise.all([
+  const [items, overrides, currencies] = await Promise.all([
     ServiceFeeItem.find({ propertyId: { $in: propertyIds } })
       .sort({ sortOrder: 1, label: 1 })
       .lean(),
     UnitServiceFeeOverride.find({ unitId: { $in: uniqueUnitIds } }).lean(),
+    propertyCurrencies(propertyIds),
   ]);
 
   const itemsByProperty = groupByProperty(
@@ -226,6 +237,7 @@ export async function loadServiceFeesForUnits(
         unitId,
         items: itemsByProperty.get(propertyId) ?? [],
         overrides: overridesByUnit.get(unitId) ?? [],
+        currency: currencies.get(propertyId),
       }),
     );
   }

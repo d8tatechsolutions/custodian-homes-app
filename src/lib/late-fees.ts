@@ -1,3 +1,5 @@
+import { codeAmount, convertMoney, currencyOf, roundFor } from "@/lib/currency";
+import { getRates } from "@/lib/fx-rates";
 import type { LedgerActor } from "@/lib/invoice-payments";
 import { OPEN_INVOICE_STATUSES } from "@/lib/invoicing";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -32,9 +34,13 @@ const DAY_MS = 86_400_000;
 const MONEY = (value: number) => Math.round(value * 100) / 100;
 
 /** The fee on an unpaid balance: the percentage, then the cap (0 = none). Pure. */
-export function lateFeeFor(balance: number, rule: { percent: number; cap: number }): number {
+export function lateFeeFor(
+  balance: number,
+  rule: { percent: number; cap: number },
+  currency?: string,
+): number {
   if (!(balance > 0) || !(rule.percent > 0)) return 0;
-  const fee = Math.round((balance * rule.percent) / 100);
+  const fee = roundFor(currency, (balance * rule.percent) / 100);
   return rule.cap > 0 ? Math.min(fee, rule.cap) : fee;
 }
 
@@ -44,6 +50,7 @@ interface InvoiceRow {
   invoiceNumber?: string;
   amountDue: number;
   amountPaid?: number;
+  currency?: string;
   status: string;
   lines?: Array<{ kind: string; amount: number }>;
 }
@@ -56,9 +63,9 @@ interface InvoiceRow {
 export async function applyLateFees(now: Date = new Date()): Promise<{ added: number }> {
   await connectToDatabase();
   const properties = (await Property.find({ "billing.lateFee.percent": { $gt: 0 } })
-    .select("_id billing")
+    .select("_id billing currency")
     .limit(2000)
-    .lean()) as Array<{ _id: unknown; billing?: unknown }>;
+    .lean()) as Array<{ _id: unknown; billing?: unknown; currency?: string }>;
   let added = 0;
   for (const property of properties) {
     const billing = billingFor(property as never);
@@ -72,12 +79,20 @@ export async function applyLateFees(now: Date = new Date()): Promise<{ added: nu
       "lines.kind": { $ne: "late_fee" },
       deletedAt: null,
     })
-      .select("_id tenantId invoiceNumber amountDue amountPaid status lines")
+      .select("_id tenantId invoiceNumber amountDue amountPaid currency status lines")
       .limit(500)
       .lean()) as InvoiceRow[];
     for (const invoice of invoices) {
       const balance = MONEY(invoice.amountDue - (invoice.amountPaid ?? 0));
-      const fee = lateFeeFor(balance, billing.lateFee);
+      // A bill from before the property switched currency: the cap is moved to
+      // the bill's. With no rate today it waits for the next run.
+      let cap: number | null = billing.lateFee.cap;
+      if (cap > 0 && currencyOf(invoice.currency) !== currencyOf(property.currency)) {
+        const rates = (await getRates().catch(() => null))?.rates;
+        cap = convertMoney(cap, property.currency, invoice.currency, rates);
+        if (!cap) continue;
+      }
+      const fee = lateFeeFor(balance, { ...billing.lateFee, cap }, invoice.currency);
       if (fee <= 0) continue;
       const result = await Invoice.updateOne(
         {
@@ -104,7 +119,7 @@ async function tellTenant(invoice: InvoiceRow, fee: number) {
   } | null;
   if (!tenant?.userId) return;
   const params = {
-    amount: `KES ${fee.toLocaleString("en-KE")}`,
+    amount: codeAmount(fee, invoice.currency),
     number: invoice.invoiceNumber || "",
   };
   const message = "A late fee of {amount} was added to invoice {number}.";

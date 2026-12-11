@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { CURRENCY_CODES, type CurrencyCode, currencyOf } from "@/lib/currency";
+import { CURRENCY_CODES, type CurrencyCode, currencyOf, roundFor } from "@/lib/currency";
 import { HOME_COUNTRY_CODES } from "@/lib/home-countries";
 import { AUTO_REVIEWER, type CheckReason } from "@/lib/listing-check/rules";
 import { listerView } from "@/lib/listing-check/subjects";
@@ -130,11 +130,15 @@ export function isSaleLive(
   );
 }
 
-/** Commission in whole KES: rate × final sale price, rounded to the shilling. */
-export function saleCommissionAmount(finalPrice: number, rateBps: number): number {
+/** Commission: rate × final sale price, rounded to what the currency uses (whole shillings, cents). */
+export function saleCommissionAmount(
+  finalPrice: number,
+  rateBps: number,
+  currency?: string,
+): number {
   if (!Number.isFinite(finalPrice) || !Number.isFinite(rateBps)) return 0;
   if (finalPrice <= 0 || rateBps <= 0) return 0;
-  return Math.round((finalPrice * rateBps) / 10000);
+  return roundFor(currency, (finalPrice * rateBps) / 10000);
 }
 
 /** "3%" / "2.5%" from basis points. */

@@ -1,4 +1,5 @@
 import { billingCurrency } from "@/lib/billing-currency";
+import { currencyOf, inCurrency } from "@/lib/currency";
 import { type LedgerActor, outstandingFor, payOpenInvoicesFrom } from "@/lib/invoice-payments";
 import { connectToDatabase } from "@/lib/mongoose";
 import { notifyUser } from "@/lib/notifications";
@@ -204,12 +205,15 @@ export async function proposeDeductions(input: {
     await notifyUser(userId, {
       type: "deposit:deductions",
       title: "Deposit deductions",
-      body: `KES ${amount} is to come out of your deposit. See what for and the photos; you can dispute it until ${until}.`,
+      body: `${currencyOf(row.currency)} ${amount} is to come out of your deposit. See what for and the photos; you can dispute it until ${until}.`,
       localize: (t) => ({
         title: t("Deposit deductions"),
-        body: t(
-          "KES {amount} is to come out of your deposit. See what for and the photos; you can dispute it until {date}.",
-          { amount, date: until },
+        body: inCurrency(
+          t(
+            "KES {amount} is to come out of your deposit. See what for and the photos; you can dispute it until {date}.",
+            { amount, date: until },
+          ),
+          row.currency,
         ),
       }),
       data: { eventId: `${input.id}:${now.getTime()}:proposed` },
@@ -325,10 +329,13 @@ export async function settleDeposit(input: {
     await notifyUser(userId, {
       type: "deposit:deductions",
       title: "Deposit settled",
-      body: `Your deposit is settled. KES ${amount} is refunded to you.`,
+      body: `Your deposit is settled. ${currencyOf(row.currency)} ${amount} is refunded to you.`,
       localize: (t) => ({
         title: t("Deposit settled"),
-        body: t("Your deposit is settled. KES {amount} is refunded to you.", { amount }),
+        body: inCurrency(
+          t("Your deposit is settled. KES {amount} is refunded to you.", { amount }),
+          row.currency,
+        ),
       }),
       data: { eventId: `${input.id}:settled` },
       link: await paymentsLink(userId),
@@ -357,6 +364,7 @@ export async function depositsFor(tenantIds: string[]) {
     id: String(r._id),
     tenantId: r.tenantId,
     amount: r.amount,
+    currency: currencyOf(r.currency),
     paidAmount: r.paidAmount,
     status: r.status,
     deductions: (r.deductions ?? []).map((d) => ({

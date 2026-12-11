@@ -1,3 +1,5 @@
+import { roundFor } from "@/lib/currency";
+
 /**
  * Amount rollups shared by the `/api/v1/amounts` route and its tests.
  *
@@ -120,7 +122,11 @@ export function sumOccupiedMonthlyRent(
 }
 
 /** Contracted rent for leases overlapping the period, prorated by calendar day. */
-export function sumContractedRentForPeriod(leases: ContractedRentSource[], period: string): number {
+export function sumContractedRentForPeriod(
+  leases: ContractedRentSource[],
+  period: string,
+  currency?: string,
+): number {
   const [year, month] = period.split("-").map(Number);
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const monthStart = Date.UTC(year, month - 1, 1);
@@ -146,5 +152,5 @@ export function sumContractedRentForPeriod(leases: ContractedRentSource[], perio
     return sum + (lease.rentAmount * activeDays) / daysInMonth;
   }, 0);
 
-  return Math.round(total);
+  return roundFor(currency, total);
 }

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { recordAudit } from "@/lib/audit-records";
+import { roundFor } from "@/lib/currency";
 import { guardWrite, saleActor } from "@/lib/sale-access";
 import { notifySaleCommission } from "@/lib/sale-notify";
 import { allowedCommissionMove } from "@/lib/sales";
@@ -22,8 +23,8 @@ const input = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("resolve"),
     outcome: z.enum(["owed", "cancelled"]),
-    /** KES; the corrected amount when the outcome is "owed". */
-    amount: z.coerce.number().finite().int().min(0).max(100_000_000_000).optional(),
+    /** In the sale's currency; the corrected amount when the outcome is "owed". */
+    amount: z.coerce.number().finite().min(0).max(100_000_000_000).optional(),
     note: z.string().trim().min(3, "Explain the decision").max(1000),
   }),
 ]);
@@ -36,6 +37,7 @@ interface CommissionDoc {
   unitId?: string;
   title?: string;
   amount: number;
+  currency?: string;
   status: SaleCommissionStatus;
 }
 
@@ -92,7 +94,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     if (body.outcome === "owed" && body.amount === undefined) {
       return NextResponse.json({ error: "Enter the amount owed" }, { status: 400 });
     }
-    amount = body.outcome === "owed" ? (body.amount ?? doc.amount) : doc.amount;
+    amount =
+      body.outcome === "owed" ? roundFor(doc.currency, body.amount ?? doc.amount) : doc.amount;
     set = {
       status: body.outcome,
       amount,
@@ -125,6 +128,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     brokerUserId: doc.brokerUserId,
     title: doc.title ?? "",
     amount,
+    currency: doc.currency,
   });
   return NextResponse.json({ data: { _id: id, status: set.status, amount } });
 }

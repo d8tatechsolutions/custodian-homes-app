@@ -3,6 +3,7 @@ import { allocateUnit } from "@/lib/allocation";
 import { buildRentLookup, resolveUnitRent } from "@/lib/amounts";
 import { billingFieldsFromAccount, resolveBillingAccountForLease } from "@/lib/billing-accounts";
 import { billingCurrency } from "@/lib/billing-currency";
+import { inCurrency } from "@/lib/currency";
 import { buildInvoiceForLease } from "@/lib/invoice-generation";
 import { nextInvoiceNumber } from "@/lib/invoice-numbering";
 import { currentPeriod } from "@/lib/invoicing";
@@ -203,12 +204,15 @@ export async function startMoveIn(input: {
   await notifyUser(application.applicantUserId, {
     type: "application:moving-in",
     title: "Application approved",
-    body: `Your application was approved. Pay KES ${amount} (deposit and first month) by ${until} to move in; the home is held for you until then.`,
+    body: `Your application was approved. Pay ${currency} ${amount} (deposit and first month) by ${until} to move in; the home is held for you until then.`,
     localize: (t) => ({
       title: t("Application approved"),
-      body: t(
-        "Your application was approved. Pay KES {amount} (deposit and first month) by {date} to move in; the home is held for you until then.",
-        { amount, date: until },
+      body: inCurrency(
+        t(
+          "Your application was approved. Pay KES {amount} (deposit and first month) by {date} to move in; the home is held for you until then.",
+          { amount, date: until },
+        ),
+        currency,
       ),
     }),
     data: { eventId: `${String(application._id)}:move-in` },

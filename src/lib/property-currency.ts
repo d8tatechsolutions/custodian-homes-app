@@ -7,13 +7,16 @@ import {
   currencyOf,
   roundTo,
 } from "@/lib/currency";
+import { inTransaction } from "@/lib/db-transaction";
 import { getRates } from "@/lib/fx-rates";
 import { Block } from "@/models/Block";
 import { Lease } from "@/models/Lease";
+import { Listing } from "@/models/Listing";
 import { Property } from "@/models/Property";
 import { ServiceFeeItem } from "@/models/ServiceFeeItem";
 import { Unit } from "@/models/Unit";
 import { UnitServiceFeeOverride } from "@/models/UnitServiceFeeOverride";
+import { WaterReading } from "@/models/WaterReading";
 
 /**
  * Switching a property's currency (client decision 2026-12-11: "an owner may
@@ -22,8 +25,8 @@ import { UnitServiceFeeOverride } from "@/models/UnitServiceFeeOverride";
  * Every price setting on the property is converted at the current rate and
  * rounded to the new currency's usual precision: the advertised price, block
  * and floor rents, unit rents and service charges, service fees, the late-fee
- * cap and water rate, and the rent of running leases (with any scheduled rent
- * change). Records of the past keep their own currency: issued invoices,
+ * cap and water rate, and the rent of running leases (with their rent
+ * changes). Records of the past keep their own currency: issued invoices,
  * payments, credits and deposits. The owner confirms the rate they were shown;
  * if it moved more than 1% since, nothing changes and they look again.
  */
@@ -128,105 +131,168 @@ export async function changePropertyCurrency(input: {
       rentOverride: c(floor.rentOverride),
     })),
   }));
-  await Property.updateOne(
-    { _id: id },
-    {
-      $set: {
-        currency: input.to,
-        price: c(property.price) ?? 0,
-        blocks,
-        "billing.lateFee.cap": c(property.billing?.lateFee?.cap) ?? 0,
-        "billing.waterRate": c(property.billing?.waterRate) ?? 0,
+  // All or nothing: a half-converted property would bill wrong amounts.
+  const changed = await inTransaction(async (session) => {
+    const claimed = await Property.updateOne(
+      // Only while it still bills in the old currency: pressing twice converts once.
+      { _id: id, currency: quote.from === "KES" ? { $in: ["KES", null] } : quote.from },
+      {
+        $set: {
+          currency: input.to,
+          price: c(property.price) ?? 0,
+          blocks,
+          "billing.lateFee.cap": c(property.billing?.lateFee?.cap) ?? 0,
+          "billing.waterRate": c(property.billing?.waterRate) ?? 0,
+        },
       },
-    },
-  );
-
-  const blockRows = (await Block.find({ propertyId: id, rentOverride: { $ne: null } })
-    .select("rentOverride")
-    .lean()) as Array<{ _id: unknown; rentOverride: number }>;
-  if (blockRows.length) {
-    await Block.bulkWrite(
-      blockRows.map((b) => ({
-        updateOne: {
-          filter: { _id: b._id },
-          update: { $set: { rentOverride: c(b.rentOverride) } },
-        },
-      })),
+      { session },
     );
-  }
+    if ((claimed?.modifiedCount ?? 0) === 0) {
+      throw new CurrencyChangeError("The property already bills in this currency.", 409);
+    }
 
-  const units = (await Unit.find({ propertyId: id }).select("rent serviceCharge").lean()) as Array<{
-    _id: unknown;
-    rent?: number | null;
-    serviceCharge?: number | null;
-  }>;
-  if (units.length) {
-    await Unit.bulkWrite(
-      units.map((u) => ({
-        updateOne: {
-          filter: { _id: u._id },
-          update: { $set: { rent: c(u.rent), serviceCharge: c(u.serviceCharge) ?? 0 } },
-        },
-      })),
-    );
-  }
+    const blockRows = (await Block.find({ propertyId: id, rentOverride: { $ne: null } })
+      .select("rentOverride")
+      .session(session)
+      .lean()) as Array<{ _id: unknown; rentOverride: number }>;
+    if (blockRows.length) {
+      await Block.bulkWrite(
+        blockRows.map((b) => ({
+          updateOne: {
+            filter: { _id: b._id },
+            update: { $set: { rentOverride: c(b.rentOverride) } },
+          },
+        })),
+        { session },
+      );
+    }
 
-  const fees = (await ServiceFeeItem.find({ propertyId: id }).select("amount").lean()) as Array<{
-    _id: unknown;
-    amount: number;
-  }>;
-  if (fees.length) {
-    await ServiceFeeItem.bulkWrite(
-      fees.map((f) => ({
-        updateOne: { filter: { _id: f._id }, update: { $set: { amount: c(f.amount) ?? 0 } } },
-      })),
-    );
-  }
-  const overrides = (await UnitServiceFeeOverride.find({ propertyId: id, amount: { $ne: null } })
-    .select("amount")
-    .lean()) as Array<{ _id: unknown; amount: number }>;
-  if (overrides.length) {
-    await UnitServiceFeeOverride.bulkWrite(
-      overrides.map((o) => ({
-        updateOne: { filter: { _id: o._id }, update: { $set: { amount: c(o.amount) } } },
-      })),
-    );
-  }
+    const units = (await Unit.find({ propertyId: id })
+      .select("rent serviceCharge")
+      .session(session)
+      .lean()) as Array<{
+      _id: unknown;
+      rent?: number | null;
+      serviceCharge?: number | null;
+    }>;
+    if (units.length) {
+      await Unit.bulkWrite(
+        units.map((u) => ({
+          updateOne: {
+            filter: { _id: u._id },
+            update: { $set: { rent: c(u.rent), serviceCharge: c(u.serviceCharge) ?? 0 } },
+          },
+        })),
+        { session },
+      );
+    }
 
-  // Running leases bill in the new currency from their next invoice.
-  const leases = (await Lease.find({ propertyId: id, ...RUNNING_LEASE })
-    .select("rentAmount rentChanges currency")
-    .lean()) as Array<{
-    _id: unknown;
-    rentAmount: number;
-    currency?: string;
-    rentChanges?: RentChange[];
-  }>;
-  const toConvert = leases.filter((l) => currencyOf(l.currency) === quote.from);
-  if (toConvert.length) {
-    await Lease.bulkWrite(
-      toConvert.map((l) => ({
-        updateOne: {
-          filter: { _id: l._id },
-          update: {
-            $set: {
-              currency: input.to,
-              rentAmount: c(l.rentAmount) ?? 0,
-              rentChanges: (l.rentChanges ?? []).map((change) =>
-                change.status === "scheduled"
-                  ? {
-                      ...change,
-                      fromAmount: c(change.fromAmount) ?? 0,
-                      toAmount: c(change.toAmount) ?? 0,
-                    }
-                  : change,
-              ),
+    const fees = (await ServiceFeeItem.find({ propertyId: id })
+      .select("amount")
+      .session(session)
+      .lean()) as Array<{
+      _id: unknown;
+      amount: number;
+    }>;
+    if (fees.length) {
+      await ServiceFeeItem.bulkWrite(
+        fees.map((f) => ({
+          updateOne: { filter: { _id: f._id }, update: { $set: { amount: c(f.amount) ?? 0 } } },
+        })),
+        { session },
+      );
+    }
+    const overrides = (await UnitServiceFeeOverride.find({ propertyId: id, amount: { $ne: null } })
+      .select("amount")
+      .session(session)
+      .lean()) as Array<{ _id: unknown; amount: number }>;
+    if (overrides.length) {
+      await UnitServiceFeeOverride.bulkWrite(
+        overrides.map((o) => ({
+          updateOne: { filter: { _id: o._id }, update: { $set: { amount: c(o.amount) } } },
+        })),
+        { session },
+      );
+    }
+
+    // Water already read but not billed yet goes on a bill in the new currency.
+    const readings = (await WaterReading.find({ propertyId: id, status: "recorded" })
+      .select("amount rate")
+      .session(session)
+      .lean()) as Array<{ _id: unknown; amount: number; rate: number }>;
+    if (readings.length) {
+      await WaterReading.bulkWrite(
+        readings.map((w) => ({
+          updateOne: {
+            filter: { _id: w._id },
+            update: {
+              $set: { amount: c(w.amount) ?? 0, rate: c(w.rate) ?? 0, currency: input.to },
             },
           },
-        },
-      })),
-    );
-  }
+        })),
+        { session },
+      );
+    }
+
+    // Homes advertised for rent on the property.
+    const listings = (await Listing.find({ propertyId: id })
+      .select("askingRent serviceCharge")
+      .session(session)
+      .lean()) as Array<{ _id: unknown; askingRent: number; serviceCharge?: number }>;
+    if (listings.length) {
+      await Listing.bulkWrite(
+        listings.map((l) => ({
+          updateOne: {
+            filter: { _id: l._id },
+            update: {
+              $set: {
+                askingRent: c(l.askingRent) ?? l.askingRent,
+                serviceCharge: c(l.serviceCharge) ?? 0,
+              },
+            },
+          },
+        })),
+        { session },
+      );
+    }
+
+    // Running leases bill in the new currency from their next invoice.
+    const leases = (await Lease.find({ propertyId: id, ...RUNNING_LEASE })
+      .select("rentAmount rentChanges currency")
+      .session(session)
+      .lean()) as Array<{
+      _id: unknown;
+      rentAmount: number;
+      currency?: string;
+      rentChanges?: RentChange[];
+    }>;
+    const toConvert = leases.filter((l) => currencyOf(l.currency) === quote.from);
+    if (toConvert.length) {
+      await Lease.bulkWrite(
+        toConvert.map((l) => ({
+          updateOne: {
+            filter: { _id: l._id },
+            update: {
+              $set: {
+                currency: input.to,
+                rentAmount: c(l.rentAmount) ?? 0,
+                // All of them: a change that already started is still what
+                // the rent is read from (`rentForPeriod`).
+                rentChanges: (l.rentChanges ?? []).map((change) => ({
+                  ...change,
+                  fromAmount: c(change.fromAmount) ?? 0,
+                  toAmount: c(change.toAmount) ?? 0,
+                })),
+              },
+            },
+          },
+        })),
+        { session },
+      );
+    }
+
+    return { units: units.length, leases: toConvert.length };
+  });
 
   await recordAudit({
     actor: input.actor,
@@ -239,9 +305,8 @@ export async function changePropertyCurrency(input: {
       rate: quote.rate,
       source: quote.source,
       publishedAt: quote.publishedAt,
-      units: units.length,
-      leases: toConvert.length,
+      ...changed,
     },
   });
-  return { ...quote, units: units.length, leases: toConvert.length };
+  return { ...quote, ...changed };
 }

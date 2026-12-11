@@ -1,3 +1,4 @@
+import { codeAmount } from "@/lib/currency";
 import type { LedgerActor } from "@/lib/invoice-payments";
 import { currentPeriod, PERIOD_REGEX, periodRange } from "@/lib/invoicing";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -45,6 +46,7 @@ interface LeaseRow {
   propertyId: string;
   ownerId: string;
   rentAmount: number;
+  currency?: string;
   status: string;
   startDate: Date;
   endDate?: Date | null;
@@ -60,7 +62,7 @@ function requireOwnerSide(actor: LedgerActor) {
 async function loadLease(id: string): Promise<LeaseRow> {
   await connectToDatabase();
   const lease = (await Lease.findOne({ _id: id, deletedAt: null })
-    .select("tenantId propertyId ownerId rentAmount status startDate endDate rentChanges")
+    .select("tenantId propertyId ownerId rentAmount currency status startDate endDate rentChanges")
     .lean()) as LeaseRow | null;
   if (!lease) throw new RentChangeError("Lease not found", 404);
   return lease;
@@ -97,7 +99,6 @@ async function tellTenant(
   });
 }
 
-const kes = (value: number) => `KES ${value.toLocaleString("en-KE")}`;
 const monthStart = (period: string) => periodRange(period).start.toISOString().slice(0, 10);
 
 /** TEN-2: set a new rent from a month at least the notice away. */
@@ -160,7 +161,11 @@ export async function scheduleRentChange(input: {
     {
       title: "Your rent is changing",
       body: "Your rent changes from {from} to {to} a month, starting {date}.",
-      params: { from: kes(fromAmount), to: kes(toAmount), date: monthStart(input.effectivePeriod) },
+      params: {
+        from: codeAmount(fromAmount, lease.currency),
+        to: codeAmount(toAmount, lease.currency),
+        date: monthStart(input.effectivePeriod),
+      },
     },
     `${input.leaseId}:rent:${input.effectivePeriod}:${now.getTime()}`,
   );
@@ -205,9 +210,9 @@ export async function cancelRentChange(input: {
       title: "Rent change cancelled",
       body: "The change to {to} a month from {date} is cancelled. Your rent stays {from}.",
       params: {
-        to: kes(change.toAmount),
+        to: codeAmount(change.toAmount, lease.currency),
         date: monthStart(change.effectivePeriod),
-        from: kes(change.fromAmount),
+        from: codeAmount(change.fromAmount, lease.currency),
       },
     },
     `${input.leaseId}:rent-cancel:${String(change._id)}`,

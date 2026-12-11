@@ -67,6 +67,23 @@ export const COUNTRY_CURRENCY: Record<string, CurrencyCode> = {
   US: "USD",
 };
 
+const EURO_COUNTRIES = "AT BE BG CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK".split(" ");
+
+/**
+ * The currency to show a visitor from this country; USD where we don't list
+ * their own, null when the country is unknown.
+ */
+export function visitorCurrency(country: unknown): CurrencyCode | null {
+  if (typeof country !== "string" || !/^[A-Z]{2}$/.test(country)) return null;
+  if (EURO_COUNTRIES.includes(country)) return "EUR";
+  return COUNTRY_CURRENCY[country] ?? "USD";
+}
+
+/** Rounds a worked-out charge (a commission, a late fee) to what the currency uses. */
+export function roundFor(currency: unknown, value: number): number {
+  return roundTo(value, CURRENCY_INFO[currencyOf(currency)].shown);
+}
+
 export function isCurrencyCode(value: unknown): value is CurrencyCode {
   return typeof value === "string" && (CURRENCY_CODES as readonly string[]).includes(value);
 }
@@ -74,6 +91,12 @@ export function isCurrencyCode(value: unknown): value is CurrencyCode {
 /** A stored currency, or KES for records made before currencies existed. */
 export function currencyOf(value: unknown): CurrencyCode {
   return isCurrencyCode(value) ? value : DEFAULT_CURRENCY;
+}
+
+/** A Mongo filter for records in one currency (a missing currency is KES). */
+export function currencyFilter(currency: unknown) {
+  const code = currencyOf(currency);
+  return code === DEFAULT_CURRENCY ? { currency: { $in: [code, null] } } : { currency: code };
 }
 
 export function countryCurrency(country: unknown): CurrencyCode {
@@ -128,6 +151,17 @@ function formatter(currency: CurrencyCode, decimals: number): Intl.NumberFormat 
 }
 
 /**
+ * A label or message written with "KES" (e.g. a translated "Amount (KES)" or
+ * "KES {amount} is due"), in another currency: the code is swapped after
+ * translating, so the dictionaries keep one key. A test checks every
+ * translation of such a key still contains "KES".
+ */
+export function inCurrency(text: string, currency: unknown): string {
+  const code = currencyOf(currency);
+  return code === DEFAULT_CURRENCY ? text : text.replace(/\bKES\b/g, code);
+}
+
+/**
  * `"Ksh 5,000"`, `"$120.00"`, `"USh 450,000"`. Non-breaking spaces become plain
  * spaces so money text stays searchable and comparable (as `formatKES` did).
  */
@@ -140,6 +174,11 @@ export function formatMoney(
   const value = Number.isFinite(amount) ? amount : 0;
   const decimals = options.decimals ?? CURRENCY_INFO[code].shown;
   return formatter(code, decimals).format(value).replace(/[  ]/g, " ");
+}
+
+/** `"KES 1,500"`, `"USD 1,500"`: the code and the plain number, for notices and emails. */
+export function codeAmount(amount: number, currency: unknown): string {
+  return `${currencyOf(currency)} ${amount.toLocaleString("en-KE")}`;
 }
 
 /** Units of each currency per 1 USD (USD itself is 1). */
@@ -206,6 +245,13 @@ export function formatTotals(totals: MoneyTotals, fallback: CurrencyCode = DEFAU
     formatMoney(totals[c] as number, c),
   );
   return parts.length ? parts.join(" · ") : formatMoney(0, fallback);
+}
+
+/** The same as plain text for notices: `"KES 120,000 · USD 2,400"`. */
+export function codeTotals(totals: MoneyTotals): string {
+  return CURRENCY_CODES.filter((c) => totals[c] !== undefined)
+    .map((c) => codeAmount(totals[c] as number, c))
+    .join(" · ");
 }
 
 /** One approximate total in `to`, or null when any rate is missing. */

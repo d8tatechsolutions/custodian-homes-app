@@ -1,5 +1,11 @@
 import { accrueCommissionForSettledInvoice } from "@/lib/commission";
-import { currencyOf, DEFAULT_CURRENCY } from "@/lib/currency";
+import {
+  codeAmount,
+  currencyFilter,
+  currencyOf,
+  DEFAULT_CURRENCY,
+  inCurrency,
+} from "@/lib/currency";
 import { sendReceiptEmail, soon } from "@/lib/document-emails";
 import { ISSUED_INVOICE_STATUS, OPEN_INVOICE_STATUSES } from "@/lib/invoicing";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -55,10 +61,7 @@ export interface InvoiceForPayment {
  * Mongo filter for one currency. Records from before currencies have no
  * `currency` field and are KES.
  */
-export function currencyFilter(currency: string) {
-  const code = currencyOf(currency);
-  return code === DEFAULT_CURRENCY ? { currency: { $in: [code, null] } } : { currency: code };
-}
+export { currencyFilter };
 
 const MONEY = (value: number) => Math.round(value * 100) / 100;
 const DAY_MS = 86_400_000;
@@ -232,12 +235,15 @@ export async function recordManualPayment(input: ManualPaymentInput): Promise<{
       await notifyUser(reviewer, {
         type: "invoice:payment-review",
         title: "Cash payment to confirm",
-        body: `A caretaker recorded KES ${amount.toLocaleString("en-KE")} in cash (receipt ${reference}). Confirm it so it counts.`,
+        body: `A caretaker recorded ${codeAmount(amount, invoice.currency)} in cash (receipt ${reference}). Confirm it so it counts.`,
         localize: (t) => ({
           title: t("Cash payment to confirm"),
-          body: t(
-            "A caretaker recorded KES {amount} in cash (receipt {receipt}). Confirm it so it counts.",
-            { amount: amount.toLocaleString("en-KE"), receipt: reference },
+          body: inCurrency(
+            t(
+              "A caretaker recorded KES {amount} in cash (receipt {receipt}). Confirm it so it counts.",
+              { amount: amount.toLocaleString("en-KE"), receipt: reference },
+            ),
+            invoice.currency,
           ),
         }),
         data: { eventId: `${String(created._id)}:pending`, invoicePaymentId: String(created._id) },
@@ -550,11 +556,12 @@ export async function recordOnlinePayment(input: {
   if (!updated) applied = 0;
   const credit = MONEY(input.amount - applied);
   const exact = applied > 0 && Math.abs(input.amount - remaining) < 0.005;
+  const code = currencyOf(invoice.currency);
   const reviewNote = exact
     ? ""
     : credit > 0
-      ? `Paid KES ${input.amount} online; KES ${credit} more than owed is kept as credit.`
-      : `Paid KES ${input.amount} online; KES ${MONEY(remaining - applied)} is still owed.`;
+      ? `Paid ${code} ${input.amount} online; ${code} ${credit} more than owed is kept as credit.`
+      : `Paid ${code} ${input.amount} online; ${code} ${MONEY(remaining - applied)} is still owed.`;
   await InvoicePayment.updateOne({ _id: claim._id }, { $set: { needsReview: !exact, reviewNote } });
   emailReceipt(String(claim._id));
   if (credit > 0) {
@@ -579,7 +586,7 @@ export async function recordOnlinePayment(input: {
         body: reviewNote,
         localize: (t) => ({
           title: t("Payment to review"),
-          body:
+          body: inCurrency(
             credit > 0
               ? t("Paid KES {paid} online; KES {extra} more than owed is kept as credit.", {
                   paid: String(input.amount),
@@ -589,6 +596,8 @@ export async function recordOnlinePayment(input: {
                   paid: String(input.amount),
                   left: String(MONEY(remaining - applied)),
                 }),
+            code,
+          ),
         }),
         data: { eventId: `${input.providerPaymentId}:review` },
         link: "/dashboard/admin/accounting",
@@ -620,6 +629,7 @@ export async function paymentsToReview(scope: { ownerIds?: string[]; propertyIds
     _id: unknown;
     invoiceId: string;
     amount: number;
+    currency?: string;
     method: string;
     reference?: string;
     paidOn: Date;
@@ -630,6 +640,7 @@ export async function paymentsToReview(scope: { ownerIds?: string[]; propertyIds
     id: String(r._id),
     invoiceId: r.invoiceId,
     amount: r.amount,
+    currency: currencyOf(r.currency),
     method: r.method,
     reference: r.reference ?? "",
     paidOn: new Date(r.paidOn).toISOString(),

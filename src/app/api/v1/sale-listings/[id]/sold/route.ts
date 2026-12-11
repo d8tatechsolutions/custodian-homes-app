@@ -83,7 +83,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
   let commissionId = "";
   if (viaBroker && rateBps > 0) {
-    const amount = saleCommissionAmount(parsed.data.finalPrice, rateBps);
+    // In the listing's currency (client decision 2026-12-11).
+    const currency = currencyOf((doc as { currency?: string }).currency);
+    const amount = saleCommissionAmount(parsed.data.finalPrice, rateBps, currency);
     const commission = await SaleCommission.create({
       saleListingId: id,
       ownerId: doc.ownerId,
@@ -94,8 +96,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       finalPrice: parsed.data.finalPrice,
       rateBps,
       amount,
-      // In the listing's currency (client decision 2026-12-11).
-      currency: currencyOf((doc as { currency?: string }).currency),
+      currency,
     });
     commissionId = String(commission._id);
     await recordAudit({
@@ -113,6 +114,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       brokerUserId,
       title: doc.title,
       amount,
+      currency,
     });
   }
   await recordAudit({

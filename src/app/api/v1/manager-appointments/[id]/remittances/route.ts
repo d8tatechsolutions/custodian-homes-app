@@ -5,6 +5,7 @@ import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { writeAuditEvent } from "@/lib/audit";
 import { billingCurrency } from "@/lib/billing-currency";
+import { codeAmount, inCurrency } from "@/lib/currency";
 import { managementActor } from "@/lib/manager-api";
 import { notifyUser } from "@/lib/notifications";
 import { PERIOD } from "@/lib/owner-statements";
@@ -68,6 +69,7 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
     return NextResponse.json({ error: "The date can't be in the future" }, { status: 400 });
   }
 
+  const currency = await billingCurrency({ propertyId: appointment.propertyId });
   const created = (await Remittance.create({
     appointmentId: String(appointment._id),
     propertyId: appointment.propertyId,
@@ -75,7 +77,7 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
     managerUserId: actor.userId,
     period: parsed.data.period,
     amount: Math.round(parsed.data.amount * 100) / 100,
-    currency: await billingCurrency({ propertyId: appointment.propertyId }),
+    currency,
     method: parsed.data.method,
     reference: parsed.data.reference ?? "",
     note: parsed.data.note ?? "",
@@ -90,12 +92,15 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
   await notifyUser(appointment.ownerId, {
     type: "manager:remittance",
     title: "Money sent to you",
-    body: `${name} recorded KES ${amount.toLocaleString("en-KE")} sent to you for ${parsed.data.period}. Confirm it on your Management page.`,
+    body: `${name} recorded ${codeAmount(amount, currency)} sent to you for ${parsed.data.period}. Confirm it on your Management page.`,
     localize: (t) => ({
       title: t("Money sent to you"),
-      body: t(
-        "{name} recorded KES {amount} sent to you for {month}. Confirm it on your Management page.",
-        { name, amount: amount.toLocaleString("en-KE"), month: parsed.data.period },
+      body: inCurrency(
+        t(
+          "{name} recorded KES {amount} sent to you for {month}. Confirm it on your Management page.",
+          { name, amount: amount.toLocaleString("en-KE"), month: parsed.data.period },
+        ),
+        currency,
       ),
     }),
     data: { eventId: `${String(created._id)}:recorded`, remittanceId: String(created._id) },
