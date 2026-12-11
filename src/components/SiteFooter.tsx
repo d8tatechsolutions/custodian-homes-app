@@ -45,7 +45,10 @@ export const SiteFooter = () => {
           </div>
 
           {/* Three short columns side by side on every width (they fit at 390px). */}
-          <nav aria-label="Footer" className="grid grid-cols-3 gap-6 lg:col-span-8 lg:gap-8">
+          <nav
+            aria-label="Footer"
+            className="grid grid-cols-[auto_auto_auto] justify-between gap-6 lg:col-span-8 lg:grid-cols-3 lg:gap-8"
+          >
             {GROUPS.map((group) => (
               <div key={group.title}>
                 <h3 className="text-sm font-semibold text-foreground">
@@ -69,7 +72,8 @@ export const SiteFooter = () => {
         </div>
 
         <FooterBar className="mt-10 border-t border-border pt-6">
-          <SocialLinks className="justify-center" />
+          {/* The icons line up with the edges of the page, not their own padding. */}
+          <SocialLinks className="-mx-[11px] justify-between sm:mr-[-11px] sm:ml-0 sm:justify-end" />
         </FooterBar>
       </div>
     </footer>
