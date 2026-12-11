@@ -5,6 +5,7 @@ import type { CheckReason } from "@/lib/listing-check/rules";
 import { listerView, propertyCheckInput } from "@/lib/listing-check/subjects";
 import { fingerprintListingPhotos } from "@/lib/listing-fingerprint";
 import { Property } from "@/models/Property";
+import { Unit } from "@/models/Unit";
 
 /**
  * Publishing a property on Find a Home (client decision 2026-12-03). Turning
@@ -103,7 +104,12 @@ export async function checkAndPublish(
   property: PropertyLike,
   actor: { userId: string; role: string },
 ): Promise<{ passed: boolean }> {
-  const check = await runListingCheck(propertyCheckInput(property));
+  // The homes' own photos are the listing's photos too (client sketch review,
+  // 2026-12-11). Past the fingerprint limit they count as unreadable, so a
+  // person looks at them: never live unchecked.
+  const unitPhotos = await unitPhotosOf(String(property._id));
+  const images = [...new Set([...(property.images ?? []), ...unitPhotos])];
+  const check = await runListingCheck(propertyCheckInput({ ...property, images }));
   const now = new Date();
   const id = String(property._id);
   const visible = listerView(check.reasons);
@@ -277,6 +283,31 @@ export async function notifyPropertyDecision(
  * on Find a Home yet, or there before the check existed), so nobody can
  * publish them first as their own. Indexing only: nothing is flagged or unpublished.
  */
+/** Every photo of a property's homes, once each. */
+export async function unitPhotosOf(propertyId: string): Promise<string[]> {
+  const rows = (await Unit.find({ propertyId, deletedAt: null, "photos.0": { $exists: true } })
+    .select("photos")
+    .lean()) as { photos?: string[] }[];
+  return [...new Set(rows.flatMap((row) => row.photos ?? []))];
+}
+
+/**
+ * A home's photos changed: a property on Find a Home (or waiting for review) is
+ * checked again, like a change to its own photos; otherwise the nightly job
+ * fingerprints them. The system admin's own changes skip the check.
+ */
+export async function unitPhotosChanged(
+  propertyId: string,
+  actor: { userId: string; role: string },
+): Promise<{ passed: boolean } | null> {
+  const property = (await Property.findById(propertyId).lean()) as PropertyLike | null;
+  if (!property) return null;
+  const live = Boolean(property.published) || property.listingCheck?.status === "under_review";
+  if (live && actor.role !== "system-admin") return checkAndPublish(property, actor);
+  await Property.updateOne({ _id: propertyId }, { $set: { "listingCheck.photosIndexedAt": null } });
+  return null;
+}
+
 export async function indexPublishedPhotos(budgetMs = 15_000): Promise<{ indexed: number }> {
   const until = Date.now() + budgetMs;
   const rows = (await Property.find({
@@ -296,7 +327,7 @@ export async function indexPublishedPhotos(budgetMs = 15_000): Promise<{ indexed
         await fingerprintListingPhotos({
           listingId: `p:${id}`,
           propertyId: id,
-          urls: row.images ?? [],
+          urls: [...new Set([...(row.images ?? []), ...(await unitPhotosOf(id))])],
         });
         await Property.updateOne(
           { _id: id },

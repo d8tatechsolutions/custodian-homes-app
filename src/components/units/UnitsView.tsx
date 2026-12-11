@@ -48,18 +48,23 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { AssignTenantDialog } from "@/components/units/AssignTenantDialog";
+import { UnitExtrasFields } from "@/components/units/UnitExtrasFields";
 import { UnitReservation } from "@/components/units/UnitReservation";
 import { UnitStatusField } from "@/components/units/UnitStatusField";
 import type { DashNavItem } from "@/config/dashboardNav";
 import { useProperties } from "@/hooks/use-properties";
 import { useTenantMutations } from "@/hooks/use-tenants";
 import { type Unit, type UnitStatus, useUnitMutations, useUnits } from "@/hooks/use-units";
+import { unitRentAt } from "@/lib/amounts";
 import {
+  type KitchenType,
   UNIT_LAYOUT_DEFAULTS,
   UNIT_LAYOUT_LABELS,
   UNIT_LAYOUTS,
+  type UnitFeature,
   type UnitLayout,
   unitKindLabel,
+  withSharedRoom,
 } from "@/lib/building";
 import { formatMoney, inCurrency } from "@/lib/currency";
 import {
@@ -73,7 +78,7 @@ import {
 import { floorName } from "@/lib/floor-names";
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
-import { effectivePurpose, effectiveRent } from "@/lib/schemas/structure";
+import { effectivePurpose } from "@/lib/schemas/structure";
 import { matchesQuery } from "@/lib/search";
 import { statusLabel } from "@/lib/status-labels";
 
@@ -124,6 +129,9 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
     beds: "",
     baths: "",
     area: "",
+    features: [] as UnitFeature[],
+    kitchen: null as KitchenType | null,
+    photos: [] as string[],
   });
 
   const propertyById = useMemo(
@@ -177,6 +185,9 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
       beds: String(unit.beds ?? 0),
       baths: String(unit.baths ?? 0),
       area: unit.area ? String(unit.area) : "",
+      features: unit.features ?? [],
+      kitchen: unit.kitchen ?? null,
+      photos: unit.photos ?? [],
     });
   };
 
@@ -192,6 +203,9 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
         beds: Number(form.beds) || 0,
         baths: Number(form.baths) || 0,
         area: Number(form.area) || 0,
+        features: form.features,
+        kitchen: form.kitchen,
+        photos: form.photos,
       });
       toast.success(t("Unit updated"));
       setEditing(null);
@@ -234,7 +248,8 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
 
   const baseRent = (unit: Unit): number => {
     const property = propertyById[unit.propertyId];
-    return effectiveRent(unit.rent, null, null, property?.price ?? 0);
+    // Unit, floor, block, type, then property rent (fixed 2026-12-11).
+    return unitRentAt(unit as never, (property ?? null) as never);
   };
 
   const unitCurrency = (unit: Unit) => propertyById[unit.propertyId]?.currency;
@@ -664,6 +679,8 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                           beds: String(UNIT_LAYOUT_DEFAULTS[layout].beds),
                           baths: String(UNIT_LAYOUT_DEFAULTS[layout].baths),
                         }),
+                    // A single room shares the bathroom and toilet unless unticked.
+                    ...(layout === "single" ? { features: withSharedRoom(current.features) } : {}),
                   }));
                 }}
               >
@@ -720,6 +737,15 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                 />
               </div>
             </div>
+            <UnitExtrasFields
+              kitchen={form.kitchen}
+              onKitchenChange={(kitchen) => setForm((f) => ({ ...f, kitchen }))}
+              features={form.features}
+              onFeaturesChange={(features) => setForm((f) => ({ ...f, features }))}
+              photos={form.photos}
+              onPhotosChange={(photos) => setForm((f) => ({ ...f, photos }))}
+              disabled={pending}
+            />
             {editing && (
               <UnitStatusField
                 unit={editing}
