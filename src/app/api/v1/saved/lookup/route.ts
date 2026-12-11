@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
+import { unitRentAt } from "@/lib/amounts";
 import { connectToDatabase } from "@/lib/mongoose";
 import { PUBLIC_PROPERTY_FIELDS } from "@/lib/public-property";
 import { rateLimit } from "@/lib/rate-limit";
@@ -20,8 +21,9 @@ const lookupInput = z.object({ propertyIds: ids, unitIds: ids }).strict();
 
 // The same unit fields the public listing page shows.
 const UNIT_PUBLIC_FIELDS =
-  "propertyId name floorLevel floorLabel blockName rent beds baths area status";
-const PROPERTY_CARD_FIELDS = "title location price currency images";
+  "propertyId name floorLevel floorLabel blockName rent beds baths area status floorId blockId layout";
+// blocks and layoutRents only to work out each unit's rent; never sent.
+const PROPERTY_CARD_FIELDS = "title location price currency images blocks layoutRents";
 
 /**
  * Public details for the homes and units a signed-out visitor saved on their
@@ -92,7 +94,14 @@ export async function POST(request: NextRequest) {
   const unitById = new Map<string, Record<string, unknown>>();
   for (const unit of units) {
     const property = unitPropertyById.get(String(unit.propertyId ?? ""));
-    if (property) unitById.set(String(unit._id), { ...unit, property });
+    if (!property) continue;
+    const { blocks: _b, layoutRents: _r, ...card } = property as Record<string, unknown>;
+    const { floorId: _f, blockId: _k, ...shown } = unit as Record<string, unknown>;
+    unitById.set(String(unit._id), {
+      ...shown,
+      effectiveRent: unitRentAt(unit as never, property as never),
+      property: card,
+    });
   }
 
   // The device keeps the newest save last; show the newest first.

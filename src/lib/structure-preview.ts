@@ -1,4 +1,5 @@
 import type { BlockInputPayload } from "@/hooks/use-properties";
+import type { PropertyPurpose } from "@/lib/domain-enums";
 import { buildLayoutUnitNames, type FloorLayout, resolveBlockLayout } from "@/lib/duplex-layout";
 import { floorNaming, topSpanIndex, wantsSeparateDsq } from "@/lib/floor-units";
 import { dsqUnitName } from "@/lib/unit-naming";
@@ -24,11 +25,18 @@ export interface PreviewBlock {
   error: string | null;
 }
 
-export function previewBlock(block: BlockInputPayload): PreviewBlock {
+export function previewBlock(
+  block: BlockInputPayload,
+  propertyPurpose: PropertyPurpose | null = null,
+): PreviewBlock {
   const errors: string[] = [];
   // Errors are collected rather than thrown so the editor keeps every duplex
   // control visible while the user fixes the problem.
-  const layouts = resolveBlockLayout(block.floors, block.duplex ?? false, {
+  const floors = block.floors.map((floor) => ({
+    ...floor,
+    use: floor.purpose ?? block.purpose ?? propertyPurpose,
+  }));
+  const layouts = resolveBlockLayout(floors, block.duplex ?? false, {
     blockName: block.name,
     strictFloorDuplex: true,
     collectErrors: errors,
@@ -44,7 +52,9 @@ export function previewBlock(block: BlockInputPayload): PreviewBlock {
         layout.duplexFlags,
         floor.unitNames,
         floorNaming(block, floor),
-        top == null ? null : (block.floors[top].special ?? null),
+        top == null
+          ? null
+          : { special: block.floors[top].special ?? null, code: block.floors[top].unitCode },
       );
       return {
         layout,
@@ -56,8 +66,11 @@ export function previewBlock(block: BlockInputPayload): PreviewBlock {
 }
 
 /** Units a payload block materialises (after duplexes take slots above), DSQs included. */
-export function countPreviewUnits(block: BlockInputPayload): number {
-  return previewBlock(block).floors.reduce(
+export function countPreviewUnits(
+  block: BlockInputPayload,
+  propertyPurpose: PropertyPurpose | null = null,
+): number {
+  return previewBlock(block, propertyPurpose).floors.reduce(
     (sum, floor) => sum + floor.layout.count + floor.dsqNames.length,
     0,
   );

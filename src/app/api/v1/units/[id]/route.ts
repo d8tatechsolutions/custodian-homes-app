@@ -3,10 +3,12 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { authenticateSession } from "@/lib/auth-scope";
+import { cleanFeatures } from "@/lib/building";
 import { connectToDatabase } from "@/lib/mongoose";
 import { asSoftDeleteModel } from "@/lib/mongoose-soft-delete";
 import { notifyUnitAvailable } from "@/lib/notifications";
 import { requirePermission } from "@/lib/permissions";
+import { unitPhotosChanged } from "@/lib/property-publish";
 import { unitUpdateInput } from "@/lib/schemas/unit";
 import { Unit } from "@/models/Unit";
 
@@ -134,14 +136,31 @@ export async function PATCH(request: NextRequest, ctx: RouteContext) {
   if (updates.baths !== undefined) unit.baths = updates.baths;
   if (updates.area !== undefined) unit.area = updates.area;
   if (updates.layout !== undefined) unit.layout = updates.layout;
+  if (updates.features !== undefined) unit.features = cleanFeatures(updates.features);
+  if (updates.kitchen !== undefined) unit.kitchen = updates.kitchen;
+  const before = ((unit.photos ?? []) as string[]).join("\n");
+  const photosChanged = updates.photos !== undefined && updates.photos.join("\n") !== before;
+  if (photosChanged) unit.photos = updates.photos;
 
   await unit.save();
+
+  // A home's photos show on Find a Home: they go through the listing check.
+  let listingCheck: { passed: boolean } | null = null;
+  if (photosChanged) {
+    const actor = await authenticateSession(request);
+    if (actor) {
+      listingCheck = await unitPhotosChanged(String(unit.propertyId), {
+        userId: actor.userId,
+        role: actor.role,
+      });
+    }
+  }
 
   if (previousStatus !== "available" && unit.status === "available") {
     await notifyUnitAvailable(unit);
   }
 
-  return NextResponse.json({ data: unit.toObject() });
+  return NextResponse.json({ data: unit.toObject(), ...(listingCheck ? { listingCheck } : {}) });
 }
 
 export async function DELETE(request: NextRequest, ctx: RouteContext) {

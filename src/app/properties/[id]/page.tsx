@@ -43,7 +43,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { HOME_RELATION_LABELS, useHomeRelation } from "@/hooks/use-my-homes";
 import { type PropertyUnit, useProperty } from "@/hooks/use-properties";
 import { useToast } from "@/hooks/use-toast";
-import { unitKindLabel } from "@/lib/building";
+import { unitDetailLabels, unitKindLabel } from "@/lib/building";
 import { formatMoney } from "@/lib/currency";
 import { purposeLabel } from "@/lib/domain-enums";
 import { blockLabel, defaultFloorName, floorName } from "@/lib/floor-names";
@@ -594,6 +594,30 @@ const PropertyDetails = () => {
                                   {unitKindLabel(unit, t)}
                                 </div>
                               )}
+                              {unitDetailLabels(unit, t).length > 0 && (
+                                <div className="mt-0.5 text-xs text-muted-foreground">
+                                  {unitDetailLabels(unit, t).join(" · ")}
+                                </div>
+                              )}
+                              {(unit.photos?.length ?? 0) > 0 && (
+                                <div className="mt-2 flex gap-1.5 overflow-x-auto">
+                                  {(unit.photos ?? []).slice(0, 4).map((src) => (
+                                    <div
+                                      key={src}
+                                      className="relative h-14 w-20 shrink-0 overflow-hidden rounded-md bg-muted"
+                                    >
+                                      <Image
+                                        src={src}
+                                        unoptimized={!isOptimizableImage(src)}
+                                        alt=""
+                                        fill
+                                        sizes="80px"
+                                        className="object-cover"
+                                      />
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
                               {unit.broker?.name && (
                                 <div className="mt-0.5 text-[11px] text-muted-foreground">
                                   {t("Listed by {name}", { name: unit.broker.name })}
@@ -608,7 +632,10 @@ const PropertyDetails = () => {
                             </div>
                           </div>
                           <div className="text-sm font-medium">
-                            {formatMoney(unit.rent ?? property.price, property.currency)}
+                            {formatMoney(
+                              unit.effectiveRent ?? unit.rent ?? property.price,
+                              property.currency,
+                            )}
                             <span className="text-xs font-normal text-muted-foreground">
                               {" "}
                               {t("/ month")}

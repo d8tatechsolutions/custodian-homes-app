@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { HouseStyle, UnitLayout } from "@/lib/building";
+import type { HouseStyle, KitchenType, UnitFeature, UnitLayout } from "@/lib/building";
 import type { PropertyPurpose, UnitStatus } from "@/lib/domain-enums";
 import { isUserFacingError } from "@/lib/public-error";
 
@@ -28,6 +28,11 @@ export interface Unit {
   beds: number;
   baths: number;
   area: number;
+  /** Balcony, en-suite… */
+  features?: UnitFeature[];
+  /** The home's own photos. */
+  photos?: string[];
+  kitchen?: KitchenType | null;
   tenantId: string[];
   /** Comes with a servant quarter. */
   hasDsq?: boolean;
@@ -75,6 +80,9 @@ export interface UnitInput {
   area?: number;
   layout?: UnitLayout | null;
   name?: string;
+  features?: UnitFeature[];
+  photos?: string[];
+  kitchen?: KitchenType | null;
 }
 
 export function useUnits(filters?: UnitFilters, options?: UseUnitsOptions) {

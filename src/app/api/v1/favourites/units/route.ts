@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
+import { unitRentAt } from "@/lib/amounts";
 import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
 import { buildPaginationResult, parsePagination } from "@/lib/pagination";
@@ -16,8 +17,9 @@ const unitFavouriteToggleInput = z.object({
 });
 
 const UNIT_SAFE_FIELDS =
-  "propertyId name blockName floorLabel floorLevel status rent beds baths area purpose";
-const PROPERTY_SAFE_FIELDS = "title location price currency images";
+  "propertyId name blockName floorLabel floorLevel status rent beds baths area purpose floorId blockId layout";
+// blocks and layoutRents only to work out each unit's rent; never sent.
+const PROPERTY_SAFE_FIELDS = "title location price currency images blocks layoutRents";
 
 export async function GET(request: NextRequest) {
   const authError = await requireAuth(request);
@@ -73,9 +75,12 @@ export async function GET(request: NextRequest) {
       if (!unit) return null;
       const property = propertyById.get(String(unit.propertyId));
       if (!property) return null;
+      const { blocks: _b, layoutRents: _r, ...card } = property as Record<string, unknown>;
+      const { floorId: _f, blockId: _k, ...shown } = unit as Record<string, unknown>;
       return {
-        ...unit,
-        property,
+        ...shown,
+        effectiveRent: unitRentAt(unit as never, property as never),
+        property: card,
         favouritedAt: favourite.createdAt,
       };
     })

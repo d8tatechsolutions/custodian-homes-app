@@ -53,7 +53,7 @@ import { floorName } from "@/lib/floor-names";
 
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
-import { effectivePurpose, effectiveRent } from "@/lib/schemas/structure";
+import { effectivePurpose, effectiveRent, layoutRentOf } from "@/lib/schemas/structure";
 import { statusLabel } from "@/lib/status-labels";
 
 interface Props {
@@ -62,6 +62,8 @@ interface Props {
   blocks: PropertyBlock[];
   /** Property-level monthly rent — the fallback effective rent. */
   baseRent: number;
+  /** Rent for each type of home (after unit, floor and block rent). */
+  layoutRents?: { layout: string; rent: number }[];
   /** Property-level purpose — the fallback effective purpose. */
   propertyPurpose?: PropertyPurpose;
   /** Change this to force the list to refetch (e.g. after a structure save). */
@@ -103,6 +105,7 @@ export function PropertyUnitsTable({
   propertyId,
   blocks,
   baseRent,
+  layoutRents,
   propertyPurpose = DEFAULT_PROPERTY_PURPOSE,
   refreshKey = 0,
   canManage = true,
@@ -170,6 +173,7 @@ export function PropertyUnitsTable({
       floor?.rentOverride ?? null,
       block?.rentOverride ?? null,
       baseRent,
+      layoutRentOf({ layoutRents }, unit.layout),
     );
   };
 

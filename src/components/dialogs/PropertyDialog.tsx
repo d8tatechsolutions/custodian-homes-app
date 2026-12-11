@@ -10,6 +10,7 @@ import { T } from "@/components/i18n/T";
 import { CheckFindings } from "@/components/listing-check/CheckFindings";
 import { CurrencyScope } from "@/components/money/currency-scope";
 import { AmenityPicker } from "@/components/property/AmenityPicker";
+import { LayoutRentsEditor } from "@/components/property/LayoutRentsEditor";
 import { PropertyCurrencyDialog } from "@/components/property/PropertyCurrencyDialog";
 import { PropertyImageManager } from "@/components/property/PropertyImageManager";
 import {
@@ -42,6 +43,7 @@ import { useCustodians } from "@/hooks/use-custodians";
 import { useOpenedOnce } from "@/hooks/use-opened-once";
 import {
   type BlockInputPayload,
+  type LayoutRent,
   type Property,
   type PropertyInput,
   usePropertyMutations,
@@ -124,6 +126,7 @@ export const PropertyDialog = ({
   const { createProperty, updateProperty, pending } = usePropertyMutations();
   const { types } = usePropertyTypes();
   const [blocks, setBlocks] = useState<BlockInputPayload[]>([]);
+  const [layoutRents, setLayoutRents] = useState<LayoutRent[]>(property?.layoutRents ?? []);
   const [structureError, setStructureError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -245,6 +248,7 @@ export const PropertyDialog = ({
     if (open) {
       reset(buildDefaults());
       setBlocks([]);
+      setLayoutRents(property?.layoutRents ?? []);
       setStructureError(null);
       setCurrency(initialCurrency());
     }
@@ -307,7 +311,8 @@ export const PropertyDialog = ({
       return;
     }
 
-    const structureIssues = mode === "create" && blocks.length > 0 ? validateBlocks(blocks) : [];
+    const structureIssues =
+      mode === "create" && blocks.length > 0 ? validateBlocks(blocks, values.purpose) : [];
     if (structureIssues.length > 0) {
       setStructureError(structureIssues[0]);
       return;
@@ -320,6 +325,8 @@ export const PropertyDialog = ({
       location: values.location,
       country: values.country,
       price: values.price,
+      // Sent when set, and always on edit so they can be cleared.
+      ...(layoutRents.length > 0 || mode === "edit" ? { layoutRents } : {}),
       ...(mode === "create" ? { currency } : {}),
       // Editing: an emptied description is saved as empty (so an owner can remove text).
       description: values.description.trim() || (mode === "edit" ? "" : undefined),
@@ -682,12 +689,20 @@ export const PropertyDialog = ({
               </div>
             </div>
 
+            <LayoutRentsEditor
+              rows={layoutRents}
+              onChange={setLayoutRents}
+              currency={currency}
+              disabled={pending}
+            />
+
             {mode === "create" && (
               <>
                 <PropertyStructureEditor
                   blocks={blocks}
                   onChange={setBlocks}
                   baseRent={watch("price")}
+                  propertyPurpose={watch("purpose")}
                   disabled={pending}
                 />
                 {structureError && <p className="text-xs text-destructive">{structureError}</p>}

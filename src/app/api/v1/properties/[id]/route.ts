@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { normalizeAmenities } from "@/lib/amenities";
+import { unitRentAt } from "@/lib/amounts";
 import { authenticateSession } from "@/lib/auth-scope";
 import { UNIT_PURPOSES } from "@/lib/domain-enums";
 import { isBrokerBidsEnabled } from "@/lib/feature-flags";
@@ -32,6 +33,7 @@ import {
 } from "@/lib/property-staff";
 import { isActivePropertyTypeKey } from "@/lib/property-type-store";
 import { PUBLIC_PROPERTY_FIELDS } from "@/lib/public-property";
+import { layoutRentsInput } from "@/lib/schemas/structure";
 import { brokersForUnits } from "@/lib/unit-broker";
 import { isPropertyImageUrl, MAX_PROPERTY_IMAGES, PROPERTY_IMAGE_ERROR } from "@/lib/upload-rules";
 import { VERIFICATION_REQUIRED_MESSAGE } from "@/lib/verification";
@@ -47,6 +49,8 @@ const propertyUpdate = z.object({
   location: z.string().trim().min(1).optional(),
   country: z.enum(HOME_COUNTRY_CODES, { message: "Choose a country from the list" }).optional(),
   price: z.coerce.number().nonnegative().optional(),
+  // Rent for each type of home (client sketch review, 2026-12-11).
+  layoutRents: layoutRentsInput.optional(),
   beds: z.coerce.number().int().nonnegative().optional(),
   baths: z.coerce.number().int().nonnegative().optional(),
   area: z.coerce.number().nonnegative().optional(),
@@ -139,7 +143,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
           deletedAt: null,
         })
           .select(
-            "name letter floorLevel floorLabel blockId blockName rent beds baths area status layout hasDsq houseStyle storeys spanFloors",
+            "name letter floorId floorLevel floorLabel blockId blockName rent beds baths area status layout hasDsq houseStyle storeys spanFloors features photos",
           )
           .sort({ floorLevel: 1, name: 1 })
           .lean();
@@ -152,12 +156,17 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
           units.map((u) => ({ _id: u._id, propertyId: id, blockId: u.blockId })),
         )
       : null;
+  // Each unit's rent through the full chain (unit, floor, block, type, property).
+  const priced = units.map((u) => ({
+    ...u,
+    effectiveRent: unitRentAt({ ...u, propertyId: id } as never, property as never),
+  }));
   const unitsOut = brokers
-    ? units.map((u) => {
+    ? priced.map((u) => {
         const broker = brokers.get(String(u._id));
         return broker ? { ...u, broker: { name: broker.name, shareCode: broker.shareCode } } : u;
       })
-    : units;
+    : priced;
 
   const staff = await getPropertyStaffIds(id);
   return NextResponse.json({ data: { ...property, ...staff, units: unitsOut } });

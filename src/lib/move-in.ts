@@ -113,7 +113,7 @@ export async function startMoveIn(input: {
   }
 
   const property = (await Property.findById(application.propertyId)
-    .select("price blocks billing")
+    .select("price blocks billing layoutRents")
     .lean()) as { _id: unknown; price?: number; blocks?: never[]; billing?: unknown } | null;
   if (!property) throw new MoveInError("Property not found", 404);
   const rent = resolveUnitRent(unit as never, buildRentLookup([property as never]));

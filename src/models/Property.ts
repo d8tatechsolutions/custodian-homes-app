@@ -4,8 +4,10 @@ import {
   DSQ_MODES,
   FLOOR_SPECIALS,
   HOUSE_STYLES,
+  KITCHEN_TYPES,
   MAX_BEDS_PER_ROOM,
   NUMBERING_STYLES,
+  UNIT_FEATURES,
   UNIT_LAYOUTS,
 } from "@/lib/building";
 import { CURRENCY_CODES } from "@/lib/currency";
@@ -51,6 +53,22 @@ const floorSchema = new Schema(
     // Houses blocks: style and storeys of every house.
     houseStyle: { type: String, enum: [...HOUSE_STYLES, null], default: null },
     houseStoreys: { type: Number, min: 1, max: 3, default: null },
+    // The floor's own code in unit names ("S" → S1, SA, S01); empty = the floor's.
+    unitCode: { type: String, trim: true, default: "" },
+    // Each home's type and features by position (client sketch 2026-12-11).
+    unitPlans: {
+      type: [
+        new Schema(
+          {
+            layout: { type: String, enum: [...UNIT_LAYOUTS, null], default: null },
+            features: { type: [{ type: String, enum: [...UNIT_FEATURES] }], default: [] },
+            kitchen: { type: String, enum: [...KITCHEN_TYPES, null], default: null },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
   },
   { _id: true },
 );
@@ -87,6 +105,19 @@ const propertySchema = new Schema(
     /** What the property bills in: its country's currency or USD; older properties are KES (client decision 2026-12-11). */
     currency: { type: String, enum: [...CURRENCY_CODES], default: "KES" },
     price: { type: Number, required: true, min: 0 },
+    // Rent for each type of home; a unit takes it after its own, floor and block rent.
+    layoutRents: {
+      type: [
+        new Schema(
+          {
+            layout: { type: String, enum: [...UNIT_LAYOUTS], required: true },
+            rent: { type: Number, min: 0, required: true },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
     description: { type: String, default: "" },
     images: { type: [String], default: [] },
     amenities: { type: [String], default: [] },

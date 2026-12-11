@@ -17,7 +17,18 @@ import {
 } from "@/components/ui/select";
 import { HOME_RELATION_LABELS, useHomeRelation } from "@/hooks/use-my-homes";
 import { useVisitorCurrency } from "@/hooks/use-visitor-currency";
-import { type HouseStyle, type UnitLayout, unitKindLabel } from "@/lib/building";
+import {
+  HOME_LAYOUTS,
+  type HouseStyle,
+  KITCHEN_LABELS,
+  KITCHEN_TYPES,
+  type KitchenType,
+  UNIT_LAYOUT_LABELS,
+  type UnitFeature,
+  type UnitLayout,
+  unitDetailLabels,
+  unitKindLabel,
+} from "@/lib/building";
 import { formatMoney, inCurrency } from "@/lib/currency";
 import { purposeLabel } from "@/lib/domain-enums";
 import { blockLabel, floorName } from "@/lib/floor-names";
@@ -43,6 +54,10 @@ export interface VacantUnit {
   houseStyle: HouseStyle | null;
   storeys: number | null;
   spanFloors: number;
+  features?: UnitFeature[];
+  kitchen?: KitchenType | null;
+  /** The home's own first photo, if it has one. */
+  photo?: string | null;
   property: { id: string; title: string; location: string; type: string; image: string | null };
   /** The approved broker this unit is listed by, if any. */
   broker?: { name: string } | null;
@@ -52,6 +67,8 @@ function UnitCard({ unit }: { unit: VacantUnit }) {
   const t = useT();
   const relation = useHomeRelation(unit.property.id);
   const kind = unitKindLabel(unit, t);
+  const details = unitDetailLabels(unit, t);
+  const cover = unit.photo ?? unit.property.image;
   const where = [
     unit.blockName ? blockLabel(unit.blockName) : "",
     unit.houseStyle ? "" : floorName(unit.floorLevel, unit.floorLabel, null, t),
@@ -63,7 +80,7 @@ function UnitCard({ unit }: { unit: VacantUnit }) {
       <article className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:shadow-elevated">
         <div className="relative aspect-[16/10] overflow-hidden bg-muted">
           <PropertyCover
-            images={unit.property.image ? [unit.property.image] : []}
+            images={cover ? [cover] : []}
             title={unit.property.title}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             imageClassName="transition-transform duration-500 group-hover:scale-105"
@@ -89,6 +106,9 @@ function UnitCard({ unit }: { unit: VacantUnit }) {
           </p>
           <PriceHint amount={unit.rent} currency={unit.currency} className="block" />
           {kind && <h3 className="font-semibold leading-snug">{kind}</h3>}
+          {details.length > 0 && (
+            <p className="text-xs text-muted-foreground">{details.join(" · ")}</p>
+          )}
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <MapPin className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">{unit.property.location}</span>
@@ -138,6 +158,9 @@ export function VacantUnitsBrowser({
   const currency = useVisitorCurrency() ?? "KES";
   const [maxRent, setMaxRent] = useState("");
   const [beds, setBeds] = useState("all");
+  const [homeType, setHomeType] = useState("all");
+  const [kitchen, setKitchen] = useState("all");
+  const [balcony, setBalcony] = useState("all");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<{ units: VacantUnit[]; total: number; totalPages: number }>({
     units: [],
@@ -150,7 +173,7 @@ export function VacantUnitsBrowser({
   // biome-ignore lint/correctness/useExhaustiveDependencies: back to page 1 when a filter changes
   useEffect(() => {
     setPage(1);
-  }, [search, type, maxRent, beds]);
+  }, [search, type, maxRent, beds, homeType, kitchen, balcony]);
 
   useEffect(() => {
     let ignore = false;
@@ -162,6 +185,9 @@ export function VacantUnitsBrowser({
       params.set("currency", currency);
     }
     if (beds !== "all") params.set("beds", beds);
+    if (homeType !== "all") params.set("layout", homeType);
+    if (kitchen !== "all") params.set("kitchen", kitchen);
+    if (balcony === "yes") params.set("balcony", "1");
     // Wait for typing to pause before asking the server.
     const timer = window.setTimeout(() => {
       setLoading(true);
@@ -190,13 +216,16 @@ export function VacantUnitsBrowser({
       ignore = true;
       window.clearTimeout(timer);
     };
-  }, [search, type, maxRent, currency, beds, page, t]);
+  }, [search, type, maxRent, currency, beds, homeType, kitchen, balcony, page, t]);
 
   const reset = () => {
     setSearch("");
     setType("all");
     setMaxRent("");
     setBeds("all");
+    setHomeType("all");
+    setKitchen("all");
+    setBalcony("all");
   };
 
   return (
@@ -245,6 +274,41 @@ export function VacantUnitsBrowser({
                 {t("{n}+ bedrooms", { n })}
               </SelectItem>
             ))}
+          </SelectContent>
+        </Select>
+        <Select value={homeType} onValueChange={setHomeType}>
+          <SelectTrigger aria-label={t("Type of home")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("Any type of home")}</SelectItem>
+            {HOME_LAYOUTS.map((l) => (
+              <SelectItem key={l} value={l}>
+                {t(UNIT_LAYOUT_LABELS[l])}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={kitchen} onValueChange={setKitchen}>
+          <SelectTrigger aria-label={t("Kitchen")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("Any kitchen")}</SelectItem>
+            {KITCHEN_TYPES.map((k) => (
+              <SelectItem key={k} value={k}>
+                {t(KITCHEN_LABELS[k])}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={balcony} onValueChange={setBalcony}>
+          <SelectTrigger aria-label={t("Balcony")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("Balcony or not")}</SelectItem>
+            <SelectItem value="yes">{t("With a balcony")}</SelectItem>
           </SelectContent>
         </Select>
       </div>

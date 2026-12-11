@@ -10,6 +10,9 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock("@/models/Property", () => ({ Property: { updateOne: m.updateOne } }));
+vi.mock("@/models/Unit", () => ({
+  Unit: { find: () => ({ select: () => ({ lean: async () => [] }) }) },
+}));
 vi.mock("@/lib/listing-check", () => ({
   AUTO_REVIEWER: "auto-check",
   runListingCheck: m.check,

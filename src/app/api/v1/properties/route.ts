@@ -12,6 +12,7 @@ import {
   normalizeUpperFloorMode,
 } from "@/lib/duplex-layout";
 import { PUBLIC_EDGE_CACHE } from "@/lib/edge-cache";
+import { normalizeUnitPlans } from "@/lib/floor-units";
 import { HOME_COUNTRY_CODES } from "@/lib/home-countries";
 import {
   getAssignedPropertyIds,
@@ -29,7 +30,12 @@ import {
 import { isActivePropertyTypeKey } from "@/lib/property-type-store";
 import { publicErrorMessage } from "@/lib/public-error";
 import { PUBLIC_PROPERTY_FIELDS } from "@/lib/public-property";
-import { MAX_UNITS_PER_PROPERTY, propertyBlocksInput } from "@/lib/schemas/structure";
+import {
+  layoutRentsInput,
+  MAX_UNITS_PER_PROPERTY,
+  propertyBlocksInput,
+  structureProblems,
+} from "@/lib/schemas/structure";
 import { getTeamOwnerIds, teamPrivilegesFor } from "@/lib/team-privileges";
 import { withUnitCounts } from "@/lib/unit-counts";
 import { buildUnitInserts, countRequestedUnits, validateBlockLayouts } from "@/lib/units";
@@ -107,6 +113,8 @@ const propertyInput = z.object({
   targetOwnerId: z.string().optional(),
   description: z.string().max(5000).optional(),
   blocks: propertyBlocksInput.optional(),
+  // Rent for each type of home (client sketch review, 2026-12-11).
+  layoutRents: layoutRentsInput.optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -414,7 +422,12 @@ export async function POST(request: NextRequest) {
   }
 
   const inputBlocks = parsed.data.blocks ?? [];
-  const layoutError = validateBlockLayouts(inputBlocks);
+  // Floors without their own use take the property's (shops never run up into homes).
+  const useProblem = structureProblems(inputBlocks, parsed.data.purpose)[0];
+  if (useProblem) {
+    return NextResponse.json({ error: useProblem }, { status: 400 });
+  }
+  const layoutError = validateBlockLayouts(inputBlocks, parsed.data.purpose);
   if (layoutError) {
     return NextResponse.json({ error: layoutError }, { status: 400 });
   }
@@ -476,6 +489,8 @@ export async function POST(request: NextRequest) {
         dsq: floor.dsq ?? "none",
         houseStyle: floor.houseStyle ?? null,
         houseStoreys: floor.houseStoreys ?? null,
+        unitCode: floor.unitCode ?? "",
+        unitPlans: normalizeUnitPlans(floor.unitPlans, floor.unitsPerFloor ?? 0),
       })),
     })),
   });
@@ -535,6 +550,7 @@ export async function POST(request: NextRequest) {
         ownerId,
         property.blocks as unknown as Parameters<typeof buildUnitInserts>[2],
         inputBlocks,
+        parsed.data.purpose,
       );
       if (unitDocs.length > 0) {
         await Unit.insertMany(unitDocs, { ordered: false });

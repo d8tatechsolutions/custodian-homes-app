@@ -4,17 +4,24 @@ import { plainText, type Translate } from "@/lib/i18n/plain";
  * Building vocabulary (decisions 2026-12-01), shared by the editor, the bulk
  * generator, the server and every screen that names a floor or a unit.
  *
- * Levels: Basement 5…1 (-5…-1), Ground floor (0), Mezzanine (0.5, between the
- * ground floor and Floor 1), Floor 1…n, and optionally a Penthouse or Rooftop
- * as the top level of a block.
+ * Levels: Basement 5…1 (-5…-1), Lower ground (-0.5, between Basement 1 and the
+ * ground floor), Ground floor (0), Upper ground (0.25) and Mezzanine (0.5), both
+ * between the ground floor and Floor 1, Floor 1…n, and optionally a Penthouse or
+ * Rooftop as the top level of a block (client sketch, 2026-12-11).
  *
  * Unit numbering, chosen per block:
- *   letters  B1A · GA · MA · 1A · 12C · PHA · RA
- *   numbers  B101 · G01 · M01 · 101 · 1203 · PH01 · R01   (door numbers)
- * with an optional prefix ("A-" → A-1A, A-101). Any unit can be renamed.
+ *   letters        B1A · LGA · GA · UGA · MA · 1A · 12C · PHA · RA
+ *   numbers        B101 · LG01 · G01 · UG01 · M01 · 101 · 1203 · PH01 · R01
+ *   floor-letters  B1-1 · LG1 · GF1 · UG1 · MZ1 · A1 (Floor 1) · B1 (Floor 2) · PH1
+ * with an optional prefix ("A-" → A-1A, A-101). A floor may have its own code
+ * ("S" → S1, S2 for shops) and any unit can be renamed.
  */
 
 export const MEZZANINE_LEVEL = 0.5;
+export const UPPER_GROUND_LEVEL = 0.25;
+export const LOWER_GROUND_LEVEL = -0.5;
+/** Levels between whole floors, lowest first. */
+export const HALF_LEVELS = [LOWER_GROUND_LEVEL, UPPER_GROUND_LEVEL, MEZZANINE_LEVEL] as const;
 
 export const FLOOR_SPECIALS = ["penthouse", "rooftop"] as const;
 export type FloorSpecial = (typeof FLOOR_SPECIALS)[number];
@@ -23,14 +30,78 @@ export const FLOOR_SPECIAL_LABELS: Record<FloorSpecial, string> = {
   rooftop: "Rooftop",
 };
 
-export const NUMBERING_STYLES = ["letters", "numbers"] as const;
+export const NUMBERING_STYLES = ["letters", "numbers", "floor-letters"] as const;
 export type NumberingStyle = (typeof NUMBERING_STYLES)[number];
 export const NUMBERING_LABELS: Record<NumberingStyle, string> = {
   letters: "Letters (1A, 1B, GA)",
   numbers: "Door numbers (101, 102, G01)",
+  "floor-letters": "Floor letter + number (A1, A2, then B1)",
 };
 /** A prefix: up to 6 letters, digits or dashes. */
 export const UNIT_PREFIX_PATTERN = /^[A-Za-z0-9-]{0,6}$/;
+/** A floor's own code in unit names ("S" → S1, SA, S01): up to 6 letters, digits or dashes. */
+export const FLOOR_CODE_PATTERN = /^[A-Za-z0-9-]{0,6}$/;
+
+/** What a home has (client sketch 2026-12-11: "with balcony" / "no balcony"). */
+export const UNIT_FEATURES = [
+  "balcony",
+  "ensuite",
+  "terrace",
+  "garden",
+  "parking",
+  "furnished",
+  "shared_bathroom",
+  "shared_toilet",
+] as const;
+export type UnitFeature = (typeof UNIT_FEATURES)[number];
+export const UNIT_FEATURE_LABELS: Record<UnitFeature, string> = {
+  balcony: "Balcony",
+  ensuite: "En-suite",
+  terrace: "Terrace",
+  garden: "Garden",
+  parking: "Parking space",
+  furnished: "Furnished",
+  shared_bathroom: "Shared bathroom",
+  shared_toilet: "Shared toilet",
+};
+/** What a new single room starts with (client 2026-12-12); per home, can be unticked. */
+export const SHARED_ROOM_FEATURES = ["shared_bathroom", "shared_toilet"] as const;
+/** A home's features with the single-room shared ticks added (each once, list order). */
+export function withSharedRoom(features: readonly unknown[] | null | undefined): UnitFeature[] {
+  return cleanFeatures([...(features ?? []), ...SHARED_ROOM_FEATURES]);
+}
+export function isUnitFeature(value: unknown): value is UnitFeature {
+  return typeof value === "string" && (UNIT_FEATURES as readonly string[]).includes(value);
+}
+/** Known features only, each once, in the list's order. */
+export function cleanFeatures(values: readonly unknown[] | null | undefined): UnitFeature[] {
+  const set = new Set((values ?? []).filter(isUnitFeature));
+  return UNIT_FEATURES.filter((f) => set.has(f));
+}
+/** Open-plan or separate kitchen (client request 2026-12-12); null = not said. */
+export const KITCHEN_TYPES = ["open", "closed"] as const;
+export type KitchenType = (typeof KITCHEN_TYPES)[number];
+export const KITCHEN_LABELS: Record<KitchenType, string> = {
+  open: "Open kitchen",
+  closed: "Closed kitchen",
+};
+export function isKitchenType(value: unknown): value is KitchenType {
+  return typeof value === "string" && (KITCHEN_TYPES as readonly string[]).includes(value);
+}
+
+/** A home's kitchen and features in words: ["Open kitchen", "Balcony"]. */
+export function unitDetailLabels(
+  unit: { kitchen?: string | null; features?: readonly string[] | null },
+  t: Translate = plainText,
+): string[] {
+  const out: string[] = [];
+  if (isKitchenType(unit.kitchen)) out.push(t(KITCHEN_LABELS[unit.kitchen]));
+  for (const feature of cleanFeatures(unit.features)) out.push(t(UNIT_FEATURE_LABELS[feature]));
+  return out;
+}
+
+/** Photos a single home may have. */
+export const MAX_UNIT_PHOTOS = 8;
 
 /** What a home is; shops, offices and store rooms have no layout, only a size. */
 export const UNIT_LAYOUTS = [
@@ -82,14 +153,19 @@ export function isUnitLayout(value: unknown): value is UnitLayout {
   return typeof value === "string" && (UNIT_LAYOUTS as readonly string[]).includes(value);
 }
 
-/** Levels a floor may have: whole numbers from -5 to 200, or the mezzanine. */
+/** Levels a floor may have: whole numbers from -5 to 200, lower ground, upper ground or the mezzanine. */
 export function isValidLevel(level: number): boolean {
   return (
     Number.isFinite(level) &&
     level >= -5 &&
     level <= 200 &&
-    (Number.isInteger(level) || level === MEZZANINE_LEVEL)
+    (Number.isInteger(level) || (HALF_LEVELS as readonly number[]).includes(level))
   );
+}
+
+/** Lower ground, upper ground and mezzanine: levels between whole floors. */
+export function isHalfLevel(level: number): boolean {
+  return (HALF_LEVELS as readonly number[]).includes(level);
 }
 
 /** A new unit's type, beds, baths and size, from its floor's settings. */

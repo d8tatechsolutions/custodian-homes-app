@@ -47,6 +47,7 @@ interface FavouriteUnit {
   floorLabel?: string;
   status: "available" | "occupied" | "maintenance";
   rent: number | null;
+  effectiveRent?: number;
   beds: number;
   baths: number;
   area: number;
@@ -308,7 +309,10 @@ export function AccountFavourites({ roleName, nav }: { roleName: string; nav: Da
                     <T>{unit.status ?? ""}</T>
                   </Badge>
                   <span className="text-sm font-medium">
-                    {formatMoney(unit.rent ?? unit.property.price, unit.property.currency)}
+                    {formatMoney(
+                      unit.effectiveRent ?? unit.rent ?? unit.property.price,
+                      unit.property.currency,
+                    )}
                     <span className="text-xs font-normal text-muted-foreground">
                       {" "}
                       <T>{"/ month"}</T>

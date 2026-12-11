@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { isUnitLayout } from "@/lib/building";
+import { cleanFeatures, isKitchenType, isUnitLayout } from "@/lib/building";
 import { convertMoney, currencyOf } from "@/lib/currency";
 import { PUBLIC_EDGE_CACHE } from "@/lib/edge-cache";
 import { isBrokerBidsEnabled } from "@/lib/feature-flags";
@@ -8,7 +8,7 @@ import { cached } from "@/lib/memory-cache";
 import { connectToDatabase } from "@/lib/mongoose";
 import { parsePagination } from "@/lib/pagination";
 import { ratesForFilter } from "@/lib/price-filter";
-import { effectivePurpose, effectiveRent } from "@/lib/schemas/structure";
+import { effectivePurpose, effectiveRent, layoutRentOf } from "@/lib/schemas/structure";
 import { brokersForUnits } from "@/lib/unit-broker";
 import { notReservedFilter } from "@/lib/visits";
 import { Property } from "@/models/Property";
@@ -34,7 +34,9 @@ type BlockDoc = {
  * Buildings and Units; the Marketplace is the agents' and brokers' page).
  *
  * Filters: `search` (building, area or unit name), `type` (property type),
- * `maxRent` (in `currency`, KES by default), `beds` (minimum). Same answer for everyone, so the edge may cache it.
+ * `maxRent` (in `currency`, KES by default), `beds` (minimum), `layout` (type of
+ * home), `kitchen` (open/closed) and `balcony=1` (client request 2026-12-12).
+ * Same answer for everyone, so the edge may cache it.
  */
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
@@ -48,6 +50,12 @@ export async function GET(request: NextRequest) {
   const maxRent = Number.isFinite(maxRentRaw) && maxRentRaw > 0 ? maxRentRaw : null;
   const bedsRaw = Number(params.get("beds"));
   const minBeds = Number.isInteger(bedsRaw) && bedsRaw > 0 ? Math.min(bedsRaw, 20) : null;
+  // Only known values reach the query (never an object from the URL).
+  const layoutParam = params.get("layout");
+  const layout = isUnitLayout(layoutParam) ? layoutParam : null;
+  const kitchenParam = params.get("kitchen");
+  const kitchen = isKitchenType(kitchenParam) ? kitchenParam : null;
+  const balcony = params.get("balcony") === "1";
 
   await connectToDatabase();
 
@@ -74,6 +82,9 @@ export async function GET(request: NextRequest) {
     $and: [notReservedFilter()],
   };
   if (minBeds) unitFilter.beds = { $gte: minBeds };
+  if (layout) unitFilter.layout = layout;
+  if (kitchen) unitFilter.kitchen = kitchen;
+  if (balcony) unitFilter.features = "balcony";
   if (search) {
     // Buildings whose name or area match, or units whose own name matches.
     const pattern = new RegExp(escapeRegex(search), "i");
@@ -89,7 +100,7 @@ export async function GET(request: NextRequest) {
   const start = (page - 1) * limit;
   const query = Unit.find(unitFilter)
     .select(
-      "_id propertyId name blockId blockName floorId floorLevel floorLabel rent beds baths area purpose layout hasDsq houseStyle storeys spanFloors",
+      "_id propertyId name blockId blockName floorId floorLevel floorLabel rent beds baths area purpose layout hasDsq houseStyle storeys spanFloors features photos kitchen",
     )
     .sort({ propertyId: 1, floorLevel: 1, name: 1, _id: 1 });
   const [units, counted] = await Promise.all([
@@ -100,7 +111,7 @@ export async function GET(request: NextRequest) {
     _id: { $in: [...new Set(units.map((u) => String(u.propertyId)))] },
     ...propertyFilter,
   })
-    .select("_id title location type price currency images blocks purpose")
+    .select("_id title location type price currency images blocks purpose layoutRents")
     .lean();
   const byId = new Map(details.map((p) => [String(p._id), p]));
 
@@ -117,6 +128,7 @@ export async function GET(request: NextRequest) {
         floor?.rentOverride,
         block?.rentOverride,
         Number(property.price ?? 0),
+        layoutRentOf(property as never, unit.layout),
       );
       return {
         id: String(unit._id),
@@ -139,6 +151,10 @@ export async function GET(request: NextRequest) {
         houseStyle: unit.houseStyle ?? null,
         storeys: unit.storeys ?? null,
         spanFloors: unit.spanFloors ?? 1,
+        features: cleanFeatures(unit.features),
+        kitchen: isKitchenType(unit.kitchen) ? unit.kitchen : null,
+        // The home's own first photo, else the property's.
+        photo: (Array.isArray(unit.photos) ? unit.photos[0] : null) ?? null,
         // The rent's currency: the property's (client decision 2026-12-11).
         currency: currencyOf((property as { currency?: string }).currency),
         property: {

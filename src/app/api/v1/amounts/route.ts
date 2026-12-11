@@ -348,7 +348,7 @@ export async function GET(request: NextRequest) {
   ]);
 
   const [properties, units, invoices, invoiceCount, leases, periodHistory] = await Promise.all([
-    Property.find(propertyFilter).select("blocks ownerId price currency").lean(),
+    Property.find(propertyFilter).select("blocks ownerId price currency layoutRents").lean(),
     Unit.find(unitFilter).lean(),
     Invoice.find(invoiceFilter).lean(),
     Invoice.countDocuments(invoiceFilter),

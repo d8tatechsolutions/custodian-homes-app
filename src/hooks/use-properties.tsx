@@ -6,7 +6,9 @@ import type {
   DsqMode,
   FloorSpecial,
   HouseStyle,
+  KitchenType,
   NumberingStyle,
+  UnitFeature,
   UnitLayout,
 } from "@/lib/building";
 import type { PropertyPurpose } from "@/lib/domain-enums";
@@ -36,6 +38,12 @@ export interface PropertyFloor {
   dsq?: DsqMode | null;
   houseStyle?: HouseStyle | null;
   houseStoreys?: number | null;
+  unitCode?: string;
+  unitPlans?: {
+    layout?: UnitLayout | null;
+    features?: UnitFeature[];
+    kitchen?: KitchenType | null;
+  }[];
 }
 
 export interface PropertyBlock {
@@ -80,6 +88,20 @@ export interface FloorInputPayload {
   /** Houses blocks: style and storeys of every house. */
   houseStyle?: HouseStyle | null;
   houseStoreys?: number | null;
+  /** The floor's own code in unit names ("S" → S1, SA, S01). */
+  unitCode?: string;
+  /** Each home's type and features by position. */
+  unitPlans?: ({
+    layout?: UnitLayout | null;
+    features?: UnitFeature[];
+    kitchen?: KitchenType | null;
+  } | null)[];
+}
+
+/** Rent for one type of home. */
+export interface LayoutRent {
+  layout: UnitLayout;
+  rent: number;
 }
 
 export interface BlockInputPayload {
@@ -89,7 +111,7 @@ export interface BlockInputPayload {
   rentOverride?: number | null;
   purpose?: PropertyPurpose | null;
   duplex?: boolean;
-  /** Letters (1A, GA) or door numbers (101, G01). */
+  /** Letters (1A, GA), door numbers (101, G01) or floor letters (A1, B1). */
   numbering?: NumberingStyle;
   /** A building of floors, or an estate of houses. */
   kind?: BlockKind;
@@ -131,6 +153,8 @@ export function toBlockPayloads(property: Pick<Property, "blocks">): BlockInputP
       dsq: floor.dsq ?? "none",
       houseStyle: floor.houseStyle ?? null,
       houseStoreys: floor.houseStoreys ?? null,
+      unitCode: floor.unitCode ?? "",
+      unitPlans: floor.unitPlans ?? [],
     })),
   }));
 }
@@ -142,6 +166,8 @@ export interface Property {
   location: string;
   country?: HomeCountryCode;
   price: number;
+  /** Rent for each type of home (after unit, floor and block rent). */
+  layoutRents?: LayoutRent[];
   /** The currency it bills and is priced in (client decision 2026-12-11); missing = KES. */
   currency?: string;
   description: string;
@@ -179,6 +205,7 @@ export interface PropertyInput {
   /** Any country of the phone list (`lib/home-countries`). */
   country?: HomeCountryCode;
   price: number;
+  layoutRents?: LayoutRent[];
   /** On create only: the country's currency or USD. Switched later via /currency. */
   currency?: string;
   description?: string;
@@ -281,6 +308,11 @@ export interface PropertyUnit {
   houseStyle?: HouseStyle | null;
   storeys?: number | null;
   spanFloors?: number;
+  /** Rent through the full chain (unit, floor, block, type, property), from the server. */
+  effectiveRent?: number;
+  features?: UnitFeature[];
+  kitchen?: KitchenType | null;
+  photos?: string[];
   /** The approved broker this unit is listed by (one per unit), if any. */
   broker?: { name: string; shareCode?: string } | null;
 }

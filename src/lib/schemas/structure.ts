@@ -4,14 +4,18 @@ import {
   type BlockKind,
   DSQ_MODES,
   type DsqMode,
+  FLOOR_CODE_PATTERN,
   FLOOR_SPECIALS,
   type FloorSpecial,
   HOUSE_STYLES,
   type HouseStyle,
+  isHalfLevel,
   isValidLevel,
+  KITCHEN_TYPES,
   MAX_BEDS_PER_ROOM,
   NUMBERING_STYLES,
   type NumberingStyle,
+  UNIT_FEATURES,
   UNIT_LAYOUTS,
   UNIT_PREFIX_PATTERN,
   type UnitLayout,
@@ -22,22 +26,40 @@ import {
   PROPERTY_PURPOSES,
   type PropertyPurpose,
 } from "@/lib/domain-enums";
-import { UPPER_FLOOR_MODES, type UpperFloorMode } from "@/lib/duplex-layout";
+import { levelGap, UPPER_FLOOR_MODES, type UpperFloorMode } from "@/lib/duplex-layout";
 import { defaultFloorName, MAX_FLOOR_LEVEL, MIN_FLOOR_LEVEL } from "@/lib/floor-names";
 
 export const floorInput = z.object({
-  // Whole floors from Basement 5 to Floor 200, or the Mezzanine (0.5).
-  level: z.coerce
-    .number()
-    .min(MIN_FLOOR_LEVEL)
-    .max(MAX_FLOOR_LEVEL)
-    .refine(isValidLevel, { message: "A floor is a whole number, or the mezzanine (0.5)" }),
+  // Whole floors from Basement 5 to Floor 200, Lower ground (-0.5), Upper
+  // ground (0.25) or the Mezzanine (0.5).
+  level: z.coerce.number().min(MIN_FLOOR_LEVEL).max(MAX_FLOOR_LEVEL).refine(isValidLevel, {
+    message: "A floor is a whole number, lower ground, upper ground or the mezzanine",
+  }),
   label: z.string().trim().max(60).optional(),
   rentOverride: z.coerce.number().nonnegative().nullable().optional(),
   purpose: z.enum(PROPERTY_PURPOSES).nullable().optional(),
   unitsPerFloor: z.coerce.number().int().min(0).max(200).default(0),
   // Optional custom unit names for this floor (overrides generated GA/GB/3A).
   unitNames: z.array(z.string().trim().min(1).max(24)).optional(),
+  // The floor's own code in unit names ("S" → S1, SA, S01); empty = the floor's.
+  unitCode: z
+    .string()
+    .trim()
+    .regex(FLOOR_CODE_PATTERN, "A floor code is up to 6 letters, digits or dashes")
+    .optional(),
+  // Each home's type and features by position (client sketch 2026-12-11).
+  unitPlans: z
+    .array(
+      z
+        .object({
+          layout: z.enum(UNIT_LAYOUTS).nullable().optional(),
+          features: z.array(z.enum(UNIT_FEATURES)).max(UNIT_FEATURES.length).optional(),
+          kitchen: z.enum(KITCHEN_TYPES).nullable().optional(),
+        })
+        .nullable(),
+    )
+    .max(200)
+    .optional(),
   // Duplex override: null/undefined inherits from the block-level setting.
   duplex: z.boolean().nullable().optional(),
   // Per-unit duplex overrides by position on this floor (null = inherit the
@@ -95,11 +117,14 @@ export function structureProblems(
       unitsPerFloor?: number;
       unitNames?: string[];
       duplex?: boolean | null;
+      unitDuplex?: (boolean | null | undefined)[] | null;
       special?: FloorSpecial | null;
       spanLevels?: number | null;
       bedsPerRoom?: number | null;
     }[];
   }[],
+  /** The property's use, when known: floors and blocks without their own use take it. */
+  propertyPurpose?: PropertyPurpose | null,
 ): string[] {
   const problems: string[] = [];
   for (const block of blocks) {
@@ -161,21 +186,78 @@ export function structureProblems(
         );
       }
     }
+    // The block's own duplex switch only fills in where a duplex fits
+    // (lib/duplex-layout); a floor's or unit's own choice is checked here.
     byLevel.forEach((floor, i) => {
-      const duplex = floor.duplex ?? block.duplex ?? false;
+      const duplex = floor.duplex === true || (floor.unitDuplex ?? []).some((v) => v === true);
       const ownUse = floor.purpose ?? block.purpose ?? null;
       if (!duplex || !holdsUnits(ownUse)) return;
       // A duplex reaches 1 floor up, a triplex 2: none of them can be parking.
       const kind = floor.spanLevels === 3 ? "triplexes" : "duplexes";
+      const where = `${block.name}: ${kind} on ${defaultFloorName(floor.level)}`;
       const reached = byLevel.slice(i + 1, i + (floor.spanLevels === 3 ? 3 : 2));
       if (reached.some((above) => !holdsUnits(above.purpose ?? block.purpose ?? null))) {
         problems.push(
-          `${block.name}: ${kind} on ${defaultFloorName(floor.level)} can't reach into a parking floor above. Turn duplex off for that floor.`,
+          `${where} can't reach into a parking floor above. Turn duplex off for that floor.`,
         );
+      } else if (
+        reached.some((above) => {
+          // Unknown uses (no property use given) are not compared.
+          const a = ownUse ?? propertyPurpose ?? null;
+          const b = above.purpose ?? block.purpose ?? propertyPurpose ?? null;
+          return a != null && b != null && a !== b;
+        })
+      ) {
+        // Shops never run up into homes (client sketch review, 2026-12-11).
+        problems.push(
+          `${where} can't reach into a floor with another use. Turn duplex off or give both floors the same use.`,
+        );
+      }
+      let below = floor.level;
+      for (const above of reached) {
+        if (levelGap(below, above.level)) {
+          problems.push(
+            `${where} can't skip a missing floor. Add the floor between, or turn duplex off.`,
+          );
+          break;
+        }
+        below = above.level;
       }
     });
   }
   return problems;
+}
+
+/**
+ * Things worth a second look that are still allowed (client sketch review,
+ * 2026-12-11): a missing floor (some buildings skip one, such as Floor 13), and
+ * lower ground, upper ground or a mezzanine with no ground floor.
+ */
+export function structureWarnings(
+  blocks: { name: string; kind?: BlockKind | null; floors: { level: number }[] }[],
+): string[] {
+  const warnings: string[] = [];
+  for (const block of blocks) {
+    if (block.kind === "houses") continue;
+    const levels = [...new Set(block.floors.map((floor) => floor.level))].sort((a, b) => a - b);
+    for (let i = 1; i < levels.length; i += 1) {
+      if (!levelGap(levels[i - 1], levels[i])) continue;
+      const missing: string[] = [];
+      for (let level = Math.floor(levels[i - 1]) + 1; level < levels[i]; level += 1) {
+        missing.push(defaultFloorName(level));
+      }
+      warnings.push(
+        `${block.name}: ${missing.join(", ")} is missing. Add it, or leave it out on purpose.`,
+      );
+    }
+    const half = levels.filter(isHalfLevel);
+    if (half.length > 0 && !levels.includes(0)) {
+      warnings.push(
+        `${block.name}: ${half.map((level) => defaultFloorName(level)).join(", ")} without a ground floor. Add the ground floor.`,
+      );
+    }
+  }
+  return warnings;
 }
 
 function checkStructure(blocks: Parameters<typeof structureProblems>[0], ctx: z.RefinementCtx) {
@@ -251,6 +333,8 @@ export interface PersistedFloor {
   dsq?: DsqMode | null;
   houseStyle?: HouseStyle | null;
   houseStoreys?: number | null;
+  unitCode?: string;
+  unitPlans?: { layout?: UnitLayout | null; features?: string[]; kitchen?: string | null }[];
 }
 
 export interface PersistedBlock {
@@ -287,6 +371,9 @@ export interface UnitInsert {
   dsqOf?: string;
   houseStyle?: HouseStyle | null;
   storeys?: number | null;
+  /** Balcony, en-suite… (client sketch 2026-12-11). */
+  features?: string[];
+  kitchen?: string | null;
   /** Every floor above its own a duplex/triplex reaches. */
   spanFloorIds?: string[];
   /** Number of floors this unit spans (1 = normal, 2 = duplex). */
@@ -303,16 +390,41 @@ export const MAX_UNITS_PER_PROPERTY = 2000;
 
 /**
  * Effective monthly rent for a unit, resolving the override chain
- * unit -> floor -> block -> property.
+ * unit -> floor -> block -> rent for its type -> property (rent by type:
+ * client sketch review, 2026-12-11). Same order as `resolveUnitRent`.
  */
 export function effectiveRent(
   unitRent: number | null | undefined,
   floorRentOverride: number | null | undefined,
   blockRentOverride: number | null | undefined,
   propertyRent: number,
+  typeRent?: number | null,
 ): number {
-  return unitRent ?? floorRentOverride ?? blockRentOverride ?? propertyRent ?? 0;
+  return unitRent ?? floorRentOverride ?? blockRentOverride ?? typeRent ?? propertyRent ?? 0;
 }
+
+/** A property's rent for one type of home (bedsitter, 2 bedroom…), or null. */
+export function layoutRentOf(
+  property: { layoutRents?: { layout?: string | null; rent?: number | null }[] | null } | null,
+  layout: string | null | undefined,
+): number | null {
+  if (!property || !layout) return null;
+  const row = (property.layoutRents ?? []).find((r) => r.layout === layout);
+  return typeof row?.rent === "number" && row.rent >= 0 ? row.rent : null;
+}
+
+/** Rent by type as sent by an owner: one row per known type. */
+export const layoutRentsInput = z
+  .array(
+    z.object({
+      layout: z.enum(UNIT_LAYOUTS),
+      rent: z.coerce.number().nonnegative().max(1_000_000_000),
+    }),
+  )
+  .max(UNIT_LAYOUTS.length)
+  .refine((rows) => new Set(rows.map((r) => r.layout)).size === rows.length, {
+    message: "Each type of home has one rent",
+  });
 
 /**
  * Effective purpose for a unit, resolving the override chain

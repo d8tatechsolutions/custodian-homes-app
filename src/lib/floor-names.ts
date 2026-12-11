@@ -1,4 +1,10 @@
-import { FLOOR_SPECIAL_LABELS, type FloorSpecial, MEZZANINE_LEVEL } from "@/lib/building";
+import {
+  FLOOR_SPECIAL_LABELS,
+  type FloorSpecial,
+  LOWER_GROUND_LEVEL,
+  MEZZANINE_LEVEL,
+  UPPER_GROUND_LEVEL,
+} from "@/lib/building";
 import { plainText, type Translate } from "@/lib/i18n/plain";
 
 /**
@@ -6,10 +12,12 @@ import { plainText, type Translate } from "@/lib/i18n/plain";
  * it are basements, levels above it are numbered floors, 0.5 is the mezzanine,
  * and a block's top level may be its Penthouse or Rooftop.
  *
- *   level  2  → "Floor 2"        short "2"   units 2A, 2B… (or 201, 202…)
- *   level 0.5 → "Mezzanine"      short "M"   units MA… (or M01…)
- *   level  0  → "Ground floor"   short "G"   units GA… (or G01…)
- *   level -1  → "Basement 1"     short "B1"  units B1A… (or B101…)
+ *   level  2    → "Floor 2"        short "2"   units 2A, 2B… (or 201, 202…)
+ *   level 0.5   → "Mezzanine"      short "M"   units MA… (or M01…)
+ *   level 0.25  → "Upper ground"   short "UG"  units UGA… (or UG01…)
+ *   level  0    → "Ground floor"   short "G"   units GA… (or G01…)
+ *   level -0.5  → "Lower ground"   short "LG"  units LGA… (or LG01…)
+ *   level -1    → "Basement 1"     short "B1"  units B1A… (or B101…)
  *
  * A floor's own label (set by the owner) always wins. Use these everywhere a
  * floor is named, so no screen calls a basement "Floor -1".
@@ -24,6 +32,8 @@ export function defaultFloorName(
 ): string {
   if (special) return t(FLOOR_SPECIAL_LABELS[special]);
   if (level === MEZZANINE_LEVEL) return t("Mezzanine");
+  if (level === UPPER_GROUND_LEVEL) return t("Upper ground");
+  if (level === LOWER_GROUND_LEVEL) return t("Lower ground");
   if (level === 0) return t("Ground floor");
   if (level < 0) return t("Basement {n}", { n: Math.abs(Math.trunc(level)) });
   return t("Floor {n}", { n: Math.trunc(level) });
@@ -41,11 +51,13 @@ export function floorName(
   return own ? t(own) : defaultFloorName(level, special, t);
 }
 
-/** Short form for tight spaces and unit names: "B1", "G", "M", "3", "PH", "R". */
+/** Short form for tight spaces and unit names: "B1", "LG", "G", "UG", "M", "3", "PH", "R". */
 export function floorShortName(level: number, special?: FloorSpecial | null): string {
   if (special === "penthouse") return "PH";
   if (special === "rooftop") return "R";
   if (level === MEZZANINE_LEVEL) return "M";
+  if (level === UPPER_GROUND_LEVEL) return "UG";
+  if (level === LOWER_GROUND_LEVEL) return "LG";
   if (level === 0) return "G";
   if (level < 0) return `B${Math.abs(Math.trunc(level))}`;
   return String(Math.trunc(level));

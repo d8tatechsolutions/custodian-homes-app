@@ -22,6 +22,7 @@ import { defaultFloorName } from "@/lib/floor-names";
 import {
   floorNaming,
   floorUnitDetails,
+  normalizeUnitPlans,
   topSpanIndex,
   type UnitDetails,
   wantsSeparateDsq,
@@ -107,6 +108,8 @@ export interface NextFloor {
   dsq: DsqMode;
   houseStyle: HouseStyle | null;
   houseStoreys: number | null;
+  unitCode: string;
+  unitPlans: ReturnType<typeof normalizeUnitPlans>;
 }
 
 export interface NextBlock {
@@ -143,6 +146,8 @@ export interface StructurePlanInput {
   existingBlocks: PersistedBlock[];
   existingUnits: ExistingUnit[];
   specs: StructureBlockInput[];
+  /** The property's use: floors and blocks without their own use take it. */
+  propertyPurpose?: PropertyPurpose | null;
 }
 
 export interface StructurePlan {
@@ -189,6 +194,7 @@ function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
 
 export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
   const { propertyId, ownerId, existingBlocks, existingUnits, specs } = input;
+  const propertyPurpose = input.propertyPurpose ?? null;
 
   const blockById = new Map(existingBlocks.map((block) => [String(block._id), block]));
   const unitsByBlock = groupBy(existingUnits, (unit) => unit.blockId);
@@ -289,6 +295,7 @@ export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
           const existingFloor = existingFloors[floorIndex];
           return {
             level: floorSpec.level,
+            use: floorSpec.purpose ?? spec.purpose ?? propertyPurpose,
             unitsPerFloor: floorSpec.unitsPerFloor ?? 0,
             duplex: floorSpec.duplex != null ? floorSpec.duplex : (existingFloor?.duplex ?? null),
             unitDuplex: floorSpec.unitDuplex ?? existingFloor?.unitDuplex ?? [],
@@ -343,18 +350,36 @@ export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
       const dsq = pick("dsq", "none");
       const houseStyle = pick("houseStyle", null);
       const houseStoreys = pick("houseStoreys", null);
-      const source = { special, unitLayout, unitArea, bedsPerRoom, dsq, houseStyle, houseStoreys };
+      const unitCode = String(pick("unitCode", "") ?? "");
+      const unitPlans = normalizeUnitPlans(
+        (pick("unitPlans", []) ?? []) as Parameters<typeof normalizeUnitPlans>[0],
+        layout.count,
+      );
+      const source = {
+        special,
+        unitLayout,
+        unitArea,
+        bedsPerRoom,
+        dsq,
+        houseStyle,
+        houseStoreys,
+        unitCode,
+        unitPlans,
+      };
       const naming = floorNaming(blockSource, source);
-      const start = floorUnitDetails(blockSource, source);
+      const startFor = (position: number) => floorUnitDetails(blockSource, source, position);
       const separateDsq = wantsSeparateDsq(blockSource, source);
 
       // The highest floor a duplex (1 up) or triplex (2 up) here reaches.
       const topIndex = topSpanIndex(floorIndex, layout.span, spec.floors.length);
       const topLevel = topIndex == null ? null : spec.floors[topIndex].level;
-      const topSpecial =
+      const topNaming =
         topIndex == null
           ? null
-          : (spec.floors[topIndex].special ?? existingFloors[topIndex]?.special ?? null);
+          : {
+              special: spec.floors[topIndex].special ?? existingFloors[topIndex]?.special ?? null,
+              code: spec.floors[topIndex].unitCode ?? existingFloors[topIndex]?.unitCode ?? null,
+            };
       const spanned = topIndex == null ? [] : floorIds.slice(floorIndex + 1, topIndex + 1);
       // Units show the floor's name: its own label, else "Penthouse" / "Rooftop".
       const unitFloorLabel =
@@ -369,6 +394,8 @@ export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
           (existingFloor.dsq ?? "none") !== dsq ||
           (existingFloor.houseStyle ?? null) !== (houseStyle ?? null) ||
           (existingFloor.houseStoreys ?? null) !== (houseStoreys ?? null) ||
+          JSON.stringify(normalizeUnitPlans(existingFloor.unitPlans, layout.count)) !==
+            JSON.stringify(unitPlans) ||
           (existingBlock?.kind ?? "building") !== blockSource.kind);
 
       const spanFor = (position: number) =>
@@ -386,7 +413,7 @@ export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
         if (custom && custom.length > 0) return reserveName(custom);
         const generated =
           layout.duplexFlags[position] === true && topLevel != null
-            ? duplexUnitName(floorSpec.level, topLevel, position, naming, topSpecial)
+            ? duplexUnitName(floorSpec.level, topLevel, position, naming, topNaming)
             : unitName(floorSpec.level, position, naming);
         return reserveName(generated);
       };
@@ -404,7 +431,7 @@ export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
         status: "available",
         rent: null,
         purpose: null,
-        ...start,
+        ...startFor(position),
         ...spanFor(position),
         tenantId: [],
       });
@@ -485,7 +512,7 @@ export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
             floorLevel: floorSpec.level,
             floorLabel: unitFloorLabel,
             ...span,
-            ...(detailsChanged && !isOccupied(unit) ? { details: start } : {}),
+            ...(detailsChanged && !isOccupied(unit) ? { details: startFor(position) } : {}),
           });
         });
 
@@ -560,6 +587,8 @@ export function planStructureUpdate(input: StructurePlanInput): StructurePlan {
         dsq,
         houseStyle,
         houseStoreys,
+        unitCode,
+        unitPlans,
       };
     });
 
