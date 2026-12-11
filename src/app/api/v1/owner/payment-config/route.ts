@@ -4,6 +4,7 @@ import { readJsonBody, resolveInvoiceActor } from "@/app/api/v1/_helpers";
 import { getOwnerPaymentConfigView, saveOwnerPaymentConfig } from "@/lib/payments/owner-config";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
 import { ownerPaymentConfigInput } from "@/lib/schemas";
+import { alertAccount } from "@/lib/security-alerts";
 
 /**
  * GET/PUT /api/v1/owner/payment-config
@@ -50,5 +51,6 @@ export async function PUT(request: NextRequest) {
   }
 
   const data = await saveOwnerPaymentConfig(owner.userId, parsed.data);
+  alertAccount(owner.userId, "payment-details", { request });
   return NextResponse.json({ data });
 }

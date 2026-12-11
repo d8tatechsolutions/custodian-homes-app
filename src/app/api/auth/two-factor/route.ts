@@ -9,6 +9,7 @@ import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
 import { rateLimit } from "@/lib/rate-limit";
 import { rateLimitAccount } from "@/lib/rate-limit-auth";
+import { alertAccount } from "@/lib/security-alerts";
 import {
   checkSecondFactor,
   disableTwoFactor,
@@ -103,6 +104,7 @@ export async function POST(request: NextRequest) {
     if (!recoveryCodes)
       return NextResponse.json({ error: "That code is not right" }, { status: 400 });
     await audit("user.two_factor_enabled");
+    alertAccount(userId, "two-step-on", { request });
     return NextResponse.json({ data: { recoveryCodes } });
   }
 
@@ -123,6 +125,7 @@ export async function POST(request: NextRequest) {
     }
     await disableTwoFactor(userId);
     await audit("user.two_factor_disabled");
+    alertAccount(userId, "two-step-off", { request });
     return NextResponse.json({ data: { enabled: false } });
   }
 

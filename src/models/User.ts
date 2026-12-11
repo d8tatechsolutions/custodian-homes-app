@@ -73,7 +73,13 @@ export interface IUser {
     documentType: string;
     last4: string;
     verifiedAt: Date | null;
+    /** The ID's country (ISO 3166 alpha-2): the person's country once verified. */
+    country?: string;
   };
+  /** When the person last changed their own mobile number in Settings. */
+  phoneChangedAt?: Date | null;
+  /** Devices signed in from (a hash of each device's random cookie), newest last. */
+  knownDevices?: { hash: string; seenAt: Date }[];
   verificationToken?: string;
   verificationTokenExpiry?: Date;
   /** SHA-256 of the password-reset link token (separate from email verification). */
@@ -241,6 +247,13 @@ const userSchema = new Schema<IUser>(
       documentType: { type: String, default: "" },
       last4: { type: String, default: "" },
       verifiedAt: { type: Date, default: null },
+      country: { type: String, default: "", maxlength: 2 },
+    },
+    phoneChangedAt: { type: Date, default: null },
+    knownDevices: {
+      type: [new Schema({ hash: String, seenAt: Date }, { _id: false })],
+      default: [],
+      select: false,
     },
     verificationToken: { type: String },
     verificationTokenExpiry: { type: Date },
@@ -265,6 +278,8 @@ userSchema.index({ verificationToken: 1 }, { sparse: true });
 userSchema.index({ resetPasswordToken: 1 }, { sparse: true });
 userSchema.index({ phone: 1 }, { unique: true, partialFilterExpression: { phone: { $gt: "" } } });
 userSchema.index({ email: 1 }, { unique: true, sparse: true });
+// The admin's newest-first list.
+userSchema.index({ createdAt: -1, _id: -1 });
 // Partial (not sparse): the field must be genuinely absent on un-backfilled
 // documents, never `""` — see .opencode/plans/user-code.md §9.1.
 userSchema.index(

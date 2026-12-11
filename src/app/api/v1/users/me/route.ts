@@ -2,11 +2,13 @@ import bcrypt from "bcryptjs";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { isDuplicateKeyError, readJsonBody } from "@/app/api/v1/_helpers";
+import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
-import { authenticate, requirePermission } from "@/lib/permissions";
+import { requirePermission } from "@/lib/permissions";
 import { isValidMobile } from "@/lib/phone";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
 import { profileUpdate } from "@/lib/schemas";
+import { alertAccount } from "@/lib/security-alerts";
 import { issueSession } from "@/lib/session";
 import { User } from "@/models/User";
 
@@ -41,7 +43,7 @@ export async function GET(request: NextRequest) {
   const authError = await requirePermission(request, "settings:read");
   if (authError) return authError;
 
-  const auth = authenticate(request);
+  const auth = await authenticateSession(request);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   await connectToDatabase();
@@ -69,7 +71,7 @@ export async function PATCH(request: NextRequest) {
   const authError = await requirePermission(request, "settings:write");
   if (authError) return authError;
 
-  const auth = authenticate(request);
+  const auth = await authenticateSession(request);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await readJsonBody(request);
@@ -108,6 +110,7 @@ export async function PATCH(request: NextRequest) {
   // A new or changed number must be a real mobile for its country (decision
   // 2026-12-05). A number saved before that check stays as it is, so saving
   // only a new name never fails because of it.
+  let phoneChanged = false;
   const newNumbers = [parsed.data.phone, parsed.data.whatsapp].filter((value): value is string =>
     Boolean(value),
   );
@@ -115,6 +118,8 @@ export async function PATCH(request: NextRequest) {
     const current = await User.findById(auth.userId)
       .select("phone whatsapp")
       .lean<{ phone?: string; whatsapp?: string }>();
+    phoneChanged =
+      Boolean(current?.phone) && Boolean(parsed.data.phone) && parsed.data.phone !== current?.phone;
     const kept = new Set([current?.phone ?? "", current?.whatsapp ?? ""].filter(Boolean));
     if (newNumbers.some((value) => !kept.has(value) && !isValidMobile(value))) {
       return NextResponse.json(
@@ -127,6 +132,8 @@ export async function PATCH(request: NextRequest) {
   const set: Record<string, string | Date> = {};
   if (parsed.data.name !== undefined) set.name = parsed.data.name;
   if (parsed.data.phone !== undefined) set.phone = parsed.data.phone;
+  // Not a confirmed number: sign-in doesn't link tenancies by it.
+  if (phoneChanged) set.phoneChangedAt = new Date();
   if (parsed.data.whatsapp !== undefined) set.whatsapp = parsed.data.whatsapp;
   if (passwordChosen && parsed.data.password !== undefined) {
     set.passwordHash = await bcrypt.hash(parsed.data.password, 12);
@@ -151,6 +158,8 @@ export async function PATCH(request: NextRequest) {
       }
       throw error;
     }
+    if (phoneChanged) alertAccount(auth.userId, "phone-changed", { request });
+    if (passwordChosen) alertAccount(auth.userId, "password-changed", { request });
   }
 
   const user = (await User.findById(auth.userId)

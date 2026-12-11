@@ -70,6 +70,8 @@ export function wantsEmail(
   recipient: RecipientPreferences | null,
   type: NotificationType,
 ): boolean {
+  // Account alerts always arrive: they are how a person learns it was not them.
+  if (type === "security:alert") return true;
   const s = recipient?.settings ?? {};
   if (s.emailNotifications === false) return false;
   const roleTypes = ROLE_ALERT_TYPES[recipient?.role ?? ""] ?? [];

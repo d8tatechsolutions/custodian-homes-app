@@ -6,6 +6,7 @@ import { readJsonBody } from "@/app/api/v1/_helpers";
 import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
 import { rateLimit } from "@/lib/rate-limit";
+import { alertAccount } from "@/lib/security-alerts";
 import { isAppRequest, issueSession } from "@/lib/session";
 import { User } from "@/models/User";
 
@@ -79,6 +80,10 @@ export async function POST(request: NextRequest) {
     { _id: account._id },
     { $set: { ...set, tokenVersion: nextVersion }, $unset: { passwordSetupUntil: 1 } },
   );
+
+  if (parsed.data.action === "change-password") {
+    alertAccount(String(account._id), "password-changed", { request });
+  }
 
   const response = NextResponse.json({
     message:

@@ -40,6 +40,7 @@ export const NOTIFICATION_TYPES = [
   "manager:appointment-decided",
   "manager:appointment-ended",
   "manager:remittance",
+  "manager:statement",
   // Account verification
   "account:verification",
   "invoice:payment-review",
@@ -76,6 +77,7 @@ export const NOTIFICATION_TYPES = [
   "crm:handover",
   "crm:defect",
   "identity:check",
+  "security:alert",
   "property:claim-decided",
   "property:claim-submitted",
   // Visits

@@ -18,6 +18,7 @@ import { isProfileComplete } from "@/lib/profile-completion";
 import { rateLimitAccount, rateLimitAuth } from "@/lib/rate-limit-auth";
 import { type Role, roleRoute } from "@/lib/role-routes";
 import { SIGNUP_CHOICES, signupAccount } from "@/lib/roles";
+import { alertAccount, noteSignIn, noteWrongPassword } from "@/lib/security-alerts";
 import { isAppRequest, issueSession } from "@/lib/session";
 import { linkTenantRecords } from "@/lib/tenant-account";
 import {
@@ -192,6 +193,7 @@ export async function POST(request: Request) {
         user.passwordHash || TIMING_EQUALISER_HASH,
       );
       if (!isValid) {
+        noteWrongPassword(String(user._id), request);
         return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
       }
       // They know the password: from now on it can only be changed with it.
@@ -482,6 +484,7 @@ export async function POST(request: Request) {
         redirectTo,
       });
 
+      await noteSignIn(request, response, String(user._id));
       return issueSession(response, user, { app: isAppRequest(request) });
     }
 
@@ -619,21 +622,10 @@ export async function POST(request: Request) {
 
       await connectToDatabase();
       const now = new Date();
-      let user = await User.findOne({
+      const user = await User.findOne({
         resetPasswordToken: hashLinkToken(token),
         resetPasswordTokenExpiry: { $gt: now },
       });
-      // Reset links sent before resets had their own field were stored as plain
-      // text in the verification field with a 1-hour expiry: honour those until
-      // they expire. A 24-hour verification link cannot pass this window, except
-      // in its final hour, when it was emailed to the same inbox anyway.
-      const legacyLink = !user;
-      if (!user) {
-        user = await User.findOne({
-          verificationToken: token,
-          verificationTokenExpiry: { $gt: now, $lte: new Date(now.getTime() + 60 * 60 * 1000) },
-        });
-      }
       if (!user) {
         return NextResponse.json({ error: "Invalid or expired reset token" }, { status: 400 });
       }
@@ -643,13 +635,10 @@ export async function POST(request: Request) {
       user.passwordSetupUntil = undefined;
       user.resetPasswordToken = undefined;
       user.resetPasswordTokenExpiry = undefined;
-      if (legacyLink) {
-        user.verificationToken = undefined;
-        user.verificationTokenExpiry = undefined;
-      }
       // A reset signs the account out everywhere: sessions opened before it stop working.
       user.tokenVersion = (user.tokenVersion ?? 0) + 1;
       await user.save();
+      alertAccount(String(user._id), "password-changed", { request });
 
       return NextResponse.json({ message: "Password reset successfully. You can now sign in." });
     }
@@ -673,6 +662,7 @@ async function completeSignIn(
     role: string;
     email?: string;
     phone?: string;
+    phoneChangedAt?: Date | null;
     name?: string;
     tokenVersion?: number;
   },
@@ -686,7 +676,8 @@ async function completeSignIn(
     const userId = user._id?.toString() ?? user.id ?? "";
     if (user.email) {
       await linkTenantRecords({ email: user.email.trim().toLowerCase(), userId: "" }, userId);
-    } else if (user.phone) {
+    } else if (user.phone && !user.phoneChangedAt) {
+      // Never by a number the person typed in themselves later: it isn't confirmed.
       await linkTenantRecords({ phone: user.phone, userId: "" }, userId);
     }
   }
@@ -694,6 +685,7 @@ async function completeSignIn(
     user: { email: user.email, phone: user.phone, name: user.name, role: user.role },
     ...extra,
   });
+  await noteSignIn(request, response, user._id?.toString() ?? user.id ?? "");
   return issueSession(response, user as never, { app: isAppRequest(request) });
 }
 

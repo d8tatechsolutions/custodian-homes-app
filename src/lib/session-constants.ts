@@ -13,17 +13,21 @@ export const SESSION_COOKIE = "ch-session";
  */
 export const LEGACY_SESSION_COOKIE = "keja-token";
 
+/** One cookie's value from a raw Cookie header, or null. */
+export function cookieFromHeader(
+  cookieHeader: string | null | undefined,
+  name: string,
+): string | null {
+  const found = (cookieHeader ?? "").split(/;\s*/).find((c) => c.startsWith(`${name}=`));
+  return found?.slice(name.length + 1) || null;
+}
+
 /** The session token from a raw Cookie header: the new cookie first, then the old one. */
 export function sessionTokenFromHeader(cookieHeader: string | null | undefined): {
   token: string | null;
   legacy: boolean;
 } {
-  const cookies = (cookieHeader ?? "").split(/;\s*/);
-  const read = (name: string) => {
-    const found = cookies.find((c) => c.startsWith(`${name}=`));
-    const value = found?.slice(name.length + 1);
-    return value ? value : null;
-  };
+  const read = (name: string) => cookieFromHeader(cookieHeader, name);
   const current = read(SESSION_COOKIE);
   if (current) return { token: current, legacy: false };
   const legacy = read(LEGACY_SESSION_COOKIE);
