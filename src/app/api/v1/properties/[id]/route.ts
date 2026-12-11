@@ -260,9 +260,14 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     fieldsChanged: checkedFieldsChanged(property, updateData),
   });
   // Nothing goes public until Custodian Homes has verified the owner (decision
-  // 2026-12-03). The other changes are still saved.
+  // 2026-12-03). The other changes are still saved. A home already public is
+  // checked like any other, so its photos and words can't change unseen.
   let verificationRequired = false;
-  if (step === "check" && !(await ownerCanPublish(String(property.ownerId ?? "")))) {
+  if (
+    step === "check" &&
+    !property.published &&
+    !(await ownerCanPublish(String(property.ownerId ?? "")))
+  ) {
     step = "none";
     verificationRequired = true;
   }

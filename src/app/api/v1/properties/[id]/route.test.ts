@@ -1098,6 +1098,19 @@ describe("PATCH /api/v1/properties/[id] — Find a Home publishing", () => {
     expect(updateData.published).toBeUndefined();
   });
 
+  it("an unverified owner changing a live home's photos has it checked too", async () => {
+    verify.ownerCanPublish.mockResolvedValue(false);
+    ownerCanEdit();
+    property.findById.mockReturnValue(buildQuery(ownProperty()));
+    property.findOneAndUpdate.mockReturnValue(buildQuery(ownProperty()));
+
+    const res = await patch({ title: "Another home", published: true });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { verificationRequired?: boolean };
+    expect(body.verificationRequired).toBeUndefined();
+    expect(publish.checkAndPublish).toHaveBeenCalledTimes(1);
+  });
+
   it("owner renaming a live property has it checked again", async () => {
     ownerCanEdit();
     property.findById.mockReturnValue(buildQuery(ownProperty()));
