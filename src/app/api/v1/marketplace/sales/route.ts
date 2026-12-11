@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { type BrokerListingDoc, toPublicBrokerListing } from "@/lib/broker-listings";
 import { isBrokerBidsEnabled } from "@/lib/feature-flags";
 import { connectToDatabase } from "@/lib/mongoose";
+import { maxPriceCondition } from "@/lib/price-filter";
 import { rateLimit } from "@/lib/rate-limit";
 import { brokerNamesFor } from "@/lib/sale-public";
 import {
@@ -20,7 +21,8 @@ const PER_SOURCE = 100;
 /**
  * The Marketplace: homes for sale (client decision 2026-12-02), from owners
  * on the platform and from brokers' own listings, newest first. Filters:
- * `search` (title or area), `county`, `maxPrice`, `propertyType`.
+ * `search` (title or area), `county`, `maxPrice` (in `currency`, KES by
+ * default), `propertyType`.
  * Rentals live on Find a Home.
  */
 export async function GET(request: NextRequest) {
@@ -39,7 +41,9 @@ export async function GET(request: NextRequest) {
   const type = saleSearchPattern(params.get("propertyType"));
   if (type) common.propertyType = type;
   const maxPrice = Number(params.get("maxPrice"));
-  if (Number.isFinite(maxPrice) && maxPrice > 0) common.price = { $lte: maxPrice };
+  if (Number.isFinite(maxPrice) && maxPrice > 0) {
+    common.$and = [await maxPriceCondition(maxPrice, params.get("currency"))];
+  }
 
   const [owned, brokered] = await Promise.all([
     SaleListing.find(common).sort({ approvedAt: -1 }).limit(PER_SOURCE).lean() as Promise<

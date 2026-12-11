@@ -8,10 +8,10 @@ import { T } from "@/components/i18n/T";
 import { MarketingShell } from "@/components/MarketingShell";
 import { EnquiryForm } from "@/components/marketplace/EnquiryForm";
 import { PhotoGallery } from "@/components/marketplace/PhotoGallery";
-import { UsdHint } from "@/components/money/Money";
+import { PriceHint } from "@/components/money/PriceHint";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatCurrency } from "@/lib/fx-math";
+import { formatMoney } from "@/lib/currency";
 import { useT } from "@/lib/i18n/client";
 import type { PublicSaleListing } from "@/lib/sales";
 
@@ -132,9 +132,9 @@ function SaleListingView() {
                 <T>{"Asking price"}</T>
               </p>
               <p className="mt-1 break-words text-3xl font-bold">
-                {formatCurrency(listing.price, "KES")}
+                {formatMoney(listing.price, listing.currency)}
               </p>
-              <UsdHint amount={listing.price} />
+              <PriceHint amount={listing.price} currency={listing.currency} />
             </div>
             <EnquiryForm
               endpoint={`/api/v1/marketplace/sales/${id}/enquiry`}

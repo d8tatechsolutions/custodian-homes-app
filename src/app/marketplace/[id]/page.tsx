@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
 import { ListingSourceLabel } from "@/components/brokers/ListingSourceLabel";
 import { T } from "@/components/i18n/T";
 import { MarketingShell } from "@/components/MarketingShell";
-import { UsdHint } from "@/components/money/Money";
+import { PriceHint } from "@/components/money/PriceHint";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,6 +34,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
+import { formatMoney, inCurrency } from "@/lib/currency";
 import { useT } from "@/lib/i18n/client";
 import { isOptimizableImage } from "@/lib/image-hosts";
 import type { PublicListingProjection } from "@/lib/listings";
@@ -386,13 +387,13 @@ export default function ListingDetailPage() {
               </p>
               <div className="mt-1 flex items-baseline gap-1">
                 <span className="text-3xl font-bold text-foreground">
-                  <T>{"KES"}</T> {listing.askingRent.toLocaleString()}
+                  {formatMoney(listing.askingRent, listing.currency)}
                 </span>
                 <span className="text-sm text-muted-foreground">
                   <T>{"/ month"}</T>
                 </span>
               </div>
-              <UsdHint amount={listing.askingRent} />
+              <PriceHint amount={listing.askingRent} currency={listing.currency} />
               <ListingSourceLabel
                 broker={sharedByBroker}
                 brokerName={listing.broker?.name}
@@ -405,7 +406,7 @@ export default function ListingDetailPage() {
                     <T>{"Service Charge"}</T>
                   </span>
                   <span className="font-medium text-foreground">
-                    <T>{"KES"}</T> {listing.serviceCharge.toLocaleString()}
+                    {formatMoney(listing.serviceCharge, listing.currency)}
                   </span>
                 </div>
                 <div className="flex justify-between text-muted-foreground">
@@ -413,14 +414,17 @@ export default function ListingDetailPage() {
                     <T>{"Security Deposit"}</T>
                   </span>
                   <span className="font-medium text-foreground">
-                    {t(
-                      listing.depositMonths === 1
-                        ? "1 month (KES {amount})"
-                        : "{n} months (KES {amount})",
-                      {
-                        n: listing.depositMonths,
-                        amount: (listing.askingRent * listing.depositMonths).toLocaleString(),
-                      },
+                    {inCurrency(
+                      t(
+                        listing.depositMonths === 1
+                          ? "1 month (KES {amount})"
+                          : "{n} months (KES {amount})",
+                        {
+                          n: listing.depositMonths,
+                          amount: (listing.askingRent * listing.depositMonths).toLocaleString(),
+                        },
+                      ),
+                      listing.currency,
                     )}
                   </span>
                 </div>

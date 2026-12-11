@@ -2,14 +2,16 @@
 
 import { Bath, BedDouble, MapPin, Maximize2 } from "lucide-react";
 import Link from "next/link";
+import { PriceHint } from "@/components/money/PriceHint";
 import { PropertyCover } from "@/components/property/PropertyCover";
 import { PropertyFavoriteButton } from "@/components/property/PropertyFavoriteButton";
 import { Badge } from "@/components/ui/badge";
 import type { Property } from "@/data/properties";
 import { useAuth } from "@/hooks/use-auth";
 import { HOME_RELATION_LABELS, useHomeRelation } from "@/hooks/use-my-homes";
+import { formatMoney } from "@/lib/currency";
 import { type PropertyPurpose, PURPOSE_LABELS } from "@/lib/domain-enums";
-import { formatKES } from "@/lib/format";
+
 import { useT } from "@/lib/i18n/client";
 import { statusLabel } from "@/lib/status-labels";
 import { cn } from "@/lib/utils";
@@ -176,11 +178,12 @@ export const PropertyCard = ({
             )}
           </div>
           <div className="absolute bottom-4 right-4 rounded-full bg-background/95 px-3 py-1.5 text-sm font-semibold shadow-soft backdrop-blur">
-            {formatKES(property.price)}
+            {formatMoney(property.price, property.currency)}
             <span className="text-muted-foreground">{t("/mo")}</span>
           </div>
         </div>
         <div className="mt-4 space-y-2">
+          <PriceHint amount={property.price} currency={property.currency} className="block" />
           <div className="flex items-start justify-between gap-3">
             <h3 className="font-display text-lg font-semibold leading-snug tracking-tight transition-colors group-hover:text-primary">
               {property.title}

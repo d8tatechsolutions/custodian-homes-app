@@ -4,9 +4,9 @@ import { Bath, BedDouble, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { T } from "@/components/i18n/T";
-import { UsdHint } from "@/components/money/Money";
+import { PriceHint } from "@/components/money/PriceHint";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency } from "@/lib/fx-math";
+import { formatMoney } from "@/lib/currency";
 import { useT } from "@/lib/i18n/client";
 import type { PublicBrokerListing } from "@/types/brokers";
 
@@ -84,7 +84,7 @@ export function MarketplaceBrokerListings({ county, maxPrice, search }: Props) {
                   {t("For rent")}
                 </Badge>
                 <Badge className="absolute right-3 top-3 bg-primary text-primary-foreground">
-                  {formatCurrency(item.price, "KES")}
+                  {formatMoney(item.price, item.currency)}
                   <span className="text-xs font-normal">
                     <T>{"/mo"}</T>
                   </span>
@@ -103,7 +103,7 @@ export function MarketplaceBrokerListings({ county, maxPrice, search }: Props) {
                     {item.area}, {item.county}
                   </span>
                 </div>
-                <UsdHint amount={item.price} className="mt-1 block" />
+                <PriceHint amount={item.price} currency={item.currency} className="mt-1 block" />
                 <div className="mt-4 flex items-center gap-4 border-t border-border pt-4 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <BedDouble className="h-4 w-4 text-foreground/70" />{" "}
