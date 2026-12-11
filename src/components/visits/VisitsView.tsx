@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { eatDay, VisitCalendar } from "@/components/visits/VisitCalendar";
 import { useProperties } from "@/hooks/use-properties";
 import { formatDate } from "@/lib/format";
 import type { Language } from "@/lib/i18n";
@@ -77,6 +78,8 @@ export function VisitsView({ mode }: { mode: "tenant" | "staff" }) {
   const t = useT();
   const locale = localeOf(useLanguage());
   const [when, setWhen] = useState<"upcoming" | "past">("upcoming");
+  const [view, setView] = useState<"list" | "calendar">("list");
+  const [day, setDay] = useState("");
   const [rows, setRows] = useState<VisitRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -103,7 +106,9 @@ export function VisitsView({ mode }: { mode: "tenant" | "staff" }) {
   }, [load]);
 
   // Group by local day for a calm schedule.
-  const groups = rows.reduce<Record<string, VisitRow[]>>((acc, row) => {
+  const shown =
+    view === "calendar" && day ? rows.filter((row) => eatDay(row.startsAt) === day) : rows;
+  const groups = shown.reduce<Record<string, VisitRow[]>>((acc, row) => {
     const key = formatDateIn(locale, new Date(row.startsAt), {
       weekday: "long",
       day: "numeric",
@@ -136,12 +141,36 @@ export function VisitsView({ mode }: { mode: "tenant" | "staff" }) {
             </button>
           ))}
         </div>
+        {mode === "staff" && (
+          <div className="inline-flex rounded-xl border border-border bg-card p-1">
+            {(["list", "calendar"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                onClick={() => setView(v)}
+                className={cn(
+                  "rounded-lg px-3 py-1.5 text-sm font-medium",
+                  view === v
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-muted",
+                )}
+              >
+                {t(v === "list" ? "List" : "Calendar")}
+              </button>
+            ))}
+          </div>
+        )}
         {mode === "tenant" && (
           <Button asChild variant="outline" size="sm" className="rounded-full">
             <Link href="/properties?view=units">{t("Find a unit to visit")}</Link>
           </Button>
         )}
       </div>
+
+      {mode === "staff" && view === "calendar" && !loading && !error && (
+        <VisitCalendar visits={rows} day={day} onDay={setDay} />
+      )}
 
       {loading ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
