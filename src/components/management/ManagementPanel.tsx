@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { HandoverOffers } from "@/components/developments/HandoverOffers";
 import { T } from "@/components/i18n/T";
+import { AllStatements } from "@/components/management/AllStatements";
 import { StatementDialog } from "@/components/management/StatementDialog";
 import {
   AlertDialog,
@@ -206,6 +207,8 @@ export function ManagementPanel() {
           />
         </section>
       )}
+
+      {managerRows.some((a) => a.status === "active" || a.status === "ended") && <AllStatements />}
 
       {appointOpen && (
         <AppointDialog

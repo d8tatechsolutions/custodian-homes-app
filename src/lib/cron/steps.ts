@@ -16,6 +16,7 @@ import { runDueSchedules } from "@/lib/maintenance/schedules";
 import { runWeeklyDigest } from "@/lib/marketing-digest";
 import { remindUnpaidMoveIns } from "@/lib/move-in";
 import { notifyOverdueInvoices } from "@/lib/notifications";
+import { runOwnerReports } from "@/lib/owner-reports";
 import { indexPublishedPhotos } from "@/lib/property-publish";
 import { applyDueRentChanges } from "@/lib/rent-changes";
 import { expireSaleRequests } from "@/lib/sale-requests";
@@ -87,6 +88,11 @@ export function dailySteps(): CronStep[] {
         if (!ok) throw new Error("Some overdue notices failed");
         return { swept: true };
       },
+    },
+    {
+      // First week of the month: each managed owner's report for the last one.
+      name: "owner-reports",
+      run: async (now) => runOwnerReports(now),
     },
     {
       // Mondays: the new-listings email for people who opted in.
