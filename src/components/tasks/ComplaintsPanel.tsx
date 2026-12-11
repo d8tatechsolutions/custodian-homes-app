@@ -8,6 +8,7 @@ import { StatusBadge, type StatusTone } from "@/components/common/StatusBadge";
 import { TitleCell } from "@/components/common/TitleCell";
 import { T } from "@/components/i18n/T";
 import type { TaskFormPrefill } from "@/components/tasks/TaskFormSheet";
+import { ComplaintPhotos } from "@/components/tenant/ComplaintPhotos";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useComplaints } from "@/hooks/use-complaints";
@@ -64,6 +65,9 @@ export function ComplaintsPanel({ basePath, onCreateTask }: ComplaintsPanelProps
               { label: "Status", value: STATUS_LABEL[c.status] ?? c.status },
               { label: "Reported", value: c.createdAt ? formatDate(c.createdAt) : "" },
               { label: "Message", value: <span className="whitespace-pre-wrap">{c.message}</span> },
+              ...(c.photos?.length
+                ? [{ label: "Photos", value: <ComplaintPhotos urls={c.photos} /> }]
+                : []),
               { label: "Resolution", value: c.resolution ?? "" },
             ],
           }}

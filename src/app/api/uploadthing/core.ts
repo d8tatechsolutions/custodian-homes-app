@@ -8,6 +8,8 @@ import { User } from "@/models/User";
 
 const f = createUploadthing();
 
+/** Who may upload property photos: the people who add and edit homes. */
+const PROPERTY_UPLOAD_ROLES = new Set(["admin", "custodian", "caretaker", "system-admin"]);
 const TASK_UPLOAD_ROLES = new Set(["admin", "custodian", "caretaker", "system-admin"]);
 
 export const ourFileRouter = {
@@ -25,7 +27,7 @@ export const ourFileRouter = {
       // account keep uploading until its 7-day token expires.
       await connectToDatabase();
       const user = await User.findById(auth.userId).select("isActive role").lean();
-      if (!user?.isActive) {
+      if (!user?.isActive || !PROPERTY_UPLOAD_ROLES.has(String(user.role))) {
         throw new UploadThingError({ code: "FORBIDDEN", message: "Unauthorized" });
       }
       return {
@@ -66,6 +68,25 @@ export const ourFileRouter = {
       if (!user?.isActive || !TASK_UPLOAD_ROLES.has(String(user.role))) {
         throw new UploadThingError({ code: "FORBIDDEN", message: "Unauthorized" });
       }
+      return { uploadedBy: auth.userId };
+    })
+    .onUploadComplete(async ({ file, metadata }) => ({
+      uploadedBy: metadata.uploadedBy,
+      ufsUrl: file.ufsUrl,
+      key: file.key,
+      name: file.name,
+    })),
+
+  /** A tenant's photos of a problem in their home (approved 2026-12-11). */
+  complaintPhotos: f({
+    image: { maxFileSize: "4MB", maxFileCount: 3 },
+  })
+    .middleware(async ({ req, files }) => {
+      const auth = await authenticateSession(req);
+      if (auth?.role !== "tenant")
+        throw new UploadThingError({ code: "FORBIDDEN", message: "Unauthorized" });
+      const rejected = uploadRejection(files, { allowPdf: false });
+      if (rejected) throw new UploadThingError({ code: "BAD_REQUEST", message: rejected });
       return { uploadedBy: auth.userId };
     })
     .onUploadComplete(async ({ file, metadata }) => ({

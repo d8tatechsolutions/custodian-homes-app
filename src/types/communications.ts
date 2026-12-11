@@ -27,6 +27,7 @@ export interface Complaint {
   message: string;
   status: ComplaintStatus;
   priority: ComplaintPriority;
+  photos?: string[];
   resolution?: string;
   updatedById?: string;
   updatedByRole?: string;

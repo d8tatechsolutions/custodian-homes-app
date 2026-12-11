@@ -159,6 +159,7 @@ export async function POST(request: NextRequest) {
     category: parsed.data.category,
     message: parsed.data.message,
     priority: parsed.data.priority,
+    photos: parsed.data.photos,
     status: "open",
   });
 
