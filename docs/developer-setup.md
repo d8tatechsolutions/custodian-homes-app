@@ -1,7 +1,6 @@
-# New accounts and environment variables
+# Developer setup: accounts and ENV
 
 For the person opening accounts and adding keys. Last checked 2026-12-11.
-
 Nothing breaks while a key is missing: that feature stays off. Never put keys in chat, email
 or Git; type them straight into Vercel.
 
@@ -12,30 +11,6 @@ or Git; type them straight into Vercel.
 | Open Exchange Rates | Hourly rates | https://openexchangerates.org/signup | Optional |
 | Paystack | Card payments | https://dashboard.paystack.com/#/signup | Open now, **add no key yet** |
 | Safaricom Daraja | M-Pesa, per owner | https://developer.safaricom.co.ke | Each owner |
-
-## The variables
-
-```bash
-# Didit: ID checks (all three, or it stays off)
-DIDIT_API_KEY=
-DIDIT_WORKFLOW_ID=
-DIDIT_WEBHOOK_SECRET=
-
-# Africa's Talking: SMS
-AT_USERNAME=
-AT_API_KEY=
-AT_SENDER_ID=              # only once the networks approve the name
-
-# Open Exchange Rates: hourly rates
-OPENEXCHANGERATES_APP_ID=
-
-# M-Pesa: our own secret, no account needed. Make it with: openssl rand -hex 32
-MPESA_CALLBACK_SECRET=
-
-# Paystack: DO NOT ADD YET (see below)
-# PAYSTACK_SECRET_KEY=
-# PAYSTACK_CURRENCIES=KES
-```
 
 ## Steps
 
@@ -61,6 +36,30 @@ Paystack whether the account can take US dollars.
 
 **M-Pesa.** No key goes in Vercel. Each owner who wants M-Pesa enters their own paybill or
 till details (shortcode, consumer key, consumer secret, passkey) in their payment settings.
+
+## The variables
+
+```bash
+# Didit: ID checks (all three, or it stays off)
+DIDIT_API_KEY=
+DIDIT_WORKFLOW_ID=
+DIDIT_WEBHOOK_SECRET=
+
+# Africa's Talking: SMS
+AT_USERNAME=
+AT_API_KEY=
+AT_SENDER_ID=              # only once the networks approve the name
+
+# Open Exchange Rates: hourly rates
+OPENEXCHANGERATES_APP_ID=
+
+# M-Pesa: our own secret, no account needed. Make it with: openssl rand -hex 32
+MPESA_CALLBACK_SECRET=
+
+# Paystack: DO NOT ADD YET (see above)
+# PAYSTACK_SECRET_KEY=
+# PAYSTACK_CURRENCIES=KES
+```
 
 ## Adding them in Vercel
 

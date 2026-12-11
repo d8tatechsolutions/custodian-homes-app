@@ -24,6 +24,13 @@ Approved by the client on 2026-12-11. No change to rent, payments, permissions o
 - **Speed:** Find a Home's vacant units are paged in the database; public pages are served
   from the edge while they refresh.
 
+- **Sign-in limits (approved 2026-12-11):** per IP is now 60 sign-ins and 30 sign-ups in 15
+  minutes, because mobile networks share addresses. Per-account limits are unchanged.
+- **Live homes of unverified owners (approved 2026-12-11):** a change to the name, location,
+  description or photos runs the listing check, as for everyone else.
+- **Invited accounts (approved 2026-12-11):** signing up with an invited email keeps nothing
+  typed; the inbox gets the invitation again and the password is set after opening it.
+
 ## Data
 
 - New fields: `User.knownDevices`, `User.phoneChangedAt`, `User.identityCheck.country`,

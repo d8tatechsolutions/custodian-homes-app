@@ -13,6 +13,7 @@ vi.mock("@/lib/email", () => ({
   sendVerificationEmail: vi.fn(),
   sendPasswordResetEmail: vi.fn(),
   sendAccountExistsEmail: vi.fn(),
+  sendInviteEmail: vi.fn(),
 }));
 vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
 // ACC-6: these accounts have no two-step sign-in (it has its own tests).
@@ -29,6 +30,7 @@ import { POST } from "@/app/api/auth/route";
 import {
   isEmailConfigured,
   sendAccountExistsEmail,
+  sendInviteEmail,
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from "@/lib/email";
@@ -65,7 +67,7 @@ describe("POST /api/auth â€” signup merge", () => {
     resetAuthRateLimits();
   });
 
-  it("adopts an inactive, unverified pre-created caretaker instead of duplicating", async () => {
+  it("signing up with an invited email keeps nothing typed and re-sends the invitation", async () => {
     const preCreated = {
       _id: USER_ID,
       email: "care@home.co",
@@ -83,7 +85,7 @@ describe("POST /api/auth â€” signup merge", () => {
     };
     user.findOne.mockResolvedValue(preCreated);
     vi.mocked(isEmailConfigured).mockReturnValue(true);
-    vi.mocked(sendVerificationEmail).mockResolvedValue(true);
+    vi.mocked(sendInviteEmail).mockResolvedValue(true);
 
     const res = await POST(
       buildRequest("/api/auth", {
@@ -100,23 +102,25 @@ describe("POST /api/auth â€” signup merge", () => {
       }),
     );
     expect(res.status).toBe(200);
-    expect(preCreated.isActive).toBe(true);
+    expect(preCreated.isActive).toBe(false);
     expect(preCreated.isVerified).toBe(false);
-    expect(preCreated.name).toBe("New Name");
+    expect(preCreated.name).toBe("Old Name");
     expect(preCreated.role).toBe("caretaker");
-    expect(preCreated.phone).toBe("+254712345678");
+    expect(preCreated.phone).toBe("");
     // An ID number sent by an old sign-up form is ignored: it is given in
     // Identity & verification now (decision 2026-12-05).
     expect(preCreated).not.toHaveProperty("nationalId");
     expect(preCreated.privileges).toEqual(["manage_tenants"]);
-    expect(preCreated.passwordHash).not.toBe("old-hash");
+    expect(preCreated.passwordHash).toBe("old-hash");
+    expect(preCreated).not.toHaveProperty("passwordSetAt");
     expect(preCreated.save).toHaveBeenCalledTimes(1);
     expect(user.create).not.toHaveBeenCalled();
-    const sentToken = vi.mocked(sendVerificationEmail).mock.calls.at(-1)?.[1] as string;
-    expect(sendVerificationEmail).toHaveBeenLastCalledWith(
+    const sentToken = vi.mocked(sendInviteEmail).mock.calls.at(-1)?.[3] as string;
+    expect(sendInviteEmail).toHaveBeenLastCalledWith(
       "care@home.co",
+      "Old Name",
+      "caretaker",
       sentToken,
-      "New Name",
       "en",
     );
     // Only the fingerprint of the emailed token is stored.
@@ -506,13 +510,13 @@ describe("POST /api/auth â€” rate limiting", () => {
         buildRequest("/api/auth", {
           method: "POST",
           headers,
-          body: { action: "signin", email: "a@b.co", password: "secret123" },
+          body: { action: "signin", email: "a@b.co" },
         }),
       );
 
-    // 10 attempts are allowed (each 401 â€” no such user), the 11th is throttled.
-    for (let i = 0; i < 10; i++) {
-      expect((await signin()).status).toBe(401);
+    // 60 attempts are allowed (each 400: no password, so no slow hash check), the 61st is throttled.
+    for (let i = 0; i < 60; i++) {
+      expect((await signin()).status).toBe(400);
     }
 
     const limited = await signin();
@@ -523,8 +527,8 @@ describe("POST /api/auth â€” rate limiting", () => {
   it("throttles each action independently", async () => {
     user.findOne.mockReturnValue(buildQuery(null));
     const headers = { "x-forwarded-for": "198.51.100.4" };
-    // Exhaust signup (limit 5) with invalid payloads (400, no DB write).
-    for (let i = 0; i < 5; i++) {
+    // Exhaust signup (limit 30) with invalid payloads (400, no DB write).
+    for (let i = 0; i < 30; i++) {
       await POST(
         buildRequest("/api/auth", { method: "POST", headers, body: { action: "signup" } }),
       );
