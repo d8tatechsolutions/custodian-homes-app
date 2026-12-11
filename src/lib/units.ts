@@ -1,4 +1,5 @@
 import { FLOOR_SPECIAL_LABELS, UNIT_LAYOUT_DEFAULTS } from "@/lib/building";
+import type { PropertyPurpose } from "@/lib/domain-enums";
 import {
   buildLayoutUnitNames,
   type LayoutFloorSpec,
@@ -9,10 +10,15 @@ import type { BlockInput, PersistedBlock, UnitInsert } from "@/lib/schemas/struc
 import { MAX_UNITS_PER_PROPERTY } from "@/lib/schemas/structure";
 import { assertUniqueUnitNames, dsqUnitName, letterLabel } from "@/lib/unit-naming";
 
-function layoutFloorsFor(block: PersistedBlock | undefined, spec: BlockInput): LayoutFloorSpec[] {
+function layoutFloorsFor(
+  block: PersistedBlock | undefined,
+  spec: BlockInput,
+  propertyPurpose: PropertyPurpose | null = null,
+): LayoutFloorSpec[] {
   return spec.floors.map((floorSpec, floorIndex) => {
     const persisted = block?.floors[floorIndex];
     return {
+      use: floorSpec.purpose ?? spec.purpose ?? propertyPurpose ?? null,
       level: floorSpec.level,
       unitsPerFloor: floorSpec.unitsPerFloor ?? persisted?.unitsPerFloor ?? 0,
       duplex: floorSpec.duplex != null ? floorSpec.duplex : (persisted?.duplex ?? null),
@@ -38,6 +44,7 @@ export function buildUnitInserts(
   ownerId: string,
   persisted: PersistedBlock[],
   specs: BlockInput[],
+  propertyPurpose: PropertyPurpose | null = null,
 ): UnitInsert[] {
   const inserts: UnitInsert[] = [];
 
@@ -46,8 +53,10 @@ export function buildUnitInserts(
     if (!spec) return;
 
     const blockDuplex = spec.duplex ?? block.duplex ?? false;
-    const layouts = resolveBlockLayout(layoutFloorsFor(block, spec), blockDuplex, {
+    // A floor marked duplex with no floor above is refused, never quietly single.
+    const layouts = resolveBlockLayout(layoutFloorsFor(block, spec, propertyPurpose), blockDuplex, {
       blockName: spec.name,
+      strictFloorDuplex: true,
     });
     const blockSource = {
       numbering: spec.numbering ?? block.numbering,
@@ -63,15 +72,20 @@ export function buildUnitInserts(
       const source = { ...floor, ...floorSpec };
       const topIndex = topSpanIndex(floorIndex, layout.span, block.floors.length);
       const topFloor = topIndex == null ? null : block.floors[topIndex];
+      const topSpec = topIndex == null ? null : spec.floors[topIndex];
       const names = buildLayoutUnitNames(
         floor.level,
         topFloor?.level ?? null,
         layout.duplexFlags,
         floorSpec?.unitNames,
         floorNaming(blockSource, source),
-        (topIndex == null ? null : spec.floors[topIndex]?.special) ?? topFloor?.special ?? null,
+        topFloor
+          ? {
+              special: topSpec?.special ?? topFloor.special ?? null,
+              code: topSpec?.unitCode ?? topFloor.unitCode ?? null,
+            }
+          : null,
       );
-      const details = floorUnitDetails(blockSource, source);
       const special = source.special ?? null;
       const floorLabel =
         (floor.label ?? "").trim() ||
@@ -99,7 +113,7 @@ export function buildUnitInserts(
           status: "available",
           rent: null,
           purpose: null,
-          ...details,
+          ...floorUnitDetails(blockSource, source, unitIndex),
           spanFloors: multi ? spanned.length + 1 : 1,
           secondaryFloorId: multi ? spanned[0] : "",
           secondaryFloorLevel: multi ? (block.floors[floorIndex + 1]?.level ?? 0) : 0,
@@ -154,12 +168,20 @@ export function buildUnitInserts(
  * Validate every block's duplex layout before anything is written. Returns the
  * first human-readable error, or null when the layout is valid.
  */
-export function validateBlockLayouts(specs: BlockInput[]): string | null {
+export function validateBlockLayouts(
+  specs: BlockInput[],
+  propertyPurpose: PropertyPurpose | null = null,
+): string | null {
   for (const block of specs) {
     try {
-      resolveBlockLayout(layoutFloorsFor(undefined, block), block.duplex ?? false, {
-        blockName: block.name,
-      });
+      resolveBlockLayout(
+        layoutFloorsFor(undefined, block, propertyPurpose),
+        block.duplex ?? false,
+        {
+          blockName: block.name,
+          strictFloorDuplex: true,
+        },
+      );
     } catch (error) {
       return error instanceof Error ? error.message : "Invalid duplex layout";
     }

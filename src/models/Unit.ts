@@ -1,5 +1,11 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
-import { HOUSE_STYLES, UNIT_LAYOUTS } from "@/lib/building";
+import {
+  HOUSE_STYLES,
+  KITCHEN_TYPES,
+  MAX_UNIT_PHOTOS,
+  UNIT_FEATURES,
+  UNIT_LAYOUTS,
+} from "@/lib/building";
 import { PROPERTY_PURPOSES, UNIT_STATUSES } from "@/lib/domain-enums";
 import { softDeletePlugin } from "@/lib/mongoose-soft-delete";
 
@@ -54,6 +60,19 @@ const unitSchema = new Schema(
     // Houses: style and storeys.
     houseStyle: { type: String, enum: [...HOUSE_STYLES, null], default: null },
     storeys: { type: Number, min: 1, max: 3, default: null },
+    // Open or closed kitchen (null = not said; client request 2026-12-12).
+    kitchen: { type: String, enum: [...KITCHEN_TYPES, null], default: null },
+    // Balcony, en-suite… (client sketch 2026-12-11).
+    features: { type: [{ type: String, enum: [...UNIT_FEATURES] }], default: [] },
+    // The home's own photos (upload host only, lib/upload-rules); the property's show otherwise.
+    photos: {
+      type: [String],
+      default: [],
+      validate: {
+        validator: (v: string[]) => v.length <= MAX_UNIT_PHOTOS,
+        message: `Up to ${MAX_UNIT_PHOTOS} photos`,
+      },
+    },
     beds: { type: Number, min: 0, default: 0 },
     baths: { type: Number, min: 0, default: 0 },
     area: { type: Number, min: 0, default: 0 },

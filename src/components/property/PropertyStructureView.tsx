@@ -146,8 +146,11 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
     };
   }, [propertyId]);
 
-  const errors = validateBlocks(blocks);
-  const summary = summarizeStructure(blocks, property?.price ?? 0);
+  const errors = validateBlocks(blocks, property?.purpose ?? null);
+  const summary = summarizeStructure(blocks, property?.price ?? 0, {
+    layoutRents: property?.layoutRents,
+    propertyPurpose: property?.purpose ?? null,
+  });
   const rentHint =
     summary.units === 0
       ? "No units yet"
@@ -322,6 +325,7 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
                     blocks={blocks}
                     onChange={setBlocks}
                     baseRent={property?.price ?? 0}
+                    propertyPurpose={property?.purpose ?? null}
                     disabled={pending}
                   />
                   <div className="flex flex-wrap items-center gap-3">
@@ -369,6 +373,7 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
                 propertyId={propertyId}
                 blocks={property?.blocks ?? []}
                 baseRent={property?.price ?? 0}
+                layoutRents={property?.layoutRents}
                 propertyPurpose={property?.purpose}
                 refreshKey={unitsRefreshKey}
                 onChanged={loadCounts}

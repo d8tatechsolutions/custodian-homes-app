@@ -8,7 +8,7 @@ import { asSoftDeleteModel } from "@/lib/mongoose-soft-delete";
 import { requirePermission } from "@/lib/permissions";
 import { type ExistingUnit, planStructureUpdate, StructureError } from "@/lib/property-structure";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
-import { structureUpdateInput } from "@/lib/schemas/structure";
+import { structureProblems, structureUpdateInput } from "@/lib/schemas/structure";
 import { Block } from "@/models/Block";
 import { Property } from "@/models/Property";
 import { Unit } from "@/models/Unit";
@@ -53,6 +53,13 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     );
   }
 
+  // Floors without their own use take the property's (shops never run up into homes).
+  const propertyPurpose = (property.purpose ?? null) as Parameters<typeof structureProblems>[1];
+  const useProblem = structureProblems(parsed.data.blocks, propertyPurpose)[0];
+  if (useProblem) {
+    return NextResponse.json({ error: useProblem }, { status: 400 });
+  }
+
   const existingBlocks = (property.blocks ?? []) as unknown as Parameters<
     typeof planStructureUpdate
   >[0]["existingBlocks"];
@@ -91,6 +98,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       existingBlocks,
       existingUnits,
       specs: parsed.data.blocks,
+      propertyPurpose,
     });
   } catch (error) {
     if (error instanceof StructureError) {

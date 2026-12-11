@@ -32,13 +32,24 @@ import {
   HOUSE_STYLE_STOREYS,
   HOUSE_STYLES,
   type HouseStyle,
+  isHalfLevel,
+  KITCHEN_LABELS,
+  KITCHEN_TYPES,
+  type KitchenType,
+  LOWER_GROUND_LEVEL,
   MAX_BEDS_PER_ROOM,
   MEZZANINE_LEVEL,
   NUMBERING_LABELS,
   NUMBERING_STYLES,
   type NumberingStyle,
+  SHARED_ROOM_FEATURES,
+  UNIT_FEATURE_LABELS,
+  UNIT_FEATURES,
   UNIT_LAYOUT_LABELS,
+  type UnitFeature,
   type UnitLayout,
+  UPPER_GROUND_LEVEL,
+  withSharedRoom,
 } from "@/lib/building";
 import { formatMoney } from "@/lib/currency";
 import {
@@ -55,7 +66,13 @@ import {
 import { defaultFloorName, floorName, MAX_FLOOR_LEVEL, MIN_FLOOR_LEVEL } from "@/lib/floor-names";
 
 import { useT } from "@/lib/i18n/client";
-import { effectiveRent, MAX_UNITS_PER_PROPERTY, structureProblems } from "@/lib/schemas/structure";
+import {
+  effectiveRent,
+  layoutRentOf,
+  MAX_UNITS_PER_PROPERTY,
+  structureProblems,
+  structureWarnings,
+} from "@/lib/schemas/structure";
 import { countPreviewUnits, previewBlock } from "@/lib/structure-preview";
 
 const BLOCK_KIND_LABELS: Record<BlockKind, string> = {
@@ -71,8 +88,32 @@ export interface PropertyStructureEditorProps {
   onChange: (blocks: BlockInputPayload[]) => void;
   /** Property-level monthly rent, shown as the default when no override is set. */
   baseRent?: number;
+  /** The property's use: floors and blocks without their own use take it. */
+  propertyPurpose?: PropertyPurpose | null;
   disabled?: boolean;
 }
+
+/** What a floor's layout is, for "Add floor above" and "Copy to the floors above". */
+const LAYOUT_COPY_FIELDS = [
+  "purpose",
+  "unitsPerFloor",
+  "rentOverride",
+  "unitLayout",
+  "unitArea",
+  "bedsPerRoom",
+  "dsq",
+  "unitPlans",
+] as const;
+const layoutOf = (floor: FloorInputPayload): Partial<FloorInputPayload> => {
+  const out: Partial<FloorInputPayload> = {};
+  for (const key of LAYOUT_COPY_FIELDS) {
+    const value = floor[key];
+    (out as Record<string, unknown>)[key] = Array.isArray(value)
+      ? value.map((item) => (item && typeof item === "object" ? { ...item } : item))
+      : value;
+  }
+  return out;
+};
 
 const sortByLevel = (floors: FloorInputPayload[]) => [...floors].sort((a, b) => a.level - b.level);
 
@@ -93,13 +134,19 @@ const emptyBlock = (index: number): BlockInputPayload => ({
  * Units a block materialises. Duplexes that take slots on the floor above
  * (`consume` / `full`) are accounted for, matching what the server creates.
  */
-export function countBlockUnits(block: BlockInputPayload): number {
+export function countBlockUnits(
+  block: BlockInputPayload,
+  propertyPurpose: PropertyPurpose | null = null,
+): number {
   // Separate servant quarters are units of their own.
-  return countPreviewUnits(block);
+  return countPreviewUnits(block, propertyPurpose);
 }
 
-export function totalUnits(blocks: BlockInputPayload[]): number {
-  return blocks.reduce((sum, b) => sum + countBlockUnits(b), 0);
+export function totalUnits(
+  blocks: BlockInputPayload[],
+  propertyPurpose: PropertyPurpose | null = null,
+): number {
+  return blocks.reduce((sum, b) => sum + countBlockUnits(b, propertyPurpose), 0);
 }
 
 export interface StructureSummary {
@@ -119,7 +166,14 @@ export interface StructureSummary {
  * units it produces, and the resulting monthly rent roll. Updates live as the
  * editor changes, so it doubles as a preview before saving.
  */
-export function summarizeStructure(blocks: BlockInputPayload[], baseRent = 0): StructureSummary {
+export function summarizeStructure(
+  blocks: BlockInputPayload[],
+  baseRent = 0,
+  options: {
+    layoutRents?: { layout: string; rent: number }[];
+    propertyPurpose?: PropertyPurpose | null;
+  } = {},
+): StructureSummary {
   let floors = 0;
   let units = 0;
   let monthlyRent = 0;
@@ -128,17 +182,26 @@ export function summarizeStructure(blocks: BlockInputPayload[], baseRent = 0): S
   let priced = false;
 
   for (const block of blocks) {
-    const preview = previewBlock(block);
+    const preview = previewBlock(block, options.propertyPurpose ?? null);
     block.floors.forEach((floor, floorIndex) => {
       floors += 1;
       const count = preview.floors[floorIndex]?.layout.count ?? 0;
-      if (count === 0) return;
       units += count;
-      const rent = effectiveRent(null, floor.rentOverride, block.rentOverride, baseRent);
-      monthlyRent += rent * count;
-      minRent = priced ? Math.min(minRent, rent) : rent;
-      maxRent = priced ? Math.max(maxRent, rent) : rent;
-      priced = true;
+      for (let position = 0; position < count; position += 1) {
+        // Each home's own type, else the floor's, for the rent by type.
+        const layout = floor.unitPlans?.[position]?.layout ?? floor.unitLayout ?? null;
+        const rent = effectiveRent(
+          null,
+          floor.rentOverride,
+          block.rentOverride,
+          baseRent,
+          layoutRentOf({ layoutRents: options.layoutRents }, layout),
+        );
+        monthlyRent += rent;
+        minRent = priced ? Math.min(minRent, rent) : rent;
+        maxRent = priced ? Math.max(maxRent, rent) : rent;
+        priced = true;
+      }
     });
   }
 
@@ -157,7 +220,10 @@ export function summarizeStructure(blocks: BlockInputPayload[], baseRent = 0): S
  * rule the server enforces on save is checked here, so the UI blocks an
  * invalid save before it is sent.
  */
-export function validateBlocks(blocks: BlockInputPayload[]): string[] {
+export function validateBlocks(
+  blocks: BlockInputPayload[],
+  propertyPurpose: PropertyPurpose | null = null,
+): string[] {
   const errors: string[] = [];
   const blockNames = new Set<string>();
   for (const block of blocks) {
@@ -170,7 +236,7 @@ export function validateBlocks(blocks: BlockInputPayload[]): string[] {
     if (blockNames.has(key)) errors.push(`Duplicate block name: ${name}`);
     blockNames.add(key);
 
-    const preview = previewBlock(block);
+    const preview = previewBlock(block, propertyPurpose);
     if (preview.error) {
       errors.push(preview.error);
       continue;
@@ -185,11 +251,11 @@ export function validateBlocks(blocks: BlockInputPayload[]): string[] {
       }
     }
   }
-  if (totalUnits(blocks) > MAX_UNITS_PER_PROPERTY) {
+  if (totalUnits(blocks, propertyPurpose) > MAX_UNITS_PER_PROPERTY) {
     errors.push(`A property may have at most ${MAX_UNITS_PER_PROPERTY} units.`);
   }
   // Same rules as the server: one floor per level, parking floors hold no units.
-  for (const problem of structureProblems(blocks)) {
+  for (const problem of structureProblems(blocks, propertyPurpose)) {
     if (!errors.includes(problem)) errors.push(problem);
   }
   return errors;
@@ -207,12 +273,14 @@ const LAYOUT_FIELDS: (keyof FloorInputPayload)[] = [
   "spanLevels",
   "bedsPerRoom",
   "dsq",
+  "unitCode",
 ];
 
 export const PropertyStructureEditor = ({
   blocks,
   onChange,
   baseRent = 0,
+  propertyPurpose = null,
   disabled = false,
 }: PropertyStructureEditorProps) => {
   const t = useT();
@@ -349,19 +417,52 @@ export const PropertyStructureEditor = ({
           : Math.min(...levels) - 1;
     if (level > MAX_FLOOR_LEVEL || level < MIN_FLOOR_LEVEL) return;
     const existing = blocks[blockIndex].floors.map((f) => ({ ...f, unitNames: [] }));
-    const added = { ...emptyFloor(), level };
+    // Lay out one floor, then repeat it: a new floor above a numbered floor
+    // starts as a copy of its layout (client sketch review, 2026-12-11).
+    const top = [...existing].sort((a, b) => b.level - a.level)[0];
+    const added =
+      where === "above" && top && top.level >= 1 && !top.special
+        ? { ...emptyFloor(), ...layoutOf(top), level }
+        : { ...emptyFloor(), level };
     updateBlock(blockIndex, {
       floors: sortByLevel(where === "above" ? [...existing, added] : [added, ...existing]),
     });
   };
 
-  /** The half level between the ground floor and Floor 1. */
-  const addMezzanine = (blockIndex: number) => {
+  /** Lower ground, upper ground or the mezzanine: the levels around the ground floor. */
+  const addHalfLevel = (blockIndex: number, level: number) => {
     const existing = blocks[blockIndex].floors.map((f) => ({ ...f, unitNames: [] }));
-    if (existing.some((f) => f.level === MEZZANINE_LEVEL)) return;
+    if (existing.some((f) => f.level === level)) return;
     updateBlock(blockIndex, {
-      floors: sortByLevel([...existing, { ...emptyFloor(), level: MEZZANINE_LEVEL }]),
+      floors: sortByLevel([...existing, { ...emptyFloor(), level }]),
     });
+  };
+
+  /** Give every numbered floor above this one the same layout. */
+  const copyToFloorsAbove = (blockIndex: number, floorIndex: number) => {
+    const source = blocks[blockIndex].floors[floorIndex];
+    const layout = layoutOf(source);
+    updateBlock(blockIndex, {
+      floors: blocks[blockIndex].floors.map((f) =>
+        f.level > source.level && f.level >= 1 && !f.special
+          ? { ...f, ...layoutOf({ ...f, ...layout }), unitNames: [] }
+          : { ...f, unitNames: [] },
+      ),
+    });
+  };
+
+  /** One home's type or features on a floor (by position). */
+  const updatePlan = (
+    blockIndex: number,
+    floorIndex: number,
+    position: number,
+    patch: { layout?: UnitLayout | null; features?: UnitFeature[]; kitchen?: KitchenType | null },
+  ) => {
+    const floor = blocks[blockIndex].floors[floorIndex];
+    const plans = [...(floor.unitPlans ?? [])];
+    while (plans.length <= position) plans.push(null);
+    plans[position] = { ...(plans[position] ?? {}), ...patch };
+    updateFloor(blockIndex, floorIndex, { unitPlans: plans });
   };
 
   /** Keep floors lowest first (the next one is the floor above), after a level is typed. */
@@ -379,8 +480,9 @@ export const PropertyStructureEditor = ({
         .map((f) => ({ ...f, unitNames: [] })),
     });
 
-  const total = totalUnits(blocks);
-  const errors = validateBlocks(blocks);
+  const total = totalUnits(blocks, propertyPurpose);
+  const errors = validateBlocks(blocks, propertyPurpose);
+  const warnings = structureWarnings(blocks);
 
   return (
     <div className="space-y-3 rounded-lg border border-border p-3">
@@ -392,7 +494,7 @@ export const PropertyStructureEditor = ({
           <p className="text-xs text-muted-foreground">
             <T>
               {
-                "Optional. Add blocks, floors and how many units each floor holds. Units are named automatically (B1A in Basement 1, GA on the ground floor, 3A on Floor 3) and can be renamed later. Give a floor a use (homes, shops, offices, parking, storage); parking floors hold no units. A home can be a duplex (2 floors) or triplex (3 floors), come with a servant quarter (DSQ), or be hostel rooms let bed by bed. A block can also be a group of houses (bungalows, maisonettes, townhouses, villas)."
+                "Optional. Add blocks, floors and how many units each floor holds. Units are named automatically (B1A in Basement 1, GA on the ground floor, 3A on Floor 3, or A1, A2 on Floor 1 and B1 on Floor 2) and can be renamed later; give a floor its own code (S for shops: S1, S2). Lay out one floor, set each home's type and features, then add floors above: each new floor copies it. Give a floor a use (homes, shops, offices, parking, storage); parking floors hold no units. A home can be a duplex (2 floors) or triplex (3 floors), come with a servant quarter (DSQ), or be hostel rooms let bed by bed. A block can also be a group of houses (bungalows, maisonettes, townhouses, villas)."
               }
             </T>
           </p>
@@ -403,7 +505,7 @@ export const PropertyStructureEditor = ({
       </div>
 
       {blocks.map((block, blockIndex) => {
-        const preview = previewBlock(block);
+        const preview = previewBlock(block, propertyPurpose);
         const houses = block.kind === "houses";
         return (
           <div key={blockIndex} className="space-y-2 rounded-md border border-border/70 p-3">
@@ -612,8 +714,8 @@ export const PropertyStructureEditor = ({
                           type="number"
                           min={MIN_FLOOR_LEVEL}
                           max={MAX_FLOOR_LEVEL}
-                          step={floor.level === MEZZANINE_LEVEL ? 0.5 : 1}
-                          disabled={disabled || floor.level === MEZZANINE_LEVEL}
+                          step={isHalfLevel(floor.level) ? 0.25 : 1}
+                          disabled={disabled || isHalfLevel(floor.level)}
                           value={floor.level}
                           aria-describedby={`floor-name-${blockIndex}-${floorIndex}`}
                           onBlur={() => sortFloors(blockIndex)}
@@ -855,6 +957,27 @@ export const PropertyStructureEditor = ({
                             />
                           </div>
                         )}
+                        {!parking && (
+                          <div className="min-w-0 space-y-1 sm:w-28">
+                            <Label htmlFor={`floor-code-${blockIndex}-${floorIndex}`}>
+                              <T>{"Code in names"}</T>
+                            </Label>
+                            <Input
+                              id={`floor-code-${blockIndex}-${floorIndex}`}
+                              maxLength={6}
+                              disabled={disabled}
+                              placeholder={t("e.g. S")}
+                              value={floor.unitCode ?? ""}
+                              onChange={(e) =>
+                                updateFloor(blockIndex, floorIndex, {
+                                  unitCode: e.target.value
+                                    .replace(/[^A-Za-z0-9-]/g, "")
+                                    .slice(0, 6),
+                                })
+                              }
+                            />
+                          </div>
+                        )}
                         {isTop && floor.level >= 1 && (
                           <div className="min-w-0 space-y-1 sm:w-40">
                             <Label htmlFor={`floor-special-${blockIndex}-${floorIndex}`}>
@@ -979,6 +1102,132 @@ export const PropertyStructureEditor = ({
                       </div>
                     )}
 
+                    {!parking && homes && !hostel && names.length > 0 && (
+                      <details className="rounded-md bg-muted/30 p-2 text-xs">
+                        <summary className="cursor-pointer font-medium">
+                          <T>{"Each home's type, kitchen and features"}</T>
+                        </summary>
+                        <div className="mt-2 space-y-2">
+                          {names.map((homeName, position) => {
+                            const plan = floor.unitPlans?.[position] ?? null;
+                            // A single room from the floor's type starts with shared ticks (floorUnitDetails).
+                            const features: UnitFeature[] =
+                              plan?.features?.length ||
+                              plan?.layout ||
+                              floor.unitLayout !== "single"
+                                ? (plan?.features ?? [])
+                                : [...SHARED_ROOM_FEATURES];
+                            return (
+                              <div
+                                key={`${homeName}-${position}`}
+                                className="flex flex-wrap items-center gap-2"
+                              >
+                                <span className="w-16 shrink-0 truncate font-medium">
+                                  {homeName}
+                                </span>
+                                <Select
+                                  value={plan?.layout ?? "floor"}
+                                  disabled={disabled}
+                                  onValueChange={(val) =>
+                                    updatePlan(blockIndex, floorIndex, position, {
+                                      layout: val === "floor" ? null : (val as UnitLayout),
+                                      // A single room shares the bathroom and toilet unless unticked.
+                                      ...(val === "single"
+                                        ? { features: withSharedRoom(features) }
+                                        : {}),
+                                    })
+                                  }
+                                >
+                                  <SelectTrigger
+                                    className="h-8 w-40"
+                                    aria-label={t("Type of {name}", { name: homeName })}
+                                  >
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="floor">
+                                      <T>{"Same as floor"}</T>
+                                    </SelectItem>
+                                    {HOME_LAYOUTS.map((l) => (
+                                      <SelectItem key={l} value={l}>
+                                        <T>{UNIT_LAYOUT_LABELS[l] ?? ""}</T>
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                <Select
+                                  value={plan?.kitchen ?? "none"}
+                                  disabled={disabled}
+                                  onValueChange={(val) =>
+                                    updatePlan(blockIndex, floorIndex, position, {
+                                      kitchen: val === "none" ? null : (val as KitchenType),
+                                    })
+                                  }
+                                >
+                                  <SelectTrigger
+                                    className="h-8 w-44"
+                                    aria-label={t("Kitchen of {name}", { name: homeName })}
+                                  >
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="none">
+                                      <T>{"Kitchen not said"}</T>
+                                    </SelectItem>
+                                    {KITCHEN_TYPES.map((k) => (
+                                      <SelectItem key={k} value={k}>
+                                        <T>{KITCHEN_LABELS[k]}</T>
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                <div className="flex flex-wrap gap-1">
+                                  {UNIT_FEATURES.map((feature) => {
+                                    const on = features.includes(feature);
+                                    return (
+                                      <button
+                                        key={feature}
+                                        type="button"
+                                        disabled={disabled}
+                                        aria-pressed={on}
+                                        onClick={() =>
+                                          updatePlan(blockIndex, floorIndex, position, {
+                                            features: on
+                                              ? features.filter((f) => f !== feature)
+                                              : [...features, feature],
+                                          })
+                                        }
+                                        className={`rounded-md border px-1.5 py-0.5 transition-colors disabled:opacity-50 ${
+                                          on
+                                            ? "border-primary bg-primary/10 text-primary"
+                                            : "border-border text-muted-foreground hover:bg-muted"
+                                        }`}
+                                      >
+                                        <T>{UNIT_FEATURE_LABELS[feature]}</T>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </details>
+                    )}
+
+                    {!isTop && floor.level >= 1 && !parking && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs"
+                        disabled={disabled}
+                        onClick={() => copyToFloorsAbove(blockIndex, floorIndex)}
+                      >
+                        <T>{"Copy this layout to the floors above"}</T>
+                      </Button>
+                    )}
+
                     {layout && layout.duplexCount > 0 && (
                       <div className="flex flex-wrap items-center gap-2">
                         <Label
@@ -1072,18 +1321,27 @@ export const PropertyStructureEditor = ({
                   >
                     <Plus className="mr-1 h-3.5 w-3.5" /> <T>{"Add basement"}</T>
                   </Button>
-                  {!block.floors.some((fl) => fl.level === MEZZANINE_LEVEL) &&
-                    block.floors.some((fl) => fl.level === 0) && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={disabled}
-                        onClick={() => addMezzanine(blockIndex)}
-                      >
-                        <Plus className="mr-1 h-3.5 w-3.5" /> <T>{"Add mezzanine"}</T>
-                      </Button>
-                    )}
+                  {block.floors.some((fl) => fl.level === 0) &&
+                    (
+                      [
+                        [LOWER_GROUND_LEVEL, "Add lower ground"],
+                        [UPPER_GROUND_LEVEL, "Add upper ground"],
+                        [MEZZANINE_LEVEL, "Add mezzanine"],
+                      ] as const
+                    )
+                      .filter(([level]) => !block.floors.some((fl) => fl.level === level))
+                      .map(([level, label]) => (
+                        <Button
+                          key={level}
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={disabled}
+                          onClick={() => addHalfLevel(blockIndex, level)}
+                        >
+                          <Plus className="h-3.5 w-3.5" /> <T>{label}</T>
+                        </Button>
+                      ))}
                 </div>
               )}
             </div>
@@ -1117,6 +1375,13 @@ export const PropertyStructureEditor = ({
         <ul className="list-inside list-disc text-xs text-destructive">
           {errors.map((e) => (
             <li key={e}>{e}</li>
+          ))}
+        </ul>
+      )}
+      {warnings.length > 0 && (
+        <ul className="list-inside list-disc text-xs text-amber-700 dark:text-amber-400">
+          {warnings.map((w) => (
+            <li key={w}>{w}</li>
           ))}
         </ul>
       )}

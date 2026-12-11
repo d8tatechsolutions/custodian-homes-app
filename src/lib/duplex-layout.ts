@@ -1,6 +1,10 @@
-import type { FloorSpecial } from "@/lib/building";
 import { defaultFloorName } from "@/lib/floor-names";
-import { duplexUnitName, type NamingOptions, unitName } from "@/lib/unit-naming";
+import {
+  duplexUnitName,
+  type NamingOptions,
+  type NextFloorNaming,
+  unitName,
+} from "@/lib/unit-naming";
 
 /**
  * Duplex / simplex layout resolution.
@@ -13,6 +17,13 @@ import { duplexUnitName, type NamingOptions, unitName } from "@/lib/unit-naming"
  *
  * so one property can mix duplex and simplex at every level: whole blocks,
  * individual floors, or individual units on the same floor.
+ *
+ * The block flag only fills in where a duplex fits (client sketch review,
+ * 2026-12-11): never on a floor that duplexes from below already reach (so a
+ * whole-block duplex gives 1A-2A, 3A-4A, never 1A-2A and 2A-3A), never into a
+ * floor of another use (a shop never runs up into homes), and never across a
+ * missing floor. A floor's or unit's own choice is checked instead
+ * (`structureProblems`).
  *
  * What a duplex does to the floor above is chosen on the floor the duplexes
  * start from (`upperFloorMode`):
@@ -48,6 +59,13 @@ export interface LayoutFloorSpec {
   upperFloorMode?: UpperFloorMode | null;
   /** Floors each multi-level unit on this floor spans: 2 (duplex, default) or 3 (triplex). */
   spanLevels?: number | null;
+  /** The floor's use (its own, else its block's); a block duplex never crosses uses. */
+  use?: string | null;
+}
+
+/** A whole floor is missing between two levels (half levels are optional). */
+export function levelGap(lower: number, upper: number): boolean {
+  return Math.floor(lower) + 1 < upper;
 }
 
 export interface FloorLayout {
@@ -155,7 +173,22 @@ export function resolveBlockLayout(
         `${defaultFloorName(floor.level)}${where} is marked duplex but has no floor above to span into.`,
       );
     }
-    const floorDefault = floor.duplex ?? blockDuplex ?? false;
+    // The block flag fills in only where a duplex fits (see the header).
+    const reachedFromBelow = layouts.some(
+      (below, b) => below.duplexCount > 0 && b + below.span - 1 >= index,
+    );
+    const reached = floors.slice(index + 1, index + span);
+    let prev = floor;
+    const fits =
+      hasFloorAbove &&
+      !reachedFromBelow &&
+      reached.every((above) => {
+        const ok =
+          (above.use ?? null) === (floor.use ?? null) && !levelGap(prev.level, above.level);
+        prev = above;
+        return ok;
+      });
+    const floorDefault = floor.duplex ?? (fits ? (blockDuplex ?? false) : false);
 
     const duplexFlags = Array.from({ length: count }, (_, unitIndex) => {
       const override = floor.unitDuplex?.[unitIndex];
@@ -194,13 +227,13 @@ export function buildLayoutUnitNames(
   duplexFlags: boolean[],
   customNames?: string[],
   naming: NamingOptions = {},
-  nextSpecial: FloorSpecial | null = null,
+  next: NextFloorNaming | null = null,
 ): string[] {
   return duplexFlags.map((isDuplex, index) => {
     const custom = customNames?.[index]?.trim();
     if (custom && custom.length > 0) return custom;
     return isDuplex && nextLevel != null
-      ? duplexUnitName(level, nextLevel, index, naming, nextSpecial)
+      ? duplexUnitName(level, nextLevel, index, naming, next)
       : unitName(level, index, naming);
   });
 }
