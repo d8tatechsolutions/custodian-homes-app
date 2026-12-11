@@ -1,3 +1,4 @@
+import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { PUBLIC_EDGE_CACHE } from "@/lib/edge-cache";
@@ -50,11 +51,8 @@ export async function GET(request: NextRequest) {
   const maxRent = request.nextUrl.searchParams.get("maxRent");
   const beds = request.nextUrl.searchParams.get("beds");
 
-  const query: Record<string, unknown> = {
-    state: "active",
-    visibility: "public",
-    deletedAt: null,
-  };
+  const isPublic = { state: "active", visibility: "public", deletedAt: null };
+  const query: Record<string, unknown> = { ...isPublic };
 
   if (minRent || maxRent) {
     const rentQuery: Record<string, number> = {};
@@ -72,7 +70,12 @@ export async function GET(request: NextRequest) {
 
   // Push county/propertyType filters into the DB query via Property lookup.
   if (county || propertyType) {
-    const propertyConditions: Record<string, unknown> = { deletedAt: null };
+    // Only homes that are listed, never the whole platform's.
+    const listed: unknown[] = await Listing.distinct("propertyId", isPublic);
+    const propertyConditions: Record<string, unknown> = {
+      _id: { $in: listed.filter((id) => isValidObjectId(id)) },
+      deletedAt: null,
+    };
     if (county) {
       propertyConditions.location = { $regex: escapeRegex(county), $options: "i" };
     }
@@ -91,7 +94,12 @@ export async function GET(request: NextRequest) {
   if (beds !== null && beds !== undefined && beds !== "") {
     const bedCount = Number(beds);
     if (!Number.isNaN(bedCount)) {
-      const matchingUnits = await Unit.find({ beds: bedCount, deletedAt: null })
+      const listed: unknown[] = await Listing.distinct("unitId", isPublic);
+      const matchingUnits = await Unit.find({
+        _id: { $in: listed.filter((id) => isValidObjectId(id)) },
+        beds: bedCount,
+        deletedAt: null,
+      })
         .select("_id")
         .lean();
       const unitIds = matchingUnits.map((u) => String(u._id));

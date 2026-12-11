@@ -163,6 +163,7 @@ export async function runLeaseRenewalReminders(
     if ((claimed?.modifiedCount ?? 0) === 0) continue;
     upcoming += 1;
     await remindOwnerSide(lease, "soon");
+    await remindTenant(lease);
   }
 
   // Ended in the last week and not renewed: no more invoices are made for it.
@@ -185,6 +186,24 @@ export async function runLeaseRenewalReminders(
     await remindOwnerSide(lease, "ended");
   }
   return { upcoming, ended };
+}
+
+/** The tenant hears about the same end date, once, with the owner side. */
+async function remindTenant(lease: LeaseRow & { endDate: Date }) {
+  const tenant = await tenantOf(lease.tenantId);
+  if (!tenant?.userId) return;
+  const title = "Your lease ends soon";
+  const text = "Your lease ends on {date}. If you want to stay, ask your landlord to renew it.";
+  const params = { date: day(new Date(lease.endDate)) };
+  await notifyUser(tenant.userId, {
+    type: "lease:renewal",
+    title,
+    body: text.replace("{date}", params.date),
+    localize: (t) => ({ title: t(title), body: t(text, params) }),
+    data: { eventId: `${String(lease._id)}:renewal:tenant:${params.date}` },
+    link: "/dashboard/tenant/home",
+    channels: ["in-app", "email"],
+  });
 }
 
 async function remindOwnerSide(lease: LeaseRow & { endDate: Date }, kind: "soon" | "ended") {

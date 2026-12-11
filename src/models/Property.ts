@@ -174,12 +174,15 @@ const propertySchema = new Schema(
   },
 );
 
-propertySchema.index({ status: 1, published: 1 });
+propertySchema.index({ status: 1, published: 1, createdAt: -1 });
 propertySchema.index({ identityHash: 1 }, { sparse: true });
 propertySchema.index({ ownerId: 1 });
 propertySchema.index({ createdById: 1 });
 propertySchema.index({ "listingCheck.status": 1, updatedAt: -1 });
 propertySchema.index({ ownerId: 1, status: 1 });
+// The nightly photo job: properties whose photos are not fingerprinted yet.
+propertySchema.index({ "listingCheck.photosIndexedAt": 1, deletedAt: 1 });
+propertySchema.index({ deletedAt: 1, createdAt: -1 });
 softDeletePlugin(propertySchema);
 
 export type PropertyDocument = InferSchemaType<typeof propertySchema>;

@@ -4,11 +4,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { writeAuditEvent } from "@/lib/audit";
+import { authenticateSession } from "@/lib/auth-scope";
 import { billingCurrency } from "@/lib/billing-currency";
 import { CURRENCY_CODES } from "@/lib/currency";
 import { creditHistory, PaymentRecordError, recordRefund } from "@/lib/invoice-payments";
 import { connectToDatabase } from "@/lib/mongoose";
-import { authenticate, requirePermission } from "@/lib/permissions";
+import { requirePermission } from "@/lib/permissions";
 import { rateLimit } from "@/lib/rate-limit";
 import { Tenant } from "@/models/Tenant";
 import { User } from "@/models/User";
@@ -65,7 +66,7 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
       { status: 400 },
     );
   }
-  const auth = authenticate(request);
+  const auth = await authenticateSession(request);
   const user = (await User.findById(auth?.userId).select("role").lean()) as {
     role?: string;
   } | null;

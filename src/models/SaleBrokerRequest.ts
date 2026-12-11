@@ -55,6 +55,7 @@ saleBrokerRequestSchema.index(
 saleBrokerRequestSchema.index({ ownerId: 1, status: 1 });
 saleBrokerRequestSchema.index({ saleListingId: 1, status: 1 });
 saleBrokerRequestSchema.index({ status: 1, expiresAt: 1 });
+saleBrokerRequestSchema.index({ brokerUserId: 1, updatedAt: -1 });
 
 export type SaleBrokerRequestDocument = InferSchemaType<typeof saleBrokerRequestSchema>;
 

@@ -1,8 +1,9 @@
 import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
-import { authenticate, requirePermission } from "@/lib/permissions";
+import { requirePermission } from "@/lib/permissions";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
 import { Notification, serializeNotification } from "@/models/Notification";
 
@@ -16,7 +17,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   const authError = await requirePermission(request, "notification:read-own");
   if (authError) return authError;
 
-  const auth = authenticate(request);
+  const auth = await authenticateSession(request);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await context.params;

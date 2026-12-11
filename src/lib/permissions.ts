@@ -165,8 +165,9 @@ export async function requireAuth(
   request: NextRequest,
   roles?: Role[],
 ): Promise<NextResponse | null> {
-  const user = authenticate(request);
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const ctx = await resolveRequestContext(request);
+  const user = ctx.auth ? ctx.user : null;
+  if (!user?.isActive) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (roles && !roles.includes(user.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
@@ -255,9 +256,6 @@ export async function requirePermission(
   const user = ctx.user;
   if (!user?.isActive) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  if ((user.tokenVersion ?? 0) !== (ctx.auth.tokenVersion ?? 0)) {
-    return NextResponse.json({ error: "Session expired" }, { status: 401 });
   }
 
   // The property taxonomy and recycle bin are platform-wide: only the system

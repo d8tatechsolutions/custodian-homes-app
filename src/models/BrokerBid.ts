@@ -74,6 +74,7 @@ brokerBidSchema.index(
 brokerBidSchema.index({ listingId: 1, status: 1 });
 brokerBidSchema.index({ approverUserId: 1, status: 1 });
 brokerBidSchema.index({ status: 1, expiresAt: 1 });
+brokerBidSchema.index({ brokerUserId: 1, updatedAt: -1 });
 
 export type BrokerBidDocument = InferSchemaType<typeof brokerBidSchema>;
 

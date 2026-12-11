@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { normalizeAmenities } from "@/lib/amenities";
+import { authenticateSession } from "@/lib/auth-scope";
 import { CURRENCY_CODES, countryCurrency, isBillingCurrencyFor } from "@/lib/currency";
 import { UNIT_PURPOSES } from "@/lib/domain-enums";
 import {
@@ -19,12 +20,7 @@ import {
 } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
 import { buildPaginationResult, parsePagination } from "@/lib/pagination";
-import {
-  type Action,
-  authenticate,
-  getStaffAssignmentScope,
-  requirePermission,
-} from "@/lib/permissions";
+import { type Action, getStaffAssignmentScope, requirePermission } from "@/lib/permissions";
 import { computeIdentityHash, findDuplicateCandidates } from "@/lib/property-identity";
 import {
   syncPropertyStaffAssignments,
@@ -126,7 +122,7 @@ export async function GET(request: NextRequest) {
 
   await connectToDatabase();
 
-  const authUser = authenticate(request);
+  const authUser = await authenticateSession(request);
 
   const publicScope = searchParams.get("scope") === "public";
   const publicListing = async () => {
@@ -290,7 +286,7 @@ export async function POST(request: NextRequest) {
     parsed.data.type = propertyType;
   }
 
-  const authUser = authenticate(request);
+  const authUser = await authenticateSession(request);
   if (!authUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

@@ -1,13 +1,14 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { resolveTenantActor, resolveTenantIds } from "@/app/api/v1/_helpers";
+import { authenticateSession } from "@/lib/auth-scope";
 import { serializeInvoice } from "@/lib/invoicing";
 import { connectToDatabase } from "@/lib/mongoose";
 import { queryStkStatus } from "@/lib/payments/mpesa";
 import { getOwnerPaymentConfig, resolveDarajaConfig } from "@/lib/payments/owner-config";
 import { verify } from "@/lib/payments/paystack";
 import { applyProviderPayment } from "@/lib/payments/settle";
-import { authenticate, requirePermission } from "@/lib/permissions";
+import { requirePermission } from "@/lib/permissions";
 import { rateLimit } from "@/lib/rate-limit";
 import { paymentStatusQuery } from "@/lib/schemas";
 import { Invoice } from "@/models/Invoice";
@@ -84,7 +85,7 @@ export async function GET(request: NextRequest) {
   // GET performs a state-changing provider verify + settlement, so it is
   // throttled per authenticated user like pay-initiate (the key prevents IP
   // rotation from evading the bucket).
-  const auth = authenticate(request);
+  const auth = await authenticateSession(request);
   const limit = await rateLimit(request, {
     windowMs: 60_000,
     limit: 30,

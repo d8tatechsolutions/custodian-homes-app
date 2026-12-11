@@ -2,9 +2,10 @@ import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { writeAuditEvent } from "@/lib/audit";
+import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
 import { asSoftDeleteModel } from "@/lib/mongoose-soft-delete";
-import { authenticate, requirePermission } from "@/lib/permissions";
+import { requirePermission } from "@/lib/permissions";
 import { type ExistingUnit, planStructureUpdate, StructureError } from "@/lib/property-structure";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
 import { structureUpdateInput } from "@/lib/schemas/structure";
@@ -42,7 +43,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
   const authError = await requirePermission(request, "property:edit", { resource: property });
   if (authError) return authError;
 
-  const authUser = authenticate(request);
+  const authUser = await authenticateSession(request);
   const body = await request.json().catch(() => null);
   const parsed = structureUpdateInput.safeParse(body);
   if (!parsed.success) {

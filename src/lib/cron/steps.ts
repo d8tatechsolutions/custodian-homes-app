@@ -10,11 +10,13 @@ import { runInvoiceReminders } from "@/lib/invoice-reminders";
 import { runAutomaticInvoices } from "@/lib/invoice-run";
 import { applyLateFees } from "@/lib/late-fees";
 import { runLeaseRenewalReminders } from "@/lib/lease-renewals";
+import { upgradeFingerprints } from "@/lib/listing-fingerprint";
 import { runTaskReminders } from "@/lib/maintenance/notify";
 import { runDueSchedules } from "@/lib/maintenance/schedules";
 import { runWeeklyDigest } from "@/lib/marketing-digest";
 import { remindUnpaidMoveIns } from "@/lib/move-in";
 import { notifyOverdueInvoices } from "@/lib/notifications";
+import { runOwnerReports } from "@/lib/owner-reports";
 import { indexPublishedPhotos } from "@/lib/property-publish";
 import { applyDueRentChanges } from "@/lib/rent-changes";
 import { expireSaleRequests } from "@/lib/sale-requests";
@@ -86,6 +88,11 @@ export function dailySteps(): CronStep[] {
         if (!ok) throw new Error("Some overdue notices failed");
         return { swept: true };
       },
+    },
+    {
+      // First week of the month: each managed owner's report for the last one.
+      name: "owner-reports",
+      run: async (now) => runOwnerReports(now),
     },
     {
       // Mondays: the new-listings email for people who opted in.
@@ -205,10 +212,15 @@ export function dailySteps(): CronStep[] {
       run: async (now) => (await import("@/lib/crm/messages")).runBulkMessages(now, 15_000),
     },
     {
-      // Photos of properties published before the automatic check: fingerprinted
-      // a few each night so new listings are compared with them too.
+      // Photos of every property, on Find a Home or not yet: fingerprinted each
+      // night, so new listings are compared with them too.
       name: "index-published-photos",
       run: async () => indexPublishedPhotos(),
+    },
+    {
+      // Photos checked by an older version of the photo check are redone.
+      name: "upgrade-photo-fingerprints",
+      run: async () => upgradeFingerprints(),
     },
   ];
 }

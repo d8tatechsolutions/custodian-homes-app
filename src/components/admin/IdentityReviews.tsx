@@ -6,8 +6,9 @@ import { toast } from "sonner";
 import { LoadError } from "@/components/common/LoadError";
 import { T } from "@/components/i18n/T";
 import { Button } from "@/components/ui/button";
+import { countryName } from "@/lib/country-name";
 import { formatDate } from "@/lib/format";
-import { useT } from "@/lib/i18n/client";
+import { useLanguage, useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 
 type Review = {
@@ -16,6 +17,8 @@ type Review = {
   reasons: string[];
   documentType: string;
   last4: string;
+  documentCountry: string;
+  startedFrom: string;
   name: string;
   email: string;
   role: string;
@@ -36,6 +39,7 @@ const REASON_LABELS: Record<string, string> = {
 /** System admin: identity checks waiting for a person to approve or reject. */
 export function IdentityReviews() {
   const t = useT();
+  const language = useLanguage();
   const [rows, setRows] = useState<Review[] | null>(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState("");
@@ -105,9 +109,17 @@ export function IdentityReviews() {
               <p className="text-muted-foreground">
                 {t(PURPOSE_LABELS[r.purpose] ?? "Account")}
                 {r.documentType ? ` · ${r.documentType}` : ""}
+                {r.documentCountry ? ` · ${countryName(r.documentCountry, language)}` : ""}
                 {r.last4 ? ` · ••••${r.last4}` : ""}
                 {` · ${formatDate(r.at)}`}
               </p>
+              {r.startedFrom ? (
+                <p className="text-muted-foreground">
+                  {t("The check was started from {country}, not the document's country.", {
+                    country: countryName(r.startedFrom, language),
+                  })}
+                </p>
+              ) : null}
               {r.reasons.length > 0 ? (
                 <ul className="list-disc pl-5 text-muted-foreground">
                   {r.reasons.map((reason) => (

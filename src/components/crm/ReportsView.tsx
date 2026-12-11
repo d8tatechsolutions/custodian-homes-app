@@ -7,7 +7,8 @@ import { StatCard } from "@/components/StatCard";
 import { Input } from "@/components/ui/input";
 import { LEAD_SOURCE_LABELS } from "@/lib/crm/lead-rules";
 import type { SalesReport } from "@/lib/crm/reports";
-import { useT } from "@/lib/i18n/client";
+import { useLanguage, useT } from "@/lib/i18n/client";
+import { formatDateIn } from "@/lib/i18n/dates";
 import { todayEat, useCrm, useCrmData } from "./crm-client";
 import { Choice, Field, Loading, money, Section } from "./crm-ui";
 
@@ -15,6 +16,7 @@ import { Choice, Field, Loading, money, Section } from "./crm-ui";
 export function ReportsView() {
   const crm = useCrm();
   const t = useT();
+  const language = useLanguage();
   const [from, setFrom] = useState(todayEat(-30));
   const [to, setTo] = useState(todayEat());
   const [project, setProject] = useState("all");
@@ -123,6 +125,44 @@ export function ReportsView() {
               </ul>
             </Section>
           </div>
+          {r.forecast && (
+            <Section title="Sales forecast">
+              <ul className="divide-y divide-border text-sm">
+                {r.forecast.months.map((m) => (
+                  <li key={m.month} className="flex justify-between gap-3 py-1.5">
+                    <span className="capitalize">
+                      {formatDateIn(language, new Date(`${m.month}-01T00:00:00Z`), {
+                        month: "long",
+                        year: "numeric",
+                        timeZone: "UTC",
+                      })}
+                    </span>
+                    <span className="tabular-nums">{money(m.expected)}</span>
+                  </li>
+                ))}
+                <li className="flex justify-between gap-3 py-1.5 font-medium">
+                  <span>{t("Instalments due in 6 months")}</span>
+                  <span className="tabular-nums">{money(r.forecast.expectedTotal)}</span>
+                </li>
+              </ul>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {r.forecast.bookingRate === null
+                  ? t(
+                      "{count} open leads. A booking forecast appears once enough leads have finished.",
+                      { count: r.forecast.openLeads },
+                    )
+                  : t(
+                      "{count} open leads. At last year's rate of {rate}%, about {bookings} may book, worth about {value}.",
+                      {
+                        count: r.forecast.openLeads,
+                        rate: Math.round(r.forecast.bookingRate * 100),
+                        bookings: r.forecast.likelyBookings ?? 0,
+                        value: money(r.forecast.likelyValue ?? 0),
+                      },
+                    )}
+              </p>
+            </Section>
+          )}
           <Section title="Stock now">
             <p className="text-sm">
               {t(

@@ -36,6 +36,8 @@ const identityCheckSchema = new Schema(
     /** Didit's decision words, shown to the person when a check fails. */
     reasons: { type: [String], default: [] },
     documentType: { type: String, default: "", maxlength: 40 },
+    /** Where the check was started from (the connection's country): a warning sign only. */
+    startedFrom: { type: String, default: "", maxlength: 2 },
     documentCountry: { type: String, default: "", maxlength: 3 },
     last4: { type: String, default: "", maxlength: 4 },
     /** Hash of the document number, to spot one document used on two accounts. */
@@ -48,6 +50,8 @@ identityCheckSchema.index({ sessionId: 1 }, { unique: true });
 identityCheckSchema.index({ userId: 1, createdAt: -1 });
 identityCheckSchema.index({ clientId: 1, createdAt: -1 });
 identityCheckSchema.index({ documentHash: 1 }, { sparse: true });
+// The review queue.
+identityCheckSchema.index({ status: 1, updatedAt: 1 });
 
 export const IdentityCheck =
   mongoose.models.IdentityCheck ||

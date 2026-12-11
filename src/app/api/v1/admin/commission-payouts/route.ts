@@ -1,10 +1,11 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { authenticateSession } from "@/lib/auth-scope";
 import { createPayoutBatch } from "@/lib/commission";
 import { connectToDatabase } from "@/lib/mongoose";
 import { buildPaginationResult, parsePagination } from "@/lib/pagination";
-import { authenticate, type Role } from "@/lib/permissions";
+import type { Role } from "@/lib/permissions";
 import { publicErrorMessage } from "@/lib/public-error";
 import { CommissionPayout } from "@/models/CommissionPayout";
 import { User } from "@/models/User";
@@ -17,7 +18,7 @@ const createInput = z.object({
 async function requireSystemAdmin(
   request: NextRequest,
 ): Promise<NextResponse | { user: { _id: unknown; role: string } }> {
-  const auth = authenticate(request);
+  const auth = await authenticateSession(request);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   await connectToDatabase();

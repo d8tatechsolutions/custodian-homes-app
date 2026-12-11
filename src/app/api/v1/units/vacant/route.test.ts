@@ -11,6 +11,7 @@ vi.mock("@/models/Property", () => ({ Property: getModelStubs().property }));
 vi.mock("@/models/Unit", () => ({ Unit: getModelStubs().unit }));
 
 import { GET } from "@/app/api/v1/units/vacant/route";
+import { clearMemoryCache } from "@/lib/memory-cache";
 
 const { property, unit } = getModelStubs();
 const P1 = makeObjectId("vacant-p1");
@@ -49,8 +50,10 @@ const units = [
 describe("GET /api/v1/units/vacant", () => {
   beforeEach(() => {
     resetModelStubs();
+    clearMemoryCache();
     property.find.mockReturnValue(buildQuery([building]));
     unit.find.mockReturnValue(buildQuery(units));
+    unit.countDocuments.mockResolvedValue(units.length);
   });
 
   it("lists vacant units of published buildings with their real rent, cached and public-safe", async () => {

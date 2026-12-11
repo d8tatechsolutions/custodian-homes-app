@@ -5,6 +5,7 @@ import { getAppUrl } from "@/lib/brand";
 import { getJwtSecret } from "@/lib/jwt";
 import { connectToDatabase } from "@/lib/mongoose";
 import { notifyUser } from "@/lib/notifications";
+import { toIso2, userCountry } from "@/lib/user-country";
 import { SalesClient } from "@/models/crm/Sales";
 import { IdentityCheck } from "@/models/IdentityCheck";
 import { User } from "@/models/User";
@@ -190,6 +191,8 @@ async function createSession(vendorData: string, callback: string, email?: strin
 export async function startAccountCheck(input: {
   userId: string;
   returnPath: string;
+  /** The connection's country, kept only as a warning sign for a review. */
+  fromCountry?: string;
 }): Promise<{ url: string }> {
   if (!isIdentityConfigured()) {
     throw new IdentityError("Identity checks are not switched on yet.", 409);
@@ -221,6 +224,7 @@ export async function startAccountCheck(input: {
         purpose: user.role === "broker" ? "broker" : user.role === "tenant" ? "tenant" : "account",
         sessionId,
         url,
+        startedFrom: toIso2(input.fromCountry),
       },
     },
     { upsert: true },
@@ -338,6 +342,7 @@ export async function applyDecision(payload: {
     documentType: doc?.documentType ?? "",
     last4: doc?.last4 ?? "",
     verifiedAt: next === "verified" ? now : null,
+    country: next === "verified" ? toIso2(doc?.documentCountry) : "",
   };
   if (check.userId) {
     await User.updateOne(
@@ -348,6 +353,7 @@ export async function applyDecision(payload: {
           "identityCheck.documentType": result.documentType,
           "identityCheck.last4": result.last4,
           "identityCheck.verifiedAt": result.verifiedAt,
+          "identityCheck.country": result.country,
         },
       },
     );
@@ -399,12 +405,14 @@ export async function applyDecision(payload: {
 /** The person's own check, for Settings (never the document number). */
 export async function myIdentity(userId: string) {
   await connectToDatabase();
-  const user = (await User.findById(userId).select("identityCheck").lean()) as {
+  const user = (await User.findById(userId).select("identityCheck phone").lean()) as {
+    phone?: string;
     identityCheck?: {
       status?: string;
       documentType?: string;
       last4?: string;
       verifiedAt?: Date | null;
+      country?: string;
     };
   } | null;
   const own = user?.identityCheck;
@@ -414,6 +422,7 @@ export async function myIdentity(userId: string) {
     documentType: own?.documentType ?? "",
     last4: own?.last4 ?? "",
     verifiedAt: own?.verifiedAt ? new Date(own.verifiedAt).toISOString() : null,
+    country: userCountry(user),
   };
 }
 
@@ -427,7 +436,7 @@ export async function decideReview(input: {
   const check = (await IdentityCheck.findOneAndUpdate(
     { sessionId: input.sessionId, status: "in_review" },
     { $set: { status: input.approve ? "verified" : "failed", completedAt: new Date() } },
-  ).lean()) as { userId?: string; clientId?: string } | null;
+  ).lean()) as { userId?: string; clientId?: string; documentCountry?: string } | null;
   if (!check) throw new IdentityError("This check is not waiting for review.", 409);
   const status = input.approve ? "verified" : "failed";
   if (check.userId) {
@@ -437,6 +446,7 @@ export async function decideReview(input: {
         $set: {
           "identityCheck.status": status,
           "identityCheck.verifiedAt": input.approve ? new Date() : null,
+          "identityCheck.country": input.approve ? toIso2(check.documentCountry) : "",
         },
       },
     );
@@ -473,6 +483,8 @@ export async function reviewQueue() {
     reasons?: string[];
     documentType?: string;
     last4?: string;
+    documentCountry?: string;
+    startedFrom?: string;
     updatedAt?: Date;
   }[];
   const users = (await User.find({
@@ -487,6 +499,9 @@ export async function reviewQueue() {
     reasons: r.reasons ?? [],
     documentType: r.documentType ?? "",
     last4: r.last4 ?? "",
+    documentCountry: toIso2(r.documentCountry),
+    // Only shown when it differs from the document's country.
+    startedFrom: r.startedFrom && r.startedFrom !== toIso2(r.documentCountry) ? r.startedFrom : "",
     name: byId.get(r.userId ?? "")?.name ?? "",
     email: byId.get(r.userId ?? "")?.email ?? "",
     role: byId.get(r.userId ?? "")?.role ?? "",

@@ -31,6 +31,7 @@ auditEventSchema.index({ actorUserId: 1, createdAt: -1 });
 auditEventSchema.index({ action: 1, createdAt: -1 });
 auditEventSchema.index({ entityType: 1, entityId: 1, createdAt: -1 });
 auditEventSchema.index({ "scope.propertyId": 1, createdAt: -1 });
+auditEventSchema.index({ createdAt: -1 });
 
 export type AuditEventDocument = InferSchemaType<typeof auditEventSchema>;
 

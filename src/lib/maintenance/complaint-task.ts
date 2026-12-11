@@ -19,6 +19,7 @@ interface ComplaintLike {
   message: string;
   category: string;
   priority: "low" | "medium" | "high";
+  photos?: string[];
 }
 
 interface AssignmentRow {
@@ -169,6 +170,11 @@ export async function createTaskForComplaint(
       assignedTo: assigned?.userId ?? "",
       assignedToName: assigned?.name ?? "",
       complaintIds: [complaintId],
+      photosBefore: (complaint.photos ?? []).map((url) => ({
+        url,
+        kind: "image",
+        uploadedBy: "tenant",
+      })),
     });
     const taskId = String(task._id);
 

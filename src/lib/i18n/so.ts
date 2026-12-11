@@ -6065,4 +6065,64 @@ export const SO: Readonly<Record<string, string>> = {
     "Sicirka sarrifka wuu isbeddelay tan iyo markaad eegtay. Eeg sicirka cusub oo mar kale xaqiiji.",
   "The exchange rate has changed since you looked. Check the new amount and pay again.":
     "Sicirka sarrifka wuu isbeddelay tan iyo markaad eegtay. Eeg lacagta cusub oo mar kale bixi.",
+  "New sign-in to your account": "Gelitaan cusub oo akoonkaaga ah",
+  "Your account was signed in to from a new device: {device}, on {time}. If it wasn't you, change your password in Settings, which signs out every other device.":
+    "Akoonkaaga waxaa laga galay qalab cusub: {device}, {time}. Haddii aanu kuu ahayn adiga, ka beddel furahaaga sirta ah Dejinta; qalabka kale oo dhan waa laga saarayaa.",
+  "Several wrong passwords on your account":
+    "Furayaal sir ah oo khaldan oo badan ayaa lagu isku dayay akoonkaaga",
+  "Someone has tried to sign in to your account with a wrong password several times, most recently on {time}. If it wasn't you, choose a new password and turn on two-step sign-in in Settings.":
+    "Qof ayaa dhowr jeer isku dayay inuu akoonkaaga ku galo furaha sirta ah oo khaldan, ugu dambayn {time}. Haddii aanu kuu ahayn adiga, dooro furaha sirta ah oo cusub kana shid gelitaanka laba-tallaabo Dejinta.",
+  "Your password was changed": "Furahaaga sirta ah waa la beddelay",
+  'The password of your account was changed on {time}, from {device}. If it wasn\'t you, use "Forgot password" on the sign-in page straight away.':
+    'Furaha sirta ah ee akoonkaaga waxaa la beddelay {time}, laga soo beddelay {device}. Haddii aanu kuu ahayn adiga, isla markiiba isticmaal "Ma hilmaantay furaha sirta ah" bogga gelitaanka.',
+  "Two-step sign-in turned on": "Gelitaanka laba-tallaabo waa la shiday",
+  "Two-step sign-in was turned on for your account on {time}. If it wasn't you, change your password in Settings, which signs out every other device.":
+    "Gelitaanka laba-tallaabo ayaa akoonkaaga laga shiday {time}. Haddii aanu kuu ahayn adiga, ka beddel furahaaga sirta ah Dejinta; qalabka kale oo dhan waa laga saarayaa.",
+  "Two-step sign-in turned off": "Gelitaanka laba-tallaabo waa la damiyay",
+  "Two-step sign-in was turned off for your account on {time}. If it wasn't you, change your password in Settings, which signs out every other device.":
+    "Gelitaanka laba-tallaabo ayaa akoonkaaga laga damiyay {time}. Haddii aanu kuu ahayn adiga, ka beddel furahaaga sirta ah Dejinta; qalabka kale oo dhan waa laga saarayaa.",
+  "Your mobile number was changed": "Lambarkaaga mobilka waa la beddelay",
+  "The mobile number on your account was changed on {time}. If it wasn't you, change your password in Settings, which signs out every other device.":
+    "Lambarka mobilka ee akoonkaaga waxaa la beddelay {time}. Haddii aanu kuu ahayn adiga, ka beddel furahaaga sirta ah Dejinta; qalabka kale oo dhan waa laga saarayaa.",
+  "Your payment details were changed": "Faahfaahinta lacag-bixintaada waa la beddelay",
+  "The M-Pesa details that receive your rent were changed on {time}. If it wasn't you, change your password in Settings and check the details at once.":
+    "Faahfaahinta M-Pesa ee kirada lagugu shubo waxaa la beddelay {time}. Haddii aanu kuu ahayn adiga, ka beddel furahaaga sirta ah Dejinta oo isla markiiba hubi faahfaahinta.",
+  "an unknown device": "qalab aan la garanayn",
+  "Account alert": "Digniinta akoonka",
+  "Monthly report": "Warbixinta bisha",
+  "Your country: {country}": "Dalkaaga: {country}",
+  "From the ID you were verified with.": "Laga soo qaatay aqoonsiga lagugu xaqiijiyay.",
+  "From your mobile number, until you are verified with an ID.":
+    "Laga soo qaatay lambarkaaga mobilka, ilaa lagugu xaqiijiyo aqoonsi.",
+  "The check was started from {country}, not the document's country.":
+    "Hubinta waxaa laga bilaabay {country}, ma aha dalka dukumentiga.",
+  "Your report for {month}": "Warbixintaada {month}",
+  "{property}: {collected} collected of {billed}. Fee {fee}, repairs {repairs}. Still to be sent to you: {due}.":
+    "{property}: {collected} ayaa laga ururiyay {billed}. Khidmadda {fee}, dayactirka {repairs}. Weli lagu soo diri doono: {due}.",
+  "{property}: {collected} collected of {billed}. Fee {fee}, repairs {repairs}. Fee to pay your manager: {due}.":
+    "{property}: {collected} ayaa laga ururiyay {billed}. Khidmadda {fee}, dayactirka {repairs}. Khidmadda aad siinayso maamulahaaga: {due}.",
+  "Your lease ends soon": "Heshiiskaaga kiradu dhawaan ayuu dhammaanayaa",
+  "Your lease ends on {date}. If you want to stay, ask your landlord to renew it.":
+    "Heshiiskaaga kiradu wuxuu dhammaanayaa {date}. Haddii aad rabto inaad sii joogto, weydiiso mulkiilaha inuu cusboonaysiiyo.",
+  "All owners, one statement": "Dhammaan mulkiilayaasha, hal bayaan",
+  "The month of every property you manage, owner by owner.":
+    "Bisha guri kasta oo aad maamusho, mulkiile ilaa mulkiile.",
+  Excel: "Excel",
+  "You managed no properties in this month.": "Bishan wax guri ah ma maamulin.",
+  Repairs: "Dayactirka",
+  Today: "Maanta",
+  "Nothing is planned for today.": "Waxba lama qorshayn maanta.",
+  "Call {name}": "Wac {name}",
+  "Previous month": "Bishii hore",
+  "Next month": "Bisha xigta",
+  "1 visit": "1 booqasho",
+  "{count} visits": "{count} booqasho",
+  "Photo of the problem": "Sawirka dhibaatada",
+  "Photos (optional)": "Sawirro (ikhtiyaari)",
+  "Sales forecast": "Saadaasha iibka",
+  "Instalments due in 6 months": "Qaybaha la bixinayo 6 bilood gudahood",
+  "{count} open leads. A booking forecast appears once enough leads have finished.":
+    "{count} macaamiil suurtagal ah oo furan. Saadaasha ballansashadu waxay soo muuqanaysaa marka ku filan dhammaadaan.",
+  "{count} open leads. At last year's rate of {rate}%, about {bookings} may book, worth about {value}.":
+    "{count} macaamiil suurtagal ah oo furan. Heerka sannadkii hore ee {rate}%, qiyaastii {bookings} ayaa ballansan kara, qiimahoodu qiyaastii {value}.",
 };

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { T } from "@/components/i18n/T";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
+import { ComplaintPhotos, ComplaintPhotosField } from "@/components/tenant/ComplaintPhotos";
 import { ComplaintWorkProgress } from "@/components/tenant/ComplaintWorkProgress";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -80,6 +81,7 @@ export function TenantComplaintsPanel() {
   const [category, setCategory] = useState<ComplaintCategory>("Maintenance");
   const [priority, setPriority] = useState<ComplaintPriority>("medium");
   const [message, setMessage] = useState("");
+  const [photos, setPhotos] = useState<string[]>([]);
 
   const openCount = items.filter((c) => c.status === "open").length;
   const progressCount = items.filter((c) => c.status === "in-progress").length;
@@ -115,12 +117,14 @@ export function TenantComplaintsPanel() {
         priority,
         message: message.trim() || "—",
         propertyId,
+        photos,
       });
       toast.success(t("Complaint logged"), {
         description: t("The caretaker has been notified and will follow up."),
       });
       setSubject("");
       setMessage("");
+      setPhotos([]);
       setOpen(false);
       void refetch();
     } catch (err) {
@@ -201,6 +205,11 @@ export function TenantComplaintsPanel() {
                 {c.property} · <T>{relativeTime(c.createdAt)}</T>
               </p>
               <p className="mt-3 text-sm text-muted-foreground">{c.message}</p>
+              {c.photos?.length ? (
+                <div className="mt-3">
+                  <ComplaintPhotos urls={c.photos} />
+                </div>
+              ) : null}
               {c.status === "resolved" && c.resolution && (
                 <p className="mt-4 rounded-xl bg-success/10 p-3 text-sm text-success">
                   {c.resolution}
@@ -294,6 +303,7 @@ export function TenantComplaintsPanel() {
                 placeholder={t("Describe the issue…")}
               />
             </div>
+            <ComplaintPhotosField urls={photos} onChange={setPhotos} />
           </div>
           <DialogFooter>
             <Button variant="outline" className="rounded-full" onClick={() => setOpen(false)}>

@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import { type CrmActor, CrmError, can, seesMoney } from "@/lib/crm/actor";
 import { LEAD_STAGE_LABELS } from "@/lib/crm/lead-rules";
+import { cashflow, type Instalment, monthsFrom } from "@/lib/crm/money-rules";
 import { connectToDatabase } from "@/lib/mongoose";
 import { SalesCommission, SalesReceipt } from "@/models/crm/Money";
 import { SalesMeeting } from "@/models/crm/Office";
@@ -17,6 +18,20 @@ import { countStates, effectiveState, type GridTotals, type SaleState } from "./
 
 const MONEY = (value: number) => Math.round(value * 100) / 100;
 
+export interface SalesForecast {
+  /** The next 6 months' instalments still to be paid. */
+  months: { month: string; expected: number }[];
+  expectedTotal: number;
+  openLeads: number;
+  /** Share of finished leads that booked in the last 12 months; null with too few to tell. */
+  bookingRate: number | null;
+  likelyBookings: number | null;
+  likelyValue: number | null;
+}
+
+/** Finished leads needed before a booking rate means anything. */
+const ENOUGH_LEADS = 10;
+
 export interface SalesReport {
   from: string;
   to: string;
@@ -26,6 +41,8 @@ export interface SalesReport {
   bookings: { count: number; value: number; cancelled: number };
   sold: { count: number; value: number };
   collections: { received: number; receipts: number } | null;
+  /** The developer and finance only: what is due in, and what open leads may bring. */
+  forecast: SalesForecast | null;
   people: {
     userId: string;
     name: string;
@@ -182,6 +199,70 @@ export async function salesReport(
     collections: seesMoney(actor)
       ? { received: MONEY(receipts.reduce((s, r) => s + r.amount, 0)), receipts: receipts.length }
       : null,
+    forecast: seesMoney(actor) ? await salesForecast(base, now) : null,
     people,
+  };
+}
+
+async function salesForecast(base: Record<string, unknown>, now: Date): Promise<SalesForecast> {
+  const yearAgo = new Date(now.getTime() - 365 * 86_400_000);
+  const [live, leads, recent] = await Promise.all([
+    Reservation.find({ ...base, status: { $in: ["confirmed", "sold"] } })
+      .select("instalments")
+      .limit(5000)
+      .lean() as Promise<{ instalments?: Instalment[] }[]>,
+    SalesLead.aggregate<{ _id: string; count: number }>([
+      {
+        $match: {
+          ...base,
+          $or: [{ stage: { $nin: ["booked", "won", "lost"] } }, { updatedAt: { $gte: yearAgo } }],
+        },
+      },
+      { $group: { _id: "$stage", count: { $sum: 1 } } },
+    ]),
+    Reservation.find({
+      ...base,
+      status: { $in: ["confirmed", "sold"] },
+      confirmedAt: { $gte: yearAgo },
+    })
+      .select("price")
+      .limit(5000)
+      .lean() as Promise<{ price: number }[]>,
+  ]);
+  return forecastFrom(
+    live.flatMap((r) => r.instalments ?? []),
+    new Map(leads.map((row) => [row._id, row.count])),
+    recent.map((r) => r.price),
+    now,
+  );
+}
+
+/** The forecast's sums (no database), from instalments, leads by stage and recent prices. */
+export function forecastFrom(
+  instalments: Instalment[],
+  byStage: Map<string, number>,
+  prices: number[],
+  now: Date,
+): SalesForecast {
+  const months = cashflow([], instalments, monthsFrom(now, 6)).map(({ month, expected }) => ({
+    month,
+    expected,
+  }));
+  const count = (...stages: string[]) =>
+    stages.reduce((sum, stage) => sum + (byStage.get(stage) ?? 0), 0);
+  const openLeads = count("new", "contacted", "site_visit", "negotiating", "held");
+  const won = count("booked", "won");
+  const finished = won + count("lost");
+  const bookingRate = finished >= ENOUGH_LEADS ? won / finished : null;
+  const likelyBookings = bookingRate === null ? null : Math.round(openLeads * bookingRate);
+  const average = prices.length ? prices.reduce((s, p) => s + p, 0) / prices.length : null;
+  return {
+    months,
+    expectedTotal: MONEY(months.reduce((s, m) => s + m.expected, 0)),
+    openLeads,
+    bookingRate,
+    likelyBookings,
+    likelyValue:
+      likelyBookings === null || average === null ? null : MONEY(likelyBookings * average),
   };
 }

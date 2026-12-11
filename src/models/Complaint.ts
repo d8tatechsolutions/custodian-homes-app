@@ -21,6 +21,8 @@ export interface IComplaint {
   message: string;
   status: ComplaintStatus;
   priority: ComplaintPriority;
+  /** Photos the tenant took of the problem (upload links). */
+  photos?: string[];
   resolution?: string;
   updatedById?: string;
   updatedByRole?: string;
@@ -46,6 +48,7 @@ const complaintSchema = new Schema<IComplaint>(
     message: { type: String, required: true },
     status: { type: String, enum: [...COMPLAINT_STATUSES], default: "open" },
     priority: { type: String, enum: [...COMPLAINT_PRIORITIES], default: "medium" },
+    photos: { type: [String], default: [] },
     resolution: { type: String },
     updatedById: { type: String },
     updatedByRole: { type: String },
@@ -66,6 +69,7 @@ complaintSchema.index({ tenantId: 1, createdAt: -1 });
 complaintSchema.index({ propertyId: 1, status: 1 });
 complaintSchema.index({ ownerId: 1, createdAt: -1 });
 complaintSchema.index({ unitId: 1, createdAt: -1 });
+complaintSchema.index({ createdAt: -1 });
 
 export type ComplaintDocument = InferSchemaType<IComplaint>;
 

@@ -4,6 +4,7 @@ import { isUnitLayout } from "@/lib/building";
 import { convertMoney, currencyOf } from "@/lib/currency";
 import { PUBLIC_EDGE_CACHE } from "@/lib/edge-cache";
 import { isBrokerBidsEnabled } from "@/lib/feature-flags";
+import { cached } from "@/lib/memory-cache";
 import { connectToDatabase } from "@/lib/mongoose";
 import { parsePagination } from "@/lib/pagination";
 import { ratesForFilter } from "@/lib/price-filter";
@@ -52,18 +53,21 @@ export async function GET(request: NextRequest) {
 
   const propertyFilter: Record<string, unknown> = { status: "available", published: true };
   if (type && type !== "all") propertyFilter.type = type;
-  const properties = await Property.find(propertyFilter)
-    .select("_id title location type price currency images blocks purpose")
-    .lean();
+  // Which buildings are listed is read once for a few seconds' worth of
+  // visitors; the full record only for the homes on the page being shown.
+  const properties = await cached(
+    `vacant-listed:${type || "all"}`,
+    15_000,
+    async () => await Property.find(propertyFilter).select("_id title location").lean(),
+  );
   const empty = NextResponse.json(
     { units: [], total: 0, page, limit, totalPages: 0 },
     { headers: { "Cache-Control": PUBLIC_EDGE_CACHE } },
   );
   if (properties.length === 0) return empty;
 
-  const byId = new Map(properties.map((p) => [String(p._id), p]));
   const unitFilter: Record<string, unknown> = {
-    propertyId: { $in: [...byId.keys()] },
+    propertyId: { $in: properties.map((p) => String(p._id)) },
     status: "available",
     deletedAt: null,
     // Units reserved after a visit are off the market until released.
@@ -79,13 +83,26 @@ export async function GET(request: NextRequest) {
     unitFilter.$or = [{ propertyId: { $in: matching } }, { name: { $regex: pattern } }];
   }
 
-  const units = await Unit.find(unitFilter)
+  // A rent limit is checked against the building's own rent and currency, so
+  // those homes are read first and cut into pages after; otherwise the database
+  // returns just the page.
+  const start = (page - 1) * limit;
+  const query = Unit.find(unitFilter)
     .select(
       "_id propertyId name blockId blockName floorId floorLevel floorLabel rent beds baths area purpose layout hasDsq houseStyle storeys spanFloors",
     )
-    .sort({ propertyId: 1, floorLevel: 1, name: 1 })
-    .limit(MAX_UNITS)
+    .sort({ propertyId: 1, floorLevel: 1, name: 1, _id: 1 });
+  const [units, counted] = await Promise.all([
+    maxRent === null ? query.skip(start).limit(limit).lean() : query.limit(MAX_UNITS).lean(),
+    maxRent === null ? Unit.countDocuments(unitFilter) : null,
+  ]);
+  const details = await Property.find({
+    _id: { $in: [...new Set(units.map((u) => String(u.propertyId)))] },
+    ...propertyFilter,
+  })
+    .select("_id title location type price currency images blocks purpose")
     .lean();
+  const byId = new Map(details.map((p) => [String(p._id), p]));
 
   const rates = maxRent === null ? null : await ratesForFilter();
   const rows = units
@@ -141,10 +158,9 @@ export async function GET(request: NextRequest) {
       return limit === null || row.rent <= limit;
     });
 
-  const total = rows.length;
+  const total = counted ?? rows.length;
   if (total === 0) return empty;
-  const start = (page - 1) * limit;
-  const pageRows = rows.slice(start, start + limit);
+  const pageRows = maxRent === null ? rows : rows.slice(start, start + limit);
   // Listed by the approved broker, when there is one (decisions 2026-12-02).
   if (isBrokerBidsEnabled()) {
     const unitById = new Map(units.map((u) => [String(u._id), u]));

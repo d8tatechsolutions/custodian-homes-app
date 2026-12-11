@@ -140,6 +140,7 @@ leaseSchema.index(
 leaseSchema.index({ "rentChanges.status": 1, "rentChanges.effectivePeriod": 1 });
 // The daily renewal reminders: active leases ending soon.
 leaseSchema.index({ status: 1, endDate: 1 });
+leaseSchema.index({ deletedAt: 1, createdAt: -1 });
 softDeletePlugin(leaseSchema);
 
 export type LeaseDocument = InferSchemaType<ILease>;

@@ -111,13 +111,13 @@ describe("GET /api/v1/users/lookup", () => {
     },
   );
 
-  it("403 for an inactive system-admin", async () => {
+  it("401 for an inactive system-admin", async () => {
     user.findById.mockReturnValue(
       buildQuery(makeUser({ _id: SYS_ADMIN_ID, role: "system-admin", isActive: false })),
     );
 
     const res = await GET(lookupRequest(VALID_CODE));
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(401);
     expect(user.findOne).not.toHaveBeenCalled();
   });
 

@@ -273,22 +273,23 @@ export async function notifyPropertyDecision(
 }
 
 /**
- * Fingerprints the photos of properties that were on Find a Home before the
- * automatic check existed, a few at a time, so new listings are compared with
- * them too. Indexing only: nothing is flagged or unpublished.
+ * Fingerprints the photos of properties the automatic check has not read (not
+ * on Find a Home yet, or there before the check existed), so nobody can
+ * publish them first as their own. Indexing only: nothing is flagged or unpublished.
  */
-export async function indexPublishedPhotos(limit = 15): Promise<{ indexed: number }> {
+export async function indexPublishedPhotos(budgetMs = 15_000): Promise<{ indexed: number }> {
+  const until = Date.now() + budgetMs;
   const rows = (await Property.find({
-    published: true,
     deletedAt: null,
+    "images.0": { $exists: true },
     "listingCheck.photosIndexedAt": null,
   })
     .select("_id images")
-    .limit(limit)
+    .limit(300)
     .lean()) as { _id: unknown; images?: string[] }[];
   let indexed = 0;
   // A few properties at a time (each also fetches its photos several at a time).
-  for (let i = 0; i < rows.length; i += 3) {
+  for (let i = 0; i < rows.length && Date.now() < until; i += 3) {
     await Promise.all(
       rows.slice(i, i + 3).map(async (row) => {
         const id = String(row._id);

@@ -16,6 +16,7 @@ export interface ComplaintInput {
   category: Complaint["category"];
   message: string;
   priority: Complaint["priority"];
+  photos?: string[];
 }
 
 /** Complaint status update payload accepted by `PATCH /api/v1/complaints/[id]`. */

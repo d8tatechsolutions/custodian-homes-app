@@ -817,25 +817,18 @@ describe("POST /api/auth â€” resend and reset reveal nothing and keep links
     expect(account.verificationToken).toBe("pending-verification");
   });
 
-  it("a reset link sent before the change (plain, 1-hour window) still works once", async () => {
-    const account: Record<string, unknown> & { save: ReturnType<typeof vi.fn> } = mutableUser({
-      verificationToken: "old-reset-tok",
-    });
-    user.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(account);
+  it("a reset link stored unhashed no longer works", async () => {
+    user.findOne.mockResolvedValue(null);
     const res = await POST(
       buildRequest("/api/auth", {
         method: "POST",
         body: { action: "reset-password", token: "old-reset-tok", password: "brand-new-pass" },
       }),
     );
-    expect(res.status).toBe(200);
-    const [legacyFilter] = user.findOne.mock.calls[1] as [Record<string, unknown>];
-    expect(legacyFilter.verificationToken).toBe("old-reset-tok");
-    expect(legacyFilter.verificationTokenExpiry).toEqual({
-      $gt: expect.any(Date),
-      $lte: expect.any(Date),
-    });
-    expect(account.verificationToken).toBeUndefined();
+    expect(res.status).toBe(400);
+    for (const [filter] of user.findOne.mock.calls as [Record<string, unknown>][]) {
+      expect(JSON.stringify(filter)).not.toContain("old-reset-tok");
+    }
   });
 });
 

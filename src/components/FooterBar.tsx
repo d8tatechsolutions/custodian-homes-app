@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { LanguageToggle } from "@/components/i18n/LanguageToggle";
 import { T } from "@/components/i18n/T";
-import { CurrencyPicker } from "@/components/money/CurrencyPicker";
+import { CurrencyPicker, RatesCredit } from "@/components/money/CurrencyPicker";
 import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
@@ -30,8 +30,16 @@ export function FooterBar({ className, children }: { className?: string; childre
           <LanguageToggle />
           <CurrencyPicker />
         </div>
-        <p className="text-sm text-muted-foreground">
-          © {new Date().getFullYear()} <T>{BRAND.name}</T>
+        <p
+          className={cn(
+            "flex flex-wrap items-center justify-center gap-x-3 text-sm text-muted-foreground",
+            children ? "sm:justify-start" : "",
+          )}
+        >
+          <span>
+            © {new Date().getFullYear()} <T>{BRAND.name}</T>
+          </span>
+          <RatesCredit />
         </p>
       </div>
       {children}

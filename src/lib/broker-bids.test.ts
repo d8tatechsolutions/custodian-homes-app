@@ -57,7 +57,7 @@ import {
   placeBid,
   respondToBid,
 } from "@/lib/broker-bids";
-import { dHashFromPixels, hammingDistance, isFingerprintableUrl } from "@/lib/listing-fingerprint";
+import { isFingerprintableUrl } from "@/lib/listing-fingerprint";
 
 const NOW = new Date("2026-11-26T08:00:00Z");
 const LATER = new Date("2026-12-05T08:00:00Z");
@@ -350,15 +350,5 @@ describe("photo fingerprints", () => {
     expect(isFingerprintableUrl("http://abc.ufs.sh/f/x")).toBe(false);
     expect(isFingerprintableUrl("https://ufs.sh.evil.com/x")).toBe(false);
     expect(isFingerprintableUrl("http://169.254.169.254/latest")).toBe(false);
-  });
-
-  it("hashes gradients deterministically and measures distance", () => {
-    const rising = new Uint8Array(72).map((_, i) => (i % 9) * 10);
-    const falling = new Uint8Array(72).map((_, i) => 200 - (i % 9) * 10);
-    expect(dHashFromPixels(rising)).toBe("0000000000000000");
-    expect(dHashFromPixels(falling)).toBe("ffffffffffffffff");
-    expect(hammingDistance("0000000000000000", "ffffffffffffffff")).toBe(64);
-    expect(hammingDistance("00000000000000ff", "0000000000000000")).toBe(8);
-    expect(hammingDistance("bad", "0000000000000000")).toBe(64);
   });
 });

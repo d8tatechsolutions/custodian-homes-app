@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { normalizeAmenities } from "@/lib/amenities";
+import { authenticateSession } from "@/lib/auth-scope";
 import { UNIT_PURPOSES } from "@/lib/domain-enums";
 import { isBrokerBidsEnabled } from "@/lib/feature-flags";
 import { HOME_COUNTRY_CODES } from "@/lib/home-countries";
@@ -13,7 +14,6 @@ import { connectToDatabase } from "@/lib/mongoose";
 import { asSoftDeleteModel } from "@/lib/mongoose-soft-delete";
 import {
   type Action,
-  authenticate,
   getAdminAssignmentScope,
   getStaffAssignmentScope,
   isFullControlRole,
@@ -71,7 +71,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   }
 
   await connectToDatabase();
-  const authUser = authenticate(request);
+  const authUser = await authenticateSession(request);
   let actor: { _id: string; role: string } | null = null;
   if (authUser) {
     const doc = await User.findById(authUser.userId).select("_id role isActive").lean();
@@ -197,7 +197,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     parsed.data.type = propertyType;
   }
 
-  const actor = authenticate(request);
+  const actor = await authenticateSession(request);
   if (!actor) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -268,6 +268,8 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   }
   if (step !== "admin") delete updateData.published;
   const updateDoc: Record<string, unknown> = { ...updateData };
+  // New photos: the nightly job fingerprints them, published or not.
+  if (updateData.images) updateDoc["listingCheck.photosIndexedAt"] = null;
   if (step === "admin") {
     Object.assign(updateDoc, {
       "listingCheck.status": updateData.published ? "approved" : "none",
@@ -342,7 +344,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
   await asSoftDeleteModel(Property).softDeleteById(id);
   await asSoftDeleteModel(Unit).softDeleteMany({ propertyId: id });
   // A deleted property has no manager any more (decision 2026-12-03).
-  const actorId = authenticate(request)?.userId ?? "";
+  const actorId = (await authenticateSession(request))?.userId ?? "";
   await closeAppointmentsForProperty(id, actorId).catch((error) =>
     console.error("[properties] could not close the manager appointment", error),
   );

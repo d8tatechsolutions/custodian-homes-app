@@ -81,6 +81,7 @@ commissionAccrualSchema.index({ brokerUserId: 1, status: 1, eligibilityAt: 1 });
 commissionAccrualSchema.index({ status: 1, eligibilityAt: 1 });
 commissionAccrualSchema.index({ payoutId: 1 });
 commissionAccrualSchema.index({ leaseId: 1, kind: 1 });
+commissionAccrualSchema.index({ propertyId: 1, createdAt: -1 });
 
 export type CommissionAccrualDocument = InferSchemaType<typeof commissionAccrualSchema>;
 

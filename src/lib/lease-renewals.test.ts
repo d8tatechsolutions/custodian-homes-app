@@ -121,6 +121,7 @@ describe("renewal reminders (TEN-3)", () => {
     expect(to).toEqual([
       "o1:A lease ends soon",
       "m1:A lease ends soon",
+      "tu1:Your lease ends soon",
       "o1:A lease has ended",
       "m1:A lease has ended",
     ]);

@@ -3,9 +3,10 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { AllocationError, allocateUnit, vacateUnit } from "@/lib/allocation";
+import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
 import { notifyMoveRequestDecided } from "@/lib/notifications";
-import { authenticate, requirePermission } from "@/lib/permissions";
+import { requirePermission } from "@/lib/permissions";
 import { moveRequestDecisionInput } from "@/lib/schemas/move-request";
 import { MoveRequest } from "@/models/MoveRequest";
 
@@ -44,7 +45,7 @@ export async function PATCH(request: NextRequest, ctx: RouteContext) {
     );
   }
 
-  const actor = authenticate(request);
+  const actor = await authenticateSession(request);
   const previousStatus = moveRequest.status;
 
   // Apply occupancy/lease effects on the first transition into "approved",

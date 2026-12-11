@@ -5,7 +5,7 @@ import { runCronSteps } from "@/lib/cron/daily";
 import { dailySteps } from "@/lib/cron/steps";
 import { connectToDatabase } from "@/lib/mongoose";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 function authorized(request: NextRequest): boolean {
   const secret = process.env.CRON_SECRET;

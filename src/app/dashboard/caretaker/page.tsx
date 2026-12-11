@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LoadError } from "@/components/common/LoadError";
 import { TitleCell } from "@/components/common/TitleCell";
 import { DashboardShell } from "@/components/DashboardShell";
+import { TodayCard } from "@/components/dashboard/TodayCard";
 import { T } from "@/components/i18n/T";
 import { StatCard } from "@/components/StatCard";
 import { TeamRequestsInbox } from "@/components/team/TeamRequestsInbox";
@@ -78,6 +79,7 @@ const CaretakerDashboard = () => {
       subtitle="Manage your properties and tenant requests."
     >
       <TeamRequestsInbox />
+      {selfId && !notAssigned ? <TodayCard userId={selfId} /> : null}
       <div className={`grid gap-4 ${canTenants ? "md:grid-cols-4" : "md:grid-cols-3"}`}>
         <StatCard
           label="Assigned properties"

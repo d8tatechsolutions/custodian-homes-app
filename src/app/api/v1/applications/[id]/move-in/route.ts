@@ -4,9 +4,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { writeAuditEvent } from "@/lib/audit";
+import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
 import { cancelMoveIn, MoveInError } from "@/lib/move-in";
-import { authenticate, requirePermission } from "@/lib/permissions";
+import { requirePermission } from "@/lib/permissions";
 import { rateLimit } from "@/lib/rate-limit";
 import { Application } from "@/models/Application";
 
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ id: st
     }
     throw error;
   }
-  const auth = authenticate(request);
+  const auth = await authenticateSession(request);
   await writeAuditEvent({
     actor: { userId: auth?.userId ?? "", role: auth?.role ?? "" },
     action: "application.move_in_cancelled",

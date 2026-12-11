@@ -39,6 +39,7 @@ leadSchema.index({ ownerId: 1, createdAt: -1 });
 leadSchema.index({ propertyId: 1, createdAt: -1 });
 // A phone may recur across unrelated leads; no unique constraint.
 leadSchema.index({ phone: 1 });
+leadSchema.index({ deletedAt: 1, createdAt: -1 });
 softDeletePlugin(leadSchema);
 
 export type LeadDocument = InferSchemaType<typeof leadSchema>;

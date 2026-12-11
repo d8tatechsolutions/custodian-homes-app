@@ -113,6 +113,21 @@ export function PurchasesPanel() {
                       owing: formatKES(owing),
                     })}
                   </p>
+                  {paid + owing > 0 && (
+                    <div
+                      role="progressbar"
+                      aria-label={t("Paid so far")}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round((paid / (paid + owing)) * 100)}
+                      className="h-2 overflow-hidden rounded-full bg-muted"
+                    >
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${Math.min(100, (paid / (paid + owing)) * 100)}%` }}
+                      />
+                    </div>
+                  )}
                   {next?.dueDate ? (
                     <p className="font-medium">
                       {t("Next: {amount} by {date}", {

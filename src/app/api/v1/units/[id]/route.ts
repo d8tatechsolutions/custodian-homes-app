@@ -2,10 +2,11 @@ import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
+import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
 import { asSoftDeleteModel } from "@/lib/mongoose-soft-delete";
 import { notifyUnitAvailable } from "@/lib/notifications";
-import { authenticate, requirePermission } from "@/lib/permissions";
+import { requirePermission } from "@/lib/permissions";
 import { unitUpdateInput } from "@/lib/schemas/unit";
 import { Unit } from "@/models/Unit";
 
@@ -14,7 +15,7 @@ interface RouteContext {
 }
 
 async function loadActor(request: NextRequest) {
-  const auth = authenticate(request);
+  const auth = await authenticateSession(request);
   if (!auth) return null;
   return auth;
 }

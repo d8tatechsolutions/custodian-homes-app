@@ -2,10 +2,11 @@ import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { resolveTenantActor, resolveTenantIds } from "@/app/api/v1/_helpers";
+import { authenticateSession } from "@/lib/auth-scope";
 import { canPayOnline } from "@/lib/invoicing";
 import { connectToDatabase } from "@/lib/mongoose";
 import { CheckoutFxError, quoteCharge } from "@/lib/payments/checkout-fx";
-import { authenticate, requirePermission } from "@/lib/permissions";
+import { requirePermission } from "@/lib/permissions";
 import { rateLimit } from "@/lib/rate-limit";
 import { Invoice } from "@/models/Invoice";
 
@@ -16,7 +17,7 @@ import { Invoice } from "@/models/Invoice";
  * before paying and confirms it when they pay.
  */
 export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const auth = authenticate(request);
+  const auth = await authenticateSession(request);
   const limit = await rateLimit(request, {
     windowMs: 60_000,
     limit: 30,

@@ -31,6 +31,8 @@ export async function connectToDatabase() {
     cached.promise = mongoose.connect(mongoUri, {
       bufferCommands: false,
       maxPoolSize: 10,
+      // Quiet instances give their connections back, so many of them can run at once.
+      maxIdleTimeMS: 60_000,
       socketTimeoutMS: 45000,
       connectTimeoutMS: 10000,
     });
