@@ -58,7 +58,7 @@ export function RatesCredit() {
       href="https://www.exchangerate-api.com"
       target="_blank"
       rel="noopener noreferrer"
-      className="text-[11px] text-muted-foreground underline-offset-2 hover:underline"
+      className="text-muted-foreground underline-offset-2 hover:underline"
     >
       <T>{"Rates by Exchange Rate API"}</T>
     </a>
