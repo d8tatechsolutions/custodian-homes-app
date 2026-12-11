@@ -28,6 +28,8 @@ const moveRequestSchema = new Schema(
 moveRequestSchema.index({ ownerId: 1, status: 1 });
 moveRequestSchema.index({ propertyId: 1, status: 1 });
 moveRequestSchema.index({ tenantId: 1, status: 1 });
+moveRequestSchema.index({ requestedById: 1, createdAt: -1 });
+moveRequestSchema.index({ createdAt: -1 });
 
 export type MoveRequestDocument = InferSchemaType<typeof moveRequestSchema>;
 

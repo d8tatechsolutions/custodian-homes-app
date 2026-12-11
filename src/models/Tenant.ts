@@ -72,6 +72,9 @@ tenantSchema.index({ userId: 1 });
 tenantSchema.index({ ownerId: 1 });
 tenantSchema.index({ propertyId: 1, status: 1 });
 tenantSchema.index({ ownerId: 1, status: 1 });
+// Sign-in finds a person's tenancies by account or by email.
+tenantSchema.index({ email: 1 });
+tenantSchema.index({ deletedAt: 1, createdAt: -1 });
 softDeletePlugin(tenantSchema);
 
 export type TenantDocument = InferSchemaType<ITenant>;

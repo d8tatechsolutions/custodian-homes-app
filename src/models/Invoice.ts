@@ -230,6 +230,7 @@ invoiceSchema.index({ status: 1, dueDate: 1 });
 // INV-9: the email queue.
 invoiceSchema.index({ emailQueued: 1, _id: 1 }, { partialFilterExpression: { emailQueued: true } });
 invoiceSchema.index({ ownerId: 1, status: 1 });
+invoiceSchema.index({ deletedAt: 1, issuedAt: -1 });
 invoiceSchema.index(
   { applicationId: 1 },
   { partialFilterExpression: { applicationId: { $gt: "" } } },

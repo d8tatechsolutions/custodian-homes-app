@@ -60,6 +60,7 @@ listingSchema.index(
 listingSchema.index({ state: 1, availableFrom: 1, expiresAt: 1 });
 listingSchema.index({ propertyId: 1, state: 1 });
 listingSchema.index({ visibility: 1, state: 1 });
+listingSchema.index({ state: 1, visibility: 1, createdAt: -1 });
 
 export type ListingDocument = InferSchemaType<typeof listingSchema>;
 

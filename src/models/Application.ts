@@ -53,6 +53,7 @@ applicationSchema.index(
   { propertyId: 1, applicantUserId: 1 },
   { unique: true, partialFilterExpression: { status: "pending", deletedAt: null } },
 );
+applicationSchema.index({ deletedAt: 1, createdAt: -1 });
 softDeletePlugin(applicationSchema);
 
 export type ApplicationDocument = InferSchemaType<typeof applicationSchema>;
