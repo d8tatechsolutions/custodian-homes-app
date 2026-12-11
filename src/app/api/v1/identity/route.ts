@@ -23,7 +23,11 @@ export async function POST(request: NextRequest) {
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     return NextResponse.json({
-      data: await startAccountCheck({ userId: auth.userId, returnPath: "/identity/done" }),
+      data: await startAccountCheck({
+        userId: auth.userId,
+        returnPath: "/identity/done",
+        fromCountry: request.headers.get("x-vercel-ip-country") ?? "",
+      }),
     });
   } catch (error) {
     if (error instanceof IdentityError)
