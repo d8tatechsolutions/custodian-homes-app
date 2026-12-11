@@ -155,6 +155,7 @@ describe("PropertyDialog", () => {
       type: "apartment",
       location: "Kilimani, Nairobi",
       country: "KE",
+      currency: "KES",
       price: 45000,
       description: undefined,
       images: [],

@@ -1,4 +1,5 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
+import { CURRENCY_CODES } from "@/lib/currency";
 import { softDeletePlugin } from "@/lib/mongoose-soft-delete";
 
 export interface ILease {
@@ -8,6 +9,8 @@ export interface ILease {
   unitId: string;
   billingAccountId?: string;
   rentAmount: number;
+  /** KES when missing (client decision 2026-12-11). */
+  currency?: string;
   /** INV-8: how often rent is billed (the rent stays the monthly amount). */
   frequency: "monthly" | "quarterly" | "half-yearly" | "yearly";
   /** INV-8: the month the current billing cycle counts from (set when it changes). */
@@ -91,6 +94,8 @@ const leaseSchema = new Schema<ILease>(
     unitId: { type: String, default: "" },
     // Billing account responsible for issuing rent invoices for this lease.
     billingAccountId: { type: String, default: "" },
+    /** Currency of the amounts (client decision 2026-12-11); records made before it are KES. */
+    currency: { type: String, enum: [...CURRENCY_CODES], default: "KES" },
     rentAmount: { type: Number, required: true, min: 0 },
     frequency: {
       type: String,

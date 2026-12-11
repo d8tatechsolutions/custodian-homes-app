@@ -3,12 +3,14 @@
 import { T } from "@/components/i18n/T";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useFxRate, useReleaseFlags } from "@/hooks/use-fx";
-import { type Currency, formatCurrency, formatDual } from "@/lib/fx-math";
+import { currencyOf, formatMoney } from "@/lib/currency";
+import { formatDual, isCurrency } from "@/lib/fx-math";
 import { cn } from "@/lib/utils";
 
 interface MoneyProps {
   amount: number;
-  currency?: Currency;
+  /** Missing = KES. The converted line is for KES and USD only. */
+  currency?: string;
   /** Force the converted line on/off; defaults to the FX display flag. */
   showConverted?: boolean;
   /** Use this rate instead of today's (e.g. a payment's historical rate). */
@@ -24,23 +26,22 @@ interface MoneyProps {
  */
 export function Money({
   amount,
-  currency = "KES",
+  currency: given,
   showConverted,
   rate,
   rateDate,
   className,
   layout = "inline",
 }: MoneyProps) {
+  const currency = currencyOf(given);
   const { flags } = useReleaseFlags();
-  const wantConverted = showConverted ?? flags.fxDisplay;
+  const wantConverted = isCurrency(currency) && (showConverted ?? flags.fxDisplay);
   const { quote } = useFxRate(wantConverted && rate === undefined);
   const effectiveRate = rate ?? quote?.rate;
   const effectiveDate = rateDate ?? quote?.effectiveDate;
 
-  if (!wantConverted || !effectiveRate) {
-    return (
-      <span className={cn("tabular-nums", className)}>{formatCurrency(amount, currency)}</span>
-    );
+  if (!isCurrency(currency) || !wantConverted || !effectiveRate) {
+    return <span className={cn("tabular-nums", className)}>{formatMoney(amount, currency)}</span>;
   }
   const { primary, secondary } = formatDual(amount, currency, effectiveRate);
   return (
@@ -84,18 +85,4 @@ export function FxAttribution({ className }: { className?: string }) {
       </a>
     </p>
   );
-}
-
-/**
- * Just the "≈ $100.00" line, for places that already print the KES amount.
- * Renders nothing while USD display is off or no rate is available.
- */
-export function UsdHint({ amount, className }: { amount: number; className?: string }) {
-  const { flags } = useReleaseFlags();
-  const { quote } = useFxRate(flags.fxDisplay);
-  if (!flags.fxDisplay || !quote) return null;
-  const { secondary } = formatDual(amount, "KES", quote.rate);
-  return secondary ? (
-    <span className={cn("text-xs text-muted-foreground", className)}>{secondary}</span>
-  ) : null;
 }

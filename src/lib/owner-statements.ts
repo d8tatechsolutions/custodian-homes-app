@@ -1,3 +1,6 @@
+import { billingCurrency } from "@/lib/billing-currency";
+import { type CurrencyCode, convertMoney, currencyOf } from "@/lib/currency";
+import { getRatesAt } from "@/lib/fx-rates";
 import { connectToDatabase } from "@/lib/mongoose";
 import { Invoice } from "@/models/Invoice";
 import type { RentPayee } from "@/models/ManagerAppointment";
@@ -19,6 +22,10 @@ import { Task } from "@/models/Task";
 
 export interface OwnerStatement {
   period: string;
+  /** The property's currency; every amount below is in it. */
+  currency: CurrencyCode;
+  /** Some amounts were in another currency and no rate was available to convert them. */
+  unconverted: boolean;
   rentTo: RentPayee;
   feePercent: number;
   invoices: number;
@@ -35,6 +42,7 @@ export interface OwnerStatement {
   remittances: {
     id: string;
     amount: number;
+    currency: CurrencyCode;
     method: string;
     reference: string;
     note: string;
@@ -72,8 +80,10 @@ export async function ownerStatement(appointment: {
       status: { $nin: ["draft", "void"] },
       deletedAt: null,
     })
-      .select("amountDue amountPaid rentAmount")
-      .lean() as Promise<{ amountDue?: number; amountPaid?: number; rentAmount?: number }[]>,
+      .select("amountDue amountPaid rentAmount currency")
+      .lean() as Promise<
+      { amountDue?: number; amountPaid?: number; rentAmount?: number; currency?: string }[]
+    >,
     Task.find({
       propertyId,
       status: "done",
@@ -94,33 +104,59 @@ export async function ownerStatement(appointment: {
         paidOn: Date;
         status: string;
         disputeReason?: string;
+        currency?: string;
       }[]
     >,
   ]);
+
+  // Everything in the property's currency (client decision 2026-12-11).
+  // Amounts in another (invoices from before a switch; repairs, which are
+  // costed in KES) convert at the rate of the month's end.
+  const currency = await billingCurrency({ propertyId });
+  const needsRates =
+    invoices.some((i) => currencyOf(i.currency) !== currency) ||
+    remittances.some((r) => currencyOf(r.currency) !== currency) ||
+    (currency !== "KES" && tasks.length > 0);
+  const rates = needsRates ? ((await getRatesAt(to))?.rates ?? null) : null;
+  let unconverted = false;
+  const inCurrency = (amount: number, from: unknown) => {
+    if (currencyOf(from) === currency) return amount;
+    const value = convertMoney(amount, from, currency, rates);
+    if (value === null) unconverted = true;
+    return value ?? amount;
+  };
 
   let billed = 0;
   let collected = 0;
   let rentCollected = 0;
   for (const invoice of invoices) {
-    const due = invoice.amountDue ?? 0;
-    const paid = Math.max(0, invoice.amountPaid ?? 0);
+    const due = inCurrency(invoice.amountDue ?? 0, invoice.currency);
+    const paid = Math.max(0, inCurrency(invoice.amountPaid ?? 0, invoice.currency));
     billed += due;
     collected += paid;
     // The rent share of what was paid, in proportion to the invoice's rent part.
-    const rentShare = due > 0 ? Math.min(1, (invoice.rentAmount ?? due) / due) : 1;
+    const rentShare =
+      (invoice.amountDue ?? 0) > 0
+        ? Math.min(1, (invoice.rentAmount ?? invoice.amountDue ?? 0) / (invoice.amountDue ?? 1))
+        : 1;
     rentCollected += paid * rentShare;
   }
-  const repairs = tasks.reduce(
-    (sum, task) => sum + (task.cost?.labourAmount ?? 0) + (task.cost?.materialsAmount ?? 0),
-    0,
+  const repairs = inCurrency(
+    tasks.reduce(
+      (sum, task) => sum + (task.cost?.labourAmount ?? 0) + (task.cost?.materialsAmount ?? 0),
+      0,
+    ),
+    "KES",
   );
   const fee = (rentCollected * appointment.feePercent) / 100;
   const remitted = remittances
     .filter((r) => r.status !== "disputed")
-    .reduce((sum, r) => sum + r.amount, 0);
+    .reduce((sum, r) => sum + inCurrency(r.amount, r.currency), 0);
 
   return {
     period,
+    currency,
+    unconverted,
     rentTo: appointment.rentTo,
     feePercent: appointment.feePercent,
     invoices: invoices.length,
@@ -138,6 +174,7 @@ export async function ownerStatement(appointment: {
     remittances: remittances.map((r) => ({
       id: String(r._id),
       amount: r.amount,
+      currency: currencyOf(r.currency),
       method: r.method,
       reference: r.reference ?? "",
       note: r.note ?? "",

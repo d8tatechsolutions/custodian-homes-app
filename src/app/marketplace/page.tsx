@@ -6,11 +6,12 @@ import { useEffect, useState } from "react";
 import { NewDevelopments } from "@/components/developments/NewDevelopments";
 import { T } from "@/components/i18n/T";
 import { MarketingShell } from "@/components/MarketingShell";
-import { UsdHint } from "@/components/money/Money";
+import { PriceHint } from "@/components/money/PriceHint";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatCurrency } from "@/lib/fx-math";
+import { useVisitorCurrency } from "@/hooks/use-visitor-currency";
+import { formatMoney, inCurrency } from "@/lib/currency";
 import { useT } from "@/lib/i18n/client";
 import type { SaleCard } from "@/lib/sales";
 
@@ -26,6 +27,7 @@ export default function MarketplacePage() {
   const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState("");
   const [county, setCounty] = useState("");
+  const currency = useVisitorCurrency() ?? "KES";
   const [maxPrice, setMaxPrice] = useState<number | "">("");
 
   useEffect(() => {
@@ -37,7 +39,10 @@ export default function MarketplacePage() {
     const params = new URLSearchParams();
     if (search.trim()) params.set("search", search.trim());
     if (county.trim()) params.set("county", county.trim());
-    if (maxPrice !== "" && Number(maxPrice) > 0) params.set("maxPrice", String(maxPrice));
+    if (maxPrice !== "" && Number(maxPrice) > 0) {
+      params.set("maxPrice", String(maxPrice));
+      params.set("currency", currency);
+    }
     const timer = setTimeout(() => {
       fetch(`/api/v1/marketplace/sales?${params.toString()}`)
         .then((res) => {
@@ -60,7 +65,7 @@ export default function MarketplacePage() {
       ignore = true;
       clearTimeout(timer);
     };
-  }, [search, county, maxPrice, attempt]);
+  }, [search, county, maxPrice, currency, attempt]);
 
   const filtered = Boolean(search.trim() || county.trim() || maxPrice !== "");
 
@@ -104,11 +109,11 @@ export default function MarketplacePage() {
             onChange={(e) => setCounty(e.target.value)}
           />
           <Input
-            aria-label={t("Max price (KES)")}
+            aria-label={inCurrency(t("Max price (KES)"), currency)}
             type="number"
             inputMode="numeric"
             min={0}
-            placeholder={t("Max price (KES)")}
+            placeholder={inCurrency(t("Max price (KES)"), currency)}
             value={maxPrice}
             onChange={(e) => setMaxPrice(e.target.value ? Number(e.target.value) : "")}
           />
@@ -188,7 +193,7 @@ export default function MarketplacePage() {
                       {t("For sale")}
                     </Badge>
                     <Badge className="absolute right-3 top-3 max-w-[60%] truncate bg-primary text-primary-foreground">
-                      {formatCurrency(item.price, "KES")}
+                      {formatMoney(item.price, item.currency)}
                     </Badge>
                   </div>
                   <div className="p-5">
@@ -206,7 +211,11 @@ export default function MarketplacePage() {
                         {item.area}, {item.county}
                       </span>
                     </div>
-                    <UsdHint amount={item.price} className="mt-1 block" />
+                    <PriceHint
+                      amount={item.price}
+                      currency={item.currency}
+                      className="mt-1 block"
+                    />
                     <div className="mt-4 flex items-center gap-4 border-t border-border pt-4 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1">
                         <BedDouble className="h-4 w-4 text-foreground/70" />

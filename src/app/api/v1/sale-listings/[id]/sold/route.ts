@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { recordAudit } from "@/lib/audit-records";
+import { currencyOf } from "@/lib/currency";
 import { guardWrite, loadSaleForOwner, requireOwner, saleActor } from "@/lib/sale-access";
 import { notifySaleCommission } from "@/lib/sale-notify";
 import { type SaleListingDoc, saleCommissionAmount, toOwnerSaleListing } from "@/lib/sales";
@@ -82,7 +83,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
   let commissionId = "";
   if (viaBroker && rateBps > 0) {
-    const amount = saleCommissionAmount(parsed.data.finalPrice, rateBps);
+    // In the listing's currency (client decision 2026-12-11).
+    const currency = currencyOf((doc as { currency?: string }).currency);
+    const amount = saleCommissionAmount(parsed.data.finalPrice, rateBps, currency);
     const commission = await SaleCommission.create({
       saleListingId: id,
       ownerId: doc.ownerId,
@@ -93,6 +96,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       finalPrice: parsed.data.finalPrice,
       rateBps,
       amount,
+      currency,
     });
     commissionId = String(commission._id);
     await recordAudit({
@@ -110,6 +114,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       brokerUserId,
       title: doc.title,
       amount,
+      currency,
     });
   }
   await recordAudit({

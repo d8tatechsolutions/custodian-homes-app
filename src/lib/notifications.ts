@@ -1,4 +1,5 @@
 import { BRAND, getAppUrl } from "@/lib/brand";
+import { formatMoney } from "@/lib/currency";
 import {
   createComplaintStatusContent,
   createInvoicePaidContent,
@@ -10,7 +11,7 @@ import {
   sanitizeHeader,
   sendNotificationEmail,
 } from "@/lib/email";
-import { formatKES, formatPeriod } from "@/lib/format";
+import { formatPeriod } from "@/lib/format";
 import { isLanguage, type Language, translatorFor } from "@/lib/i18n";
 import type { Translate } from "@/lib/i18n/plain";
 import { isInAppPath } from "@/lib/in-app-path";
@@ -404,6 +405,8 @@ export interface InvoiceLike {
   period?: string;
   amountDue?: number;
   amountPaid?: number;
+  /** Missing = KES. */
+  currency?: string;
 }
 
 export async function notifyInvoicePaid(invoice: InvoiceLike): Promise<boolean> {
@@ -413,8 +416,9 @@ export async function notifyInvoicePaid(invoice: InvoiceLike): Promise<boolean> 
     const period = invoice.period ?? "";
     const amountDue = invoice.amountDue ?? 0;
     const amountPaid = Math.min(amountDue, invoice.amountPaid ?? amountDue);
+    const currency = invoice.currency;
     const periodLabel = formatPeriod(period);
-    const amount = formatKES(amountPaid);
+    const amount = formatMoney(amountPaid, currency);
     const data = { invoiceId, period, amountDue, amountPaid };
     const base = getAppUrl();
     const staffPaid = (t: Translate) => ({
@@ -440,7 +444,13 @@ export async function notifyInvoicePaid(invoice: InvoiceLike): Promise<boolean> 
           channels: ["in-app", "email"],
           email: {
             subjectPrefix: `Invoice ${invoiceNumber} paid - ${BRAND.name}`,
-            content: createInvoicePaidContent({ invoiceNumber, period, amountDue, amountPaid }),
+            content: createInvoicePaidContent({
+              invoiceNumber,
+              period,
+              amountDue,
+              amountPaid,
+              currency,
+            }),
             text:
               `Hi there,\n\nWe're confirming receipt of your payment of ${amount} for ${periodLabel}.\n\n` +
               `Invoice ${invoiceNumber} · ${amount} · ${periodLabel}\n\n` +
@@ -459,7 +469,7 @@ export async function notifyInvoicePaid(invoice: InvoiceLike): Promise<boolean> 
                 brand: BRAND.name,
               }),
               content: createInvoicePaidContent(
-                { invoiceNumber, period, amountDue, amountPaid },
+                { invoiceNumber, period, amountDue, amountPaid, currency },
                 t,
               ),
               text:
@@ -523,8 +533,9 @@ export async function notifyInvoiceOverdue(invoice: InvoiceLike): Promise<boolea
     const invoiceNumber = invoice.invoiceNumber ?? "";
     const period = invoice.period ?? "";
     const amountDue = invoice.amountDue ?? 0;
+    const currency = invoice.currency;
     const periodLabel = formatPeriod(period);
-    const amount = formatKES(amountDue);
+    const amount = formatMoney(amountDue, currency);
     const data = { invoiceId, period, amountDue };
     const base = getAppUrl();
 
@@ -552,7 +563,7 @@ export async function notifyInvoiceOverdue(invoice: InvoiceLike): Promise<boolea
           channels: ["in-app", "email"],
           email: {
             subjectPrefix: `Invoice ${invoiceNumber} overdue - ${BRAND.name}`,
-            content: createOverdueContent({ invoiceNumber, period, amountDue }),
+            content: createOverdueContent({ invoiceNumber, period, amountDue, currency }),
             text:
               `Hi there,\n\nYour invoice ${invoiceNumber} for ${periodLabel} (${amount}) is now overdue.\n\n` +
               `Please arrange payment as soon as possible to keep your account in good standing.\n\n` +
@@ -661,6 +672,8 @@ export interface LeaseLike {
   propertyId: string;
   ownerId: string;
   rentAmount?: number;
+  /** Missing = KES. */
+  currency?: string;
   endDate?: Date | null;
 }
 
@@ -679,10 +692,16 @@ export async function notifyLeaseExpiry(lease: LeaseLike, daysUntil: number): Pr
           day: "numeric",
         })
       : "soon";
-    const rent = lease.rentAmount != null ? ` (${formatKES(lease.rentAmount)}/month)` : "";
+    const rent =
+      lease.rentAmount != null ? ` (${formatMoney(lease.rentAmount, lease.currency)}/month)` : "";
     const leaseContent = (t: Translate) =>
       createLeaseExpiryContent(
-        { daysUntil, endDate: lease.endDate ?? undefined, rentAmount: lease.rentAmount },
+        {
+          daysUntil,
+          endDate: lease.endDate ?? undefined,
+          rentAmount: lease.rentAmount,
+          currency: lease.currency,
+        },
         t,
       );
     const inDays = (t: Translate) =>
@@ -710,6 +729,7 @@ export async function notifyLeaseExpiry(lease: LeaseLike, daysUntil: number): Pr
               daysUntil,
               endDate: lease.endDate ?? undefined,
               rentAmount: lease.rentAmount,
+              currency: lease.currency,
             }),
             text:
               `Hi there,\n\nYour lease ends in ${daysUntil} ${unit} (${when})${rent}. Let us know if you'd like to renew.\n\n` +
@@ -742,6 +762,7 @@ export async function notifyLeaseExpiry(lease: LeaseLike, daysUntil: number): Pr
             daysUntil,
             endDate: lease.endDate ?? undefined,
             rentAmount: lease.rentAmount,
+            currency: lease.currency,
           }),
           text:
             `Hi there,\n\nA lease ends in ${daysUntil} ${unit} (${when})${rent}. Let us know if you'd like to renew.\n\n` +

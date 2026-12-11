@@ -8,6 +8,7 @@ import { FxAttribution } from "@/components/money/Money";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useReleaseFlags } from "@/hooks/use-fx";
 import { apiRequest } from "@/hooks/use-maintenance";
+import { addTo, formatTotals, type MoneyTotals } from "@/lib/currency";
 import { formatPeriod } from "@/lib/format";
 import { formatCurrency } from "@/lib/fx-math";
 import { TASK_PAYER_LABELS, type TaskPayer } from "@/lib/maintenance/enums";
@@ -17,7 +18,7 @@ import { cn } from "@/lib/utils";
 interface Summary {
   fromMonth: string;
   usdEnabled: boolean;
-  collections: { month: string; kes: number; usd: number | null }[];
+  collections: { month: string; totals: MoneyTotals; usd: number | null }[];
   maintenance: {
     propertyId: string;
     property: string;
@@ -69,9 +70,12 @@ export function OwnerReportSection() {
   }
 
   const showUsd = data.usdEnabled && currency === "USD";
-  const money = (kes: number, usd: number | null) =>
-    showUsd ? (usd === null ? "—" : formatCurrency(usd, "USD")) : formatCurrency(kes, "KES");
-  const totalKes = data.collections.reduce((s, c) => s + c.kes, 0);
+  const money = (totals: MoneyTotals, usd: number | null) =>
+    showUsd ? (usd === null ? "—" : formatCurrency(usd, "USD")) : formatTotals(totals);
+  const total: MoneyTotals = {};
+  for (const c of data.collections) {
+    for (const [code, amount] of Object.entries(c.totals)) addTo(total, amount, code);
+  }
   const totalUsd = data.collections.every((c) => c.usd !== null)
     ? data.collections.reduce((s, c) => s + (c.usd ?? 0), 0)
     : null;
@@ -148,13 +152,13 @@ export function OwnerReportSection() {
             {data.collections.map((c) => (
               <li key={c.month} className="rounded-xl border border-border px-3 py-2">
                 <p className="text-xs text-muted-foreground">{formatPeriod(c.month)}</p>
-                <p className="font-semibold tabular-nums">{money(c.kes, c.usd)}</p>
+                <p className="font-semibold tabular-nums">{money(c.totals, c.usd)}</p>
               </li>
             ))}
           </ul>
           <p className="mt-4 text-sm">
             <T>{"Total:"}</T>{" "}
-            <span className="font-semibold tabular-nums">{money(totalKes, totalUsd)}</span>
+            <span className="font-semibold tabular-nums">{money(total, totalUsd)}</span>
           </p>
           {showUsd ? <FxAttribution className="mt-2" /> : null}
         </CardContent>

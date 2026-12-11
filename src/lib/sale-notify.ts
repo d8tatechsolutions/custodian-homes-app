@@ -1,4 +1,5 @@
 import { sendMarketplaceNotice, systemAdminIds } from "@/lib/broker-notify";
+import { codeAmount } from "@/lib/currency";
 import { ratePercent } from "@/lib/sales";
 
 /**
@@ -241,9 +242,11 @@ export async function notifySaleCommission(input: {
   brokerUserId: string;
   title: string;
   amount: number;
+  /** The sale's currency; missing = KES. */
+  currency?: string;
 }) {
   try {
-    const amount = `KES ${input.amount.toLocaleString("en-KE")}`;
+    const amount = codeAmount(input.amount, input.currency);
     const toOwner = input.event === "confirmed" || input.event === "disputed";
     const texts = {
       owed: {

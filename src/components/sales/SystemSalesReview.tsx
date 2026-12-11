@@ -20,8 +20,8 @@ import {
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { formatMoney } from "@/lib/currency";
 import { formatDate } from "@/lib/format";
-import { formatCurrency } from "@/lib/fx-math";
 import { useT } from "@/lib/i18n/client";
 import type { CheckReason } from "@/lib/listing-check/rules";
 import { isUserFacingError } from "@/lib/public-error";
@@ -157,7 +157,7 @@ export function SystemSalesReview() {
                     <Badge variant="outline">{t(r.unitId ? "One unit" : "Whole property")}</Badge>
                   </div>
                 </div>
-                <p className="mt-2 text-lg font-semibold">{formatCurrency(r.price, "KES")}</p>
+                <p className="mt-2 text-lg font-semibold">{formatMoney(r.price, r.currency)}</p>
                 <p className="text-sm text-muted-foreground">
                   {r.area}, {r.county}
                   {r.submittedAt
@@ -241,7 +241,7 @@ export function SystemSalesReview() {
                 <div className="min-w-0">
                   <p className="break-words font-semibold">{r.title}</p>
                   <p className="break-words text-sm text-muted-foreground">
-                    {formatCurrency(r.price, "KES")} · {r.area}, {r.county}
+                    {formatMoney(r.price, r.currency)} · {r.area}, {r.county}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {t(

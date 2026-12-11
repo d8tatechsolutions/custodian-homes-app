@@ -12,11 +12,11 @@ import { StatCard } from "@/components/StatCard";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { DashNavItem } from "@/config/dashboardNav";
-import { useAmounts } from "@/hooks/use-amounts";
+import { moneyFigure, useAmounts } from "@/hooks/use-amounts";
 import { useOpenedOnce } from "@/hooks/use-opened-once";
 import { useProperties } from "@/hooks/use-properties";
 import { useUnitSummary } from "@/hooks/use-unit-summary";
-import { formatKES } from "@/lib/format";
+
 import { useT } from "@/lib/i18n/client";
 import { matchesQuery } from "@/lib/search";
 import { statusLabel } from "@/lib/status-labels";
@@ -89,7 +89,7 @@ export const PortfolioView = ({
         />
         <StatCard
           label="Potential Monthly Rent"
-          value={formatKES(amounts.potentialMonthlyRent)}
+          value={moneyFigure(amounts, "potentialMonthlyRent")}
           hint={`${amounts.unitCount} rentable units at full occupancy`}
           icon={Banknote}
         />

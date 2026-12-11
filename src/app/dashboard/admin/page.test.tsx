@@ -18,7 +18,10 @@ vi.mock("@/components/DashboardShell", async () => {
       createElement(Fragment, null, props.title, props.children),
   };
 });
-vi.mock("@/hooks/use-amounts", () => ({ useAmounts: mocks.useAmounts }));
+vi.mock("@/hooks/use-amounts", async (original) => ({
+  ...(await original<typeof import("@/hooks/use-amounts")>()),
+  useAmounts: mocks.useAmounts,
+}));
 vi.mock("@/hooks/use-caretakers", () => ({ useCaretakers: mocks.useCaretakers }));
 vi.mock("@/hooks/use-properties", () => ({ useProperties: mocks.useProperties }));
 vi.mock("@/hooks/use-tenants", () => ({ useTenants: mocks.useTenants }));

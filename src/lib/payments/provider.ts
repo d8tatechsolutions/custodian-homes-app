@@ -37,6 +37,8 @@ export interface CreateCheckoutInput {
   amountMinor: number;
   reference: string;
   callbackUrl: string;
+  /** ISO code; KES when not given. */
+  currency?: string;
 }
 
 export interface CreateCheckoutResult {

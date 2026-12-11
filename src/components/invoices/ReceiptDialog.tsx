@@ -13,7 +13,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/use-auth";
-import { formatDate, formatKES, formatPeriod } from "@/lib/format";
+import { formatMoney } from "@/lib/currency";
+import { formatDate, formatPeriod } from "@/lib/format";
 import type { Invoice } from "@/types/invoicing";
 
 interface ReceiptDialogProps {
@@ -63,13 +64,15 @@ export const ReceiptDialog = ({ open, onOpenChange, invoice }: ReceiptDialogProp
                   <span className="text-muted-foreground">
                     <T>{"Rent"}</T>
                   </span>
-                  <span className="font-medium">{formatKES(rentAmount)}</span>
+                  <span className="font-medium">{formatMoney(rentAmount, invoice.currency)}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">
                     <T>{"Service fee"}</T>
                   </span>
-                  <span className="font-medium">{formatKES(serviceFeeAmount)}</span>
+                  <span className="font-medium">
+                    {formatMoney(serviceFeeAmount, invoice.currency)}
+                  </span>
                 </div>
               </>
             )}
@@ -78,21 +81,26 @@ export const ReceiptDialog = ({ open, onOpenChange, invoice }: ReceiptDialogProp
                 <span className="text-muted-foreground">
                   <T>{LINE_WORD[line.kind] ?? line.label}</T>
                 </span>
-                <span className="font-medium">{formatKES(line.amount)}</span>
+                <span className="font-medium">{formatMoney(line.amount, invoice.currency)}</span>
               </div>
             ))}
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">
                 <T>{"Invoice amount"}</T>
               </span>
-              <span className="font-medium">{formatKES(invoice.amountDue)}</span>
+              <span className="font-medium">
+                {formatMoney(invoice.amountDue, invoice.currency)}
+              </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">
                 <T>{"Amount received"}</T>
               </span>
               <span className="font-medium">
-                {formatKES(Math.min(invoice.amountDue, invoice.amountPaid ?? 0))}
+                {formatMoney(
+                  Math.min(invoice.amountDue, invoice.amountPaid ?? 0),
+                  invoice.currency,
+                )}
               </span>
             </div>
             <div className="flex items-center justify-between">

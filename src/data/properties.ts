@@ -10,6 +10,8 @@ export interface Property {
   location: string;
   country?: HomeCountryCode;
   price: number;
+  /** Missing = KES. */
+  currency?: string;
   description: string;
   images: string[];
   amenities: string[];

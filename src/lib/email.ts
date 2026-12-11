@@ -1,11 +1,12 @@
 import { isIP } from "node:net";
 import nodemailer from "nodemailer";
 import { BRAND, getAppUrl } from "@/lib/brand";
+import { formatMoney } from "@/lib/currency";
 import { type Language, languageOfTranslator, localeFor, translatorFor } from "@/lib/i18n";
 import { plainText, type Translate } from "@/lib/i18n/plain";
 import { maskEmail, maskEmailsInText } from "@/lib/mask-email";
 import { roleLabel as displayRole } from "@/lib/role-labels";
-import { formatKES, formatPeriod } from "./format";
+import { formatPeriod } from "./format";
 
 /** A translator for one email's recipient (English when not known). */
 export const emailT = translatorFor;
@@ -401,13 +402,15 @@ export interface NotificationLeadContentInput {
   period: string;
   amountDue?: number;
   amountPaid?: number;
+  /** Missing = KES. */
+  currency?: string;
 }
 
 export function createInvoicePaidContent(
   input: NotificationLeadContentInput,
   t: Translate = plainText,
 ): string {
-  const amount = formatKES(input.amountPaid ?? input.amountDue ?? 0);
+  const amount = formatMoney(input.amountPaid ?? input.amountDue ?? 0, input.currency);
   return `
     <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">${t("Hi there,")}</p>
     <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${t("We're confirming receipt of your payment of {amount} for {period}.", { amount: strong(amount), period: strong(escapeHtml(formatPeriod(input.period))) })}</p>
@@ -422,7 +425,7 @@ export function createInvoicePaidStaffContent(
   input: NotificationLeadContentInput,
   t: Translate = plainText,
 ): string {
-  const amount = formatKES(input.amountPaid ?? input.amountDue ?? 0);
+  const amount = formatMoney(input.amountPaid ?? input.amountDue ?? 0, input.currency);
   return `
     <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">${t("Hi there,")}</p>
     <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${t("A payment of {amount} was recorded for invoice {number} for {period}.", { amount: strong(amount), number: strong(escapeHtml(input.invoiceNumber ?? "")), period: strong(escapeHtml(formatPeriod(input.period))) })}</p>
@@ -436,7 +439,7 @@ export function createOverdueContent(
   input: NotificationLeadContentInput,
   t: Translate = plainText,
 ): string {
-  const amount = formatKES(input.amountDue ?? 0);
+  const amount = formatMoney(input.amountDue ?? 0, input.currency);
   return `
     <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">${t("Hi there,")}</p>
     <p style="margin: 0 0 24px; font-size: 15px; color: ${TEXT_SECONDARY}; line-height: 1.6;">${t("Your invoice {number} for {period} ({amount}) is now overdue.", { number: strong(escapeHtml(input.invoiceNumber ?? "")), period: strong(escapeHtml(formatPeriod(input.period))), amount })}</p>
@@ -451,6 +454,8 @@ export interface LeaseExpiryContentInput {
   daysUntil: number;
   endDate?: Date;
   rentAmount?: number;
+  /** Missing = KES. */
+  currency?: string;
 }
 
 export function createLeaseExpiryContent(
@@ -467,7 +472,7 @@ export function createLeaseExpiryContent(
   const period = input.daysUntil === 1 ? t("1 day") : t("{n} days", { n: input.daysUntil });
   const rent =
     input.rentAmount != null
-      ? ` (${t("{amount}/month", { amount: formatKES(input.rentAmount) })})`
+      ? ` (${t("{amount}/month", { amount: formatMoney(input.rentAmount, input.currency) })})`
       : "";
   return `
     <p style="margin: 0 0 16px; font-size: 16px; color: ${TEXT_PRIMARY}; line-height: 1.6;">${t("Hi there,")}</p>

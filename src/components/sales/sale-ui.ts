@@ -1,3 +1,5 @@
+import { roundFor } from "@/lib/currency";
+
 /** Shared bits for the homes-for-sale screens (owner, broker, system admin). */
 
 export const SALE_STATUS_LABEL: Record<string, string> = {
@@ -57,10 +59,10 @@ export function bpsLabel(bps: number): string {
   return `${Number(value.toFixed(2))}%`;
 }
 
-/** Commission in whole KES (mirrors the server's rounding). */
-export function commissionFor(price: number, bps: number): number {
+/** Commission in the listing's currency (mirrors the server's rounding). */
+export function commissionFor(price: number, bps: number, currency?: string): number {
   if (!Number.isFinite(price) || !Number.isFinite(bps) || price <= 0 || bps <= 0) return 0;
-  return Math.round((price * bps) / 10000);
+  return roundFor(currency, (price * bps) / 10000);
 }
 
 /** JSON request that throws the server's message on failure. */

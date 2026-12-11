@@ -25,7 +25,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useLeases } from "@/hooks/use-leases";
 import { useProperties } from "@/hooks/use-properties";
 import { useTenants } from "@/hooks/use-tenants";
-import { formatKES, formatPeriod } from "@/lib/format";
+import { formatMoney, inCurrency } from "@/lib/currency";
+import { formatPeriod } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { computeDueDate, currentPeriod, PERIOD_REGEX, periodRange } from "@/lib/invoicing";
 import type { InvoiceInput, InvoiceUpdate } from "@/lib/schemas";
@@ -136,12 +137,20 @@ export const InvoiceFormDialog = ({
   const tenantNames = new Map(tenants.map((t) => [t._id, t.name]));
   const propertyTitles = new Map(properties.map((p) => [p._id, p.title]));
 
+  // The bill's currency: the lease's, else the property's (server decides the same way).
+  const formLease = leases.find((l) => l._id === form.leaseId);
+  const formCurrency = editing
+    ? invoice?.currency
+    : form.mode === "manual"
+      ? properties.find((p) => p._id === form.propertyId)?.currency
+      : formLease?.currency;
+
   const leaseLabel = (leaseId: string): string => {
     const lease = leases.find((l) => l._id === leaseId);
     if (!lease) return leaseId;
     const tenant = tenantNames.get(lease.tenantId) ?? lease.tenantId;
     const property = propertyTitles.get(lease.propertyId) ?? lease.propertyId;
-    return `${tenant} · ${property} · ${formatKES(lease.rentAmount)}`;
+    return `${tenant} · ${property} · ${formatMoney(lease.rentAmount, lease.currency)}`;
   };
 
   const setPeriod = (period: string) =>
@@ -391,7 +400,7 @@ export const InvoiceFormDialog = ({
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="invoice-amount">
-                  <T>{"Amount due (KES)"}</T>
+                  {inCurrency(t("Amount due (KES)"), formCurrency)}
                 </Label>
                 <Input
                   id="invoice-amount"
@@ -407,7 +416,7 @@ export const InvoiceFormDialog = ({
               {isManual && (
                 <div className="space-y-2">
                   <Label htmlFor="invoice-service-charge">
-                    <T>{"Service charge (KES)"}</T>
+                    {inCurrency(t("Service charge (KES)"), formCurrency)}
                   </Label>
                   <Input
                     id="invoice-service-charge"
@@ -427,8 +436,9 @@ export const InvoiceFormDialog = ({
 
           {showSplit && serviceNumber >= 0 && serviceNumber <= amountNumber && (
             <p className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-              <T>{"Rent"}</T> {formatKES(amountNumber - serviceNumber)} <T>{"+ service charge"}</T>{" "}
-              {formatKES(serviceNumber)} = {formatKES(amountNumber)}
+              <T>{"Rent"}</T> {formatMoney(amountNumber - serviceNumber, formCurrency)}{" "}
+              <T>{"+ service charge"}</T> {formatMoney(serviceNumber, formCurrency)} ={" "}
+              {formatMoney(amountNumber, formCurrency)}
             </p>
           )}
 

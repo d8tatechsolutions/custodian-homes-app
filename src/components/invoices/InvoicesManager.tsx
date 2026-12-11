@@ -28,9 +28,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { DashNavItem } from "@/config/dashboardNav";
-import { useAmounts } from "@/hooks/use-amounts";
+import { moneyFigure, periodCollected, useAmounts } from "@/hooks/use-amounts";
 import { useInvoiceMutations, useStaffInvoices } from "@/hooks/use-invoices";
-import { formatKES, formatPeriod } from "@/lib/format";
+import { formatPeriod } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { currentPeriod, invoiceStatusLabel, isOpenInvoiceStatus } from "@/lib/invoicing";
 import { isUserFacingError } from "@/lib/public-error";
@@ -136,7 +136,6 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
 
   const billed = amounts.rentBilled;
   const collected = amounts.rentCollected;
-  const outstanding = amounts.rentOutstanding;
   const openCount = amounts.openInvoiceCount;
   const collectionRate = billed > 0 ? Math.round((collected / billed) * 100) : 0;
   const byPeriod = amounts.byPeriod;
@@ -387,19 +386,19 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 md:grid-cols-3 md:[&>*:last-child:nth-child(odd)]:col-span-1">
         <StatCard
           label="Potential Monthly Rent"
-          value={statsLoading ? "…" : formatKES(amounts.potentialMonthlyRent)}
+          value={statsLoading ? "…" : moneyFigure(amounts, "potentialMonthlyRent")}
           hint="Rent if all rentable units were occupied"
           icon={Banknote}
         />
         <StatCard
           label="Occupied Monthly Rent"
-          value={statsLoading ? "…" : formatKES(amounts.occupiedMonthlyRent)}
+          value={statsLoading ? "…" : moneyFigure(amounts, "occupiedMonthlyRent")}
           hint={`${amounts.occupiedUnitCount} occupied units · current rent settings`}
           icon={Banknote}
         />
         <StatCard
           label="Contracted Rent"
-          value={statsLoading ? "…" : formatKES(amounts.contractedRent)}
+          value={statsLoading ? "…" : moneyFigure(amounts, "contractedRent")}
           hint={`${formatPeriod(period)} · active leases, prorated`}
           icon={Receipt}
         />
@@ -408,19 +407,19 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
       <div className="mt-4 grid gap-4 md:grid-cols-3">
         <StatCard
           label="Billed"
-          value={statsLoading ? "…" : formatKES(billed)}
+          value={statsLoading ? "…" : moneyFigure(amounts, "rentBilled")}
           hint={`${amounts.invoiceCount} invoices for ${formatPeriod(period)}`}
           icon={Banknote}
         />
         <StatCard
           label="Collected"
-          value={statsLoading ? "…" : formatKES(collected)}
+          value={statsLoading ? "…" : moneyFigure(amounts, "rentCollected")}
           hint={`${collectionRate}% of billed`}
           icon={CheckCircle2}
         />
         <StatCard
           label="Outstanding"
-          value={statsLoading ? "…" : formatKES(outstanding)}
+          value={statsLoading ? "…" : moneyFigure(amounts, "rentOutstanding")}
           hint={`${openCount} open`}
           icon={Clock}
         />
@@ -530,7 +529,7 @@ export const InvoicesManager = (props: InvoicesManagerProps) => {
                     <T>{"% of billed ·"}</T> {row.open} <T>{"open"}</T>
                   </p>
                 </div>
-                <p className="font-medium">{formatKES(row.collected)}</p>
+                <p className="font-medium">{periodCollected(row, amounts.currency)}</p>
               </button>
             ))}
           </div>

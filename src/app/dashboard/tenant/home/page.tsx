@@ -18,8 +18,9 @@ import {
 import { tenantNav } from "@/config/dashboardNav";
 import { useMyTenancy } from "@/hooks/use-my-tenancy";
 import { useUnits } from "@/hooks/use-units";
+import { formatMoney } from "@/lib/currency";
 import { blockLabel } from "@/lib/floor-names";
-import { formatKES } from "@/lib/format";
+
 import { useT } from "@/lib/i18n/client";
 
 const TenantHomePage = () => {
@@ -119,7 +120,7 @@ const TenantHomePage = () => {
                 <Wallet className="h-4 w-4" /> <T>{"Monthly rent"}</T>
               </dt>
               <dd className="mt-1 font-display text-lg font-semibold">
-                {unit.rent != null ? formatKES(unit.rent) : "—"}
+                {unit.rent != null ? formatMoney(unit.rent, unit.currency) : "—"}
               </dd>
             </div>
             <div className="rounded-xl border border-border p-4">

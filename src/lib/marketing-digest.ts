@@ -1,7 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { BRAND, getAppUrl } from "@/lib/brand";
+import { formatMoney } from "@/lib/currency";
 import { EMAIL_STYLE, escapeHtml, isEmailConfigured, sendMarketingEmail } from "@/lib/email";
-import { formatKES } from "@/lib/format";
+
 import { translatorFor as emailT, isLanguage, type Language } from "@/lib/i18n";
 import { plainText, type Translate } from "@/lib/i18n/plain";
 import { getJwtSecret } from "@/lib/jwt";
@@ -63,6 +64,7 @@ interface DigestHome {
   title: string;
   location: string;
   price: number;
+  currency?: string;
 }
 
 function digestContent(
@@ -76,7 +78,7 @@ function digestContent(
         h.total > 0
           ? ` · ${t("{vacant} of {total} units vacant", { vacant: h.vacant, total: h.total })}`
           : "";
-      const from = t("from {price}/month", { price: escapeHtml(formatKES(h.price)) });
+      const from = t("from {price}/month", { price: escapeHtml(formatMoney(h.price, h.currency)) });
       return `<div style="${EMAIL_STYLE.card}"><a href="${base}/properties/${String(h._id)}" style="${EMAIL_STYLE.link}">${escapeHtml(h.title)}</a><p style="${EMAIL_STYLE.muted}">${escapeHtml(h.location)} · ${from}${units}</p></div>`;
     })
     .join("");
@@ -106,7 +108,7 @@ export async function runWeeklyDigest(now = new Date()) {
     status: "available",
     createdAt: { $gte: new Date(now.getTime() - 7 * DAY_MS) },
   })
-    .select("title location price")
+    .select("title location price currency")
     .sort({ createdAt: -1 })
     .limit(10)
     .lean<DigestHome[]>();

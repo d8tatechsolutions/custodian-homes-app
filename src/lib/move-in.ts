@@ -2,6 +2,8 @@ import { becomeTenant } from "@/lib/account-role";
 import { allocateUnit } from "@/lib/allocation";
 import { buildRentLookup, resolveUnitRent } from "@/lib/amounts";
 import { billingFieldsFromAccount, resolveBillingAccountForLease } from "@/lib/billing-accounts";
+import { billingCurrency } from "@/lib/billing-currency";
+import { inCurrency } from "@/lib/currency";
 import { buildInvoiceForLease } from "@/lib/invoice-generation";
 import { nextInvoiceNumber } from "@/lib/invoice-numbering";
 import { currentPeriod } from "@/lib/invoicing";
@@ -118,6 +120,8 @@ export async function startMoveIn(input: {
   const months = await depositMonthsFor(application.unitId, property);
   const depositAmount = MONEY(rent * months);
   const period = currentPeriod(now);
+  // Rent and deposit are in the property's currency (client decision 2026-12-11).
+  const currency = await billingCurrency({ propertyId: application.propertyId });
   const draft = buildInvoiceForLease(
     {
       tenantId: input.tenantId,
@@ -125,6 +129,7 @@ export async function startMoveIn(input: {
       ownerId: application.ownerId,
       unitId: application.unitId,
       rentAmount: rent,
+      currency,
       frequency: "monthly",
       startDate: now,
     },
@@ -182,6 +187,7 @@ export async function startMoveIn(input: {
     applicationId: String(application._id),
     invoiceId: String(created._id),
     amount: depositAmount,
+    currency,
     status: "billed",
   }).catch((error: unknown) => {
     if (!isDuplicate(error)) throw error;
@@ -198,12 +204,15 @@ export async function startMoveIn(input: {
   await notifyUser(application.applicantUserId, {
     type: "application:moving-in",
     title: "Application approved",
-    body: `Your application was approved. Pay KES ${amount} (deposit and first month) by ${until} to move in; the home is held for you until then.`,
+    body: `Your application was approved. Pay ${currency} ${amount} (deposit and first month) by ${until} to move in; the home is held for you until then.`,
     localize: (t) => ({
       title: t("Application approved"),
-      body: t(
-        "Your application was approved. Pay KES {amount} (deposit and first month) by {date} to move in; the home is held for you until then.",
-        { amount, date: until },
+      body: inCurrency(
+        t(
+          "Your application was approved. Pay KES {amount} (deposit and first month) by {date} to move in; the home is held for you until then.",
+          { amount, date: until },
+        ),
+        currency,
       ),
     }),
     data: { eventId: `${String(application._id)}:move-in` },

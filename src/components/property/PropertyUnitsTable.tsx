@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { TitleCell } from "@/components/common/TitleCell";
 import { T } from "@/components/i18n/T";
+import { useScopeCurrency } from "@/components/money/currency-scope";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,6 +41,7 @@ import type { PropertyBlock } from "@/hooks/use-properties";
 import { useTenantMutations } from "@/hooks/use-tenants";
 import { type Unit, type UnitStatus, useUnitMutations, useUnits } from "@/hooks/use-units";
 import { unitKindLabel } from "@/lib/building";
+import { formatMoney } from "@/lib/currency";
 import {
   DEFAULT_PROPERTY_PURPOSE,
   type PropertyPurpose,
@@ -48,7 +50,7 @@ import {
   UNIT_PURPOSES,
 } from "@/lib/domain-enums";
 import { floorName } from "@/lib/floor-names";
-import { formatKES } from "@/lib/format";
+
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 import { effectivePurpose, effectiveRent } from "@/lib/schemas/structure";
@@ -106,6 +108,7 @@ export function PropertyUnitsTable({
   canManage = true,
   onChanged,
 }: Props) {
+  const currency = useScopeCurrency();
   const t = useT();
   const { units, loading, error, refetch } = useUnits({ propertyId }, { fetchAll: true });
   const { updateUnit, deleteUnit, pending } = useUnitMutations();
@@ -333,7 +336,7 @@ export function PropertyUnitsTable({
                                 { label: "Status", value: statusLabel(unit.status) },
                                 { label: "Bedrooms", value: seat(unit.beds) },
                                 { label: "Bathrooms", value: seat(unit.baths) },
-                                { label: "Rent", value: formatKES(effectiveFor(unit)) },
+                                { label: "Rent", value: formatMoney(effectiveFor(unit), currency) },
                               ],
                             }}
                           >
@@ -374,7 +377,7 @@ export function PropertyUnitsTable({
                           {seat(unit.baths)}
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
-                          {formatKES(effectiveFor(unit))}
+                          {formatMoney(effectiveFor(unit), currency)}
                         </TableCell>
                         {canManage && (
                           <TableCell className="text-right">

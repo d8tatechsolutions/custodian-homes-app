@@ -239,6 +239,14 @@ re-implement them.
   with `rentForPeriod` (`lib/rent-period`) and per cycle (`lib/billing-cycle`). Extra
   invoice lines (late fee, water) are in `amountDue`; `broughtForward` is shown only.
   PDFs: `lib/invoice-documents`; emails: `lib/document-emails` (queue, claimed once).
+- Currencies (client decisions 2026-12-11; `lib/currency`): amounts are major units, and a
+  missing `currency` is KES (`currencyOf`). Print with `formatMoney(amount, currency)`; wrap a
+  translated text that says KES in `inCurrency`. Never add amounts in different currencies:
+  use `sumByCurrency` / `formatTotals`. A new bill takes `billingCurrency`
+  (`lib/billing-currency`); rates come from `getRates` (`lib/fx-rates`), and a null rate means
+  don't convert. Charging in another currency goes through `lib/payments/checkout-fx`, whose
+  rate is frozen on the payment. Switching a property is `changePropertyCurrency` (one
+  transaction). `PriceHint` shows a visitor's own currency and is display only.
 - Every daily job is a step in `lib/cron/steps.ts`: idempotent, claimed in the database
   before acting, and time-budgeted when it can be large.
 - Two-step sign-in (`lib/two-factor`, `lib/totp`): `User.twoFactor` is `select: false`;

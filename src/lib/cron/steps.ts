@@ -5,7 +5,7 @@ import type { CronStep } from "@/lib/cron/daily";
 import { runInstalmentReminders } from "@/lib/developments";
 import { runQueuedInvoiceEmails } from "@/lib/document-emails";
 import { isBrokerBidsEnabled, isTasksV2Enabled } from "@/lib/feature-flags";
-import { refreshUsdKesRate } from "@/lib/fx";
+import { refreshRates } from "@/lib/fx-rates";
 import { runInvoiceReminders } from "@/lib/invoice-reminders";
 import { runAutomaticInvoices } from "@/lib/invoice-run";
 import { applyLateFees } from "@/lib/late-fees";
@@ -18,6 +18,7 @@ import { notifyOverdueInvoices } from "@/lib/notifications";
 import { indexPublishedPhotos } from "@/lib/property-publish";
 import { applyDueRentChanges } from "@/lib/rent-changes";
 import { expireSaleRequests } from "@/lib/sale-requests";
+import { allowSeveralTeamPlaces } from "@/lib/team-index";
 import { runTenantRetention } from "@/lib/tenant-retention";
 import { runVisitReminders } from "@/lib/visit-service";
 import { BrokerListing } from "@/models/BrokerListing";
@@ -97,11 +98,18 @@ export function dailySteps(): CronStep[] {
       run: async (now) => runVisitReminders(now),
     },
     {
+      // Older deployments may bring back the one-team-per-person index; agents
+      // on several teams need it gone (lib/team-index). Cheap and idempotent.
+      name: "team-index",
+      run: async () => ({ repaired: await allowSeveralTeamPlaces({ force: true }) }),
+    },
+    {
       name: "fx-refresh",
       run: async (now) => {
-        const quote = await refreshUsdKesRate(now);
-        if (!quote) throw new Error("Exchange-rate provider unavailable; last known rate kept");
-        return { rate: quote.rate, effectiveDate: quote.effectiveDate };
+        // Every currency (lib/fx-rates); also keeps the USD/KES rows current.
+        const quote = await refreshRates(now);
+        if (!quote) throw new Error("Exchange-rate provider unavailable; last known rates kept");
+        return { source: quote.source, publishedAt: quote.publishedAt, flagged: quote.flagged };
       },
     },
     {

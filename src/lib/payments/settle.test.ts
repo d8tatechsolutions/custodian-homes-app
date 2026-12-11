@@ -260,3 +260,62 @@ describe("applyProviderPayment (decision PAY-1, 2026-12-03)", () => {
     warn.mockRestore();
   });
 });
+
+describe("paying in another currency (client decision 2026-12-11)", () => {
+  // A USD 200 bill paid by M-Pesa: KES 25,800 charged at 129, frozen.
+  const fx = {
+    invoiceCurrency: "USD",
+    invoiceAmount: 200,
+    rate: 129,
+    marketRate: 128.9,
+    source: "openexchangerates",
+    publishedAt: "2026-12-11T09:00:00.000Z",
+  };
+  const usdInvoice = (over: Record<string, unknown> = {}) =>
+    invoice({ currency: "USD", amountDue: 200, ...over });
+  const mpesa = { ...input, provider: "mpesa" as const, channel: "mpesa", amountMinor: 2_580_000 };
+
+  it("the charge as quoted pays the bill in its own currency, with the rate frozen", async () => {
+    paymentStub.findOne.mockReturnValue(
+      buildQuery(paymentDoc({ provider: "mpesa", amountMinor: 2_580_000, fx })),
+    );
+    invoiceStub.findById.mockReturnValue(buildQuery(usdInvoice()));
+    invoiceStub.findOneAndUpdate.mockReturnValue(
+      buildQuery(usdInvoice({ status: "paid", amountPaid: 200 })),
+    );
+
+    expect((await applyProviderPayment(mpesa)).outcome).toBe("settled");
+    expect(ledger.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: 200,
+        currency: "USD",
+        fx: expect.objectContaining({ paidCurrency: "KES", paidAmount: 25_800, rate: 129 }),
+      }),
+    );
+  });
+
+  it("a different amount converts back at the frozen rate and is flagged", async () => {
+    paymentStub.findOne.mockReturnValue(
+      buildQuery(paymentDoc({ provider: "mpesa", amountMinor: 2_580_000, fx })),
+    );
+    invoiceStub.findById.mockReturnValue(buildQuery(usdInvoice()));
+    invoiceStub.findOneAndUpdate.mockReturnValue(buildQuery(usdInvoice({ amountPaid: 100 })));
+
+    const outcome = await applyProviderPayment({ ...mpesa, amountMinor: 1_290_000 });
+    expect(outcome.outcome).toBe("amount-mismatch");
+    expect(ledger.create).toHaveBeenCalledWith(expect.objectContaining({ amount: 100 }));
+  });
+
+  it("money in a currency other than the one charged is never applied automatically", async () => {
+    paymentStub.findOne.mockReturnValue(buildQuery(paymentDoc({ currency: "USD" })));
+    invoiceStub.findById.mockReturnValue(buildQuery(usdInvoice()));
+
+    const outcome = await applyProviderPayment({ ...input, amountMinor: 20_000, currency: "KES" });
+    expect(outcome.outcome).toBe("amount-mismatch");
+    expect(ledger.create).not.toHaveBeenCalled();
+    expect(paymentStub.updateOne).toHaveBeenCalledWith(
+      { _id: PAYMENT_ID },
+      expect.objectContaining({ $push: { notes: expect.stringContaining("Currency mismatch") } }),
+    );
+  });
+});

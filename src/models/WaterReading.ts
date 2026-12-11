@@ -1,4 +1,5 @@
 import mongoose, { model, Schema } from "mongoose";
+import { CURRENCY_CODES } from "@/lib/currency";
 
 /**
  * A unit's water meter reading for a month (client decision INV-7): entered
@@ -16,6 +17,7 @@ export interface IWaterReading {
   units: number;
   rate: number;
   amount: number;
+  currency?: string;
   status: "recorded" | "billed";
   invoiceId: string;
   photo?: string;
@@ -35,6 +37,8 @@ const waterReadingSchema = new Schema<IWaterReading>(
     units: { type: Number, required: true, min: 0 },
     rate: { type: Number, required: true, min: 0 },
     amount: { type: Number, required: true, min: 0 },
+    /** The property's currency when it was read; missing = KES. */
+    currency: { type: String, enum: [...CURRENCY_CODES], default: "KES" },
     status: { type: String, enum: ["recorded", "billed"], default: "recorded" },
     invoiceId: { type: String, default: "" },
     photo: { type: String, default: "" },

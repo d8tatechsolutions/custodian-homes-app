@@ -17,7 +17,7 @@ const unitFavouriteToggleInput = z.object({
 
 const UNIT_SAFE_FIELDS =
   "propertyId name blockName floorLabel floorLevel status rent beds baths area purpose";
-const PROPERTY_SAFE_FIELDS = "title location price images";
+const PROPERTY_SAFE_FIELDS = "title location price currency images";
 
 export async function GET(request: NextRequest) {
   const authError = await requireAuth(request);

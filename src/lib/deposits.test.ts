@@ -6,6 +6,7 @@ const ledger = vi.hoisted(() => ({ outstandingFor: vi.fn(), payOpenInvoicesFrom:
 
 vi.mock("@/lib/mongoose", () => ({ connectToDatabase: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("@/lib/notifications", () => ({ notifyUser: vi.fn().mockResolvedValue(true) }));
+vi.mock("@/lib/billing-currency", () => ({ billingCurrency: vi.fn().mockResolvedValue("KES") }));
 vi.mock("@/lib/invoice-payments", () => ledger);
 vi.mock("@/models/Tenant", () => ({ Tenant: getModelStubs().tenant }));
 vi.mock("@/models/User", () => ({ User: getModelStubs().user }));

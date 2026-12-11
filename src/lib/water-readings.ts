@@ -1,3 +1,4 @@
+import { currencyFilter, currencyOf } from "@/lib/currency";
 import { currentPeriod, OPEN_INVOICE_STATUSES, PERIOD_REGEX } from "@/lib/invoicing";
 import { connectToDatabase } from "@/lib/mongoose";
 import { billingFor } from "@/lib/property-billing";
@@ -38,6 +39,7 @@ interface ReadingRow {
   tenantId: string;
   period: string;
   units: number;
+  currency?: string;
   amount: number;
   status: string;
 }
@@ -67,8 +69,8 @@ export async function recordReading(input: {
   } | null;
   if (!unit) throw new WaterReadingError("Unit not found", 404);
   const property = (await Property.findById(unit.propertyId)
-    .select("_id ownerId billing")
-    .lean()) as { _id: unknown; ownerId: string; billing?: unknown } | null;
+    .select("_id ownerId billing currency")
+    .lean()) as { _id: unknown; ownerId: string; billing?: unknown; currency?: string } | null;
   if (!property) throw new WaterReadingError("Property not found", 404);
   const rate = billingFor(property as never).waterRate;
   if (!(rate > 0)) {
@@ -95,7 +97,7 @@ export async function recordReading(input: {
   if (input.currentReading < previous) {
     throw new WaterReadingError("The reading is lower than the previous one", 400);
   }
-  const { units, amount } = waterCharge(previous, input.currentReading, rate);
+  const { units, amount } = waterCharge(previous, input.currentReading, rate, property.currency);
   // Who pays: the tenant on the unit’s active lease (the lease is the record
   // of occupancy). A vacant unit’s water is recorded but never billed.
   const lease = (await Lease.findOne({ unitId: input.unitId, status: "active" })
@@ -115,6 +117,7 @@ export async function recordReading(input: {
       units,
       rate,
       amount,
+      currency: currencyOf(property.currency),
       photo: input.photo ?? "",
       enteredByUserId: input.actorUserId,
     })) as unknown as ReadingRow;
@@ -132,13 +135,21 @@ export async function recordReading(input: {
       unitId: input.unitId,
       tenantId: created.tenantId,
       period: { $gte: input.period },
+      // Only a bill in the same currency can take the charge.
+      ...currencyFilter(currencyOf(property.currency)),
       status: { $in: [...OPEN_INVOICE_STATUSES] },
       kind: { $in: ["rent", null] },
       deletedAt: null,
     })
       .sort({ period: 1 })
-      .select("_id unitId tenantId period")
-      .lean()) as { _id: unknown; unitId: string; tenantId: string; period: string } | null;
+      .select("_id unitId tenantId period currency")
+      .lean()) as {
+      _id: unknown;
+      unitId: string;
+      tenantId: string;
+      period: string;
+      currency?: string;
+    } | null;
     if (invoice) await attachWaterReadings(invoice);
   }
   return { id: String(created._id), units, amount, rate };
@@ -154,6 +165,7 @@ export async function attachWaterReadings(invoice: {
   unitId?: string;
   tenantId: string;
   period: string;
+  currency?: string;
 }): Promise<number> {
   if (!invoice.unitId) return 0;
   const waiting = (await WaterReading.find({
@@ -162,13 +174,14 @@ export async function attachWaterReadings(invoice: {
     status: "recorded",
     period: { $lte: invoice.period },
   })
-    .select("_id unitId tenantId period units amount status")
+    .select("_id unitId tenantId period units amount currency status")
     .sort({ period: 1 })
     .limit(12)
     .lean()) as ReadingRow[];
   let added = 0;
   for (const reading of waiting) {
     if (!(reading.amount > 0)) continue;
+    if (currencyOf(reading.currency) !== currencyOf(invoice.currency)) continue;
     const claimed = await WaterReading.updateOne(
       { _id: reading._id, status: "recorded" },
       { $set: { status: "billed", invoiceId: String(invoice._id) } },

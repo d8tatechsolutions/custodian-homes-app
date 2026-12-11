@@ -5969,4 +5969,65 @@ export const SW: Readonly<Record<string, string>> = {
   "United Kingdom": "Uingereza",
   "United States": "Marekani",
   "Choose a country from the list": "Chagua nchi kutoka kwenye orodha",
+  // Paying a bill in another currency (2026-12-11).
+  "You will pay {charge} for {owed}.": "Utalipa {charge}, sawa na {owed}.",
+  "Rate: 1 {from} = {rate} {to}, as of {time}. It stays fixed on your receipt.":
+    "Kiwango: 1 {from} = {rate} {to}, kufikia {time}. Kinabaki vilevile kwenye risiti yako.",
+  "This bill is in {from}. Online card payments are charged in {to}.":
+    "Bili hii iko kwa {from}. Malipo ya kadi mtandaoni yanatozwa kwa {to}.",
+  "Pay {amount}": "Lipa {amount}",
+  // Currencies (2026-12-11).
+  "This property now bills in {currency}.": "Nyumba hii sasa inatoza kwa {currency}.",
+  "Could not change the currency": "Imeshindwa kubadilisha sarafu",
+  Country: "Nchi",
+  "Change the billing currency": "Badilisha sarafu ya malipo",
+  "Rents, service fees, the late-fee cap, the water rate and running leases are converted at today's rate and apply from the next invoice. Past invoices, payments and deposits keep their currency.":
+    "Kodi, ada za huduma, kikomo cha faini ya kuchelewa, bei ya maji na mikataba inayoendelea vitabadilishwa kwa kiwango cha leo na kuanza kutumika kwenye ankara ijayo. Ankara, malipo na amana za awali zinabaki kwa sarafu yake.",
+  "Now: {currency}": "Sasa: {currency}",
+  "New currency": "Sarafu mpya",
+  "Choose a currency": "Chagua sarafu",
+  "This property can only bill in {currency}.": "Nyumba hii inaweza kutoza kwa {currency} pekee.",
+  "Getting today's rate…": "Inapata kiwango cha leo…",
+  "1 {from} = {rate} {to}": "1 {from} = {rate} {to}",
+  "Rate of {time}. If it moves more than 1% before you confirm, you will see the new one.":
+    "Kiwango cha {time}. Kikibadilika zaidi ya 1% kabla hujathibitisha, utaona kipya.",
+  "Convert and switch": "Badilisha sarafu",
+  "Billing currency": "Sarafu ya malipo",
+  "Rents, invoices and payments for this property are in this currency.":
+    "Kodi, ankara na malipo ya nyumba hii ni kwa sarafu hii.",
+  "Some amounts are in another currency and no rate was available, so they are shown as recorded.":
+    "Baadhi ya kiasi ni kwa sarafu nyingine na hakukuwa na kiwango cha ubadilishaji, hivyo vinaonyeshwa kama vilivyorekodiwa.",
+  "Paid in {currency}": "Imelipwa kwa {currency}",
+  "{amount} at 1 {from} = {rate} {to}": "{amount} kwa 1 {from} = {rate} {to}",
+  "Kenyan shilling": "Shilingi ya Kenya",
+  "US dollar": "Dola ya Marekani",
+  "Ugandan shilling": "Shilingi ya Uganda",
+  "Tanzanian shilling": "Shilingi ya Tanzania",
+  "Rwandan franc": "Faranga ya Rwanda",
+  "Burundian franc": "Faranga ya Burundi",
+  "South Sudanese pound": "Pauni ya Sudan Kusini",
+  "Ethiopian birr": "Birr ya Ethiopia",
+  "Nigerian naira": "Naira ya Nigeria",
+  "South African rand": "Randi ya Afrika Kusini",
+  "British pound": "Pauni ya Uingereza",
+  "Somali shilling": "Shilingi ya Somalia",
+  Euro: "Yuro",
+  "Show prices in": "Onyesha bei kwa",
+  "Prices as listed": "Bei kama zilivyowekwa",
+  "Only the owner or the property manager can change the currency":
+    "Mmiliki au meneja wa nyumba pekee ndiye anayeweza kubadilisha sarafu",
+  "Price it in the country's currency or USD.": "Weka bei kwa sarafu ya nchi au USD.",
+  "A property can bill in its country's currency or USD.":
+    "Nyumba inaweza kutoza kwa sarafu ya nchi yake au USD.",
+  "This property can bill in its country's currency or USD.":
+    "Nyumba hii inaweza kutoza kwa sarafu ya nchi yake au USD.",
+  "The property already bills in this currency.": "Nyumba hii tayari inatoza kwa sarafu hii.",
+  "Exchange rates are not available right now. Try again later.":
+    "Viwango vya kubadilisha fedha havipatikani kwa sasa. Jaribu tena baadaye.",
+  "Exchange rates are not available right now. Try again later or pay another way.":
+    "Viwango vya kubadilisha fedha havipatikani kwa sasa. Jaribu tena baadaye au lipa kwa njia nyingine.",
+  "The exchange rate has changed since you looked. Check the new rate and confirm again.":
+    "Kiwango cha ubadilishaji kimebadilika tangu ulipoangalia. Angalia kipya na uthibitishe tena.",
+  "The exchange rate has changed since you looked. Check the new amount and pay again.":
+    "Kiwango cha ubadilishaji kimebadilika tangu ulipoangalia. Angalia kiasi kipya na ulipe tena.",
 };

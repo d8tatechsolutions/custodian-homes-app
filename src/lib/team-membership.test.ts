@@ -11,6 +11,11 @@ vi.mock("@/models/ManagementAssignment", () => ({
   ManagementAssignment: getModelStubs().managementAssignment,
 }));
 vi.mock("@/models/TeamMembership", () => ({ TeamMembership: getModelStubs().teamMembership }));
+const indexRepair = vi.hoisted(() => vi.fn().mockResolvedValue(true));
+vi.mock("@/lib/team-index", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/team-index")>()),
+  allowSeveralTeamPlaces: indexRepair,
+}));
 
 import { notifyUser } from "@/lib/notifications";
 import {
@@ -219,6 +224,35 @@ describe("answering a request", () => {
     expect(user.updateOne).toHaveBeenCalledWith(
       { _id: MEMBER },
       { $set: expect.objectContaining({ privileges: ["view_tenants", "manage_tenants"] }) },
+    );
+  });
+
+  it("repairs the old one-team index once and joins (old and new deployments side by side)", async () => {
+    user.findById.mockReturnValue(
+      buildQuery({ name: "Ann", role: "caretaker", staffTitle: "agent", privileges: [] }),
+    );
+    teamMembership.findOne
+      .mockReturnValueOnce(buildQuery(pendingRow()))
+      .mockReturnValueOnce(buildQuery({ _id: "place-1" }));
+    teamMembership.find.mockReturnValue(
+      buildQuery([{ ownerId: OTHER_OWNER, memberUserId: MEMBER, privileges: [] }]),
+    );
+    teamMembership.updateOne
+      .mockResolvedValueOnce({ modifiedCount: 1 }) // keep current switches
+      .mockRejectedValueOnce({ code: 11000, keyPattern: { memberUserId: 1 } })
+      .mockResolvedValue({ modifiedCount: 1 });
+    indexRepair.mockClear();
+
+    await acceptTeamRequest(String(REQUEST), MEMBER);
+
+    expect(indexRepair).toHaveBeenCalledWith({ force: true });
+    expect(teamMembership.updateOne).toHaveBeenCalledWith(
+      { _id: REQUEST, status: "pending" },
+      { $set: expect.objectContaining({ status: "active" }) },
+    );
+    expect(notifyUser).toHaveBeenCalledWith(
+      OWNER,
+      expect.objectContaining({ title: "Team request accepted" }),
     );
   });
 

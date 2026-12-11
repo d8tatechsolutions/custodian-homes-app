@@ -1,4 +1,5 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
+import { CURRENCY_CODES } from "@/lib/currency";
 
 /**
  * One payment against one invoice (client decision PAY-4, 2026-12-03): every
@@ -25,6 +26,8 @@ const invoicePaymentSchema = new Schema(
     tenantId: { type: String, required: true },
     propertyId: { type: String, required: true },
     ownerId: { type: String, required: true },
+    /** The invoice's currency; the amount is in it (client decision 2026-12-11). */
+    currency: { type: String, enum: [...CURRENCY_CODES], default: "KES" },
     amount: { type: Number, required: true, min: 0.01 },
     method: { type: String, required: true },
     reference: { type: String, default: "", trim: true, maxlength: 100 },
@@ -34,6 +37,25 @@ const invoicePaymentSchema = new Schema(
     status: { type: String, enum: [...INVOICE_PAYMENT_STATUSES], default: "recorded" },
     /** Receipt number: the invoice number and a running count, e.g. INV-0042-R2. */
     receiptNumber: { type: String, default: "" },
+    /**
+     * Paid in another currency (e.g. M-Pesa in KES for a USD invoice): what was
+     * paid and the rate frozen at that moment; `amount` is the invoice-currency
+     * value. Null when paid in the invoice's own currency.
+     */
+    fx: {
+      type: new Schema(
+        {
+          paidCurrency: { type: String, enum: [...CURRENCY_CODES], required: true },
+          paidAmount: { type: Number, required: true, min: 0 },
+          /** 1 invoice-currency unit = rate paid-currency units. */
+          rate: { type: Number, required: true, min: 0 },
+          source: { type: String, default: "" },
+          at: { type: Date, required: true },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
     recordedByUserId: { type: String, required: true },
     recordedByRole: { type: String, required: true },
     confirmedByUserId: { type: String, default: "" },
@@ -84,6 +106,8 @@ const tenantCreditSchema = new Schema(
       required: true,
     },
     /** + adds credit, − uses it. */
+    /** Credit is kept per currency and only used on invoices in the same currency. */
+    currency: { type: String, enum: [...CURRENCY_CODES], default: "KES" },
     amount: { type: Number, required: true },
     invoiceId: { type: String, default: "" },
     method: { type: String, default: "" },

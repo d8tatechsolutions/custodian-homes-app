@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { currencyOf } from "@/lib/currency";
 import { saleActor } from "@/lib/sale-access";
 import { brokerDisplayName } from "@/lib/sale-requests";
 import { SaleCommission } from "@/models/SaleCommission";
@@ -14,6 +15,7 @@ interface CommissionRow {
   finalPrice: number;
   rateBps: number;
   amount: number;
+  currency?: string;
   status: string;
   paidMarkedAt?: Date | null;
   paidNote?: string;
@@ -66,6 +68,7 @@ export async function GET(request: NextRequest) {
       finalPrice: r.finalPrice,
       rateBps: r.rateBps,
       amount: r.amount,
+      currency: currencyOf(r.currency),
       status: r.status,
       paidMarkedAt: r.paidMarkedAt ?? null,
       paidNote: r.paidNote ?? "",

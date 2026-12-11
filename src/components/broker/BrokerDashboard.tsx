@@ -29,7 +29,8 @@ import { brokerNav as nav } from "@/config/dashboardNav";
 import { useAuth } from "@/hooks/use-auth";
 import { useBrokerBids } from "@/hooks/use-broker-bids";
 import { useReleaseFlags } from "@/hooks/use-fx";
-import { formatDate, formatKES } from "@/lib/format";
+import { formatMoney, formatTotals, sumByCurrency } from "@/lib/currency";
+import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 
@@ -50,6 +51,7 @@ interface BrokerListingView {
   headline: string;
   askingRent: number;
   serviceCharge: number;
+  currency?: string;
   property: { title: string };
   unit: { unitNumber: string; beds: number };
   published: boolean;
@@ -85,6 +87,7 @@ interface ProspectView {
 }
 interface CommissionView {
   _id: string;
+  currency?: string;
   invoiceId: string;
   kind: string;
   grossMinor: number;
@@ -503,10 +506,10 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                             </span>
                           </TableCell>
                           <TableCell>
-                            {formatKES(l.askingRent)}
+                            {formatMoney(l.askingRent, l.currency)}
                             {l.serviceCharge > 0 && (
                               <span className="block text-xs text-muted-foreground">
-                                + {formatKES(l.serviceCharge)} <T>{"sc"}</T>
+                                + {formatMoney(l.serviceCharge, l.currency)} <T>{"sc"}</T>
                               </span>
                             )}
                           </TableCell>
@@ -639,10 +642,12 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                   <T>{"Pending / Eligible"}</T>
                 </p>
                 <p className="mt-1 text-xl font-semibold">
-                  {formatKES(
-                    commissions
-                      .filter((c) => c.status === "pending" || c.status === "eligible")
-                      .reduce((sum, c) => sum + (c.netMinor || 0), 0) / 100,
+                  {formatTotals(
+                    sumByCurrency(
+                      commissions.filter((c) => c.status === "pending" || c.status === "eligible"),
+                      (c) => (c.netMinor || 0) / 100,
+                      (c) => c.currency,
+                    ),
                   )}
                 </p>
               </div>
@@ -651,10 +656,12 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                   <T>{"Approved for payout"}</T>
                 </p>
                 <p className="mt-1 text-xl font-semibold">
-                  {formatKES(
-                    commissions
-                      .filter((c) => c.status === "approved")
-                      .reduce((sum, c) => sum + (c.netMinor || 0), 0) / 100,
+                  {formatTotals(
+                    sumByCurrency(
+                      commissions.filter((c) => c.status === "approved"),
+                      (c) => (c.netMinor || 0) / 100,
+                      (c) => c.currency,
+                    ),
                   )}
                 </p>
               </div>
@@ -663,10 +670,12 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                   <T>{"Paid to date"}</T>
                 </p>
                 <p className="mt-1 text-xl font-semibold">
-                  {formatKES(
-                    commissions
-                      .filter((c) => c.status === "paid")
-                      .reduce((sum, c) => sum + (c.netMinor || 0), 0) / 100,
+                  {formatTotals(
+                    sumByCurrency(
+                      commissions.filter((c) => c.status === "paid"),
+                      (c) => (c.netMinor || 0) / 100,
+                      (c) => c.currency,
+                    ),
                   )}
                 </p>
               </div>
@@ -726,10 +735,12 @@ export function BrokerDashboard({ initialTab }: { initialTab?: string }) {
                           <TableCell className="capitalize">
                             {String(c.kind).replace(/_/g, " ")}
                           </TableCell>
-                          <TableCell>{formatKES((c.grossMinor || 0) / 100)}</TableCell>
-                          <TableCell>{formatKES((c.taxMinor || 0) / 100)}</TableCell>
+                          <TableCell>
+                            {formatMoney((c.grossMinor || 0) / 100, c.currency)}
+                          </TableCell>
+                          <TableCell>{formatMoney((c.taxMinor || 0) / 100, c.currency)}</TableCell>
                           <TableCell className="font-medium">
-                            {formatKES((c.netMinor || 0) / 100)}
+                            {formatMoney((c.netMinor || 0) / 100, c.currency)}
                           </TableCell>
                           <TableCell>
                             <Badge

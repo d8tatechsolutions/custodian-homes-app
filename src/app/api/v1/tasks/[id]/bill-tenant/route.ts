@@ -150,6 +150,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     billingSnapshot: billing?.billingSnapshot,
     period,
     amountDue: amount,
+    // Task costs are entered in KES (the cost card converts USD), so the
+    // bill is in KES whatever the property bills rent in.
+    currency: "KES",
     amountPaid: 0,
     status: "draft",
     dueDate: computeDueDate(period),

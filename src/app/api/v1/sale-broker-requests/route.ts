@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
+import { currencyOf } from "@/lib/currency";
 import { publicErrorMessage } from "@/lib/public-error";
 import { guardWrite, requireVerifiedBroker, saleActor } from "@/lib/sale-access";
 import {
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
   const brokerIds = [...new Set(rows.map((r) => r.brokerUserId))];
   const [listings, users, profiles] = await Promise.all([
     SaleListing.find({ _id: { $in: listingIds } })
-      .select("title area county price status")
+      .select("title area county price currency status")
       .lean() as Promise<
       {
         _id: unknown;
@@ -81,6 +82,7 @@ export async function GET(request: NextRequest) {
           area: listing?.area ?? "",
           county: listing?.county ?? "",
           price: listing?.price ?? 0,
+          currency: currencyOf((listing as { currency?: string } | undefined)?.currency),
           status: listing?.status ?? "",
         },
         // Owners decide on the broker, so they see who it is; brokers see themselves.

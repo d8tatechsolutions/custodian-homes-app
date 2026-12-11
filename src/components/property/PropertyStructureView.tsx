@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/DashboardShell";
 import { T } from "@/components/i18n/T";
+import { CurrencyScope } from "@/components/money/currency-scope";
 import { BillingSettingsDialog } from "@/components/property/BillingSettingsDialog";
 import { PropertyStatusControl } from "@/components/property/PropertyStatusControl";
 import {
@@ -36,7 +37,8 @@ import {
   toBlockPayloads,
   usePropertyMutations,
 } from "@/hooks/use-properties";
-import { formatKES } from "@/lib/format";
+import { formatMoney } from "@/lib/currency";
+
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 
@@ -150,8 +152,8 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
     summary.units === 0
       ? "No units yet"
       : summary.minRent === summary.maxRent
-        ? `${formatKES(summary.minRent)} per unit`
-        : `${formatKES(summary.minRent)} – ${formatKES(summary.maxRent)} per unit`;
+        ? `${formatMoney(summary.minRent, property?.currency)} per unit`
+        : `${formatMoney(summary.minRent, property?.currency)} – ${formatMoney(summary.maxRent, property?.currency)} per unit`;
 
   const handleSave = async () => {
     if (errors.length > 0) {
@@ -179,192 +181,203 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
   };
 
   return (
-    <DashboardShell
-      roleName={roleName}
-      nav={nav}
-      title={t("Manage structure")}
-      subtitle={
-        property ? `${property.title} · blocks, floors and units` : "Blocks, floors and units"
-      }
-    >
-      <div className="mb-4">
-        <Button asChild variant="ghost" size="sm">
-          <Link href={backHref}>
-            <ArrowLeft className="mr-1 h-4 w-4" /> <T>{"Back to portfolio"}</T>
-          </Link>
-        </Button>
-      </div>
-
-      {loading ? (
-        <p className="text-muted-foreground">
-          <T>{"Loading structure…"}</T>
-        </p>
-      ) : loadError ? (
-        <div className="rounded-2xl border border-destructive/40 bg-destructive/5 p-6 text-sm text-destructive">
-          {loadError}
+    <CurrencyScope currency={property?.currency}>
+      <DashboardShell
+        roleName={roleName}
+        nav={nav}
+        title={t("Manage structure")}
+        subtitle={
+          property ? `${property.title} · blocks, floors and units` : "Blocks, floors and units"
+        }
+      >
+        <div className="mb-4">
+          <Button asChild variant="ghost" size="sm">
+            <Link href={backHref}>
+              <ArrowLeft className="mr-1 h-4 w-4" /> <T>{"Back to portfolio"}</T>
+            </Link>
+          </Button>
         </div>
-      ) : (
-        <div className="max-w-5xl space-y-6">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <StatCard label="Blocks" value={summary.blocks} icon={Layers} />
-            <StatCard label="Floors" value={summary.floors} icon={Building2} />
-            <StatCard label="Units" value={summary.units} icon={DoorOpen} />
-            <StatCard
-              label="Monthly rent"
-              value={formatKES(summary.monthlyRent)}
-              hint={rentHint}
-              icon={Wallet}
-            />
+
+        {loading ? (
+          <p className="text-muted-foreground">
+            <T>{"Loading structure…"}</T>
+          </p>
+        ) : loadError ? (
+          <div className="rounded-2xl border border-destructive/40 bg-destructive/5 p-6 text-sm text-destructive">
+            {loadError}
           </div>
-          {counts && (
-            <div className="rounded-2xl border border-border bg-card px-5 py-3 text-sm">
-              <p className="text-muted-foreground">
-                <T>{"Current occupancy"}</T>{" "}
-                <span className="text-xs">
-                  <T>{"(saved units — structure edits don't move tenants)"}</T>
-                </span>
-              </p>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {OCCUPANCY_LEGEND.map(({ key, label, dot }) => (
-                  <div key={key} className="min-w-0">
-                    <p className="font-display text-xl font-semibold tabular-nums">{counts[key]}</p>
-                    <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                      <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${dot}`} />
-                      <T>{label ?? ""}</T>
-                    </p>
-                  </div>
-                ))}
-              </div>
+        ) : (
+          <div className="max-w-5xl space-y-6">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <StatCard label="Blocks" value={summary.blocks} icon={Layers} />
+              <StatCard label="Floors" value={summary.floors} icon={Building2} />
+              <StatCard label="Units" value={summary.units} icon={DoorOpen} />
+              <StatCard
+                label="Monthly rent"
+                value={formatMoney(summary.monthlyRent, property?.currency)}
+                hint={rentHint}
+                icon={Wallet}
+              />
             </div>
-          )}
+            {counts && (
+              <div className="rounded-2xl border border-border bg-card px-5 py-3 text-sm">
+                <p className="text-muted-foreground">
+                  <T>{"Current occupancy"}</T>{" "}
+                  <span className="text-xs">
+                    <T>{"(saved units — structure edits don't move tenants)"}</T>
+                  </span>
+                </p>
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {OCCUPANCY_LEGEND.map(({ key, label, dot }) => (
+                    <div key={key} className="min-w-0">
+                      <p className="font-display text-xl font-semibold tabular-nums">
+                        {counts[key]}
+                      </p>
+                      <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                        <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${dot}`} />
+                        <T>{label ?? ""}</T>
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
-          {property && canEditProperty && (
-            <PropertyStatusControl property={property} onChange={setProperty} />
-          )}
+            {property && canEditProperty && (
+              <PropertyStatusControl property={property} onChange={setProperty} />
+            )}
 
-          {/* Billing rules are money decisions: the owner or property manager (decisions 2026-12-03). */}
-          {property && (user?.role === "admin" || user?.role === "system-admin") && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
-              <div>
-                <p className="font-medium">
+            {/* Billing rules are money decisions: the owner or property manager (decisions 2026-12-03). */}
+            {property && (user?.role === "admin" || user?.role === "system-admin") && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+                <div>
+                  <p className="font-medium">
+                    <T>{"Billing settings"}</T>
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    <T>{"Due day, deposit, notice, late fee and water rate for this property."}</T>
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  className="rounded-full"
+                  onClick={() => setBillingOpen(true)}
+                >
                   <T>{"Billing settings"}</T>
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  <T>{"Due day, deposit, notice, late fee and water rate for this property."}</T>
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                className="rounded-full"
-                onClick={() => setBillingOpen(true)}
-              >
-                <T>{"Billing settings"}</T>
-              </Button>
-            </div>
-          )}
-          {billingOpen && (
-            <BillingSettingsDialog propertyId={propertyId} onClose={() => setBillingOpen(false)} />
-          )}
-
-          {property && canEnterWater && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
-              <div>
-                <p className="font-medium">
-                  <T>{"Water readings"}</T>
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  <T>
-                    {"Each unit's meter reading for the month, charged on the tenant's invoice."}
-                  </T>
-                </p>
-              </div>
-              <Button variant="outline" className="rounded-full" onClick={() => setWaterOpen(true)}>
-                <T>{"Enter readings"}</T>
-              </Button>
-            </div>
-          )}
-          {waterOpen && (
-            <WaterReadingsDialog propertyId={propertyId} onClose={() => setWaterOpen(false)} />
-          )}
-
-          <section className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="font-display text-lg">
-                  <T>{"Structure"}</T>
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  <T>{"Blocks, floors and how many units each floor holds."}</T>
-                </p>
-              </div>
-              {!editing && canEditProperty && (
-                <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-                  <Pencil className="mr-1 h-4 w-4" /> <T>{"Edit"}</T>
                 </Button>
-              )}
-            </div>
+              </div>
+            )}
+            {billingOpen && (
+              <BillingSettingsDialog
+                propertyId={propertyId}
+                onClose={() => setBillingOpen(false)}
+              />
+            )}
 
-            {editing ? (
-              <>
-                <PropertyStructureEditor
-                  blocks={blocks}
-                  onChange={setBlocks}
-                  baseRent={property?.price ?? 0}
-                  disabled={pending}
-                />
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button onClick={handleSave} disabled={pending || errors.length > 0}>
-                    {pending ? (
-                      <Loader2 className="mr-1 h-4 w-4 animate-spin" />
-                    ) : (
-                      <Save className="mr-1 h-4 w-4" />
-                    )}
-                    <T>{"Save structure"}</T>
-                  </Button>
-                  <Button variant="outline" onClick={cancelEdit} disabled={pending}>
-                    <T>{"Cancel"}</T>
-                  </Button>
-                  <p className="text-xs text-muted-foreground">
+            {property && canEnterWater && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+                <div>
+                  <p className="font-medium">
+                    <T>{"Water readings"}</T>
+                  </p>
+                  <p className="text-sm text-muted-foreground">
                     <T>
-                      {
-                        "Occupied units are preserved; blocks and floors holding tenants cannot be removed."
-                      }
+                      {"Each unit's meter reading for the month, charged on the tenant's invoice."}
                     </T>
                   </p>
                 </div>
-              </>
-            ) : (
-              <PropertyStructurePreview blocks={blocks} />
+                <Button
+                  variant="outline"
+                  className="rounded-full"
+                  onClick={() => setWaterOpen(true)}
+                >
+                  <T>{"Enter readings"}</T>
+                </Button>
+              </div>
             )}
-          </section>
+            {waterOpen && (
+              <WaterReadingsDialog propertyId={propertyId} onClose={() => setWaterOpen(false)} />
+            )}
 
-          {canManageUnits && (
             <section className="space-y-3">
-              <ServiceFeesManager propertyId={propertyId} />
-            </section>
-          )}
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-lg">
+                    <T>{"Structure"}</T>
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    <T>{"Blocks, floors and how many units each floor holds."}</T>
+                  </p>
+                </div>
+                {!editing && canEditProperty && (
+                  <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+                    <Pencil className="mr-1 h-4 w-4" /> <T>{"Edit"}</T>
+                  </Button>
+                )}
+              </div>
 
-          <section className="space-y-3">
-            <div>
-              <h2 className="font-display text-lg">
-                <T>{"Units"}</T>
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                <T>{"Every unit in this property, with its details and per-unit actions."}</T>
-              </p>
-            </div>
-            <PropertyUnitsTable
-              propertyId={propertyId}
-              blocks={property?.blocks ?? []}
-              baseRent={property?.price ?? 0}
-              propertyPurpose={property?.purpose}
-              refreshKey={unitsRefreshKey}
-              onChanged={loadCounts}
-              canManage={canManageUnits}
-            />
-          </section>
-        </div>
-      )}
-    </DashboardShell>
+              {editing ? (
+                <>
+                  <PropertyStructureEditor
+                    blocks={blocks}
+                    onChange={setBlocks}
+                    baseRent={property?.price ?? 0}
+                    disabled={pending}
+                  />
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button onClick={handleSave} disabled={pending || errors.length > 0}>
+                      {pending ? (
+                        <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                      ) : (
+                        <Save className="mr-1 h-4 w-4" />
+                      )}
+                      <T>{"Save structure"}</T>
+                    </Button>
+                    <Button variant="outline" onClick={cancelEdit} disabled={pending}>
+                      <T>{"Cancel"}</T>
+                    </Button>
+                    <p className="text-xs text-muted-foreground">
+                      <T>
+                        {
+                          "Occupied units are preserved; blocks and floors holding tenants cannot be removed."
+                        }
+                      </T>
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <PropertyStructurePreview blocks={blocks} />
+              )}
+            </section>
+
+            {canManageUnits && (
+              <section className="space-y-3">
+                <ServiceFeesManager propertyId={propertyId} />
+              </section>
+            )}
+
+            <section className="space-y-3">
+              <div>
+                <h2 className="font-display text-lg">
+                  <T>{"Units"}</T>
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  <T>{"Every unit in this property, with its details and per-unit actions."}</T>
+                </p>
+              </div>
+              <PropertyUnitsTable
+                propertyId={propertyId}
+                blocks={property?.blocks ?? []}
+                baseRent={property?.price ?? 0}
+                propertyPurpose={property?.purpose}
+                refreshKey={unitsRefreshKey}
+                onChanged={loadCounts}
+                canManage={canManageUnits}
+              />
+            </section>
+          </div>
+        )}
+      </DashboardShell>
+    </CurrencyScope>
   );
 }

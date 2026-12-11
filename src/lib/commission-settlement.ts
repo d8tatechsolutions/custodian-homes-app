@@ -1,4 +1,5 @@
 import { ownsOrManages } from "@/lib/commission";
+import { codeAmount } from "@/lib/currency";
 import type { LedgerActor } from "@/lib/invoice-payments";
 import { connectToDatabase } from "@/lib/mongoose";
 import { notifyUser } from "@/lib/notifications";
@@ -29,7 +30,8 @@ export class CommissionSettlementError extends Error {
 
 const DAY_MS = 86_400_000;
 export const CLAWBACK_IF_LEFT_WITHIN_DAYS = 90;
-const kes = (minor: number) => `KES ${(Math.abs(minor) / 100).toLocaleString("en-KE")}`;
+const money = (row: { netMinor?: number; currency?: string }) =>
+  codeAmount(Math.abs(row.netMinor ?? 0) / 100, row.currency);
 
 interface AccrualRow {
   _id: unknown;
@@ -109,7 +111,7 @@ export async function markCommissionPaid(input: {
   if ((result?.modifiedCount ?? 0) === 0) {
     throw new CommissionSettlementError("The commission changed. Try again.", 409);
   }
-  const params = { amount: kes(row.netMinor ?? 0), reference: input.reference.trim() };
+  const params = { amount: money(row), reference: input.reference.trim() };
   const body =
     "The owner marked {amount} commission as paid (reference {reference}). Confirm it arrived.";
   await notifyUser(row.brokerUserId, {
@@ -241,7 +243,7 @@ export async function runCommissionClawbacks(now: Date = new Date()): Promise<{ 
       });
     }
     taken += 1;
-    const params = { amount: kes(row.netMinor ?? 0) };
+    const params = { amount: money(row) };
     const body =
       row.status === "paid"
         ? "The tenant left within 3 months, so the {amount} commission is to be returned to the owner."

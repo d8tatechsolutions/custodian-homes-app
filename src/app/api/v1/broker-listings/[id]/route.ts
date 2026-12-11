@@ -12,6 +12,7 @@ import {
   brokerListingInput,
   toPrivateBrokerListing,
 } from "@/lib/broker-listings";
+import { pickCurrencyFor } from "@/lib/currency";
 import { BrokerListing } from "@/models/BrokerListing";
 
 export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
@@ -52,9 +53,19 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
       { status: 400 },
     );
   }
+  const currency = pickCurrencyFor(
+    parsed.data.country ?? (doc as { country?: string }).country,
+    parsed.data.currency ?? (doc as { currency?: string }).currency,
+  );
+  if (!currency) {
+    return NextResponse.json(
+      { error: "Price it in the country's currency or USD." },
+      { status: 400 },
+    );
+  }
   const needsReview =
     doc.status === "approved" || doc.status === "submitted" || doc.status === "expired";
-  const set: Record<string, unknown> = { ...parsed.data };
+  const set: Record<string, unknown> = { ...parsed.data, currency };
   if (needsReview) {
     Object.assign(set, { status: "draft", approvedAt: null, expiresAt: null, submittedAt: null });
   }

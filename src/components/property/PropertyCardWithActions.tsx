@@ -55,6 +55,7 @@ export const PropertyCardWithActions = ({
           type: property.type,
           location: property.location,
           price: property.price,
+          currency: property.currency,
           description: property.description,
           images: property.images?.length ? property.images : ["/images/property-1.jpg"],
           amenities: property.amenities,

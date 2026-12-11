@@ -3,6 +3,7 @@
 import { Bath, BedDouble, MapPin, Maximize2, Search, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { PriceHint } from "@/components/money/PriceHint";
 import { PropertyCover } from "@/components/property/PropertyCover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,10 +16,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { HOME_RELATION_LABELS, useHomeRelation } from "@/hooks/use-my-homes";
+import { useVisitorCurrency } from "@/hooks/use-visitor-currency";
 import { type HouseStyle, type UnitLayout, unitKindLabel } from "@/lib/building";
+import { formatMoney, inCurrency } from "@/lib/currency";
 import { purposeLabel } from "@/lib/domain-enums";
 import { blockLabel, floorName } from "@/lib/floor-names";
-import { formatKES } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 
 const PAGE_SIZE = 18;
@@ -30,6 +32,8 @@ export interface VacantUnit {
   floorLevel: number;
   floorLabel: string;
   rent: number;
+  /** The property's currency; missing = KES. */
+  currency?: string;
   beds: number;
   baths: number;
   area: number;
@@ -75,7 +79,7 @@ function UnitCard({ unit }: { unit: VacantUnit }) {
             )}
           </div>
           <div className="absolute bottom-3 right-3 rounded-full bg-background/95 px-3 py-1.5 text-sm font-semibold shadow-soft backdrop-blur">
-            {formatKES(unit.rent)}
+            {formatMoney(unit.rent, unit.currency)}
             <span className="text-muted-foreground">{t("/mo")}</span>
           </div>
         </div>
@@ -83,6 +87,7 @@ function UnitCard({ unit }: { unit: VacantUnit }) {
           <p className="text-xs font-medium uppercase tracking-wider text-primary">
             {unit.property.title}
           </p>
+          <PriceHint amount={unit.rent} currency={unit.currency} className="block" />
           {kind && <h3 className="font-semibold leading-snug">{kind}</h3>}
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <MapPin className="h-3.5 w-3.5 shrink-0" />
@@ -130,6 +135,7 @@ export function VacantUnitsBrowser({
   const t = useT();
   const [search, setSearch] = useState("");
   const [type, setType] = useState("all");
+  const currency = useVisitorCurrency() ?? "KES";
   const [maxRent, setMaxRent] = useState("");
   const [beds, setBeds] = useState("all");
   const [page, setPage] = useState(1);
@@ -151,7 +157,10 @@ export function VacantUnitsBrowser({
     const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) });
     if (search.trim()) params.set("search", search.trim());
     if (type !== "all") params.set("type", type);
-    if (maxRent && Number(maxRent) > 0) params.set("maxRent", maxRent);
+    if (maxRent && Number(maxRent) > 0) {
+      params.set("maxRent", maxRent);
+      params.set("currency", currency);
+    }
     if (beds !== "all") params.set("beds", beds);
     // Wait for typing to pause before asking the server.
     const timer = window.setTimeout(() => {
@@ -181,7 +190,7 @@ export function VacantUnitsBrowser({
       ignore = true;
       window.clearTimeout(timer);
     };
-  }, [search, type, maxRent, beds, page, t]);
+  }, [search, type, maxRent, currency, beds, page, t]);
 
   const reset = () => {
     setSearch("");
@@ -220,8 +229,8 @@ export function VacantUnitsBrowser({
           type="number"
           inputMode="numeric"
           min={0}
-          aria-label={t("Max rent (KES)")}
-          placeholder={t("Max rent (KES)")}
+          aria-label={inCurrency(t("Max rent (KES)"), currency)}
+          placeholder={inCurrency(t("Max rent (KES)"), currency)}
           value={maxRent}
           onChange={(e) => setMaxRent(e.target.value)}
         />

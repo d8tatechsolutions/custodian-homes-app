@@ -1,4 +1,5 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
+import { CURRENCY_CODES } from "@/lib/currency";
 import { DEFAULT_HOME_COUNTRY, HOME_COUNTRY_CODES } from "@/lib/home-countries";
 import { checkReasonSchema } from "@/models/ListingCheck";
 
@@ -47,6 +48,8 @@ const brokerListingSchema = new Schema(
     county: { type: String, trim: true, maxlength: 80, required: true },
     area: { type: String, trim: true, maxlength: 120, required: true },
     /** KES. Monthly rent for rentals, asking price for sales. */
+    /** Currency of the amounts (client decision 2026-12-11); records made before it are KES. */
+    currency: { type: String, enum: [...CURRENCY_CODES], default: "KES" },
     price: { type: Number, required: true, min: 1 },
     serviceCharge: { type: Number, min: 0, default: 0 },
     depositMonths: { type: Number, min: 0, max: 24, default: 0 },

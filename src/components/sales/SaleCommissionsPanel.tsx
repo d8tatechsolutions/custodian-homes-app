@@ -18,8 +18,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { formatMoney, inCurrency } from "@/lib/currency";
 import { formatDate } from "@/lib/format";
-import { formatCurrency } from "@/lib/fx-math";
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 import { bpsLabel, COMMISSION_STATUS_LABEL, saleFetch } from "./sale-ui";
@@ -30,6 +30,7 @@ interface CommissionRow {
   finalPrice: number;
   rateBps: number;
   amount: number;
+  currency?: string;
   status: string;
   paidMarkedAt: string | null;
   paidNote: string;
@@ -138,7 +139,7 @@ export function SaleCommissionsPanel({
               <p className="break-words font-medium">{r.title}</p>
               <p className="text-sm text-muted-foreground">
                 {side === "broker"
-                  ? t("Sold for {price}", { price: formatCurrency(r.finalPrice, "KES") })
+                  ? t("Sold for {price}", { price: formatMoney(r.finalPrice, r.currency) })
                   : [
                       side === "system-admin" && r.ownerName
                         ? t("Owner: {name}", { name: r.ownerName })
@@ -162,11 +163,11 @@ export function SaleCommissionsPanel({
               {t(COMMISSION_STATUS_LABEL[r.status] ?? r.status)}
             </Badge>
           </div>
-          <p className="mt-2 text-lg font-semibold">{formatCurrency(r.amount, "KES")}</p>
+          <p className="mt-2 text-lg font-semibold">{formatMoney(r.amount, r.currency)}</p>
           <p className="text-xs text-muted-foreground">
             {t("{rate} of the final sale price of {price}", {
               rate: bpsLabel(r.rateBps),
-              price: formatCurrency(r.finalPrice, "KES"),
+              price: formatMoney(r.finalPrice, r.currency),
             })}
           </p>
           {r.paidMarkedAt ? (
@@ -232,7 +233,7 @@ export function SaleCommissionsPanel({
               </T>
             </DialogTitle>
             <DialogDescription>
-              {step ? `${step.row.title} · ${formatCurrency(step.row.amount, "KES")}` : ""}
+              {step ? `${step.row.title} · ${formatMoney(step.row.amount, step.row.currency)}` : ""}
             </DialogDescription>
           </DialogHeader>
           {step?.kind === "resolve" ? (
@@ -261,7 +262,7 @@ export function SaleCommissionsPanel({
               {outcome === "owed" ? (
                 <div className="space-y-2">
                   <Label htmlFor="sale-resolve-amount">
-                    <T>{"Amount owed (KES)"}</T>
+                    {inCurrency(t("Amount owed (KES)"), step.row.currency)}
                   </Label>
                   <Input
                     id="sale-resolve-amount"

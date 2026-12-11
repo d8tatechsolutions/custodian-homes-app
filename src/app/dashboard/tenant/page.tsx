@@ -193,6 +193,7 @@ const TenantDashboard = () => {
                   type: p.type,
                   location: p.location,
                   price: p.price,
+                  currency: p.currency,
                   description: p.description,
                   images: p.images?.length ? p.images : ["/images/property-1.jpg"],
                   amenities: p.amenities,

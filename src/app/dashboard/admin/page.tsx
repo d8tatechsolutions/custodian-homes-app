@@ -18,12 +18,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { adminNav as nav } from "@/config/dashboardNav";
-import { useAmounts } from "@/hooks/use-amounts";
+import { moneyFigure, useAmounts } from "@/hooks/use-amounts";
 import { useCaretakers } from "@/hooks/use-caretakers";
 import { useProperties } from "@/hooks/use-properties";
 import { useTenants } from "@/hooks/use-tenants";
 import { useUnitSummary } from "@/hooks/use-unit-summary";
-import { formatKES, formatPeriod } from "@/lib/format";
+import { formatPeriod } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { propertyTypeLabel } from "@/lib/property-types";
 import { statusLabel } from "@/lib/status-labels";
@@ -152,7 +152,7 @@ const AdminDashboard = () => {
             <T>{"Rent collected"}</T>
           </p>
           <p className="mt-2 font-display text-4xl font-semibold">
-            {amountsLoading ? "…" : formatKES(amounts.rentCollected)}
+            {amountsLoading ? "…" : moneyFigure(amounts, "rentCollected")}
           </p>
           <p className="mt-1 text-sm text-secondary-foreground/70">
             {amounts.period
@@ -168,7 +168,7 @@ const AdminDashboard = () => {
                 <T>{"Potential monthly rent (snapshot)"}</T>
               </dt>
               <dd className="whitespace-nowrap font-medium">
-                {amountsLoading ? "…" : formatKES(amounts.potentialMonthlyRent)}
+                {amountsLoading ? "…" : moneyFigure(amounts, "potentialMonthlyRent")}
               </dd>
             </div>
             <div className="flex justify-between gap-3">
@@ -176,7 +176,7 @@ const AdminDashboard = () => {
                 <T>{"Contracted rent"}</T>
               </dt>
               <dd className="whitespace-nowrap font-medium">
-                {amountsLoading ? "…" : formatKES(amounts.contractedRent)}
+                {amountsLoading ? "…" : moneyFigure(amounts, "contractedRent")}
               </dd>
             </div>
           </dl>

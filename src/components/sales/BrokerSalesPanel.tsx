@@ -20,14 +20,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { formatCurrency } from "@/lib/fx-math";
+import { formatMoney } from "@/lib/currency";
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 import type { BrokerSaleListing } from "@/lib/sales";
 import { SaleCommissionsPanel } from "./SaleCommissionsPanel";
 import { SaleEnquiriesPanel } from "./SaleEnquiriesPanel";
 import { type SaleRequestRow, SaleRequestsPanel } from "./SaleRequestsPanel";
-import { bpsLabel, percentToBps, SALE_STATUS_LABEL, saleFetch } from "./sale-ui";
+import { bpsLabel, commissionFor, percentToBps, SALE_STATUS_LABEL, saleFetch } from "./sale-ui";
 
 /**
  * Brokers helping owners sell (client decision 2026-12-02, "like rentals"):
@@ -168,7 +168,7 @@ export function BrokerSalesPanel() {
                   <p className="truncate text-sm text-muted-foreground">
                     {r.area}, {r.county}
                   </p>
-                  <p className="font-semibold">{formatCurrency(r.price, "KES")}</p>
+                  <p className="font-semibold">{formatMoney(r.price, r.currency)}</p>
                   <div className="flex flex-wrap gap-2 pt-2">
                     {openRequest.has(r.id) ? (
                       <Badge variant="secondary">
@@ -219,7 +219,7 @@ export function BrokerSalesPanel() {
                 <div className="min-w-0">
                   <p className="break-words font-medium">{r.title}</p>
                   <p className="text-sm text-muted-foreground">
-                    {formatCurrency(r.price, "KES")} ·{" "}
+                    {formatMoney(r.price, r.currency)} ·{" "}
                     {t("{rate} of the sale price", { rate: bpsLabel(r.rateBps) })}
                   </p>
                 </div>
@@ -295,7 +295,10 @@ export function BrokerSalesPanel() {
               ) : asking ? (
                 <p className="text-xs text-muted-foreground">
                   {t("At the asking price that is {amount}.", {
-                    amount: formatCurrency(Math.round((asking.price * bps) / 10000), "KES"),
+                    amount: formatMoney(
+                      commissionFor(asking.price, bps, asking.currency),
+                      asking.currency,
+                    ),
                   })}
                 </p>
               ) : null}

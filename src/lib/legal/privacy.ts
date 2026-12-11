@@ -141,6 +141,7 @@ export const PRIVACY: LegalDocs = {
           [
             "ch-session keeps you signed in (7 days on the website, 30 days in the installed app);",
             "ch-lang remembers your language;",
+            "ch-currency remembers the currency you see prices in;",
             "your device also stores your theme, homes you saved while signed out, and whether you closed the install prompt.",
           ],
           "We use no advertising or third-party tracking cookies.",
@@ -294,6 +295,7 @@ export const PRIVACY: LegalDocs = {
           [
             "ch-session hukuweka ukiwa umeingia (siku 7 kwenye tovuti, siku 30 kwenye programu iliyosakinishwa);",
             "ch-lang hukumbuka lugha yako;",
+            "ch-currency hukumbuka sarafu unayoonyeshwa bei;",
             "kifaa chako pia huhifadhi mandhari yako, nyumba ulizohifadhi ukiwa hujaingia, na kama ulifunga ujumbe wa kusakinisha.",
           ],
           "Hatutumii vidakuzi vya matangazo wala vya kufuatilia vya watu wengine.",
@@ -447,6 +449,7 @@ export const PRIVACY: LegalDocs = {
           [
             "ch-session wuxuu kaa dhigaa mid galay (7 maalmood bogga internetka, 30 maalmood barnaamijka la rakibay);",
             "ch-lang wuxuu xasuustaa luqaddaada;",
+            "ch-currency wuxuu xasuustaa lacagta qiimaha laguugu muujiyo;",
             "qalabkaagu wuxuu sidoo kale kaydiyaa muuqaalka aad doorato, guryaha aad kaydisay adigoon gelin, iyo haddii aad xirtay fariinta rakibidda.",
           ],
           "Ma isticmaalno cookies xayeysiis ama raadraac dhinac saddexaad.",

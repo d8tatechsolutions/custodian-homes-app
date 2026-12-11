@@ -1,4 +1,5 @@
 import { addMonths, cycleMonths, startsCycle } from "@/lib/billing-cycle";
+import { type CurrencyCode, currencyOf, roundFor, roundTo } from "@/lib/currency";
 import { computeDueDate, periodRange, rentDueDate } from "@/lib/invoicing";
 import { type RentChangeLike, rentForPeriod } from "@/lib/rent-period";
 import type { ServiceFeeBreakdownItem, UnitServiceFee } from "@/lib/service-fees";
@@ -13,6 +14,8 @@ export interface InvoiceLease {
   unitId?: string;
   billingAccountId?: string;
   rentAmount: number;
+  /** KES when missing (client decision 2026-12-11). */
+  currency?: string;
   // TEN-2: a month is billed at the rent in force that month.
   rentChanges?: RentChangeLike[] | null;
   frequency: string;
@@ -39,6 +42,8 @@ export interface InvoiceDraft {
   };
   period: string;
   amountDue: number;
+  /** The lease's currency (client decision 2026-12-11). */
+  currency: CurrencyCode;
   amountPaid: number;
   status: "pending";
   dueDate: Date;
@@ -129,6 +134,8 @@ export function buildInvoiceForLease(
   // of its cycle at once; a month is a share of 1 (by the day when the
   // property prorates a part month, INV-2) and 0 after the lease has ended.
   const cycle = cycleMonths(lease.frequency);
+  // Whole shillings, or cents in a currency that has them.
+  const round = (value: number) => roundFor(lease.currency, value);
   let rentAmount = 0;
   let share = 0;
   let monthsBilled = 0;
@@ -140,7 +147,7 @@ export function buildInvoiceForLease(
     const part =
       terms?.prorate && covered.days < covered.ofDays ? covered.days / covered.ofDays : 1;
     if (part < 1 && cycle === 1) partMonth = covered;
-    rentAmount += Math.round(rentForPeriod(lease, month) * part);
+    rentAmount = roundTo(rentAmount + round(rentForPeriod(lease, month) * part), 2);
     share += part;
     monthsBilled += 1;
   }
@@ -156,12 +163,15 @@ export function buildInvoiceForLease(
     } else {
       const breakdown = serviceFee.breakdown.map((item) => ({
         ...item,
-        amount: Math.round(item.amount * share),
+        amount: round(item.amount * share),
       }));
       serviceFee = {
         ...serviceFee,
         breakdown,
-        total: breakdown.reduce((sum, item) => sum + item.amount, 0),
+        total: roundTo(
+          breakdown.reduce((sum, item) => sum + item.amount, 0),
+          2,
+        ),
       };
     }
   }
@@ -177,12 +187,12 @@ export function buildInvoiceForLease(
       // Legacy inclusive rent: preserve the collected total and split it by
       // the agreed percentages until the lease is renewed.
       amountDue = rentAmount;
-      rentAmountField = Math.round(rentAmount * (serviceFee.rentSharePercent / 100));
-      serviceChargeAmountField = rentAmount - rentAmountField;
+      rentAmountField = round(rentAmount * (serviceFee.rentSharePercent / 100));
+      serviceChargeAmountField = roundTo(rentAmount - rentAmountField, 2);
     } else {
       // Modern billing: rent and itemized service fee are separate lines.
       serviceChargeAmountField = serviceFee.total;
-      amountDue = rentAmount + serviceChargeAmountField;
+      amountDue = roundTo(rentAmount + serviceChargeAmountField, 2);
       rentAmountField = rentAmount;
       serviceFeeItems = serviceFee.breakdown;
     }
@@ -202,6 +212,7 @@ export function buildInvoiceForLease(
     billingAccountId: lease.billingAccountId ?? "",
     period,
     amountDue,
+    currency: currencyOf(lease.currency),
     amountPaid: 0,
     status: "pending",
     dueDate: terms ? rentDueDate(period, terms.dueDay, lease.startDate) : computeDueDate(period),

@@ -1,10 +1,12 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { isUnitLayout } from "@/lib/building";
+import { convertMoney, currencyOf } from "@/lib/currency";
 import { PUBLIC_EDGE_CACHE } from "@/lib/edge-cache";
 import { isBrokerBidsEnabled } from "@/lib/feature-flags";
 import { connectToDatabase } from "@/lib/mongoose";
 import { parsePagination } from "@/lib/pagination";
+import { ratesForFilter } from "@/lib/price-filter";
 import { effectivePurpose, effectiveRent } from "@/lib/schemas/structure";
 import { brokersForUnits } from "@/lib/unit-broker";
 import { notReservedFilter } from "@/lib/visits";
@@ -31,7 +33,7 @@ type BlockDoc = {
  * Buildings and Units; the Marketplace is the agents' and brokers' page).
  *
  * Filters: `search` (building, area or unit name), `type` (property type),
- * `maxRent`, `beds` (minimum). Same answer for everyone, so the edge may cache it.
+ * `maxRent` (in `currency`, KES by default), `beds` (minimum). Same answer for everyone, so the edge may cache it.
  */
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
@@ -51,7 +53,7 @@ export async function GET(request: NextRequest) {
   const propertyFilter: Record<string, unknown> = { status: "available", published: true };
   if (type && type !== "all") propertyFilter.type = type;
   const properties = await Property.find(propertyFilter)
-    .select("_id title location type price images blocks purpose")
+    .select("_id title location type price currency images blocks purpose")
     .lean();
   const empty = NextResponse.json(
     { units: [], total: 0, page, limit, totalPages: 0 },
@@ -85,6 +87,7 @@ export async function GET(request: NextRequest) {
     .limit(MAX_UNITS)
     .lean();
 
+  const rates = maxRent === null ? null : await ratesForFilter();
   const rows = units
     .map((unit) => {
       const property = byId.get(String(unit.propertyId));
@@ -119,6 +122,8 @@ export async function GET(request: NextRequest) {
         houseStyle: unit.houseStyle ?? null,
         storeys: unit.storeys ?? null,
         spanFloors: unit.spanFloors ?? 1,
+        // The rent's currency: the property's (client decision 2026-12-11).
+        currency: currencyOf((property as { currency?: string }).currency),
         property: {
           id: String(property._id),
           title: property.title ?? "",
@@ -129,7 +134,12 @@ export async function GET(request: NextRequest) {
       };
     })
     .filter((row): row is NonNullable<typeof row> => row !== null)
-    .filter((row) => maxRent === null || row.rent <= maxRent);
+    .filter((row) => {
+      if (maxRent === null) return true;
+      // The limit in this home's currency; kept when no rate is known.
+      const limit = convertMoney(maxRent, params.get("currency"), row.currency, rates);
+      return limit === null || row.rent <= limit;
+    });
 
   const total = rows.length;
   if (total === 0) return empty;

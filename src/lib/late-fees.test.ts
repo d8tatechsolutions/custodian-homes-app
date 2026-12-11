@@ -6,6 +6,9 @@ const notify = vi.hoisted(() => ({ notifyUser: vi.fn() }));
 
 vi.mock("@/lib/mongoose", () => ({ connectToDatabase: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("@/lib/notifications", () => notify);
+vi.mock("@/lib/fx-rates", () => ({
+  getRates: vi.fn().mockResolvedValue({ rates: { USD: 1, KES: 125 } }),
+}));
 vi.mock("@/models/Invoice", () => ({ Invoice: getModelStubs().invoice }));
 vi.mock("@/models/Property", () => ({ Property: getModelStubs().property }));
 vi.mock("@/models/Tenant", () => ({ Tenant: getModelStubs().tenant }));
@@ -30,6 +33,32 @@ describe("the fee (INV-4)", () => {
     expect(lateFeeFor(20_000, { percent: 5, cap: 600 })).toBe(600);
     expect(lateFeeFor(0, { percent: 5, cap: 0 })).toBe(0);
     expect(lateFeeFor(20_000, { percent: 0, cap: 0 })).toBe(0);
+  });
+});
+
+describe("in other currencies (2026-12-11)", () => {
+  it("keeps cents in dollars", () => {
+    expect(lateFeeFor(384.12, { percent: 5, cap: 0 }, "USD")).toBe(19.21);
+  });
+
+  it("caps an old KES bill in KES after the home switches to USD", async () => {
+    property.find.mockReturnValue(
+      buildQuery([
+        {
+          _id: "p1",
+          currency: "USD",
+          billing: { lateFee: { percent: 5, cap: 4, afterDays: 7 }, lateFeeFrom: FROM },
+        },
+      ]),
+    );
+    invoice.find.mockReturnValue(
+      buildQuery([
+        { _id: "i1", tenantId: "t1", amountDue: 20_000, currency: "KES", status: "pending" },
+      ]),
+    );
+    await applyLateFees(NOW);
+    // $4 is KES 500, not KES 4.
+    expect(invoice.updateOne.mock.calls[0][1].$inc).toEqual({ amountDue: 500 });
   });
 });
 

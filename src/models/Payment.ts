@@ -30,6 +30,15 @@ export interface IPayment {
   lastEvent?: string;
   rawEvent?: unknown;
   notes?: string[];
+  /** Charged in another currency than the invoice's: the frozen conversion. */
+  fx?: {
+    invoiceCurrency: string;
+    invoiceAmount: number;
+    rate: number;
+    marketRate: number;
+    source: string;
+    publishedAt: string;
+  } | null;
 }
 
 const paymentSchema = new Schema<IPayment>(
@@ -55,6 +64,22 @@ const paymentSchema = new Schema<IPayment>(
     lastEvent: { type: String },
     rawEvent: { type: Schema.Types.Mixed },
     notes: { type: [String], default: [] },
+    // Charged in another currency (client decision 2026-12-11): what it pays
+    // off in the invoice's currency, at the rate shown to the tenant.
+    fx: {
+      type: new Schema(
+        {
+          invoiceCurrency: { type: String, required: true },
+          invoiceAmount: { type: Number, required: true },
+          rate: { type: Number, required: true },
+          marketRate: { type: Number, required: true },
+          source: { type: String, default: "" },
+          publishedAt: { type: String, default: "" },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
   },
   {
     timestamps: true,

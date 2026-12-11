@@ -21,7 +21,7 @@ const lookupInput = z.object({ propertyIds: ids, unitIds: ids }).strict();
 // The same unit fields the public listing page shows.
 const UNIT_PUBLIC_FIELDS =
   "propertyId name floorLevel floorLabel blockName rent beds baths area status";
-const PROPERTY_CARD_FIELDS = "title location price images";
+const PROPERTY_CARD_FIELDS = "title location price currency images";
 
 /**
  * Public details for the homes and units a signed-out visitor saved on their

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { type BrokerListingDoc, toPublicBrokerListing } from "@/lib/broker-listings";
 import { isBrokerBidsEnabled } from "@/lib/feature-flags";
 import { connectToDatabase } from "@/lib/mongoose";
+import { maxPriceCondition } from "@/lib/price-filter";
 import { rateLimit } from "@/lib/rate-limit";
 import { BrokerListing } from "@/models/BrokerListing";
 import { BrokerProfile } from "@/models/BrokerProfile";
@@ -25,7 +26,9 @@ export async function GET(request: NextRequest) {
   const county = params.get("county")?.trim().slice(0, 100);
   if (county) filter.county = new RegExp(`^${county.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
   const maxPrice = Number(params.get("maxPrice"));
-  if (Number.isFinite(maxPrice) && maxPrice > 0) filter.price = { $lte: maxPrice };
+  if (Number.isFinite(maxPrice) && maxPrice > 0) {
+    Object.assign(filter, await maxPriceCondition(maxPrice, params.get("currency")));
+  }
 
   const rows = (await BrokerListing.find(filter)
     .sort({ approvedAt: -1 })

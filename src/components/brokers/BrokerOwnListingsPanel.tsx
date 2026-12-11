@@ -39,6 +39,13 @@ import {
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { apiRequest } from "@/hooks/use-maintenance";
+import {
+  billingCurrenciesFor,
+  type CurrencyCode,
+  countryCurrency,
+  currencyOf,
+  isBillingCurrencyFor,
+} from "@/lib/currency";
 import { formatDate } from "@/lib/format";
 import { HOME_COUNTRIES, type HomeCountryCode, homeCountryCode } from "@/lib/home-countries";
 import { useT } from "@/lib/i18n/client";
@@ -63,8 +70,8 @@ interface FormState {
   country: HomeCountryCode;
   county: string;
   area: string;
-  price: MoneyValue;
-  serviceCharge: MoneyValue;
+  price: MoneyValue<CurrencyCode>;
+  serviceCharge: MoneyValue<CurrencyCode>;
   depositMonths: number;
   bedrooms: number;
   bathrooms: number;
@@ -108,8 +115,8 @@ function fromView(v: BrokerListingView): FormState {
     country: homeCountryCode(v.country),
     county: v.county,
     area: v.area,
-    price: { amount: v.price, currency: "KES" },
-    serviceCharge: { amount: v.serviceCharge || "", currency: "KES" },
+    price: { amount: v.price, currency: currencyOf(v.currency) },
+    serviceCharge: { amount: v.serviceCharge || "", currency: currencyOf(v.currency) },
     depositMonths: v.depositMonths,
     bedrooms: v.bedrooms,
     bathrooms: v.bathrooms,
@@ -137,6 +144,7 @@ function payload(f: FormState) {
     county: f.county.trim(),
     area: f.area.trim(),
     price: Number(f.price.amount || 0),
+    currency: f.price.currency,
     serviceCharge: f.purpose === "rent" ? Number(f.serviceCharge.amount || 0) : 0,
     depositMonths: f.purpose === "rent" ? f.depositMonths : 0,
     bedrooms: f.bedrooms,
@@ -383,15 +391,21 @@ function ListingForm({
             <MoneyInput
               label={form.purpose === "rent" ? "Rent per month" : "Asking price"}
               value={form.price}
-              currencies={["KES"]}
-              onChange={(v) => set("price", v)}
+              currencies={billingCurrenciesFor(form.country)}
+              onChange={(v) =>
+                setForm((f) => ({
+                  ...f,
+                  price: v,
+                  serviceCharge: { ...f.serviceCharge, currency: v.currency },
+                }))
+              }
             />
             {form.purpose === "rent" ? (
               <div className="grid gap-3 sm:grid-cols-2">
                 <MoneyInput
                   label="Service charge"
                   value={form.serviceCharge}
-                  currencies={["KES"]}
+                  currencies={[form.price.currency]}
                   onChange={(v) => set("serviceCharge", v)}
                 />
                 <div className="space-y-1.5">
@@ -419,7 +433,19 @@ function ListingForm({
                 </Label>
                 <Select
                   value={form.country}
-                  onValueChange={(v) => set("country", homeCountryCode(v))}
+                  onValueChange={(v) => {
+                    const country = homeCountryCode(v);
+                    // A home is priced in its country's currency or USD.
+                    const currency = isBillingCurrencyFor(country, form.price.currency)
+                      ? form.price.currency
+                      : countryCurrency(country);
+                    setForm((f) => ({
+                      ...f,
+                      country,
+                      price: { ...f.price, currency },
+                      serviceCharge: { ...f.serviceCharge, currency },
+                    }));
+                  }}
                 >
                   <SelectTrigger id="bl-country">
                     <SelectValue />
@@ -715,7 +741,7 @@ export function BrokerOwnListingsPanel() {
                     <T>{s.label ?? ""}</T>
                   </StatusBadge>
                 </div>
-                <Money amount={row.price} className="font-semibold" />
+                <Money amount={row.price} currency={row.currency} className="font-semibold" />
                 {row.status === "approved" && row.expiresAt ? (
                   <p className="text-xs text-muted-foreground">
                     <T>{"Live until"}</T> {formatDate(row.expiresAt)}

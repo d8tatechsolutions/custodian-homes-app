@@ -54,13 +54,14 @@ export function BidRequestsPanel({ bids, onChanged }: { bids: BidView[]; onChang
     );
     const map = new Map<
       string,
-      { headline: string; property: string; rent: number; bids: BidView[] }
+      { headline: string; property: string; rent: number; currency?: string; bids: BidView[] }
     >();
     for (const b of list) {
       const g = map.get(b.listingId) ?? {
         headline: b.listingHeadline,
         property: b.property,
         rent: b.askingRent,
+        currency: b.currency,
         bids: [],
       };
       g.bids.push(b);
@@ -142,7 +143,7 @@ export function BidRequestsPanel({ bids, onChanged }: { bids: BidView[]; onChang
                   {g.bids.length === 1 ? "" : "s"}
                 </p>
               </div>
-              <Money amount={g.rent} className="text-sm font-medium" />
+              <Money amount={g.rent} currency={g.currency} className="text-sm font-medium" />
             </header>
             <ul className="divide-y divide-border/60">
               {g.bids.map((b) => {

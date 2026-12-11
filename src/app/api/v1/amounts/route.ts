@@ -9,6 +9,7 @@ import {
   sumOccupiedMonthlyRent,
   sumPotentialMonthlyRent,
 } from "@/lib/amounts";
+import { type CurrencyCode, currencyOf } from "@/lib/currency";
 import { currentPeriod, PERIOD_REGEX, periodRange } from "@/lib/invoicing";
 import { connectToDatabase } from "@/lib/mongoose";
 import { requirePermission } from "@/lib/permissions";
@@ -27,14 +28,25 @@ interface StaffScope {
 interface AmountsInvoiceRow {
   amountDue: number;
   amountPaid?: number | null;
+  currency?: string;
 }
 
 interface PeriodHistoryRow {
-  _id: string;
+  _id: { period: string; currency?: string | null };
   billed: number;
   collected: number;
   open: number;
   count: number;
+}
+
+/** The money figures of one currency (client decision 2026-12-11: each apart). */
+interface CurrencyFigures {
+  potentialMonthlyRent: number;
+  occupiedMonthlyRent: number;
+  contractedRent: number;
+  rentBilled: number;
+  rentCollected: number;
+  rentOutstanding: number;
 }
 
 /** Fold ANDed clauses into a single filter; a lone clause stays unwrapped. */
@@ -85,6 +97,29 @@ function unitScopeClauses(scope: StaffScope): Record<string, unknown>[] {
   return clauses;
 }
 
+function figuresFor(
+  period: string,
+  properties: RentSourceProperty[],
+  units: RentSourceUnit[],
+  invoices: AmountsInvoiceRow[],
+  leases: (ContractedRentSource & { currency?: string })[],
+): CurrencyFigures {
+  return {
+    potentialMonthlyRent: sumPotentialMonthlyRent(units, properties),
+    occupiedMonthlyRent: sumOccupiedMonthlyRent(units, properties),
+    contractedRent: sumContractedRentForPeriod(leases, period, leases[0]?.currency),
+    rentBilled: invoices.reduce((sum, inv) => sum + inv.amountDue, 0),
+    rentCollected: invoices.reduce(
+      (sum, inv) => sum + Math.min(inv.amountDue, inv.amountPaid ?? 0),
+      0,
+    ),
+    rentOutstanding: invoices.reduce(
+      (sum, inv) => sum + Math.max(0, inv.amountDue - (inv.amountPaid ?? 0)),
+      0,
+    ),
+  };
+}
+
 function buildAmountsResponse({
   period,
   properties = [],
@@ -95,45 +130,90 @@ function buildAmountsResponse({
   periodHistory = [],
 }: {
   period: string;
-  properties?: RentSourceProperty[];
+  properties?: (RentSourceProperty & { currency?: string })[];
   units?: RentSourceUnit[];
   invoices?: AmountsInvoiceRow[];
   invoiceCount?: number;
-  leases?: ContractedRentSource[];
+  leases?: (ContractedRentSource & { currency?: string })[];
   periodHistory?: PeriodHistoryRow[];
 }) {
-  const potentialMonthlyRent = sumPotentialMonthlyRent(units, properties);
-  const occupiedMonthlyRent = sumOccupiedMonthlyRent(units, properties);
-  const contractedRent = sumContractedRentForPeriod(leases, period);
-  const rentBilled = invoices.reduce((sum, inv) => sum + inv.amountDue, 0);
-  const rentCollected = invoices.reduce(
-    (sum, inv) => sum + Math.min(inv.amountDue, inv.amountPaid ?? 0),
-    0,
+  // Money is summed per currency; units take their property's currency.
+  const propertyCurrency = new Map(
+    properties.map((p) => [String(p._id), currencyOf(p.currency)] as const),
   );
-  const rentOutstanding = invoices.reduce(
-    (sum, inv) => sum + Math.max(0, inv.amountDue - (inv.amountPaid ?? 0)),
-    0,
-  );
+  const unitCurrency = (u: RentSourceUnit) => propertyCurrency.get(String(u.propertyId)) ?? "KES";
+  const codes = new Set<CurrencyCode>([
+    ...propertyCurrency.values(),
+    ...invoices.map((i) => currencyOf(i.currency)),
+    ...leases.map((l) => currencyOf(l.currency)),
+    ...periodHistory.map((r) => currencyOf(r._id.currency)),
+  ]);
+  const currencies: Partial<Record<CurrencyCode, CurrencyFigures>> = {};
+  for (const code of codes) {
+    currencies[code] = figuresFor(
+      period,
+      properties.filter((p) => currencyOf(p.currency) === code),
+      units.filter((u) => unitCurrency(u) === code),
+      invoices.filter((i) => currencyOf(i.currency) === code),
+      leases.filter((l) => currencyOf(l.currency) === code),
+    );
+  }
+  // The main currency (KES when a property bills in it, else the most used)
+  // fills the plain fields, so a single-currency portfolio reads exactly as
+  // before. Old bills from before a switch don't count while a property does.
+  const billing = new Set(propertyCurrency.values());
+  const choices = billing.size > 0 ? billing : codes;
+  const currency: CurrencyCode = choices.has("KES")
+    ? "KES"
+    : ([...choices].sort(
+        (a, b) =>
+          invoices.filter((i) => currencyOf(i.currency) === b).length -
+          invoices.filter((i) => currencyOf(i.currency) === a).length,
+      )[0] ?? "KES");
+  const main = currencies[currency] ?? figuresFor(period, [], [], [], []);
   const openInvoiceCount = invoices.filter(
     (inv) => Math.max(0, inv.amountDue - (inv.amountPaid ?? 0)) > 0,
   ).length;
 
+  // One row per period; money per currency in `totals`.
+  const periods = new Map<
+    string,
+    {
+      period: string;
+      billed: number;
+      collected: number;
+      open: number;
+      count: number;
+      totals: Partial<Record<CurrencyCode, { billed: number; collected: number }>>;
+    }
+  >();
+  for (const row of periodHistory) {
+    const code = currencyOf(row._id.currency);
+    const entry = periods.get(row._id.period) ?? {
+      period: row._id.period,
+      billed: 0,
+      collected: 0,
+      open: 0,
+      count: 0,
+      totals: {},
+    };
+    entry.open += row.open;
+    entry.count += row.count;
+    entry.totals[code] = { billed: row.billed, collected: row.collected };
+    if (code === currency) {
+      entry.billed = row.billed;
+      entry.collected = row.collected;
+    }
+    periods.set(row._id.period, entry);
+  }
+
   return {
-    potentialMonthlyRent,
-    occupiedMonthlyRent,
-    contractedRent,
-    rentBilled,
-    rentCollected,
-    rentOutstanding,
+    currency,
+    currencies,
+    ...main,
     openInvoiceCount,
     period,
-    byPeriod: periodHistory.map((row) => ({
-      period: row._id,
-      billed: row.billed,
-      collected: row.collected,
-      open: row.open,
-      count: row.count,
-    })),
+    byPeriod: [...periods.values()].sort((a, b) => b.period.localeCompare(a.period)).slice(0, 12),
     unitCount: units.filter((unit) => unit.status === "available" || unit.status === "occupied")
       .length,
     invoiceCount,
@@ -268,16 +348,16 @@ export async function GET(request: NextRequest) {
   ]);
 
   const [properties, units, invoices, invoiceCount, leases, periodHistory] = await Promise.all([
-    Property.find(propertyFilter).select("blocks ownerId price").lean(),
+    Property.find(propertyFilter).select("blocks ownerId price currency").lean(),
     Unit.find(unitFilter).lean(),
     Invoice.find(invoiceFilter).lean(),
     Invoice.countDocuments(invoiceFilter),
-    Lease.find(leaseFilter).select("rentAmount startDate endDate").lean(),
+    Lease.find(leaseFilter).select("rentAmount startDate endDate currency").lean(),
     Invoice.aggregate<PeriodHistoryRow>([
       { $match: { ...invoiceScopeFilter, status: invoiceStatusFilter } },
       {
         $group: {
-          _id: "$period",
+          _id: { period: "$period", currency: "$currency" },
           billed: { $sum: "$amountDue" },
           collected: {
             $sum: {
@@ -300,8 +380,9 @@ export async function GET(request: NextRequest) {
           count: { $sum: 1 },
         },
       },
-      { $sort: { _id: -1 } },
-      { $limit: 12 },
+      { $sort: { "_id.period": -1 } },
+      // 12 months, a row per currency in each.
+      { $limit: 12 * 4 },
     ]),
   ]);
 

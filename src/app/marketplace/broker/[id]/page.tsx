@@ -8,10 +8,10 @@ import { T } from "@/components/i18n/T";
 import { MarketingShell } from "@/components/MarketingShell";
 import { EnquiryForm } from "@/components/marketplace/EnquiryForm";
 import { PhotoGallery } from "@/components/marketplace/PhotoGallery";
-import { UsdHint } from "@/components/money/Money";
+import { PriceHint } from "@/components/money/PriceHint";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatCurrency } from "@/lib/fx-math";
+import { formatMoney } from "@/lib/currency";
 import { useT } from "@/lib/i18n/client";
 import type { PublicBrokerListing } from "@/types/brokers";
 
@@ -130,7 +130,7 @@ export default function BrokerListingPage() {
                   <T>{forSale ? "Asking price" : "Rent"}</T>
                 </p>
                 <p className="mt-1 text-3xl font-bold">
-                  {formatCurrency(listing.price, "KES")}
+                  {formatMoney(listing.price, listing.currency)}
                   {forSale ? null : (
                     <span className="text-sm font-normal text-muted-foreground">
                       {" "}
@@ -138,11 +138,11 @@ export default function BrokerListingPage() {
                     </span>
                   )}
                 </p>
-                <UsdHint amount={listing.price} />
+                <PriceHint amount={listing.price} currency={listing.currency} />
                 {!forSale && listing.serviceCharge ? (
                   <p className="mt-2 text-sm text-muted-foreground">
                     {t("+ {amount} service charge", {
-                      amount: formatCurrency(listing.serviceCharge, "KES"),
+                      amount: formatMoney(listing.serviceCharge, listing.currency),
                     })}
                   </p>
                 ) : null}

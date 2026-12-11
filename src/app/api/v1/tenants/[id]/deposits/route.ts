@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { writeAuditEvent } from "@/lib/audit";
+import { billingCurrency } from "@/lib/billing-currency";
 import {
   DepositError,
   depositsFor,
@@ -43,7 +44,11 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
   const { id } = await ctx.params;
   const tenant = await loadTenant(request, id);
   if (tenant instanceof NextResponse) return tenant;
-  return NextResponse.json({ data: await depositsFor([id]) });
+  // `currency`: what a deposit recorded now is in (the property's).
+  return NextResponse.json({
+    data: await depositsFor([id]),
+    currency: await billingCurrency({ propertyId: tenant.propertyId }),
+  });
 }
 
 const objectId = z.string().refine(isValidObjectId, "Invalid id");

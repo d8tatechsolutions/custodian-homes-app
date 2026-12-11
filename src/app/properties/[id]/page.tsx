@@ -16,6 +16,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { T } from "@/components/i18n/T";
 import { MarketingShell } from "@/components/MarketingShell";
+import { PriceHint } from "@/components/money/PriceHint";
 import { PropertyMap } from "@/components/PropertyMap";
 import { ClaimPropertyCard } from "@/components/property/ClaimPropertyCard";
 import { PropertyFavoriteButton } from "@/components/property/PropertyFavoriteButton";
@@ -43,9 +44,10 @@ import { HOME_RELATION_LABELS, useHomeRelation } from "@/hooks/use-my-homes";
 import { type PropertyUnit, useProperty } from "@/hooks/use-properties";
 import { useToast } from "@/hooks/use-toast";
 import { unitKindLabel } from "@/lib/building";
+import { formatMoney } from "@/lib/currency";
 import { purposeLabel } from "@/lib/domain-enums";
 import { blockLabel, defaultFloorName, floorName } from "@/lib/floor-names";
-import { formatKES } from "@/lib/format";
+
 import { useT } from "@/lib/i18n/client";
 import { isOptimizableImage } from "@/lib/image-hosts";
 import { isUserFacingError } from "@/lib/public-error";
@@ -606,7 +608,7 @@ const PropertyDetails = () => {
                             </div>
                           </div>
                           <div className="text-sm font-medium">
-                            {formatKES(unit.rent ?? property.price)}
+                            {formatMoney(unit.rent ?? property.price, property.currency)}
                             <span className="text-xs font-normal text-muted-foreground">
                               {" "}
                               {t("/ month")}
@@ -672,8 +674,9 @@ const PropertyDetails = () => {
                     {t("Monthly")}
                   </div>
                   <div className="font-display text-3xl font-semibold">
-                    {formatKES(property.price)}
+                    {formatMoney(property.price, property.currency)}
                   </div>
+                  <PriceHint amount={property.price} currency={property.currency} />
                 </div>
                 <Badge
                   className={`${

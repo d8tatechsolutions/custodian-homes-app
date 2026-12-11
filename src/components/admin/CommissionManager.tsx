@@ -14,12 +14,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAuth } from "@/hooks/use-auth";
-import { formatKES } from "@/lib/format";
+import { formatMoney, formatTotals, sumByCurrency } from "@/lib/currency";
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 
 interface Accrual {
   _id: string;
+  currency?: string;
   brokerUserId: string;
   invoiceId: string;
   kind: string;
@@ -35,6 +36,7 @@ interface Accrual {
 
 interface Payout {
   _id: string;
+  currency?: string;
   batchCode: string;
   brokerUserId: string;
   netMinor: number;
@@ -42,8 +44,8 @@ interface Payout {
   createdAt?: string;
 }
 
-function money(minor: number) {
-  return formatKES((minor || 0) / 100);
+function money(minor: number, currency?: string) {
+  return formatMoney((minor || 0) / 100, currency);
 }
 
 export function CommissionManager({ canManagePayouts = true }: { canManagePayouts?: boolean }) {
@@ -220,9 +222,11 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
                     <TableCell className="capitalize">
                       {String(accrual.kind).replace(/_/g, " ")}
                     </TableCell>
-                    <TableCell>{money(accrual.grossMinor)}</TableCell>
-                    <TableCell>{money(accrual.taxMinor)}</TableCell>
-                    <TableCell className="font-medium">{money(accrual.netMinor)}</TableCell>
+                    <TableCell>{money(accrual.grossMinor, accrual.currency)}</TableCell>
+                    <TableCell>{money(accrual.taxMinor, accrual.currency)}</TableCell>
+                    <TableCell className="font-medium">
+                      {money(accrual.netMinor, accrual.currency)}
+                    </TableCell>
                     <TableCell>
                       <Badge
                         variant={
@@ -330,7 +334,14 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
           ) : (
             <div className="divide-y divide-border">
               {approvedByBroker.map(([brokerUserId, rows]) => {
-                const total = rows.reduce((sum, row) => sum + row.netMinor, 0);
+                // Each currency apart; a payout converts them to KES on the day.
+                const total = formatTotals(
+                  sumByCurrency(
+                    rows,
+                    (row) => (row.netMinor || 0) / 100,
+                    (row) => row.currency,
+                  ),
+                );
                 return (
                   <div
                     key={brokerUserId}
@@ -340,7 +351,7 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
                       <p className="font-mono text-xs">{brokerUserId}</p>
                       <p className="text-sm text-muted-foreground">
                         {rows.length} <T>{"accrual"}</T>
-                        {rows.length === 1 ? "" : "s"} • {money(total)}
+                        {rows.length === 1 ? "" : "s"} • {total}
                       </p>
                     </div>
                     <Button
@@ -404,7 +415,7 @@ export function CommissionManager({ canManagePayouts = true }: { canManagePayout
                     <TableRow key={payout._id}>
                       <TableCell className="font-mono text-xs">{payout.batchCode}</TableCell>
                       <TableCell className="font-mono text-xs">{payout.brokerUserId}</TableCell>
-                      <TableCell>{money(payout.netMinor)}</TableCell>
+                      <TableCell>{money(payout.netMinor, payout.currency)}</TableCell>
                       <TableCell>
                         <Badge
                           variant={

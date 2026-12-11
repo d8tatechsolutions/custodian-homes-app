@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Property } from "@/data/properties";
 import { useAuth } from "@/hooks/use-auth";
+import { formatMoney } from "@/lib/currency";
 import {
   type DeviceSaves,
   deviceSavesSnapshot,
@@ -17,7 +18,7 @@ import {
   subscribeDeviceSaves,
 } from "@/lib/device-saves";
 import { blockLabel, floorName } from "@/lib/floor-names";
-import { formatKES } from "@/lib/format";
+
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 import { roleRoute } from "@/lib/role-routes";
@@ -30,6 +31,7 @@ interface SavedProperty {
   type: Property["type"];
   location: string;
   price: number;
+  currency?: string;
   description: string;
   images: string[];
   amenities: string[];
@@ -54,7 +56,7 @@ interface SavedUnit {
   beds: number;
   baths: number;
   area: number;
-  property: { _id: string; title: string; location: string; price: number };
+  property: { _id: string; title: string; location: string; price: number; currency?: string };
 }
 
 interface Lookup {
@@ -69,6 +71,7 @@ const toCardProperty = (p: SavedProperty): Property => ({
   type: p.type,
   location: p.location,
   price: p.price,
+  currency: p.currency,
   description: p.description,
   images: p.images?.length ? p.images : ["/images/property-1.jpg"],
   amenities: p.amenities ?? [],
@@ -259,7 +262,7 @@ export function SavedOnDevice() {
                           {t(statusLabel(unit.status))}
                         </Badge>
                         <span className="text-sm font-medium">
-                          {formatKES(unit.rent ?? unit.property.price)}
+                          {formatMoney(unit.rent ?? unit.property.price, unit.property.currency)}
                           <span className="text-xs font-normal text-muted-foreground">
                             {" "}
                             / {t("month")}

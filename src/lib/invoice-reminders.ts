@@ -1,3 +1,4 @@
+import { addTo, codeAmount, codeTotals, type MoneyTotals } from "@/lib/currency";
 import { OPEN_INVOICE_STATUSES } from "@/lib/invoicing";
 import { connectToDatabase } from "@/lib/mongoose";
 import { notifyUser } from "@/lib/notifications";
@@ -18,7 +19,6 @@ import { Tenant } from "@/models/Tenant";
 const DAY_MS = 86_400_000;
 export const MAX_OVERDUE_REMINDERS = 4;
 const MONEY = (value: number) => Math.round(value * 100) / 100;
-const kes = (value: number) => `KES ${value.toLocaleString("en-KE")}`;
 
 interface InvoiceRow {
   _id: unknown;
@@ -28,6 +28,7 @@ interface InvoiceRow {
   invoiceNumber?: string;
   amountDue: number;
   amountPaid?: number;
+  currency?: string;
   dueDate: Date;
   remindersSent?: string[];
 }
@@ -80,7 +81,7 @@ export async function runInvoiceReminders(
     },
   })
     .select(
-      "_id tenantId propertyId ownerId invoiceNumber amountDue amountPaid dueDate remindersSent",
+      "_id tenantId propertyId ownerId invoiceNumber amountDue amountPaid currency dueDate remindersSent",
     )
     .limit(5000)
     .lean()) as InvoiceRow[];
@@ -103,7 +104,7 @@ export async function runInvoiceReminders(
     const message = MESSAGES[key.startsWith("overdue") ? "overdue" : key];
     const params = {
       number: invoice.invoiceNumber || "",
-      amount: kes(balance),
+      amount: codeAmount(balance, invoice.currency),
       date: new Date(invoice.dueDate).toISOString().slice(0, 10),
     };
     let body = message.body;
@@ -136,7 +137,11 @@ async function sendOverdueSummaries(now: Date): Promise<number> {
     },
     {
       $group: {
-        _id: { ownerId: "$ownerId", propertyId: "$propertyId" },
+        _id: {
+          ownerId: "$ownerId",
+          propertyId: "$propertyId",
+          currency: { $ifNull: ["$currency", "KES"] },
+        },
         count: { $sum: 1 },
         due: { $sum: "$amountDue" },
         paid: { $sum: "$amountPaid" },
@@ -144,7 +149,7 @@ async function sendOverdueSummaries(now: Date): Promise<number> {
     },
   ])) as
     | Array<{
-        _id: { ownerId: string; propertyId: string };
+        _id: { ownerId: string; propertyId: string; currency?: string };
         count: number;
         due?: number;
         paid?: number;
@@ -160,16 +165,16 @@ async function sendOverdueSummaries(now: Date): Promise<number> {
     .lean()) as Array<{ propertyId: string; managerUserId: string }>;
   const managerOf = new Map(managers.map((m) => [m.propertyId, m.managerUserId]));
 
-  const totals = new Map<string, { count: number; owed: number }>();
+  const totals = new Map<string, { count: number; owed: MoneyTotals }>();
   for (const row of rows) {
     const owed = MONEY((row.due ?? 0) - (row.paid ?? 0));
     if (owed <= 0) continue;
     const people = new Set([row._id.ownerId, managerOf.get(row._id.propertyId) ?? ""]);
     for (const userId of people) {
       if (!userId) continue;
-      const total = totals.get(userId) ?? { count: 0, owed: 0 };
+      const total = totals.get(userId) ?? { count: 0, owed: {} };
       total.count += row.count;
-      total.owed = MONEY(total.owed + owed);
+      addTo(total.owed, owed, row._id.currency);
       totals.set(userId, total);
     }
   }
@@ -177,7 +182,7 @@ async function sendOverdueSummaries(now: Date): Promise<number> {
   const day = today.toISOString().slice(0, 10);
   let sent = 0;
   for (const [userId, total] of totals) {
-    const params = { count: String(total.count), amount: kes(total.owed) };
+    const params = { count: String(total.count), amount: codeTotals(total.owed) };
     const body = "Overdue invoices: {count}, {amount} unpaid in all.";
     await notifyUser(userId, {
       type: "invoice:overdue-summary",

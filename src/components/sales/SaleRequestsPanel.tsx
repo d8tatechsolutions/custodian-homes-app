@@ -18,8 +18,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { formatMoney } from "@/lib/currency";
 import { formatDate } from "@/lib/format";
-import { formatCurrency } from "@/lib/fx-math";
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 import { bpsLabel, percentToBps, REQUEST_STATUS_LABEL, saleFetch } from "./sale-ui";
@@ -34,7 +34,14 @@ export interface SaleRequestRow {
   decisionNote: string;
   expiresAt: string;
   createdAt: string | null;
-  listing: { title: string; area: string; county: string; price: number; status: string };
+  listing: {
+    title: string;
+    area: string;
+    county: string;
+    price: number;
+    currency?: string;
+    status: string;
+  };
   broker: { name: string; agency: string };
 }
 
@@ -130,7 +137,7 @@ export function SaleRequestsPanel({
                 <p className="text-sm text-muted-foreground">
                   {r.listing.area}
                   {r.listing.county ? `, ${r.listing.county}` : ""} ·{" "}
-                  {formatCurrency(r.listing.price, "KES")}
+                  {formatMoney(r.listing.price, r.listing.currency)}
                 </p>
                 {side === "owner" ? (
                   <p className="mt-1 text-sm">

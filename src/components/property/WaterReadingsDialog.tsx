@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { T } from "@/components/i18n/T";
+import { useScopeCurrency } from "@/components/money/currency-scope";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,7 +21,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatDate, formatKES } from "@/lib/format";
+import { formatMoney } from "@/lib/currency";
+import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { currentPeriod } from "@/lib/invoicing";
 import { isUserFacingError } from "@/lib/public-error";
@@ -64,6 +66,7 @@ export function WaterReadingsDialog({
   propertyId: string;
   onClose: () => void;
 }) {
+  const currency = useScopeCurrency();
   const t = useT();
   const months = lastMonths(3);
   const [period, setPeriod] = useState(months[0]);
@@ -108,7 +111,9 @@ export function WaterReadingsDialog({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Could not save the reading");
-      toast.success(t("Reading saved: {amount}", { amount: formatKES(json.data?.amount ?? 0) }));
+      toast.success(
+        t("Reading saved: {amount}", { amount: formatMoney(json.data?.amount ?? 0, currency) }),
+      );
       await load();
     } catch (err) {
       toast.error(t("Could not save the reading"), {
@@ -129,7 +134,7 @@ export function WaterReadingsDialog({
           <DialogDescription>
             {sheet && sheet.rate > 0
               ? t("Charged at {rate} per cubic metre on the tenant's invoice.", {
-                  rate: formatKES(sheet.rate),
+                  rate: formatMoney(sheet.rate, currency),
                 })
               : t("Enter each unit's meter reading for the month.")}
           </DialogDescription>
@@ -173,7 +178,7 @@ export function WaterReadingsDialog({
               const current = entry.current === "" ? null : Number(entry.current);
               const preview =
                 previous !== null && current !== null && current >= previous
-                  ? waterCharge(previous, current, sheet.rate)
+                  ? waterCharge(previous, current, sheet.rate, currency)
                   : null;
               return (
                 <li key={row.unitId} className="rounded-xl border border-border p-3 text-sm">
@@ -195,7 +200,7 @@ export function WaterReadingsDialog({
                         from: String(row.reading.previousReading),
                         to: String(row.reading.currentReading),
                         units: String(row.reading.units),
-                        amount: formatKES(row.reading.amount),
+                        amount: formatMoney(row.reading.amount, currency),
                       })}
                     </p>
                   ) : (
@@ -238,7 +243,7 @@ export function WaterReadingsDialog({
                         {preview
                           ? t("{units} m³, {amount}", {
                               units: String(preview.units),
-                              amount: formatKES(preview.amount),
+                              amount: formatMoney(preview.amount, currency),
                             })
                           : ""}
                       </p>

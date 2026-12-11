@@ -7,6 +7,7 @@ import {
   brokerListingInput,
   toPrivateBrokerListing,
 } from "@/lib/broker-listings";
+import { pickCurrencyFor } from "@/lib/currency";
 import { BrokerListing } from "@/models/BrokerListing";
 
 /** The broker's own listings, newest first. */
@@ -37,8 +38,16 @@ export async function POST(request: NextRequest) {
       { status: 400 },
     );
   }
+  const currency = pickCurrencyFor(parsed.data.country ?? "KE", parsed.data.currency);
+  if (!currency) {
+    return NextResponse.json(
+      { error: "Price it in the country's currency or USD." },
+      { status: 400 },
+    );
+  }
   const doc = await BrokerListing.create({
     ...parsed.data,
+    currency,
     brokerUserId: actor.userId,
     status: "draft",
   });

@@ -23,6 +23,8 @@ import {
   applyCreditToInvoice,
   checkPaymentDate,
   confirmPendingPayment,
+  creditHistory,
+  currencyFilter,
   invoiceHasPayments,
   payOpenInvoicesFrom,
   recordManualPayment,
@@ -260,5 +262,72 @@ describe("paying invoices from a deposit (DEP-3)", () => {
     expect(invoiceStub.find).toHaveBeenCalledWith(expect.objectContaining({ tenantId: "t1" }));
     const amounts = ledger.create.mock.calls.map((c) => (c[0] as { amount: number }).amount);
     expect(amounts).toEqual([5_000, 3_000]);
+  });
+});
+
+describe("currencies (client decision 2026-12-11)", () => {
+  it("records without a currency count as KES; others match exactly", () => {
+    expect(currencyFilter("KES")).toEqual({ currency: { $in: ["KES", null] } });
+    expect(currencyFilter("USD")).toEqual({ currency: "USD" });
+    expect(currencyFilter("nonsense")).toEqual({ currency: { $in: ["KES", null] } });
+  });
+
+  it("credit is spent only on an invoice in its own currency", async () => {
+    tenantCredit.aggregate
+      .mockResolvedValueOnce([{ total: 30 }])
+      .mockResolvedValueOnce([{ total: 0 }]);
+    invoiceStub.findOneAndUpdate.mockReturnValue(
+      buildQuery(invoice({ currency: "USD", amountDue: 200, amountPaid: 30 })),
+    );
+    const result = await applyCreditToInvoice(invoice({ currency: "USD", amountDue: 200 }));
+    expect(result.applied).toBe(30);
+    const match = tenantCredit.aggregate.mock.calls[0][0][0].$match;
+    expect(match).toEqual({ tenantId: "t1", currency: "USD" });
+    expect(tenantCredit.create).toHaveBeenCalledWith(
+      expect.objectContaining({ currency: "USD", amount: -30 }),
+    );
+    expect(ledger.create).toHaveBeenCalledWith(
+      expect.objectContaining({ currency: "USD", source: "credit" }),
+    );
+  });
+
+  it("a payment carries its invoice's currency", async () => {
+    invoiceStub.findOneAndUpdate.mockReturnValue(
+      buildQuery(invoice({ currency: "UGX", amountPaid: 20_000, status: "paid" })),
+    );
+    await recordManualPayment({
+      invoice: invoice({ currency: "UGX" }),
+      actor: owner,
+      amount: 20_000,
+      method: "Bank",
+      reference: "B-1",
+      paidOn: new Date("2026-11-05T08:00:00Z"),
+    });
+    expect(ledger.create).toHaveBeenCalledWith(expect.objectContaining({ currency: "UGX" }));
+  });
+
+  it("a deposit pays only invoices in its own currency", async () => {
+    invoiceStub.find.mockReturnValue(buildQuery([]));
+    await payOpenInvoicesFrom({
+      tenantId: "t1",
+      amount: 100,
+      method: "Other",
+      reference: "Taken from the deposit",
+      actor: owner,
+      currency: "USD",
+    });
+    expect(invoiceStub.find).toHaveBeenCalledWith(expect.objectContaining({ currency: "USD" }));
+  });
+
+  it("the credit history shows credit left in an earlier currency", async () => {
+    tenantCredit.find.mockReturnValue(
+      buildQuery([{ _id: "c1", kind: "overpayment", amount: 1_500 }]),
+    );
+    tenantCredit.aggregate.mockResolvedValueOnce([{ _id: "KES", total: 1_500 }]);
+    const history = await creditHistory("t1", "USD");
+    expect(history.currency).toBe("USD");
+    expect(history.balance).toBe(0);
+    expect(history.balances).toEqual({ USD: 0, KES: 1_500 });
+    expect(history.entries[0].currency).toBe("KES");
   });
 });

@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { currencyOf } from "@/lib/currency";
 import { AUTO_REVIEWER, latestChecks } from "@/lib/listing-check";
 import { connectToDatabase } from "@/lib/mongoose";
 import { requireSystemAdmin } from "@/lib/system-admin-guard";
@@ -42,7 +43,9 @@ export async function GET(request: NextRequest) {
   )
     .sort(live ? { "listingCheck.reviewedAt": -1, updatedAt: -1 } : { "listingCheck.checkedAt": 1 })
     .limit(live ? 100 : 300)
-    .select("ownerId title location description images price published listingCheck updatedAt")
+    .select(
+      "ownerId title location description images price currency published listingCheck updatedAt",
+    )
     .lean()) as Row[];
 
   const [owners, checks] = await Promise.all([
@@ -66,6 +69,7 @@ export async function GET(request: NextRequest) {
         description: r.description ?? "",
         images: r.images ?? [],
         price: r.price ?? 0,
+        currency: currencyOf((r as { currency?: string }).currency),
         published: Boolean(r.published),
         status: r.listingCheck?.status ?? "none",
         checkedAt: r.listingCheck?.checkedAt ?? null,

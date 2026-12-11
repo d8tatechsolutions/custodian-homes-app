@@ -29,7 +29,10 @@ export const paystackWebhookEnvelope = z.object({
 // The tenant cannot influence the charge amount — the server derives the
 // remaining balance. An unknown-key body (including a client `amount`) is
 // stripped by the default object behavior, not rejected.
-export const paystackInitiateInput = z.object({});
+/** The converted amount the tenant was shown (minor units), when the invoice is in another currency. */
+const confirmedAmountMinor = z.number().int().positive().max(1e13).optional();
+
+export const paystackInitiateInput = z.object({ confirmedAmountMinor });
 
 export const paystackInitiateParams = z.object({ id: z.string().regex(hex24) });
 
@@ -65,6 +68,7 @@ export type OwnerPaymentConfigInput = z.infer<typeof ownerPaymentConfigInput>;
 // server-derived balance. E.164 keeps the value canonical for Daraja.
 export const mpesaInitiateInput = z.object({
   phone: z.string().trim().refine(isValidMobile, { message: "A valid phone number is required" }),
+  confirmedAmountMinor,
 });
 
 export const mpesaInitiateParams = z.object({ id: z.string().regex(hex24) });

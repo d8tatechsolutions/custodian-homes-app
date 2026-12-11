@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { propertyTitleMap, resolveDashboardActor } from "@/app/api/v1/_helpers";
+import { addTo, currencyOf, type MoneyTotals } from "@/lib/currency";
 import { isFxDisplayEnabled, isTasksV2Enabled } from "@/lib/feature-flags";
 import { getUsdKesRateOn } from "@/lib/fx";
 import { convertAmount } from "@/lib/fx-math";
@@ -21,7 +22,7 @@ function monthsBack(today: string, n: number): string {
 
 /**
  * Owner report figures for the last 12 months:
- * - collections per month in KES, and in USD with EACH payment converted at
+ * - collections per month (each currency apart), and in USD with EACH payment converted at
  *   the rate on the day it was paid (client decision O1), so history never
  *   changes when today's rate moves;
  * - maintenance spend (labour + materials) per property, split by who pays.
@@ -59,21 +60,31 @@ export async function GET(request: NextRequest) {
     amountPaid: { $gt: 0 },
     paidAt: { $gte: from },
   })
-    .select("amountPaid paidAt")
-    .lean()) as { amountPaid: number; paidAt: Date }[];
+    .select("amountPaid paidAt currency")
+    .lean()) as { amountPaid: number; paidAt: Date; currency?: string }[];
 
   const withUsd = isFxDisplayEnabled();
   const rateByDay = new Map<string, number | null>();
-  const months = new Map<string, { kes: number; usd: number; missingRate: boolean }>();
+  const months = new Map<string, { totals: MoneyTotals; usd: number; missingRate: boolean }>();
   for (let i = MONTHS - 1; i >= 0; i -= 1) {
-    months.set(monthsBack(today, i + 1), { kes: 0, usd: 0, missingRate: false });
+    months.set(monthsBack(today, i + 1), { totals: {}, usd: 0, missingRate: false });
   }
   for (const inv of paid) {
     const day = new Date(inv.paidAt).toISOString().slice(0, 10);
     const bucket = months.get(day.slice(0, 7));
     if (!bucket) continue;
-    bucket.kes += inv.amountPaid;
+    const currency = currencyOf(inv.currency);
+    addTo(bucket.totals, inv.amountPaid, currency);
     if (!withUsd) continue;
+    if (currency === "USD") {
+      bucket.usd += inv.amountPaid;
+      continue;
+    }
+    if (currency !== "KES") {
+      // Day rates are kept for KES only.
+      bucket.missingRate = true;
+      continue;
+    }
     if (!rateByDay.has(day)) rateByDay.set(day, (await getUsdKesRateOn(day))?.rate ?? null);
     const rate = rateByDay.get(day);
     if (rate) bucket.usd += convertAmount(inv.amountPaid, "KES", "USD", rate);
@@ -81,7 +92,7 @@ export async function GET(request: NextRequest) {
   }
   const collections = [...months.entries()].map(([month, v]) => ({
     month,
-    kes: Math.round(v.kes * 100) / 100,
+    totals: v.totals,
     usd: withUsd && !v.missingRate ? Math.round(v.usd * 100) / 100 : null,
   }));
 

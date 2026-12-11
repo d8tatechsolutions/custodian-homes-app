@@ -11,7 +11,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { formatDate, formatKES } from "@/lib/format";
+import { formatMoney } from "@/lib/currency";
+import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 
@@ -78,8 +79,8 @@ export function MyDeposits() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium tabular-nums">
                 {t("Paid {paid} of {amount}", {
-                  paid: formatKES(d.paidAmount),
-                  amount: formatKES(d.amount),
+                  paid: formatMoney(d.paidAmount, d.currency),
+                  amount: formatMoney(d.amount, d.currency),
                 })}
               </span>
               <Badge variant="outline" className="rounded-full">
@@ -94,7 +95,7 @@ export function MyDeposits() {
                       <span>
                         <T>{DEDUCTION_WORD[x.kind] ?? x.kind}</T>: {x.description}
                       </span>
-                      <span className="tabular-nums">{formatKES(x.amount)}</span>
+                      <span className="tabular-nums">{formatMoney(x.amount, d.currency)}</span>
                     </div>
                     {x.photos.length > 0 && (
                       <div className="mt-1 flex flex-wrap gap-2">
@@ -125,8 +126,8 @@ export function MyDeposits() {
             {d.status === "settled" ? (
               <p className="text-xs text-muted-foreground">
                 {t("Unpaid rent covered {debt}. Refunded {refund}.", {
-                  debt: formatKES(d.debtCovered),
-                  refund: formatKES(d.refundedAmount),
+                  debt: formatMoney(d.debtCovered, d.currency),
+                  refund: formatMoney(d.refundedAmount, d.currency),
                 })}
               </p>
             ) : null}

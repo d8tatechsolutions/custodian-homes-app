@@ -9,6 +9,7 @@ import { T } from "@/components/i18n/T";
 import { ChargeDetails } from "@/components/invoices/ChargeDetails";
 import { InvoiceExtras } from "@/components/invoices/InvoiceExtras";
 import { ReceiptDialog } from "@/components/invoices/ReceiptDialog";
+import { ConversionNote } from "@/components/payments/ConversionNote";
 import { MyDeposits } from "@/components/payments/MyDeposits";
 import { SearchInput } from "@/components/SearchInput";
 import { StatCard } from "@/components/StatCard";
@@ -41,8 +42,14 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { DashNavItem } from "@/config/dashboardNav";
-import { useMyInvoiceMutations, useMyInvoices } from "@/hooks/use-my-invoices";
-import { formatDate, formatKES, formatPeriod } from "@/lib/format";
+import {
+  type PaymentQuote,
+  QuoteChangedError,
+  useMyInvoiceMutations,
+  useMyInvoices,
+} from "@/hooks/use-my-invoices";
+import { formatMoney, formatTotals, sumByCurrency } from "@/lib/currency";
+import { formatDate, formatPeriod } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import {
   type DerivedInvoiceStatus,
@@ -72,8 +79,13 @@ type Tab = "upcoming" | "history";
 export function AccountPayments({ roleName, nav }: { roleName: string; nav: DashNavItem[] }) {
   const t = useT();
   const { invoices, refetch } = useMyInvoices();
-  const { markOwnPaid, initiatePay, initiateMpesa, checkPaymentReference, pending } =
+  const { markOwnPaid, quotePayment, initiatePay, initiateMpesa, checkPaymentReference, pending } =
     useMyInvoiceMutations();
+  // Bills in another currency: the converted amount, shown before paying.
+  const [mpesaQuote, setMpesaQuote] = useState<PaymentQuote | null>(null);
+  const [cardConfirm, setCardConfirm] = useState<{ invoice: Invoice; quote: PaymentQuote } | null>(
+    null,
+  );
   const [tab, setTab] = useState<Tab>("upcoming");
   const [query, setQuery] = useState("");
   const [paying, setPaying] = useState<Invoice | null>(null);
@@ -103,7 +115,7 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
         if (result.invoice?.status === "paid") {
           toast.success(t("Payment confirmed"), {
             description: t("Payment of {amount} received.", {
-              amount: formatKES(result.payment.amountMinor / 100),
+              amount: formatMoney(result.payment.amountMinor / 100, result.payment.currency),
             }),
           });
           refetch();
@@ -126,7 +138,12 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
     [invoices],
   );
   const history = useMemo(() => invoices.filter((i) => i.status === "paid"), [invoices]);
-  const paidTotal = history.reduce((sum, i) => sum + Math.min(i.amountDue, i.amountPaid ?? 0), 0);
+  // Each currency apart (client decision 2026-12-11).
+  const paidTotals = sumByCurrency(
+    history,
+    (i) => Math.min(i.amountDue, i.amountPaid ?? 0),
+    (i) => i.currency,
+  );
   const nextDue = upcoming.slice().sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
 
   const tabRows = tab === "history" ? history : upcoming;
@@ -161,19 +178,44 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
     }
   };
 
-  const handlePayOnline = async (invoice: Invoice) => {
+  const handlePayOnline = async (invoice: Invoice, confirmed?: PaymentQuote) => {
     try {
-      await initiatePay(invoice._id);
+      // A bill the card checkout can't charge in its own currency is converted:
+      // the tenant sees the amount first and confirms it.
+      const quote = confirmed ?? (await quotePayment(invoice._id, "paystack"));
+      if (quote.fx && !confirmed) {
+        setCardConfirm({ invoice, quote });
+        return;
+      }
+      await initiatePay(invoice._id, quote.fx ? quote.chargeMinor : undefined);
       // initiatePay redirects the browser to the Paystack checkout on success.
     } catch (err) {
+      if (err instanceof QuoteChangedError && err.quote) {
+        setCardConfirm({ invoice, quote: err.quote });
+      }
       const message = isUserFacingError(err) ? err.message : t("Something went wrong");
       toast.error(t("Could not start online payment"), { description: message });
     }
   };
 
+  const openMpesa = (invoice: Invoice) => {
+    setMpesaDial(DEFAULT_COUNTRY.dial);
+    setMpesaNational("");
+    setMpesaPhase("form");
+    setMpesaQuote(null);
+    setMpesaInvoice(invoice);
+    void quotePayment(invoice._id, "mpesa")
+      .then(setMpesaQuote)
+      .catch((err) => {
+        const message = isUserFacingError(err) ? err.message : t("Something went wrong");
+        toast.error(t("Could not start M-Pesa payment"), { description: message });
+      });
+  };
+
   const closeMpesa = () => {
     mpesaAbort.current = true;
     setMpesaInvoice(null);
+    setMpesaQuote(null);
     setMpesaPhase("form");
     setMpesaNational("");
     setMpesaDial(DEFAULT_COUNTRY.dial);
@@ -193,7 +235,7 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
         if (result.invoice?.status === "paid") {
           toast.success(t("Payment confirmed"), {
             description: t("Payment of {amount} received.", {
-              amount: formatKES(result.payment.amountMinor / 100),
+              amount: formatMoney(result.payment.amountMinor / 100, result.payment.currency),
             }),
           });
           refetch();
@@ -229,10 +271,15 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
       return;
     }
     try {
-      const result = await initiateMpesa(mpesaInvoice._id, phone);
+      const result = await initiateMpesa(
+        mpesaInvoice._id,
+        phone,
+        mpesaQuote?.fx ? mpesaQuote.chargeMinor : undefined,
+      );
       setMpesaPhase("waiting");
       void pollMpesa(result.reference);
     } catch (err) {
+      if (err instanceof QuoteChangedError && err.quote) setMpesaQuote(err.quote);
       const message = isUserFacingError(err) ? err.message : t("Something went wrong");
       toast.error(t("Could not start M-Pesa payment"), { description: message });
     }
@@ -255,7 +302,12 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
         <StatCard
           label="Next payment"
           value={
-            nextDue ? formatKES(Math.max(0, nextDue.amountDue - (nextDue.amountPaid ?? 0))) : "—"
+            nextDue
+              ? formatMoney(
+                  Math.max(0, nextDue.amountDue - (nextDue.amountPaid ?? 0)),
+                  nextDue.currency,
+                )
+              : "—"
           }
           hint={
             nextDue
@@ -264,7 +316,7 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
           }
           icon={Wallet}
         />
-        <StatCard label="Paid to date" value={formatKES(paidTotal)} icon={CheckCircle2} />
+        <StatCard label="Paid to date" value={formatTotals(paidTotals)} icon={CheckCircle2} />
       </div>
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
@@ -336,12 +388,19 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
                           fields: [
                             { label: "Invoice", value: invoice.invoiceNumber },
                             { label: "Status", value: invoiceStatusLabel(invoice.status) },
-                            { label: "Amount due", value: formatKES(invoice.amountDue) },
-                            { label: "Paid", value: formatKES(invoice.amountPaid ?? 0) },
+                            {
+                              label: "Amount due",
+                              value: formatMoney(invoice.amountDue, invoice.currency),
+                            },
+                            {
+                              label: "Paid",
+                              value: formatMoney(invoice.amountPaid ?? 0, invoice.currency),
+                            },
                             {
                               label: "Balance",
-                              value: formatKES(
+                              value: formatMoney(
                                 Math.max(0, invoice.amountDue - (invoice.amountPaid ?? 0)),
+                                invoice.currency,
                               ),
                             },
                             {
@@ -362,20 +421,28 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
                     <TableCell className="font-medium">
                       <div>
                         {tab === "history"
-                          ? formatKES(Math.min(invoice.amountDue, invoice.amountPaid ?? 0))
-                          : formatKES(Math.max(0, invoice.amountDue - (invoice.amountPaid ?? 0)))}
+                          ? formatMoney(
+                              Math.min(invoice.amountDue, invoice.amountPaid ?? 0),
+                              invoice.currency,
+                            )
+                          : formatMoney(
+                              Math.max(0, invoice.amountDue - (invoice.amountPaid ?? 0)),
+                              invoice.currency,
+                            )}
                       </div>
                       {(invoice.serviceChargeAmount ?? 0) > 0 && (
                         <div className="mt-1 space-y-0.5 text-[11px] font-normal text-muted-foreground">
                           <div>
                             <T>{"Rent"}</T>{" "}
-                            {formatKES(
+                            {formatMoney(
                               invoice.rentAmount ??
                                 Math.max(0, invoice.amountDue - (invoice.serviceChargeAmount ?? 0)),
+                              invoice.currency,
                             )}
                           </div>
                           <div>
-                            <T>{"Service fee"}</T> {formatKES(invoice.serviceChargeAmount ?? 0)}
+                            <T>{"Service fee"}</T>{" "}
+                            {formatMoney(invoice.serviceChargeAmount ?? 0, invoice.currency)}
                           </div>
                         </div>
                       )}
@@ -423,12 +490,7 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
                               size="sm"
                               className="rounded-full"
                               disabled={pending}
-                              onClick={() => {
-                                setMpesaDial(DEFAULT_COUNTRY.dial);
-                                setMpesaNational("");
-                                setMpesaPhase("form");
-                                setMpesaInvoice(invoice);
-                              }}
+                              onClick={() => openMpesa(invoice)}
                             >
                               <Smartphone className="h-4 w-4" />
                               <T>{"Pay with M-Pesa"}</T>
@@ -547,6 +609,48 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
         </DialogContent>
       </Dialog>
 
+      <Dialog open={cardConfirm !== null} onOpenChange={(open) => !open && setCardConfirm(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              <T>{"Pay online"}</T>
+            </DialogTitle>
+            <DialogDescription>
+              {t("This bill is in {from}. Online card payments are charged in {to}.", {
+                from: cardConfirm?.quote.invoiceCurrency ?? "",
+                to: cardConfirm?.quote.chargeCurrency ?? "",
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <ConversionNote quote={cardConfirm?.quote ?? null} />
+          <DialogFooter>
+            <Button variant="outline" className="rounded-full" onClick={() => setCardConfirm(null)}>
+              <T>{"Cancel"}</T>
+            </Button>
+            <Button
+              className="rounded-full"
+              disabled={pending || !cardConfirm}
+              onClick={() => {
+                if (!cardConfirm) return;
+                const { invoice, quote } = cardConfirm;
+                setCardConfirm(null);
+                void handlePayOnline(invoice, quote);
+              }}
+            >
+              <CreditCard className="h-4 w-4" />
+              {cardConfirm
+                ? t("Pay {amount}", {
+                    amount: formatMoney(
+                      cardConfirm.quote.chargeAmount,
+                      cardConfirm.quote.chargeCurrency,
+                    ),
+                  })
+                : null}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog
         open={mpesaInvoice !== null}
         onOpenChange={(open) => {
@@ -577,9 +681,12 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
               </p>
               <p className="text-sm text-muted-foreground">
                 <T>{"Enter your M-Pesa PIN on the prompt to pay"}</T>{" "}
-                {formatKES(
-                  Math.max(0, (mpesaInvoice?.amountDue ?? 0) - (mpesaInvoice?.amountPaid ?? 0)),
-                )}
+                {mpesaQuote
+                  ? formatMoney(mpesaQuote.chargeAmount, mpesaQuote.chargeCurrency)
+                  : formatMoney(
+                      Math.max(0, (mpesaInvoice?.amountDue ?? 0) - (mpesaInvoice?.amountPaid ?? 0)),
+                      mpesaInvoice?.currency,
+                    )}
                 <T>{". This page updates automatically once it is confirmed."}</T>
               </p>
             </div>
@@ -612,6 +719,7 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
               <p className="text-xs text-muted-foreground">
                 <T>{"Use the number registered to your M-Pesa account."}</T>
               </p>
+              <ConversionNote quote={mpesaQuote} />
             </div>
           )}
 
@@ -627,7 +735,11 @@ export function AccountPayments({ roleName, nav }: { roleName: string; nav: Dash
                 </Button>
                 <Button
                   className="rounded-full"
-                  disabled={pending || toE164(mpesaDial, mpesaNational) === ""}
+                  disabled={
+                    pending ||
+                    toE164(mpesaDial, mpesaNational) === "" ||
+                    ((mpesaInvoice?.currency ?? "KES") !== "KES" && !mpesaQuote)
+                  }
                   onClick={() => {
                     void handlePayMpesa();
                   }}

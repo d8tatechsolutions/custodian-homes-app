@@ -114,7 +114,7 @@ export async function createCheckout(input: CreateCheckoutInput): Promise<Create
       body: {
         email: input.email,
         amount: String(input.amountMinor),
-        currency: "KES",
+        currency: input.currency ?? "KES",
         reference: input.reference,
         callback_url: input.callbackUrl,
         metadata: {

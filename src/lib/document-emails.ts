@@ -1,5 +1,6 @@
 import { after } from "next/server";
-import { formatKES } from "@/lib/format";
+import { formatMoney } from "@/lib/currency";
+
 import { isLanguage, type Language } from "@/lib/i18n";
 import { type InvoiceForDocument, invoicePdf, receiptPdf } from "@/lib/invoice-documents";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -58,7 +59,7 @@ export async function sendInvoiceEmail(invoiceId: string): Promise<boolean> {
   const bytes = await invoicePdf(invoice, account.language);
   const params = {
     number: invoice.invoiceNumber ?? "",
-    amount: formatKES(invoice.amountDue),
+    amount: formatMoney(invoice.amountDue, invoice.currency),
     date: new Date(invoice.dueDate).toISOString().slice(0, 10),
   };
   const body = "Invoice {number} for {amount} is due on {date}. The PDF is attached.";
@@ -118,14 +119,22 @@ export async function sendReceiptEmail(paymentId: string): Promise<boolean> {
   );
   if ((claimed?.modifiedCount ?? 0) === 0) return false;
   const payment = (await InvoicePayment.findById(paymentId)
-    .select("tenantId amount receiptNumber")
-    .lean()) as { tenantId: string; amount: number; receiptNumber?: string } | null;
+    .select("tenantId amount currency receiptNumber")
+    .lean()) as {
+    tenantId: string;
+    amount: number;
+    currency?: string;
+    receiptNumber?: string;
+  } | null;
   if (!payment) return false;
   const account = await tenantAccount(payment.tenantId);
   if (!account) return false;
   const result = await receiptPdf(paymentId, account.language);
   if (!result) return false;
-  const params = { amount: formatKES(payment.amount), number: payment.receiptNumber ?? "" };
+  const params = {
+    amount: formatMoney(payment.amount, payment.currency),
+    number: payment.receiptNumber ?? "",
+  };
   const body = "We received {amount}. Your receipt {number} is attached.";
   await notifyUser(account.userId, {
     type: "invoice:receipt",

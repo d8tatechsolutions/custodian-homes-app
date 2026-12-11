@@ -13,8 +13,9 @@ import { UnitFavoriteButton } from "@/components/units/UnitFavoriteButton";
 import type { DashNavItem } from "@/config/dashboardNav";
 import type { Property } from "@/data/properties";
 import { useAccountSavesVersion } from "@/hooks/use-device-saved";
+import { formatMoney } from "@/lib/currency";
 import { blockLabel, floorName } from "@/lib/floor-names";
-import { formatKES } from "@/lib/format";
+
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 
@@ -24,6 +25,7 @@ interface FavouriteProperty {
   type: Property["type"];
   location: string;
   price: number;
+  currency?: string;
   description: string;
   images: string[];
   amenities: string[];
@@ -53,6 +55,7 @@ interface FavouriteUnit {
     title: string;
     location: string;
     price: number;
+    currency?: string;
     images: string[];
   };
 }
@@ -65,6 +68,7 @@ const toCardProperty = (property: FavouriteProperty): Property => ({
   type: property.type,
   location: property.location,
   price: property.price,
+  currency: property.currency,
   description: property.description,
   images: property.images?.length ? property.images : ["/images/property-1.jpg"],
   amenities: property.amenities ?? [],
@@ -304,7 +308,7 @@ export function AccountFavourites({ roleName, nav }: { roleName: string; nav: Da
                     <T>{unit.status ?? ""}</T>
                   </Badge>
                   <span className="text-sm font-medium">
-                    {formatKES(unit.rent ?? unit.property.price)}
+                    {formatMoney(unit.rent ?? unit.property.price, unit.property.currency)}
                     <span className="text-xs font-normal text-muted-foreground">
                       {" "}
                       <T>{"/ month"}</T>

@@ -1,4 +1,5 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
+import { CURRENCY_CODES } from "@/lib/currency";
 
 /**
  * A tenant's deposit (client decisions DEP-1..DEP-3, 2026-12-03).
@@ -34,6 +35,8 @@ const depositSchema = new Schema(
     applicationId: { type: String, default: "" },
     /** The move-in invoice it was billed on; empty for one recorded by hand. */
     invoiceId: { type: String, default: "" },
+    /** Currency of the amounts (client decision 2026-12-11); records made before it are KES. */
+    currency: { type: String, enum: [...CURRENCY_CODES], default: "KES" },
     amount: { type: Number, required: true, min: 0 },
     paidAmount: { type: Number, min: 0, default: 0 },
     paidAt: { type: Date, default: null },

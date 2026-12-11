@@ -8,13 +8,13 @@ import { T } from "@/components/i18n/T";
 import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useAmounts } from "@/hooks/use-amounts";
+import { moneyFigure, useAmounts } from "@/hooks/use-amounts";
 import { useAuth } from "@/hooks/use-auth";
 import { useCaretakerNav } from "@/hooks/use-caretaker-nav";
 import { useProperties } from "@/hooks/use-properties";
 import { useTaskSummary } from "@/hooks/use-task-summary";
 import { useUnitSummary } from "@/hooks/use-unit-summary";
-import { formatKES, formatPeriod, toISODate } from "@/lib/format";
+import { formatPeriod, toISODate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { statusLabel } from "@/lib/status-labels";
 
@@ -136,7 +136,7 @@ const CaretakerReportsPage = () => {
           <>
             <StatCard
               label="Collected"
-              value={formatKES(collected)}
+              value={moneyFigure(amounts, "rentCollected")}
               hint={
                 amounts.period
                   ? t("for {period}", { period: t(formatPeriod(amounts.period)) })
@@ -144,7 +144,11 @@ const CaretakerReportsPage = () => {
               }
               icon={Banknote}
             />
-            <StatCard label="Outstanding" value={formatKES(outstanding)} icon={Clock} />
+            <StatCard
+              label="Outstanding"
+              value={moneyFigure(amounts, "rentOutstanding")}
+              icon={Clock}
+            />
           </>
         )}
         <StatCard
@@ -220,19 +224,19 @@ const CaretakerReportsPage = () => {
                   <span className="text-muted-foreground">
                     <T>{"Billed"}</T>
                   </span>
-                  <span className="font-medium">{formatKES(billed)}</span>
+                  <span className="font-medium">{moneyFigure(amounts, "rentBilled")}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">
                     <T>{"Collected"}</T>
                   </span>
-                  <span className="font-medium">{formatKES(collected)}</span>
+                  <span className="font-medium">{moneyFigure(amounts, "rentCollected")}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">
                     <T>{"Outstanding"}</T>
                   </span>
-                  <span className="font-medium">{formatKES(outstanding)}</span>
+                  <span className="font-medium">{moneyFigure(amounts, "rentOutstanding")}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">

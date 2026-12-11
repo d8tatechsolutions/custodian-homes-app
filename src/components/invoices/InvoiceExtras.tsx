@@ -1,6 +1,6 @@
 "use client";
 
-import { formatKES } from "@/lib/format";
+import { formatMoney } from "@/lib/currency";
 import { useT } from "@/lib/i18n/client";
 import type { Invoice } from "@/types/invoicing";
 
@@ -23,7 +23,7 @@ export function InvoiceExtras({
   invoice,
   className = "text-[11px] text-muted-foreground",
 }: {
-  invoice: Pick<Invoice, "lines" | "partMonth" | "broughtForward">;
+  invoice: Pick<Invoice, "lines" | "partMonth" | "broughtForward" | "currency">;
   className?: string;
 }) {
   const t = useT();
@@ -35,7 +35,7 @@ export function InvoiceExtras({
     <div className={`mt-1 space-y-0.5 font-normal ${className}`}>
       {lines.map((line, i) => (
         <div key={`${line.kind}-${i}`}>
-          {t(LINE_WORD[line.kind] ?? line.label)} {formatKES(line.amount)}
+          {t(LINE_WORD[line.kind] ?? line.label)} {formatMoney(line.amount, invoice.currency)}
         </div>
       ))}
       {part ? (
@@ -47,7 +47,11 @@ export function InvoiceExtras({
         </div>
       ) : null}
       {forward > 0 ? (
-        <div>{t("Still unpaid from earlier months: {amount}", { amount: formatKES(forward) })}</div>
+        <div>
+          {t("Still unpaid from earlier months: {amount}", {
+            amount: formatMoney(forward, invoice.currency),
+          })}
+        </div>
       ) : null}
     </div>
   );

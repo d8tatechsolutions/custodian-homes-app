@@ -14,6 +14,8 @@ export interface Invoice {
   ownerId: string;
   period: string;
   amountDue: number;
+  /** The bill's currency (client decision 2026-12-11); missing = KES. */
+  currency?: string;
   amountPaid: number;
   /** Rent portion of amountDue (the service fee is the rest). */
   rentAmount?: number;
@@ -68,6 +70,8 @@ export interface Lease {
   ownerId: string;
   unitId?: string;
   rentAmount: number;
+  /** Missing = KES. */
+  currency?: string;
   frequency: "monthly";
   startDate: string;
   endDate?: string | null;

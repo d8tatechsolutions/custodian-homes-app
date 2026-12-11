@@ -182,7 +182,7 @@ export function BrokerFindListings({ bids, defaultTerms, onRequested }: Props) {
                     </span>
                     <span>{l.unit?.name}</span>
                   </p>
-                  <Money amount={l.askingRent} className="font-semibold" />
+                  <Money amount={l.askingRent} currency={l.currency} className="font-semibold" />
                   <div className="mt-auto flex items-center justify-between gap-2 pt-2">
                     {takenByOther ? (
                       <StatusBadge tone="neutral">

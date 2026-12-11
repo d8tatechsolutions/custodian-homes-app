@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CURRENCY_CODES, currencyOf } from "@/lib/currency";
 import { HOME_COUNTRY_CODES, homeCountryCode } from "@/lib/home-countries";
 import { AUTO_REVIEWER, type CheckReason } from "@/lib/listing-check/rules";
 import { listerView } from "@/lib/listing-check/subjects";
@@ -29,6 +30,8 @@ export const brokerListingInput = z.object({
   county: z.string().trim().min(2, "Choose the county").max(80),
   area: z.string().trim().min(2, "Enter the area / estate").max(120),
   price: z.coerce.number().finite().min(1, "Enter the price").max(10_000_000_000),
+  /** The country's currency or USD (checked against the country by the route). */
+  currency: z.enum(CURRENCY_CODES).optional(),
   serviceCharge: z.coerce.number().finite().min(0).max(100_000_000).optional().default(0),
   depositMonths: z.coerce.number().int().min(0).max(24).optional().default(0),
   bedrooms: z.coerce.number().int().min(0).max(100).optional().default(0),
@@ -132,6 +135,7 @@ export function toPublicBrokerListing(
     county: doc.county,
     area: doc.area,
     price: doc.price,
+    currency: currencyOf(doc.currency),
     serviceCharge: doc.serviceCharge,
     depositMonths: doc.depositMonths,
     bedrooms: doc.bedrooms,
@@ -152,6 +156,7 @@ export function toPrivateBrokerListing(doc: BrokerListingDoc, now = new Date()) 
   return {
     ...rest,
     _id: String(doc._id),
+    currency: currencyOf(doc.currency),
     status: expired ? ("expired" as const) : doc.status,
     photos: (doc.photos ?? []).map((p) => ({
       ...p,

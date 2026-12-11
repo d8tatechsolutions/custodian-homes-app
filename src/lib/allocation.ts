@@ -1,5 +1,6 @@
 import { becomeTenant, settleAccountRole } from "@/lib/account-role";
 import { confirmAttributionForLease } from "@/lib/attributions";
+import { currencyOf } from "@/lib/currency";
 import { markListingLetForUnit } from "@/lib/listings";
 import { notifyUnitAvailable } from "@/lib/notifications";
 import { linkTenantRecords } from "@/lib/tenant-account";
@@ -150,13 +151,15 @@ export async function allocateUnit(
       await Lease.updateOne({ _id: existingLease._id }, { $set: { unitId: String(claimed._id) } });
       lease = { ...existingLease, unitId: String(claimed._id) };
     } else {
-      const property = await Property.findById(unit.propertyId).select("price").lean();
+      const property = await Property.findById(unit.propertyId).select("price currency").lean();
       lease = await Lease.create({
         tenantId: String(tenant._id),
         propertyId: String(unit.propertyId),
         ownerId: String(tenant.ownerId),
         unitId: String(claimed._id),
         rentAmount: input.rentAmount ?? unit.rent ?? property?.price ?? 0,
+        // In the property's currency (client decision 2026-12-11).
+        currency: currencyOf(property?.currency),
         frequency: input.frequency ?? "monthly",
         startDate: input.startDate ?? new Date(),
         status: "active",

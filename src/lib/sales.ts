@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import { CURRENCY_CODES, type CurrencyCode, currencyOf, roundFor } from "@/lib/currency";
 import { HOME_COUNTRY_CODES } from "@/lib/home-countries";
 import { AUTO_REVIEWER, type CheckReason } from "@/lib/listing-check/rules";
 import { listerView } from "@/lib/listing-check/subjects";
@@ -33,6 +34,8 @@ export const saleListingFields = z.object({
   county: z.string().trim().min(2, "Enter the county").max(80),
   area: z.string().trim().min(2, "Enter the area / estate").max(120),
   price: z.coerce.number().finite().int().min(1, "Enter the asking price").max(100_000_000_000),
+  /** The country's currency or USD (checked against the country by the route). */
+  currency: z.enum(CURRENCY_CODES).optional(),
   bedrooms: z.coerce.number().int().min(0).max(1000).optional().default(0),
   bathrooms: z.coerce.number().int().min(0).max(1000).optional().default(0),
   sizeSqm: z.coerce.number().finite().min(0).max(10_000_000).optional().default(0),
@@ -127,11 +130,15 @@ export function isSaleLive(
   );
 }
 
-/** Commission in whole KES: rate × final sale price, rounded to the shilling. */
-export function saleCommissionAmount(finalPrice: number, rateBps: number): number {
+/** Commission: rate × final sale price, rounded to what the currency uses (whole shillings, cents). */
+export function saleCommissionAmount(
+  finalPrice: number,
+  rateBps: number,
+  currency?: string,
+): number {
   if (!Number.isFinite(finalPrice) || !Number.isFinite(rateBps)) return 0;
   if (finalPrice <= 0 || rateBps <= 0) return 0;
-  return Math.round((finalPrice * rateBps) / 10000);
+  return roundFor(currency, (finalPrice * rateBps) / 10000);
 }
 
 /** "3%" / "2.5%" from basis points. */
@@ -186,6 +193,7 @@ export function toPublicSaleListing(doc: SaleListingDoc, extra: { brokerName?: s
     county: doc.county,
     area: doc.area,
     price: doc.price,
+    currency: currencyOf(doc.currency),
     bedrooms: doc.bedrooms,
     bathrooms: doc.bathrooms,
     sizeSqm: doc.sizeSqm,
@@ -208,6 +216,7 @@ export interface SaleCard {
   county: string;
   area: string;
   price: number;
+  currency: CurrencyCode;
   bedrooms: number;
   bathrooms: number;
   photo: string;
@@ -230,6 +239,7 @@ export function toOwnerSaleListing(doc: SaleListingDoc, now = new Date()) {
     county: doc.county,
     area: doc.area,
     price: doc.price,
+    currency: currencyOf(doc.currency),
     bedrooms: doc.bedrooms ?? 0,
     bathrooms: doc.bathrooms ?? 0,
     sizeSqm: doc.sizeSqm ?? 0,

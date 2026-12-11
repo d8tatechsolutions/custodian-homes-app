@@ -4,6 +4,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { writeAuditEvent } from "@/lib/audit";
+import { billingCurrency } from "@/lib/billing-currency";
+import { CURRENCY_CODES } from "@/lib/currency";
 import { creditHistory, PaymentRecordError, recordRefund } from "@/lib/invoice-payments";
 import { connectToDatabase } from "@/lib/mongoose";
 import { authenticate, requirePermission } from "@/lib/permissions";
@@ -36,7 +38,8 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
   const { id } = await ctx.params;
   const tenant = await loadTenant(request, id);
   if (tenant instanceof NextResponse) return tenant;
-  return NextResponse.json({ data: await creditHistory(id) });
+  const currency = await billingCurrency({ propertyId: tenant.propertyId });
+  return NextResponse.json({ data: await creditHistory(id, currency) });
 }
 
 const refundInput = z.object({
@@ -44,6 +47,8 @@ const refundInput = z.object({
   method: z.enum(["M-Pesa", "Bank", "Cash", "Cheque", "Other"]),
   reference: z.string().trim().max(100).optional(),
   reason: z.string().trim().min(3, "Give a reason").max(500),
+  /** Credit kept in another currency (from before a switch); default: the current one. */
+  currency: z.enum(CURRENCY_CODES).optional(),
 });
 
 /** Records money given back to the tenant out of their credit (owner or manager). */
@@ -72,6 +77,7 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
       propertyId: tenant.propertyId,
       actor,
       ...parsed.data,
+      currency: parsed.data.currency ?? (await billingCurrency({ propertyId: tenant.propertyId })),
     });
     await writeAuditEvent({
       actor,
@@ -79,7 +85,12 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
       entityType: "tenant",
       entityId: id,
       scope: { propertyId: tenant.propertyId },
-      after: { amount: parsed.data.amount, method: parsed.data.method, reason: parsed.data.reason },
+      after: {
+        amount: parsed.data.amount,
+        currency: parsed.data.currency,
+        method: parsed.data.method,
+        reason: parsed.data.reason,
+      },
       request: {
         ip: request.headers.get("x-forwarded-for"),
         userAgent: request.headers.get("user-agent"),

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { T } from "@/components/i18n/T";
+import { useScopeCurrency } from "@/components/money/currency-scope";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,6 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { inCurrency } from "@/lib/currency";
 import { useT } from "@/lib/i18n/client";
 import { DEFAULT_BILLING, type PropertyBilling } from "@/lib/property-billing";
 import { isUserFacingError } from "@/lib/public-error";
@@ -31,6 +33,7 @@ export function BillingSettingsDialog({
   propertyId: string;
   onClose: () => void;
 }) {
+  const currency = useScopeCurrency();
   const t = useT();
   const [form, setForm] = useState<PropertyBilling | null>(null);
   const [saving, setSaving] = useState(false);
@@ -79,7 +82,7 @@ export function BillingSettingsDialog({
     attrs: { min?: number; max?: number; step?: string } = {},
   ) => (
     <div className="space-y-1">
-      <Label htmlFor={id}>{t(label)}</Label>
+      <Label htmlFor={id}>{inCurrency(t(label), currency)}</Label>
       <Input
         id={id}
         type="number"

@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { recordAudit } from "@/lib/audit-records";
+import { pickCurrencyFor } from "@/lib/currency";
 import { homeCountryCode } from "@/lib/home-countries";
 import { guardWrite, loadOwnedHome, requireOwner, saleActor } from "@/lib/sale-access";
 import { brokerDisplayName } from "@/lib/sale-requests";
@@ -76,11 +77,19 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const currency = pickCurrencyFor(home.property.country, fields.currency);
+  if (!currency) {
+    return NextResponse.json(
+      { error: "Price it in the country's currency or USD." },
+      { status: 400 },
+    );
+  }
   let doc: { _id: unknown; toObject: () => unknown };
   try {
     // A home for sale is in the country of its property.
     doc = await SaleListing.create({
       ...fields,
+      currency,
       country: homeCountryCode(home.property.country),
       propertyId,
       unitId,

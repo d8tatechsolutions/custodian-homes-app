@@ -6002,4 +6002,67 @@ export const SO: Readonly<Record<string, string>> = {
   "United Kingdom": "Boqortooyada Midowday",
   "United States": "Maraykanka",
   "Choose a country from the list": "Ka dooro dal liiska",
+  // Paying a bill in another currency (2026-12-11).
+  "You will pay {charge} for {owed}.": "Waxaad bixin doontaa {charge}, oo u dhiganta {owed}.",
+  "Rate: 1 {from} = {rate} {to}, as of {time}. It stays fixed on your receipt.":
+    "Sicirka: 1 {from} = {rate} {to}, laga bilaabo {time}. Wuu ku sii jirayaa rasiidkaaga isagoo aan isbeddelin.",
+  "This bill is in {from}. Online card payments are charged in {to}.":
+    "Biilkan wuxuu ku qoran yahay {from}. Lacag bixinta kaarka ee onlaynka waxaa lagu dallacaa {to}.",
+  "Pay {amount}": "Bixi {amount}",
+  // Currencies (2026-12-11).
+  "This property now bills in {currency}.": "Gurigan hadda wuxuu lacagta ku qaataa {currency}.",
+  "Could not change the currency": "Lacagta lama beddeli karin",
+  Country: "Dalka",
+  "Change the billing currency": "Beddel lacagta wax lagu dallaco",
+  "Rents, service fees, the late-fee cap, the water rate and running leases are converted at today's rate and apply from the next invoice. Past invoices, payments and deposits keep their currency.":
+    "Kirada, khidmadaha, xadka ganaaxa daahitaanka, qiimaha biyaha iyo heshiisyada socda waxaa lagu beddelayaa sicirka maanta, waxayna dhaqan galayaan biilka xiga. Biilasha, lacag bixinnada iyo dammaanadihii hore waxay ku sii jirayaan lacagtooda.",
+  "Now: {currency}": "Hadda: {currency}",
+  "New currency": "Lacagta cusub",
+  "Choose a currency": "Dooro lacag",
+  "This property can only bill in {currency}.":
+    "Gurigan wuxuu lacagta ku qaadan karaa oo keliya {currency}.",
+  "Getting today's rate…": "Waxaa la soo qaadayaa sicirka maanta…",
+  "1 {from} = {rate} {to}": "1 {from} = {rate} {to}",
+  "Rate of {time}. If it moves more than 1% before you confirm, you will see the new one.":
+    "Sicirka {time}. Haddii uu isbeddelo in ka badan 1% ka hor intaadan xaqiijin, waxaad arki doontaa kan cusub.",
+  "Convert and switch": "Beddel oo u wareeg",
+  "Billing currency": "Lacagta wax lagu dallaco",
+  "Rents, invoices and payments for this property are in this currency.":
+    "Kirada, biilasha iyo lacag bixinnada gurigan waxay ku yihiin lacagtan.",
+  "Some amounts are in another currency and no rate was available, so they are shown as recorded.":
+    "Qaar ka mid ah lacagaha waxay ku yihiin lacag kale, sicirna lama helin, sidaa darteed waxaa loo muujiyay sidii loo diiwaangeliyay.",
+  "Paid in {currency}": "Waxaa lagu bixiyay {currency}",
+  "{amount} at 1 {from} = {rate} {to}": "{amount}, 1 {from} = {rate} {to}",
+  "Kenyan shilling": "Shilin Kenya",
+  "US dollar": "Doolar Maraykan",
+  "Ugandan shilling": "Shilin Ugaandha",
+  "Tanzanian shilling": "Shilin Tansaaniya",
+  "Rwandan franc": "Faranka Ruwanda",
+  "Burundian franc": "Faranka Burundi",
+  "South Sudanese pound": "Giniga Koonfurta Suudaan",
+  "Ethiopian birr": "Birta Itoobiya",
+  "Nigerian naira": "Nayrada Nayjeeriya",
+  "South African rand": "Randka Koonfur Afrika",
+  "British pound": "Giniga Ingiriiska",
+  "Somali shilling": "Shilin Soomaali",
+  Euro: "Yuuro",
+  "Show prices in": "Ku muuji qiimaha",
+  "Prices as listed": "Qiimaha sida loo qoray",
+  "Only the owner or the property manager can change the currency":
+    "Milkiilaha ama maamulaha guriga oo keliya ayaa beddeli kara lacagta",
+  "Price it in the country's currency or USD.": "Qiimaha ku qor lacagta dalka ama USD.",
+  "A property can bill in its country's currency or USD.":
+    "Guri wuxuu lacagta ku qaadan karaa lacagta dalkiisa ama USD.",
+  "This property can bill in its country's currency or USD.":
+    "Gurigan wuxuu lacagta ku qaadan karaa lacagta dalkiisa ama USD.",
+  "The property already bills in this currency.":
+    "Gurigu horeba wuxuu lacagta ugu qaataa lacagtan.",
+  "Exchange rates are not available right now. Try again later.":
+    "Sicirka sarrifka hadda lama heli karo. Mar dambe isku day.",
+  "Exchange rates are not available right now. Try again later or pay another way.":
+    "Sicirka sarrifka hadda lama heli karo. Mar dambe isku day ama si kale u bixi.",
+  "The exchange rate has changed since you looked. Check the new rate and confirm again.":
+    "Sicirka sarrifka wuu isbeddelay tan iyo markaad eegtay. Eeg sicirka cusub oo mar kale xaqiiji.",
+  "The exchange rate has changed since you looked. Check the new amount and pay again.":
+    "Sicirka sarrifka wuu isbeddelay tan iyo markaad eegtay. Eeg lacagta cusub oo mar kale bixi.",
 };
