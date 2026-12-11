@@ -111,6 +111,28 @@ describe("GET /api/v1/units/vacant", () => {
     expect(filter.$or[1].name.$regex.source).toBe("Kwa \\(Derango");
   });
 
+  it("filters by type of home, kitchen and balcony, ignoring unknown values", async () => {
+    await GET(
+      buildRequest("/api/v1/units/vacant", {
+        query: { layout: "2br", kitchen: "open", balcony: "1" },
+      }),
+    );
+    const filter = unit.find.mock.calls[0][0];
+    expect(filter.layout).toBe("2br");
+    expect(filter.kitchen).toBe("open");
+    expect(filter.features).toBe("balcony");
+
+    unit.find.mockClear();
+    await GET(
+      buildRequest("/api/v1/units/vacant", {
+        query: { layout: "mansion", kitchen: '{"$ne":null}' },
+      }),
+    );
+    const plain = unit.find.mock.calls[0][0];
+    expect(plain.layout).toBeUndefined();
+    expect(plain.kitchen).toBeUndefined();
+  });
+
   it("answers an empty list when nothing is published", async () => {
     property.find.mockReturnValue(buildQuery([]));
     const body = await (await GET(buildRequest("/api/v1/units/vacant"))).json();

@@ -19,12 +19,16 @@ vi.mock("@/models/Property", () => ({ Property: getModelStubs().property }));
 vi.mock("@/models/ManagementAssignment", () => ({
   ManagementAssignment: getModelStubs().managementAssignment,
 }));
+vi.mock("@/lib/property-publish", () => ({
+  unitPhotosChanged: vi.fn().mockResolvedValue({ passed: true }),
+}));
 vi.mock("@/lib/notifications", () => ({
   notifyUnitAvailable: vi.fn().mockResolvedValue(true),
 }));
 
 import { DELETE, GET, PATCH } from "@/app/api/v1/units/[id]/route";
 import { notifyUnitAvailable } from "@/lib/notifications";
+import { unitPhotosChanged } from "@/lib/property-publish";
 
 const { user, unit, property, managementAssignment } = getModelStubs();
 const notifyUnitAvailableMock = vi.mocked(notifyUnitAvailable);
@@ -272,6 +276,67 @@ describe("PATCH /api/v1/units/[id]", () => {
     expect(doc.status).toBe("maintenance");
     expect(doc.rent).toBe(30000);
     expect(doc.save).toHaveBeenCalled();
+  });
+
+  it("saves a home's features, kitchen and photos; new photos go through the listing check", async () => {
+    vi.mocked(unitPhotosChanged).mockClear();
+    user.findById.mockReturnValue(buildQuery(makeUser({ _id: OWNER_ID, role: "admin" })));
+    const doc = persistedUnit({ photos: [] });
+    unit.findById.mockReturnValue(buildQuery(doc));
+
+    const res = await PATCH(
+      buildRequest(`/api/v1/units/${UNIT_ID}`, {
+        method: "PATCH",
+        token: signToken(OWNER_ID),
+        body: {
+          features: ["balcony", "balcony"],
+          kitchen: "open",
+          photos: ["https://abc.ufs.sh/f/a1.jpg"],
+        },
+      }),
+      withParams(UNIT_ID),
+    );
+    expect(res.status).toBe(200);
+    const saved = doc as unknown as { features: string[]; kitchen: string; photos: string[] };
+    expect(saved.features).toEqual(["balcony"]);
+    expect(saved.kitchen).toBe("open");
+    expect(saved.photos).toEqual(["https://abc.ufs.sh/f/a1.jpg"]);
+    expect(unitPhotosChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses photos that were not uploaded through the app", async () => {
+    user.findById.mockReturnValue(buildQuery(makeUser({ _id: OWNER_ID, role: "admin" })));
+    const doc = persistedUnit();
+    unit.findById.mockReturnValue(buildQuery(doc));
+
+    const res = await PATCH(
+      buildRequest(`/api/v1/units/${UNIT_ID}`, {
+        method: "PATCH",
+        token: signToken(OWNER_ID),
+        body: { photos: ["https://evil.example.com/x.jpg"] },
+      }),
+      withParams(UNIT_ID),
+    );
+    expect(res.status).toBe(400);
+    expect(doc.save).not.toHaveBeenCalled();
+  });
+
+  it("an unchanged photo list is not checked again", async () => {
+    vi.mocked(unitPhotosChanged).mockClear();
+    user.findById.mockReturnValue(buildQuery(makeUser({ _id: OWNER_ID, role: "admin" })));
+    const doc = persistedUnit({ photos: ["https://abc.ufs.sh/f/a1.jpg"] });
+    unit.findById.mockReturnValue(buildQuery(doc));
+
+    const res = await PATCH(
+      buildRequest(`/api/v1/units/${UNIT_ID}`, {
+        method: "PATCH",
+        token: signToken(OWNER_ID),
+        body: { photos: ["https://abc.ufs.sh/f/a1.jpg"] },
+      }),
+      withParams(UNIT_ID),
+    );
+    expect(res.status).toBe(200);
+    expect(unitPhotosChanged).not.toHaveBeenCalled();
   });
 
   it("owner updates unit purpose override", async () => {
