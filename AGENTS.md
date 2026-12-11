@@ -126,7 +126,8 @@ re-implement them.
   scoping stays assignment-based. Leaving or
   removal goes through `endTeamPlace` (`lib/team-leave`): it ends all of that owner's
   assignments, moves open tasks by the owner-fallback rule and never deactivates the account.
-- Floors: level 0 = Ground floor, negative = Basement N (units BNA), positive = Floor N. Name
+- Floors: level 0 = Ground floor, negative = Basement N (units BNA), positive = Floor N;
+  -0.5 Lower ground, 0.25 Upper ground, 0.5 Mezzanine (`HALF_LEVELS`). Name
   floors and blocks only with `lib/floor-names` (`floorName`, `blockLabel`). Floors are stored
   lowest first. Uses (`PURPOSE_LABELS`): Homes, Shops (`commercial`), Offices, Parking,
   Storage, Other; parking floors hold no units (`structureProblems`).
@@ -136,6 +137,16 @@ re-implement them.
   2 floors, triplexes 3 (`spanLevels`, `spanFloorIds`); DSQs are included (`hasDsq`) or
   separate units (`dsqOf`); hostel floors let beds (`bedsPerRoom`); a `kind: "houses"` block
   is one ground row of houses. Describe units with `unitKindLabel` (`lib/building`).
+- Buildings from the client's sketch (2026-12-12, merge notes): numbering `floor-letters`
+  (A1 on Floor 1, B1 on Floor 2), a floor's own code (`unitCode`), a plan per home on a floor
+  (`unitPlans`: type, features, kitchen). Homes carry `features`, `kitchen` and `photos`
+  (`unitDetailLabels`); home photos go through the listing check (`unitPhotosChanged`).
+  A single room starts with "Shared bathroom" and "Shared toilet" (`SHARED_ROOM_FEATURES`,
+  set in `floorUnitDetails`), changeable per home.
+  The block duplex switch only fills in where a duplex fits (`lib/duplex-layout`).
+- Rent of a unit: unit → floor → block → type (`Property.layoutRents`) → property price.
+  Use `resolveUnitRent` / `unitRentAt` (`lib/amounts`) or `effectiveRent`; never
+  `unit.rent ?? property.price`.
 - Statuses are stored as `available` / `occupied` / `maintenance` and shown as Vacant /
   Occupied / Under maintenance (`lib/status-labels`).
 - "Vacant" counts are **units**: dashboards, reports and cards use `useUnitSummary`
