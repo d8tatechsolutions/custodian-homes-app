@@ -7,6 +7,7 @@ import {
   resolveTenantActor,
   resolveTenantIds,
 } from "@/app/api/v1/_helpers";
+import { authenticateSession } from "@/lib/auth-scope";
 import { getAppUrl } from "@/lib/brand";
 import { canPayOnline } from "@/lib/invoicing";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -22,23 +23,13 @@ import {
   type CreateCheckoutResult,
   PAYMENT_HOLD_MINUTES,
 } from "@/lib/payments/provider";
-import { authenticate, requirePermission } from "@/lib/permissions";
+import { requirePermission } from "@/lib/permissions";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
 import { paystackInitiateInput } from "@/lib/schemas";
 import { Invoice } from "@/models/Invoice";
 import { Payment } from "@/models/Payment";
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  // Bucket the limiter by the authenticated user (5/min) rather than by IP so
-  // a tenant's checkout attempts are throttled consistently across devices.
-  const auth = authenticate(request);
-  const limit = await rateLimit(request, {
-    windowMs: 60_000,
-    limit: 5,
-    key: auth ? `user:${auth.userId}` : undefined,
-  });
-  if (limit instanceof NextResponse) return limit;
-
   const originError = checkSameOrigin(request);
   if (originError) return originError;
 
@@ -46,6 +37,16 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   if (!isValidObjectId(id)) {
     return NextResponse.json({ error: "Invalid invoice id" }, { status: 400 });
   }
+
+  // Bucket the limiter by the authenticated user (5/min) rather than by IP so
+  // a tenant's checkout attempts are throttled consistently across devices.
+  const auth = await authenticateSession(request);
+  const limit = await rateLimit(request, {
+    windowMs: 60_000,
+    limit: 5,
+    key: auth ? `user:${auth.userId}` : undefined,
+  });
+  if (limit instanceof NextResponse) return limit;
 
   const authError = await requirePermission(request, "invoice:read-own");
   if (authError) return authError;

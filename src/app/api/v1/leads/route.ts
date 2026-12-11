@@ -2,10 +2,11 @@ import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
+import { authenticateSession } from "@/lib/auth-scope";
 import { getManagedOwnerId, getManagedOwnerIds } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
 import { buildPaginationResult, parsePagination } from "@/lib/pagination";
-import { authenticate, getAdminAssignmentScope, requirePermission } from "@/lib/permissions";
+import { getAdminAssignmentScope, requirePermission } from "@/lib/permissions";
 import { leadInput } from "@/lib/schemas";
 import { Lead } from "@/models/Lead";
 import { Property } from "@/models/Property";
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
   if (authError) return authError;
 
   await connectToDatabase();
-  const authUser = authenticate(request);
+  const authUser = await authenticateSession(request);
   if (!authUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -95,7 +96,7 @@ export async function POST(request: NextRequest) {
   }
 
   await connectToDatabase();
-  const authUser = authenticate(request);
+  const authUser = await authenticateSession(request);
   if (!authUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

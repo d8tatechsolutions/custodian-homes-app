@@ -3,9 +3,10 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
+import { authenticateSession } from "@/lib/auth-scope";
 import { getManagedOwnerId, getManagedOwnerIds } from "@/lib/managed-owner";
 import { connectToDatabase } from "@/lib/mongoose";
-import { authenticate, getAdminAssignmentScope, requirePermission } from "@/lib/permissions";
+import { getAdminAssignmentScope, requirePermission } from "@/lib/permissions";
 import { Lead } from "@/models/Lead";
 import { Tenant } from "@/models/Tenant";
 import { User } from "@/models/User";
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   if (authError) return authError;
 
   await connectToDatabase();
-  const authUser = authenticate(request);
+  const authUser = await authenticateSession(request);
   if (!authUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -99,7 +100,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   }
 
   await connectToDatabase();
-  const authUser = authenticate(request);
+  const authUser = await authenticateSession(request);
   if (!authUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

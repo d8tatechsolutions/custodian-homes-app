@@ -1,9 +1,10 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
+import { authenticateSession } from "@/lib/auth-scope";
 import { isLanguage } from "@/lib/i18n";
 import { connectToDatabase } from "@/lib/mongoose";
-import { authenticate, requirePermission } from "@/lib/permissions";
+import { requirePermission } from "@/lib/permissions";
 import { checkSameOrigin, rateLimit } from "@/lib/rate-limit";
 import { DEFAULT_SETTINGS, settingsUpdate } from "@/lib/schemas";
 import { isSmsConfigured } from "@/lib/sms";
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
   const authError = await requirePermission(request, "settings:read");
   if (authError) return authError;
 
-  const auth = authenticate(request);
+  const auth = await authenticateSession(request);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   await connectToDatabase();
@@ -43,7 +44,7 @@ export async function PATCH(request: NextRequest) {
   const authError = await requirePermission(request, "settings:write");
   if (authError) return authError;
 
-  const auth = authenticate(request);
+  const auth = await authenticateSession(request);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await readJsonBody(request);

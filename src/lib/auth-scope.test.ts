@@ -9,7 +9,8 @@ vi.mock("@/lib/mongoose", () => ({
 }));
 vi.mock("@/models/User", () => ({ User: getModelStubs().user }));
 
-import { authenticateSession } from "@/lib/auth-scope";
+import { authenticateSession, resolveRequestContext } from "@/lib/auth-scope";
+import { requireAuth, requirePermission } from "@/lib/permissions";
 
 const { user } = getModelStubs();
 const USER_ID = makeObjectId("session-user");
@@ -44,6 +45,17 @@ describe("authenticateSession", () => {
       buildQuery({ _id: USER_ID, role: "admin", isActive: true, tokenVersion: 3 }),
     );
     expect(await authenticateSession(request(2))).toBeNull();
+  });
+
+  it("gives nothing built on the request's context to a revoked token", async () => {
+    user.findById.mockReturnValue(
+      buildQuery({ _id: USER_ID, role: "admin", isActive: true, tokenVersion: 3 }),
+    );
+    const ctx = await resolveRequestContext(request(2));
+    expect(ctx.auth).toBeNull();
+    expect(ctx.user).toBeNull();
+    expect((await requireAuth(request(2)))?.status).toBe(401);
+    expect((await requirePermission(request(2), "settings:read"))?.status).toBe(401);
   });
 
   it("refuses a deactivated or deleted account", async () => {

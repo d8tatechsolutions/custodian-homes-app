@@ -21,7 +21,8 @@ export async function documentReader(
   },
 ): Promise<Language | NextResponse> {
   const ctx = await resolveRequestContext(request);
-  if (!ctx.auth || !ctx.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!ctx.auth || !ctx.user?.isActive)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const language = preferredLanguage(
     (ctx.user as { settings?: { language?: unknown } }).settings?.language,
     request.headers.get("cookie"),

@@ -4,13 +4,16 @@ import { buildRequest, signToken, withParams } from "@/test/utils/api-request";
 import { makeObjectId, makeProperty } from "@/test/utils/factories";
 import { buildQuery, getModelStubs, resetModelStubs } from "@/test/utils/model-mocks";
 
-// These route tests stub the database per test. authenticateSession also checks the
-// account is active and the token is not revoked (covered in auth-scope.test.ts);
-// here it reads the token only, as the routes did before that check existed.
-vi.mock("@/lib/auth-scope", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/auth-scope")>();
-  const { authenticate } = await import("@/lib/permissions");
-  return { ...actual, authenticateSession: async (request: Request) => authenticate(request) };
+// The signed-in account: active, with a token that is still good.
+vi.mock("@/models/User", async () => {
+  const { buildQuery } = await import("@/test/utils/model-mocks");
+  const { makeUser } = await import("@/test/utils/factories");
+  return {
+    User: {
+      findById: (id: string) =>
+        buildQuery(makeUser({ _id: id, role: "tenant", isActive: true, tokenVersion: 0 })),
+    },
+  };
 });
 
 vi.mock("@/lib/mongoose", () => ({

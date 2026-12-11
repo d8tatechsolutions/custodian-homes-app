@@ -1,10 +1,11 @@
 import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { authenticateSession } from "@/lib/auth-scope";
 import { holdsUnits, type PropertyPurpose } from "@/lib/domain-enums";
 import { floorName } from "@/lib/floor-names";
 import { connectToDatabase } from "@/lib/mongoose";
-import { authenticate, requirePermission } from "@/lib/permissions";
+import { requirePermission } from "@/lib/permissions";
 import { effectivePurpose } from "@/lib/schemas/structure";
 import { Property } from "@/models/Property";
 import { Unit } from "@/models/Unit";
@@ -29,7 +30,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
   await connectToDatabase();
 
-  const authUser = authenticate(request);
+  const authUser = await authenticateSession(request);
   const isManager =
     authUser && ["caretaker", "custodian", "system-admin", "admin"].includes(authUser.role);
   const property = isManager

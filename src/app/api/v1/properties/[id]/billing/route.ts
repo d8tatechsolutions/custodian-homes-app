@@ -4,8 +4,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { writeAuditEvent } from "@/lib/audit";
+import { authenticateSession } from "@/lib/auth-scope";
 import { connectToDatabase } from "@/lib/mongoose";
-import { authenticate, requirePermission } from "@/lib/permissions";
+import { requirePermission } from "@/lib/permissions";
 import { billingFor } from "@/lib/property-billing";
 import { rateLimit } from "@/lib/rate-limit";
 import { Property } from "@/models/Property";
@@ -67,7 +68,7 @@ export async function PUT(request: NextRequest, ctx: RouteContext) {
   const { id } = await ctx.params;
   const property = await loadProperty(request, id, "invoice:manage");
   if (property instanceof NextResponse) return property;
-  const auth = authenticate(request);
+  const auth = await authenticateSession(request);
   const user = (await User.findById(auth?.userId).select("role").lean()) as {
     role?: string;
   } | null;

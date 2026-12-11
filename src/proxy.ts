@@ -23,16 +23,24 @@ export const config = {
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 /** Largest accepted API write body (1 MB). */
 const MAX_API_BODY_BYTES = 1_000_000;
+/** Changes (POST, PUT, PATCH, DELETE) one person or address may make a minute. */
+const API_WRITES_PER_MINUTE = 120;
 /** Per-IP ceiling across all API calls, per server instance. */
 const API_REQUESTS_PER_MINUTE = 600;
 
-function getRoleFromToken(token: string): Role | null {
+function readToken(token: string): { role?: Role; userId?: string } | null {
   try {
-    const payload = jwt.verify(token, getJwtSecret(), JWT_VERIFY_OPTIONS) as { role?: Role };
-    return payload.role ?? null;
+    return jwt.verify(token, getJwtSecret(), JWT_VERIFY_OPTIONS) as {
+      role?: Role;
+      userId?: string;
+    };
   } catch {
     return null;
   }
+}
+
+function getRoleFromToken(token: string): Role | null {
+  return readToken(token)?.role ?? null;
 }
 
 export async function proxy(request: NextRequest) {
@@ -93,24 +101,36 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // Floor against floods from one address: a generous per-IP ceiling across all
-  // API calls (a busy dashboard page makes 5-15). Machine callbacks are exempt;
-  // per-route and database-backed limits still apply on top.
-  if (pathname.startsWith("/api/") && !isMachinePath(pathname)) {
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-    if (ip) {
-      const flood = await rateLimit(request, {
-        windowMs: 60_000,
-        limit: API_REQUESTS_PER_MINUTE,
-        key: `api-all:${ip}`,
-      });
-      if (flood instanceof NextResponse) return flood;
-    }
-  }
-
   // The new cookie, or the old-named one until the next renewal swaps it.
   const token =
     request.cookies.get(SESSION_COOKIE)?.value || request.cookies.get(LEGACY_SESSION_COOKIE)?.value;
+
+  // Floor against floods: a generous ceiling across all API calls (a busy
+  // dashboard page makes 5-15), and a lower one for changes. Counted per account
+  // when signed in, because mobile networks put thousands of people behind one
+  // address; per address otherwise. Machine callbacks are exempt;
+  // per-route and database-backed limits still apply on top.
+  if (pathname.startsWith("/api/") && !isMachinePath(pathname)) {
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const userId = token ? readToken(token)?.userId : undefined;
+    const who = userId ? `u:${userId}` : ip;
+    if (who) {
+      const flood = await rateLimit(request, {
+        windowMs: 60_000,
+        limit: API_REQUESTS_PER_MINUTE,
+        key: `api-all:${who}`,
+      });
+      if (flood instanceof NextResponse) return flood;
+      if (WRITE_METHODS.has(request.method)) {
+        const writes = await rateLimit(request, {
+          windowMs: 60_000,
+          limit: API_WRITES_PER_MINUTE,
+          key: `api-write:${who}`,
+        });
+        if (writes instanceof NextResponse) return writes;
+      }
+    }
+  }
 
   // The installed app opens "/?source=app" (manifest start_url; earlier
   // installs open "/dashboard?source=app"). Signed in: straight to the

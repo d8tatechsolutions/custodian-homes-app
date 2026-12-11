@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { writeAuditEvent } from "@/lib/audit";
+import { authenticateSession } from "@/lib/auth-scope";
 import { billingCurrency } from "@/lib/billing-currency";
 import {
   DepositError,
@@ -13,7 +14,7 @@ import {
   settleDeposit,
 } from "@/lib/deposits";
 import { connectToDatabase } from "@/lib/mongoose";
-import { authenticate, requirePermission } from "@/lib/permissions";
+import { requirePermission } from "@/lib/permissions";
 import { rateLimit } from "@/lib/rate-limit";
 import { DEDUCTION_KINDS, Deposit } from "@/models/Deposit";
 import { Tenant } from "@/models/Tenant";
@@ -98,7 +99,7 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
       { status: 400 },
     );
   }
-  const auth = authenticate(request);
+  const auth = await authenticateSession(request);
   const user = (await User.findById(auth?.userId).select("role").lean()) as {
     role?: string;
   } | null;

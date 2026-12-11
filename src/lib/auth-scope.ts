@@ -100,6 +100,10 @@ async function loadRequestContext(request: NextRequest): Promise<RequestAuthCont
     .select("-passwordHash")
     .lean()) as AuthContextUser | null;
   if (!user) return emptyContext(auth);
+  // A session ended elsewhere (password reset, "sign out everywhere", role
+  // change) reads as signed out here, so nothing built on this context can
+  // be reached with an old cookie.
+  if ((user.tokenVersion ?? 0) !== (auth.tokenVersion ?? 0)) return emptyContext(null);
 
   const userId = String(user._id);
   let assignmentsPromise: Promise<AssignmentLike[]> | null = null;
@@ -256,6 +260,5 @@ export async function deriveManagedOwnerId(assignments: AssignmentLike[]): Promi
 export async function authenticateSession(request: NextRequest): Promise<AuthUser | null> {
   const ctx = await resolveRequestContext(request);
   if (!ctx.auth || !ctx.user?.isActive) return null;
-  if ((ctx.user.tokenVersion ?? 0) !== (ctx.auth.tokenVersion ?? 0)) return null;
   return { ...ctx.auth, role: ctx.user.role };
 }

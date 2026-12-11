@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { recordInvoiceAudit } from "@/lib/audit-records";
+import { authenticateSession } from "@/lib/auth-scope";
 import {
   clearReview,
   confirmPendingPayment,
@@ -12,7 +13,7 @@ import {
   reversePayment,
 } from "@/lib/invoice-payments";
 import { connectToDatabase } from "@/lib/mongoose";
-import { authenticate, requirePermission } from "@/lib/permissions";
+import { requirePermission } from "@/lib/permissions";
 import { rateLimit } from "@/lib/rate-limit";
 import { Invoice } from "@/models/Invoice";
 import { InvoicePayment } from "@/models/InvoicePayment";
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ id: st
       { status: 400 },
     );
   }
-  const auth = authenticate(request);
+  const auth = await authenticateSession(request);
   const user = (await User.findById(auth?.userId).select("role").lean()) as {
     role?: string;
   } | null;

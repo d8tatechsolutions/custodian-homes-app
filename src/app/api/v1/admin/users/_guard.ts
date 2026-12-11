@@ -1,8 +1,8 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { authenticateSession } from "@/lib/auth-scope";
 import { isRoleManagementEnabled } from "@/lib/features";
 import { connectToDatabase } from "@/lib/mongoose";
-import { authenticate } from "@/lib/permissions";
 import { User } from "@/models/User";
 
 export interface RoleManagementActor {
@@ -18,7 +18,7 @@ export interface RoleManagementActor {
 export async function requireRoleManagementActor(
   request: NextRequest,
 ): Promise<NextResponse | RoleManagementActor> {
-  const auth = authenticate(request);
+  const auth = await authenticateSession(request);
   if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
