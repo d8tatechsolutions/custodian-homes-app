@@ -87,8 +87,8 @@ async function durableAuthLimit(
 
 /**
  * Per-account throttle for sign-in and password reset, across all IPs, so a
- * distributed attack on one account is slowed too. Deliberately looser than
- * the per-IP limit so attackers cannot easily lock a real user out.
+ * distributed attack on one account is slowed too. This is the main guard: the
+ * per-IP limits are roomy because mobile networks share addresses.
  */
 export async function rateLimitAccount(
   identifier: string,

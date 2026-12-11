@@ -7,6 +7,7 @@ import { getAppUrl } from "@/lib/brand";
 import {
   isEmailConfigured,
   sendAccountExistsEmail,
+  sendInviteEmail,
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from "@/lib/email";
@@ -79,23 +80,24 @@ const signUpSchema = z.object({
 });
 
 /**
- * Per-action throttle. Credential and email-sending actions get the tightest
- * budgets; verify/reset (token-gated) are looser. Buckets are per IP *and*
+ * Per-action throttle, per IP. Kenyan mobile networks put many customers behind
+ * one address, so these are roomy (decision 2026-12-11); what protects a single
+ * account is its own limit (`rateLimitAccount`). Buckets are per IP *and*
  * action, so hammering one endpoint cannot exhaust another's allowance.
  */
 const AUTH_RATE_LIMITS: Record<string, { windowMs: number; limit: number }> = {
-  signin: { windowMs: 15 * 60_000, limit: 10 },
-  signup: { windowMs: 15 * 60_000, limit: 5 },
-  "resend-verification": { windowMs: 15 * 60_000, limit: 3 },
-  "forgot-password": { windowMs: 15 * 60_000, limit: 3 },
-  "reset-password": { windowMs: 15 * 60_000, limit: 10 },
-  "verify-email": { windowMs: 15 * 60_000, limit: 10 },
-  "2fa-verify": { windowMs: 15 * 60_000, limit: 10 },
-  "2fa-setup": { windowMs: 15 * 60_000, limit: 10 },
+  signin: { windowMs: 15 * 60_000, limit: 60 },
+  signup: { windowMs: 15 * 60_000, limit: 30 },
+  "resend-verification": { windowMs: 15 * 60_000, limit: 20 },
+  "forgot-password": { windowMs: 15 * 60_000, limit: 20 },
+  "reset-password": { windowMs: 15 * 60_000, limit: 60 },
+  "verify-email": { windowMs: 15 * 60_000, limit: 60 },
+  "2fa-verify": { windowMs: 15 * 60_000, limit: 60 },
+  "2fa-setup": { windowMs: 15 * 60_000, limit: 60 },
 };
 /** How long after opening its email link an invited account may set its first password. */
 const PASSWORD_SETUP_WINDOW_MS = 30 * 60_000;
-const DEFAULT_AUTH_RATE_LIMIT = { windowMs: 15 * 60_000, limit: 20 };
+const DEFAULT_AUTH_RATE_LIMIT = { windowMs: 15 * 60_000, limit: 60 };
 
 /** The first problem in plain words, so the form can say what to fix. */
 function invalidInput(error: z.ZodError) {
@@ -273,9 +275,10 @@ export async function POST(request: Request) {
       const email = parsed.data.email.trim().toLowerCase();
       const existing = await User.findOne({ email });
       if (existing) {
-        // Adopt a pre-created, not-yet-onboarded caretaker/tenant account
-        // (created via the invite flow) instead of duplicating it.
-        const adoptable =
+        // An invited account nobody has opened yet. Signing up does not prove the
+        // email is theirs, so nothing typed here is kept (a stranger could choose
+        // the password): its inbox gets the invitation again (decision 2026-12-11).
+        const pendingInvite =
           !existing.isActive &&
           !existing.isVerified &&
           (existing.role === "caretaker" ||
@@ -283,61 +286,30 @@ export async function POST(request: Request) {
             existing.role === "custodian" ||
             existing.role === "admin" ||
             existing.role === "broker");
-        if (adoptable) {
-          const passwordHash = await bcrypt.hash(parsed.data.password, 12);
-          const verificationToken = await generateVerificationToken();
-          const verificationTokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
-
-          existing.name = parsed.data.name;
-          existing.passwordHash = passwordHash;
-          existing.passwordSetAt = new Date();
-          existing.isActive = true;
-          existing.isVerified = false;
-          existing.phone = parsed.data.phone;
-          existing.verificationToken = hashLinkToken(verificationToken);
-          existing.verificationTokenExpiry = verificationTokenExpiry;
-          try {
-            await existing.save();
-          } catch (error) {
-            if (isDuplicatePhone(error)) return duplicatePhoneResponse();
-            throw error;
-          }
-
-          const appBaseUrl = getAppUrl();
-          const verifyUrl = `${appBaseUrl}/auth/verify?token=${verificationToken}`;
-
-          const emailSent = isEmailConfigured()
-            ? await sendVerificationEmail(
-                email,
-                verificationToken,
-                parsed.data.name,
-                languageFromCookieHeader(request.headers.get("cookie")),
-              )
-            : false;
-
-          if (!emailSent) {
-            if (process.env.NODE_ENV === "development") {
-              console.warn(
-                `[DEV] Email sending failed. Verification link for ${email}: ${verifyUrl}`,
-              );
-            }
-            return NextResponse.json(
-              { error: "Failed to send verification email. Please try again later." },
-              { status: 500 },
-            );
-          }
-
-          return NextResponse.json({
-            message: SIGNUP_SENT_MESSAGE,
-          });
-        }
         // Never reveal whether an email is registered: answer exactly as for a
         // new sign-up and tell the inbox owner instead. The existing account
         // (its password and details) is left as it is.
         const accountLimited = await rateLimitAccount(email, "forgot-password");
         if (accountLimited) return accountLimited;
         let noticeSent: boolean;
-        if (existing.isActive && !existing.isVerified) {
+        if (pendingInvite) {
+          const freshToken = await generateVerificationToken();
+          existing.verificationToken = hashLinkToken(freshToken);
+          existing.verificationTokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
+          await existing.save();
+          noticeSent = isEmailConfigured()
+            ? await sendInviteEmail(
+                email,
+                existing.name || "there",
+                existing.role,
+                freshToken,
+                preferredLanguage(
+                  (existing as { settings?: { language?: string } }).settings?.language,
+                  request.headers.get("cookie"),
+                ),
+              )
+            : false;
+        } else if (existing.isActive && !existing.isVerified) {
           // Not confirmed yet: send a fresh verification link to the owner.
           const freshToken = await generateVerificationToken();
           existing.verificationToken = hashLinkToken(freshToken);
