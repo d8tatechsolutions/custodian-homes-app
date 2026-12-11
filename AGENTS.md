@@ -58,7 +58,9 @@ re-implement them.
    ceiling. Payment callbacks, UploadThing and cron are exempt by path (`lib/bot-guard`).
 2. **Authenticate** with `authenticateSession` / `requirePermission` / `resolveDashboardActor`
    (`lib/auth-scope`, `lib/permissions`). These check `isActive` and `tokenVersion`, and take
-   the role from the database. Scope every query to what the actor may see.
+   the role from the database. Never use the bare `authenticate` in a route: it reads the
+   token without checking that the account is still active. Scope every query to what the
+   actor may see.
 3. **Validate ids** with `isValidObjectId` before any lookup (an invalid id returns 400 or 404,
    never 500).
 4. **Phones and emails:** a phone someone enters or changes must pass `isValidMobile`
@@ -90,6 +92,12 @@ re-implement them.
 - Sessions are issued only via `issueSession` (`lib/session`): 7 days idle on the web, 30 in
   the installed app, renewed by `/api/auth/me`. Only an invalid or expired token, a disabled
   account or a changed `tokenVersion` may sign someone out; database errors never do.
+- Account alerts (`lib/security-alerts`): new device, wrong passwords, and changes to the
+  password, phone, two-step sign-in or payment details send `security:alert`, which is always
+  emailed. New devices are told apart by the `ch-device` cookie (hashed in
+  `User.knownDevices`). Call `alertAccount` from any new route that changes how someone signs
+  in or is paid.
+- Write limits are per account when signed in and per IP otherwise (`src/proxy.ts`).
 - Email-link tokens are stored hashed (`lib/link-tokens`), and reset links use their own field.
   Sign-up, resend and forgot-password never reveal whether an email is registered. Sign-in
   takes the same time either way.
@@ -226,6 +234,10 @@ re-implement them.
 - Identity checks (Didit, `lib/identity`): off until `DIDIT_*` keys are set. Keep only the
   result, document type and country, `last4` and the keyed `documentHash`; never the number
   or images. The webhook must stay HMAC-checked with a timestamp window.
+- Country: `userCountry` (`lib/user-country`) takes the checked ID's country, else the
+  phone's. The connecting country is kept only to show reviewers a mismatch.
+- Copied photos (`lib/listing-fingerprint`): matches survive crops, flips, filters and
+  borders, through an index, so cost does not grow with the number of photos.
 - Roles (decisions 2026-12-03): sign-up is Owner, Property manager, Developer or Member
   (`SIGNUP_CHOICES`, `lib/roles`); managers and developers are role `admin` with
   `accountType`. Tenants and staff are invite-only. A member becomes a tenant with a tenancy
@@ -247,6 +259,9 @@ re-implement them.
   don't convert. Charging in another currency goes through `lib/payments/checkout-fx`, whose
   rate is frozen on the payment. Switching a property is `changePropertyCurrency` (one
   transaction). `PriceHint` shows a visitor's own currency and is display only.
+- Property managers' monthly statements: `lib/owner-reports` (cron step `owner-reports`, once
+  per owner and month). Developers' forecast: `forecastFrom` (`lib/crm/reports`), from
+  instalments already agreed, never a guess.
 - Every daily job is a step in `lib/cron/steps.ts`: idempotent, claimed in the database
   before acting, and time-budgeted when it can be large.
 - Two-step sign-in (`lib/two-factor`, `lib/totp`): `User.twoFactor` is `select: false`;
