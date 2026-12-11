@@ -61,6 +61,7 @@ import {
   type UnitLayout,
   unitKindLabel,
 } from "@/lib/building";
+import { formatMoney, inCurrency } from "@/lib/currency";
 import {
   DEFAULT_PROPERTY_PURPOSE,
   type PropertyPurpose,
@@ -235,6 +236,8 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
     const property = propertyById[unit.propertyId];
     return effectiveRent(unit.rent, null, null, property?.price ?? 0);
   };
+
+  const unitCurrency = (unit: Unit) => propertyById[unit.propertyId]?.currency;
 
   const unitPurpose = (unit: Unit): PropertyPurpose => {
     const property = propertyById[unit.propertyId];
@@ -462,7 +465,10 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                                   label: "Floor",
                                   value: floorName(unit.floorLevel, unit.floorLabel),
                                 },
-                                { label: "Rent", value: `KES ${baseRent(unit).toLocaleString()}` },
+                                {
+                                  label: "Rent",
+                                  value: formatMoney(baseRent(unit), unitCurrency(unit)),
+                                },
                                 { label: "Status", value: unit.status },
                               ],
                             }}
@@ -496,7 +502,7 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                           <T>{floorName(unit.floorLevel, unit.floorLabel) ?? ""}</T>
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
-                          <T>{"KES"}</T> {baseRent(unit).toLocaleString()}
+                          {formatMoney(baseRent(unit), unitCurrency(unit))}
                         </TableCell>
                         <TableCell>
                           <Badge variant={STATUS_VARIANT[unit.status]}>
@@ -837,7 +843,10 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                       <T>{"Asking Rent"}</T>
                     </p>
                     <p className="font-semibold text-foreground">
-                      <T>{"KES"}</T> {Number(unitListing.askingRent).toLocaleString()}
+                      {formatMoney(
+                        Number(unitListing.askingRent),
+                        listingUnit ? unitCurrency(listingUnit) : undefined,
+                      )}
                     </p>
                   </div>
                 </div>
@@ -919,7 +928,10 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
 
               <div className="space-y-1">
                 <Label htmlFor="listing-rent">
-                  <T>{"Asking Rent (KES)"}</T>
+                  {inCurrency(
+                    t("Asking Rent (KES)"),
+                    listingUnit ? unitCurrency(listingUnit) : undefined,
+                  )}
                 </Label>
                 <Input
                   id="listing-rent"

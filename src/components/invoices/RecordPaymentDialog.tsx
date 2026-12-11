@@ -22,7 +22,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { formatKES, formatPeriod } from "@/lib/format";
+import { formatMoney } from "@/lib/currency";
+import { formatPeriod } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { INVOICE_METHODS, type InvoiceMethod } from "@/lib/invoicing";
 import { manualMethodRequiresReference } from "@/lib/payments/methods";
@@ -126,12 +127,13 @@ export const RecordPaymentDialog = ({
               onChange={(e) => setAmount(e.target.value)}
             />
             <p className="text-xs text-muted-foreground">
-              <T>{"Outstanding balance:"}</T> {formatKES(outstanding)}
+              <T>{"Outstanding balance:"}</T> {formatMoney(outstanding, invoice?.currency)}
               <T>{". Enter a smaller amount to record a partial payment."}</T>
             </p>
             {amountExceeds && (
               <p className="text-xs text-destructive">
-                <T>{"Amount exceeds the outstanding balance of"}</T> {formatKES(outstanding)}.
+                <T>{"Amount exceeds the outstanding balance of"}</T>{" "}
+                {formatMoney(outstanding, invoice?.currency)}.
               </p>
             )}
           </div>

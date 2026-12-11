@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { authenticateSession } from "@/lib/auth-scope";
+import { currencyOf } from "@/lib/currency";
 import type { Lean } from "@/lib/lean";
 import { connectToDatabase } from "@/lib/mongoose";
 import { parsePagination } from "@/lib/pagination";
@@ -116,7 +117,7 @@ export async function GET(request: NextRequest) {
 
   const [properties, units] = await Promise.all([
     Property.find({ _id: { $in: pIds } })
-      .select("title name location county")
+      .select("title name location county currency")
       .lean() as Promise<PropertyRow[]>,
     Unit.find({ _id: { $in: uIds } })
       .select("unitNumber beds baths rent")
@@ -136,6 +137,8 @@ export async function GET(request: NextRequest) {
       headline: l.headline,
       askingRent: l.askingRent,
       serviceCharge: l.serviceCharge,
+      // The property's currency (client decision 2026-12-11).
+      currency: currencyOf((prop as { currency?: string } | undefined)?.currency),
       property: {
         id: l.propertyId,
         title: prop?.title || prop?.name || "Property",

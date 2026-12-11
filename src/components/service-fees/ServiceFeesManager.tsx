@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { T } from "@/components/i18n/T";
+import { useScopeCurrency } from "@/components/money/currency-scope";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -42,7 +43,8 @@ import {
   usePropertyServiceFees,
 } from "@/hooks/use-service-fees";
 import { useUnits } from "@/hooks/use-units";
-import { formatKES } from "@/lib/format";
+import { formatMoney, inCurrency } from "@/lib/currency";
+
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 import type { ServiceFeeItem } from "@/types/service-fees";
@@ -74,6 +76,7 @@ interface Props {
 }
 
 export function ServiceFeesManager({ propertyId }: Props) {
+  const currency = useScopeCurrency();
   const t = useT();
   const { items, loading, error, refetch } = usePropertyServiceFees(propertyId);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -209,7 +212,9 @@ export function ServiceFeesManager({ propertyId }: Props) {
                   <TableCell className="font-medium">
                     <T>{item.label ?? ""}</T>
                   </TableCell>
-                  <TableCell className="tabular-nums">{formatKES(item.amount)}</TableCell>
+                  <TableCell className="tabular-nums">
+                    {formatMoney(item.amount, currency)}
+                  </TableCell>
                   <TableCell className="text-muted-foreground">
                     {item.appliesTo === "all"
                       ? "All units"
@@ -287,6 +292,7 @@ function ServiceFeeForm({
   onCancel: () => void;
   onSubmit: (values: FeeFormValues) => Promise<void>;
 }) {
+  const currency = useScopeCurrency();
   const t = useT();
   const [unitQuery, setUnitQuery] = useState("");
   const [saving, setSaving] = useState(false);
@@ -356,7 +362,7 @@ function ServiceFeeForm({
           </div>
           <div className="space-y-2">
             <Label htmlFor="service-fee-amount">
-              <T>{"Monthly amount (KES)"}</T>
+              {inCurrency(t("Monthly amount (KES)"), currency)}
             </Label>
             <Input
               id="service-fee-amount"

@@ -142,6 +142,8 @@ export interface Property {
   location: string;
   country?: HomeCountryCode;
   price: number;
+  /** The currency it bills and is priced in (client decision 2026-12-11); missing = KES. */
+  currency?: string;
   description: string;
   images: string[];
   amenities: string[];
@@ -177,6 +179,8 @@ export interface PropertyInput {
   /** Any country of the phone list (`lib/home-countries`). */
   country?: HomeCountryCode;
   price: number;
+  /** On create only: the country's currency or USD. Switched later via /currency. */
+  currency?: string;
   description?: string;
   images?: string[];
   amenities?: string[];

@@ -1,4 +1,5 @@
 import { propertyTitleMap } from "@/app/api/v1/_helpers";
+import { propertyCurrencies } from "@/lib/billing-currency";
 import { awaiting, type BidDoc, isOpen } from "@/lib/broker-bids";
 import { Attribution } from "@/models/Attribution";
 import { BrokerProfile } from "@/models/BrokerProfile";
@@ -10,6 +11,8 @@ export interface BidView {
   listingId: string;
   listingHeadline: string;
   askingRent: number;
+  /** The property's currency. */
+  currency?: string;
   propertyId: string;
   property: string;
   unitId: string;
@@ -50,6 +53,7 @@ export async function viewBids(bids: BidDoc[], now = new Date()): Promise<BidVie
       { $group: { _id: "$brokerUserId", n: { $sum: 1 } } },
     ]) as Promise<{ _id: string; n: number }[]>,
   ]);
+  const currencies = await propertyCurrencies(bids.map((b) => b.propertyId));
   const listingById = new Map(listings.map((l) => [String(l._id), l]));
   const nameById = new Map(users.map((u) => [String(u._id), u.name ?? ""]));
   const agencyById = new Map(profiles.map((p) => [p.userId, p.agencyName ?? ""]));
@@ -63,6 +67,7 @@ export async function viewBids(bids: BidDoc[], now = new Date()): Promise<BidVie
       listingId: b.listingId,
       listingHeadline: listing?.headline ?? "Listing",
       askingRent: listing?.askingRent ?? 0,
+      currency: currencies.get(b.propertyId) ?? "KES",
       propertyId: b.propertyId,
       property: titles.get(b.propertyId) ?? "",
       unitId: b.unitId,

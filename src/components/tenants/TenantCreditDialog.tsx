@@ -21,7 +21,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAuth } from "@/hooks/use-auth";
-import { formatDate, formatKES } from "@/lib/format";
+import { formatMoney, inCurrency } from "@/lib/currency";
+import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 
@@ -29,6 +30,8 @@ interface CreditEntry {
   id: string;
   kind: "overpayment" | "applied" | "refund" | "deposit_refund";
   amount: number;
+  /** Missing = KES. */
+  currency?: string;
   method: string;
   reference: string;
   reason: string;
@@ -57,7 +60,11 @@ export function TenantCreditDialog({
   const t = useT();
   const { user } = useAuth();
   const canRefund = user?.role === "admin" || user?.role === "system-admin";
-  const [data, setData] = useState<{ balance: number; entries: CreditEntry[] } | null>(null);
+  const [data, setData] = useState<{
+    balance: number;
+    currency?: string;
+    entries: CreditEntry[];
+  } | null>(null);
   const [form, setForm] = useState({ amount: "", method: "M-Pesa", reference: "", reason: "" });
   const [saving, setSaving] = useState(false);
 
@@ -107,7 +114,9 @@ export function TenantCreditDialog({
           </DialogTitle>
           <DialogDescription>
             {tenant.name}
-            {data ? ` · ${t("Balance {amount}", { amount: formatKES(data.balance) })}` : ""}
+            {data
+              ? ` · ${t("Balance {amount}", { amount: formatMoney(data.balance, data.currency) })}`
+              : ""}
           </DialogDescription>
         </DialogHeader>
         <p className="text-xs text-muted-foreground">
@@ -143,7 +152,7 @@ export function TenantCreditDialog({
                   className={`tabular-nums ${e.amount < 0 ? "text-muted-foreground" : "text-success"}`}
                 >
                   {e.amount < 0 ? "−" : "+"}
-                  {formatKES(Math.abs(e.amount))}
+                  {formatMoney(Math.abs(e.amount), e.currency)}
                 </span>
               </li>
             ))}
@@ -157,7 +166,9 @@ export function TenantCreditDialog({
             </h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label htmlFor="refund-amount">{t("Amount (KES)")}</Label>
+                <Label htmlFor="refund-amount">
+                  {inCurrency(t("Amount (KES)"), data?.currency)}
+                </Label>
                 <Input
                   id="refund-amount"
                   type="number"

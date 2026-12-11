@@ -8,7 +8,9 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { T } from "@/components/i18n/T";
 import { CheckFindings } from "@/components/listing-check/CheckFindings";
+import { CurrencyScope } from "@/components/money/currency-scope";
 import { AmenityPicker } from "@/components/property/AmenityPicker";
+import { PropertyCurrencyDialog } from "@/components/property/PropertyCurrencyDialog";
 import { PropertyImageManager } from "@/components/property/PropertyImageManager";
 import {
   PropertyStructureEditor,
@@ -37,6 +39,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { useCaretakers } from "@/hooks/use-caretakers";
 import { useCustodians } from "@/hooks/use-custodians";
+import { useOpenedOnce } from "@/hooks/use-opened-once";
 import {
   type BlockInputPayload,
   type Property,
@@ -44,6 +47,14 @@ import {
   usePropertyMutations,
 } from "@/hooks/use-properties";
 import { usePropertyTypes } from "@/hooks/use-property-types";
+import {
+  billingCurrenciesFor,
+  CURRENCY_INFO,
+  type CurrencyCode,
+  countryCurrency,
+  currencyOf,
+  inCurrency,
+} from "@/lib/currency";
 import { PURPOSE_LABELS, UNIT_PURPOSES, type UnitPurpose } from "@/lib/domain-enums";
 import { HOME_COUNTRIES, HOME_COUNTRY_CODES, homeCountryCode } from "@/lib/home-countries";
 import { useT } from "@/lib/i18n/client";
@@ -217,13 +228,47 @@ export const PropertyDialog = ({
   const selectedType = watch("type");
   const selectedPublished = watch("published");
 
+  // The currency it bills in (client decision 2026-12-11): chosen on create
+  // (the country's or USD), switched later at a confirmed rate.
+  const initialCurrency = useCallback(
+    (): CurrencyCode =>
+      property ? currencyOf(property.currency) : countryCurrency(homeCountryCode(undefined)),
+    [property],
+  );
+  const [currency, setCurrency] = useState<CurrencyCode>(initialCurrency);
+  const [currencyOpen, setCurrencyOpen] = useState(false);
+  const currencyMounted = useOpenedOnce(currencyOpen);
+  const canSwitchCurrency =
+    mode === "edit" && Boolean(property?._id) && (systemAdmin || user?.role === "admin");
+
   useEffect(() => {
     if (open) {
       reset(buildDefaults());
       setBlocks([]);
       setStructureError(null);
+      setCurrency(initialCurrency());
     }
-  }, [open, buildDefaults, reset]);
+  }, [open, buildDefaults, reset, initialCurrency]);
+
+  const pickCountry = (code: string) => {
+    const country = homeCountryCode(code);
+    setValue("country", country, { shouldDirty: true });
+    // A new property keeps a currency the new country allows, else takes its own.
+    if (mode === "create" && !billingCurrenciesFor(country).includes(currency)) {
+      setCurrency(countryCurrency(country));
+    }
+  };
+
+  const currencySwitched = async (next: CurrencyCode) => {
+    setCurrency(next);
+    // Prices were converted on the server: take the new price so saving
+    // this form doesn't write the old one back.
+    if (!property?._id) return;
+    const res = await fetch(`/api/v1/properties/${property._id}`, { cache: "no-store" });
+    const json = await res.json().catch(() => ({}));
+    const price = json?.data?.price;
+    if (typeof price === "number") setValue("price", price);
+  };
 
   const toggleCaretaker = (id: string) => {
     const next = selectedCaretakerIds.includes(id)
@@ -275,6 +320,7 @@ export const PropertyDialog = ({
       location: values.location,
       country: values.country,
       price: values.price,
+      ...(mode === "create" ? { currency } : {}),
       // Editing: an emptied description is saved as empty (so an owner can remove text).
       description: values.description.trim() || (mode === "edit" ? "" : undefined),
       images: splitLines(values.images),
@@ -360,447 +406,491 @@ export const PropertyDialog = ({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="property-title">
-              <T>{"Title"}</T>
-            </Label>
-            <Input
-              id="property-title"
-              placeholder={t("e.g. Sunlit Studio in Kilimani")}
-              {...register("title")}
-              maxLength={150}
-            />
-            {errors.title && <p className="text-xs text-destructive">{errors.title.message}</p>}
-          </div>
+        <CurrencyScope currency={currency}>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="property-title">
+                <T>{"Title"}</T>
+              </Label>
+              <Input
+                id="property-title"
+                placeholder={t("e.g. Sunlit Studio in Kilimani")}
+                {...register("title")}
+                maxLength={150}
+              />
+              {errors.title && <p className="text-xs text-destructive">{errors.title.message}</p>}
+            </div>
 
-          <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>
+                  <T>{"Type"}</T>
+                </Label>
+                <Select
+                  value={selectedType}
+                  onValueChange={(v) => setValue("type", v as FormValues["type"])}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {typeOptions.map((t) => (
+                      <SelectItem key={t.key} value={t.key}>
+                        <T>{t.label ?? ""}</T>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="property-price">
+                  {inCurrency(t("Price (KES/month)"), currency)}
+                </Label>
+                <Input
+                  id="property-price"
+                  type="number"
+                  min={0}
+                  placeholder="45000"
+                  {...register("price", { valueAsNumber: true })}
+                />
+                {errors.price && <p className="text-xs text-destructive">{errors.price.message}</p>}
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+              <div className="space-y-2">
+                <Label htmlFor="property-location">
+                  <T>{"Location"}</T>
+                </Label>
+                <Input
+                  id="property-location"
+                  placeholder={t("e.g. Kilimani, Nairobi")}
+                  {...register("location")}
+                />
+                {errors.location && (
+                  <p className="text-xs text-destructive">{t(errors.location.message ?? "")}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="property-country">
+                  <T>{"Country"}</T>
+                </Label>
+                <Select value={watch("country")} onValueChange={pickCountry}>
+                  <SelectTrigger id="property-country">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {HOME_COUNTRIES.map((country) => (
+                      <SelectItem key={country.code} value={country.code}>
+                        {t(country.name)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="property-currency">{t("Billing currency")}</Label>
+              {mode === "create" ? (
+                <Select value={currency} onValueChange={(v) => setCurrency(currencyOf(v))}>
+                  <SelectTrigger id="property-currency">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {billingCurrenciesFor(watch("country")).map((code) => (
+                      <SelectItem key={code} value={code}>
+                        {code} · {t(CURRENCY_INFO[code].name)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <div className="flex flex-wrap items-center gap-3">
+                  <span id="property-currency" className="text-sm">
+                    {currency} · {t(CURRENCY_INFO[currency].name)}
+                  </span>
+                  {canSwitchCurrency && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="rounded-full"
+                      disabled={pending}
+                      onClick={() => setCurrencyOpen(true)}
+                    >
+                      {t("Change")}
+                    </Button>
+                  )}
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {t("Rents, invoices and payments for this property are in this currency.")}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="property-purpose">
+                  <T>{"Property Purpose"}</T>
+                </Label>
+                <Select
+                  value={watch("purpose")}
+                  onValueChange={(val) => setValue("purpose", val as UnitPurpose)}
+                >
+                  <SelectTrigger id="property-purpose" aria-label={t("Property Purpose")}>
+                    <SelectValue placeholder={t("Select purpose")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {UNIT_PURPOSES.map((p) => (
+                      <SelectItem key={p} value={p}>
+                        <T>{PURPOSE_LABELS[p] ?? ""}</T>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="property-date-completed">
+                  <T>{"Date Completed"}</T>
+                </Label>
+                <Input id="property-date-completed" type="date" {...register("dateCompleted")} />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="property-description">
+                <T>{"Description"}</T>
+              </Label>
+              <Textarea
+                id="property-description"
+                rows={3}
+                placeholder={t("A short description of the property…")}
+                {...register("description")}
+                maxLength={5000}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="property-images">
+                  <T>{"Images"}</T>
+                </Label>
+                <span className="text-xs text-muted-foreground">
+                  {splitLines(watch("images")).length} <T>{"selected"}</T>
+                </span>
+              </div>
+              <PropertyImageManager
+                value={watch("images")}
+                onChange={(next) => setValue("images", next, { shouldDirty: true })}
+                disabled={pending}
+              />
+              <details className="rounded-lg border border-border bg-muted/20 px-3 py-2">
+                <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
+                  <T>{"Add image URLs manually"}</T>
+                </summary>
+                <Textarea
+                  id="property-images"
+                  rows={2}
+                  className="mt-2"
+                  placeholder={t("One image URL per line")}
+                  {...register("images")}
+                />
+              </details>
+              <div className="space-y-2 pt-1">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={async (e) => {
+                    const files = e.target.files ? Array.from(e.target.files) : [];
+                    e.target.value = "";
+                    if (files.length === 0) return;
+                    setUploadProgress(0);
+                    await startUpload(files);
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isUploading}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {isUploading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isUploading
+                    ? t("Uploading… {percent}%", { percent: uploadProgress })
+                    : t("Upload images")}
+                </Button>
+                {isUploading && (
+                  <div className="h-1.5 w-full rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-primary transition-all"
+                      style={{ width: `${uploadProgress}%` }}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+
             <div className="space-y-2">
               <Label>
-                <T>{"Type"}</T>
+                <T>{"Amenities"}</T>
               </Label>
-              <Select
-                value={selectedType}
-                onValueChange={(v) => setValue("type", v as FormValues["type"])}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {typeOptions.map((t) => (
-                    <SelectItem key={t.key} value={t.key}>
-                      <T>{t.label ?? ""}</T>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="property-price">
-                <T>{"Price (KES/month)"}</T>
-              </Label>
-              <Input
-                id="property-price"
-                type="number"
-                min={0}
-                placeholder="45000"
-                {...register("price", { valueAsNumber: true })}
+              <AmenityPicker
+                value={watch("amenities")}
+                onChange={(next) => setValue("amenities", next)}
+                disabled={pending}
               />
-              {errors.price && <p className="text-xs text-destructive">{errors.price.message}</p>}
             </div>
-          </div>
 
-          <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
-            <div className="space-y-2">
-              <Label htmlFor="property-location">
-                <T>{"Location"}</T>
-              </Label>
-              <Input
-                id="property-location"
-                placeholder={t("e.g. Kilimani, Nairobi")}
-                {...register("location")}
-              />
-              {errors.location && (
-                <p className="text-xs text-destructive">{t(errors.location.message ?? "")}</p>
-              )}
+            <div className="grid grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="property-beds">
+                  <T>{"Beds"}</T>
+                </Label>
+                <Input
+                  id="property-beds"
+                  type="number"
+                  min={0}
+                  {...register("beds", { valueAsNumber: true })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="property-baths">
+                  <T>{"Baths"}</T>
+                </Label>
+                <Input
+                  id="property-baths"
+                  type="number"
+                  min={0}
+                  {...register("baths", { valueAsNumber: true })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="property-area">
+                  <T>{"Area (m²)"}</T>
+                </Label>
+                <Input
+                  id="property-area"
+                  type="number"
+                  min={0}
+                  {...register("area", { valueAsNumber: true })}
+                />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="property-country">
-                <T>{"Country"}</T>
-              </Label>
-              <Select
-                value={watch("country")}
-                onValueChange={(v) =>
-                  setValue("country", homeCountryCode(v), { shouldDirty: true })
-                }
-              >
-                <SelectTrigger id="property-country">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {HOME_COUNTRIES.map((country) => (
-                    <SelectItem key={country.code} value={country.code}>
-                      {t(country.name)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="property-purpose">
-                <T>{"Property Purpose"}</T>
-              </Label>
-              <Select
-                value={watch("purpose")}
-                onValueChange={(val) => setValue("purpose", val as UnitPurpose)}
-              >
-                <SelectTrigger id="property-purpose" aria-label={t("Property Purpose")}>
-                  <SelectValue placeholder={t("Select purpose")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {UNIT_PURPOSES.map((p) => (
-                    <SelectItem key={p} value={p}>
-                      <T>{PURPOSE_LABELS[p] ?? ""}</T>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="property-date-completed">
-                <T>{"Date Completed"}</T>
-              </Label>
-              <Input id="property-date-completed" type="date" {...register("dateCompleted")} />
-            </div>
-          </div>
+            {mode === "create" && (
+              <>
+                <PropertyStructureEditor
+                  blocks={blocks}
+                  onChange={setBlocks}
+                  baseRent={watch("price")}
+                  disabled={pending}
+                />
+                {structureError && <p className="text-xs text-destructive">{structureError}</p>}
+              </>
+            )}
 
-          <div className="space-y-2">
-            <Label htmlFor="property-description">
-              <T>{"Description"}</T>
-            </Label>
-            <Textarea
-              id="property-description"
-              rows={3}
-              placeholder={t("A short description of the property…")}
-              {...register("description")}
-              maxLength={5000}
-            />
-          </div>
+            {mode === "edit" ? (
+              <div className="space-y-2 rounded-lg border border-border p-3">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="property-published">
+                      <T>{"Published on Find a Home"}</T>
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      <T>
+                        {
+                          "An automatic check runs when you publish or change the name, location, description or photos. If all is well it shows at once; otherwise a person at Custodian Homes checks it first."
+                        }
+                      </T>
+                    </p>
+                  </div>
+                  <Switch
+                    id="property-published"
+                    checked={selectedPublished}
+                    onCheckedChange={(v) => setValue("published", v)}
+                  />
+                </div>
+                {property?.listingCheck?.status === "under_review" ? (
+                  <CheckFindings reasons={property.listingCheck.reasons ?? []} />
+                ) : null}
+                {property?.listingCheck?.status === "rejected" && property.listingCheck.note ? (
+                  <p className="break-words rounded-lg bg-destructive/10 p-2 text-xs text-destructive">
+                    {t("Not published: {reason}", { reason: property.listingCheck.note })}
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <p className="rounded-lg border border-border p-3 text-xs text-muted-foreground">
+                <T>
+                  {
+                    "New properties start unpublished. Once it is added, open Edit and turn on Published to show it on Find a Home."
+                  }
+                </T>
+              </p>
+            )}
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="property-images">
-                <T>{"Images"}</T>
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                {splitLines(watch("images")).length} <T>{"selected"}</T>
-              </span>
-            </div>
-            <PropertyImageManager
-              value={watch("images")}
-              onChange={(next) => setValue("images", next, { shouldDirty: true })}
-              disabled={pending}
-            />
-            <details className="rounded-lg border border-border bg-muted/20 px-3 py-2">
-              <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
-                <T>{"Add image URLs manually"}</T>
-              </summary>
-              <Textarea
-                id="property-images"
-                rows={2}
-                className="mt-2"
-                placeholder={t("One image URL per line")}
-                {...register("images")}
-              />
-            </details>
-            <div className="space-y-2 pt-1">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                multiple
-                className="hidden"
-                onChange={async (e) => {
-                  const files = e.target.files ? Array.from(e.target.files) : [];
-                  e.target.value = "";
-                  if (files.length === 0) return;
-                  setUploadProgress(0);
-                  await startUpload(files);
-                }}
-              />
+            {mode === "edit" && (
+              <div className="space-y-2">
+                <Label>
+                  <T>{"Status"}</T>
+                </Label>
+                <Select
+                  value={selectedStatus}
+                  onValueChange={(v) => setValue("status", v as Property["status"])}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {statuses.map((s) => (
+                      <SelectItem key={s} value={s} className="">
+                        <T>{statusLabel(s) ?? ""}</T>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {chooseOwner && (
+              <div className="space-y-2">
+                <Label htmlFor="property-owner-choice">
+                  <T>{"Owner"}</T>
+                </Label>
+                <Select
+                  value={targetOwnerId}
+                  onValueChange={(value) => {
+                    setValue("targetOwnerId", value);
+                    clearErrors("targetOwnerId");
+                  }}
+                >
+                  <SelectTrigger id="property-owner-choice">
+                    <SelectValue placeholder={t("Choose the owner")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(ownerChoices ?? []).map((owner) => (
+                      <SelectItem key={owner.id} value={owner.id}>
+                        {owner.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errors.targetOwnerId && (
+                  <p className="text-xs text-destructive">{errors.targetOwnerId.message}</p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  <T>{"The property is added to this owner's portfolio."}</T>
+                </p>
+              </div>
+            )}
+
+            {systemAdmin && mode === "create" && (
+              <div className="space-y-2">
+                <Label htmlFor="property-owner">
+                  <T>{"Property owner id"}</T>
+                </Label>
+                <Input
+                  id="property-owner"
+                  placeholder={t("24-hex owner user id")}
+                  {...register("targetOwnerId")}
+                />
+                {errors.targetOwnerId && (
+                  <p className="text-xs text-destructive">{errors.targetOwnerId.message}</p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  <T>{"The property is created on behalf of this owner."}</T>
+                </p>
+              </div>
+            )}
+
+            {allowCaretakerIds && caretakerOptions.length > 0 && (
+              <div className="space-y-2">
+                <Label>
+                  <T>{"Assigned caretakers"}</T>
+                </Label>
+                <div className="flex flex-wrap gap-2">
+                  {caretakerOptions.map((c) => {
+                    const selected = selectedCaretakerIds.includes(c.id);
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => toggleCaretaker(c.id)}
+                        className={cn(
+                          "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                          selected
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-background text-muted-foreground hover:border-primary/50",
+                        )}
+                      >
+                        <T>{c.label ?? ""}</T>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {allowCaretakerIds && custodianOptions.length > 0 && (
+              <div className="space-y-2">
+                <Label>
+                  <T>{"Assigned custodians"}</T>
+                </Label>
+                <div className="flex flex-wrap gap-2">
+                  {custodianOptions.map((c) => {
+                    const selected = selectedCustodianIds.includes(c.id);
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => toggleCustodian(c.id)}
+                        className={cn(
+                          "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                          selected
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-background text-muted-foreground hover:border-primary/50",
+                        )}
+                      >
+                        <T>{c.label ?? ""}</T>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
-                disabled={isUploading}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                {isUploading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isUploading
-                  ? t("Uploading… {percent}%", { percent: uploadProgress })
-                  : t("Upload images")}
-              </Button>
-              {isUploading && (
-                <div className="h-1.5 w-full rounded-full bg-muted">
-                  <div
-                    className="h-full rounded-full bg-primary transition-all"
-                    style={{ width: `${uploadProgress}%` }}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label>
-              <T>{"Amenities"}</T>
-            </Label>
-            <AmenityPicker
-              value={watch("amenities")}
-              onChange={(next) => setValue("amenities", next)}
-              disabled={pending}
-            />
-          </div>
-
-          <div className="grid grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="property-beds">
-                <T>{"Beds"}</T>
-              </Label>
-              <Input
-                id="property-beds"
-                type="number"
-                min={0}
-                {...register("beds", { valueAsNumber: true })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="property-baths">
-                <T>{"Baths"}</T>
-              </Label>
-              <Input
-                id="property-baths"
-                type="number"
-                min={0}
-                {...register("baths", { valueAsNumber: true })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="property-area">
-                <T>{"Area (m²)"}</T>
-              </Label>
-              <Input
-                id="property-area"
-                type="number"
-                min={0}
-                {...register("area", { valueAsNumber: true })}
-              />
-            </div>
-          </div>
-
-          {mode === "create" && (
-            <>
-              <PropertyStructureEditor
-                blocks={blocks}
-                onChange={setBlocks}
-                baseRent={watch("price")}
+                className="rounded-full"
                 disabled={pending}
-              />
-              {structureError && <p className="text-xs text-destructive">{structureError}</p>}
-            </>
-          )}
-
-          {mode === "edit" ? (
-            <div className="space-y-2 rounded-lg border border-border p-3">
-              <div className="flex items-center justify-between gap-4">
-                <div className="space-y-0.5">
-                  <Label htmlFor="property-published">
-                    <T>{"Published on Find a Home"}</T>
-                  </Label>
-                  <p className="text-xs text-muted-foreground">
-                    <T>
-                      {
-                        "An automatic check runs when you publish or change the name, location, description or photos. If all is well it shows at once; otherwise a person at Custodian Homes checks it first."
-                      }
-                    </T>
-                  </p>
-                </div>
-                <Switch
-                  id="property-published"
-                  checked={selectedPublished}
-                  onCheckedChange={(v) => setValue("published", v)}
-                />
-              </div>
-              {property?.listingCheck?.status === "under_review" ? (
-                <CheckFindings reasons={property.listingCheck.reasons ?? []} />
-              ) : null}
-              {property?.listingCheck?.status === "rejected" && property.listingCheck.note ? (
-                <p className="break-words rounded-lg bg-destructive/10 p-2 text-xs text-destructive">
-                  {t("Not published: {reason}", { reason: property.listingCheck.note })}
-                </p>
-              ) : null}
-            </div>
-          ) : (
-            <p className="rounded-lg border border-border p-3 text-xs text-muted-foreground">
-              <T>
-                {
-                  "New properties start unpublished. Once it is added, open Edit and turn on Published to show it on Find a Home."
-                }
-              </T>
-            </p>
-          )}
-
-          {mode === "edit" && (
-            <div className="space-y-2">
-              <Label>
-                <T>{"Status"}</T>
-              </Label>
-              <Select
-                value={selectedStatus}
-                onValueChange={(v) => setValue("status", v as Property["status"])}
+                onClick={() => onOpenChange(false)}
               >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {statuses.map((s) => (
-                    <SelectItem key={s} value={s} className="">
-                      <T>{statusLabel(s) ?? ""}</T>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          {chooseOwner && (
-            <div className="space-y-2">
-              <Label htmlFor="property-owner-choice">
-                <T>{"Owner"}</T>
-              </Label>
-              <Select
-                value={targetOwnerId}
-                onValueChange={(value) => {
-                  setValue("targetOwnerId", value);
-                  clearErrors("targetOwnerId");
-                }}
-              >
-                <SelectTrigger id="property-owner-choice">
-                  <SelectValue placeholder={t("Choose the owner")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {(ownerChoices ?? []).map((owner) => (
-                    <SelectItem key={owner.id} value={owner.id}>
-                      {owner.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.targetOwnerId && (
-                <p className="text-xs text-destructive">{errors.targetOwnerId.message}</p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                <T>{"The property is added to this owner's portfolio."}</T>
-              </p>
-            </div>
-          )}
-
-          {systemAdmin && mode === "create" && (
-            <div className="space-y-2">
-              <Label htmlFor="property-owner">
-                <T>{"Property owner id"}</T>
-              </Label>
-              <Input
-                id="property-owner"
-                placeholder={t("24-hex owner user id")}
-                {...register("targetOwnerId")}
-              />
-              {errors.targetOwnerId && (
-                <p className="text-xs text-destructive">{errors.targetOwnerId.message}</p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                <T>{"The property is created on behalf of this owner."}</T>
-              </p>
-            </div>
-          )}
-
-          {allowCaretakerIds && caretakerOptions.length > 0 && (
-            <div className="space-y-2">
-              <Label>
-                <T>{"Assigned caretakers"}</T>
-              </Label>
-              <div className="flex flex-wrap gap-2">
-                {caretakerOptions.map((c) => {
-                  const selected = selectedCaretakerIds.includes(c.id);
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => toggleCaretaker(c.id)}
-                      className={cn(
-                        "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                        selected
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-background text-muted-foreground hover:border-primary/50",
-                      )}
-                    >
-                      <T>{c.label ?? ""}</T>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {allowCaretakerIds && custodianOptions.length > 0 && (
-            <div className="space-y-2">
-              <Label>
-                <T>{"Assigned custodians"}</T>
-              </Label>
-              <div className="flex flex-wrap gap-2">
-                {custodianOptions.map((c) => {
-                  const selected = selectedCustodianIds.includes(c.id);
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => toggleCustodian(c.id)}
-                      className={cn(
-                        "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                        selected
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-background text-muted-foreground hover:border-primary/50",
-                      )}
-                    >
-                      <T>{c.label ?? ""}</T>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-full"
-              disabled={pending}
-              onClick={() => onOpenChange(false)}
-            >
-              <T>{"Cancel"}</T>
-            </Button>
-            <Button type="submit" className="rounded-full" disabled={pending}>
-              {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-              <T>{mode === "create" ? "Create property" : "Save changes"}</T>
-            </Button>
-          </DialogFooter>
-        </form>
+                <T>{"Cancel"}</T>
+              </Button>
+              <Button type="submit" className="rounded-full" disabled={pending}>
+                {pending && <Loader2 className="h-4 w-4 animate-spin" />}
+                <T>{mode === "create" ? "Create property" : "Save changes"}</T>
+              </Button>
+            </DialogFooter>
+          </form>
+        </CurrencyScope>
+        {currencyMounted && property?._id && (
+          <PropertyCurrencyDialog
+            propertyId={property._id}
+            open={currencyOpen}
+            onOpenChange={setCurrencyOpen}
+            onChanged={(next) => void currencySwitched(next)}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

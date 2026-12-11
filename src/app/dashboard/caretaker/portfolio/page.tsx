@@ -17,7 +17,6 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-
 import { LoadError } from "@/components/common/LoadError";
 import { DashboardShell } from "@/components/DashboardShell";
 import { DeletePropertyDialog } from "@/components/dialogs/DeletePropertyDialog";
@@ -35,7 +34,8 @@ import { useOpenedOnce } from "@/hooks/use-opened-once";
 import { type Property, useProperties } from "@/hooks/use-properties";
 import { useTeamOwners } from "@/hooks/use-team";
 import { useUnitSummary } from "@/hooks/use-unit-summary";
-import { formatKES } from "@/lib/format";
+import { formatMoney } from "@/lib/currency";
+
 import { useT } from "@/lib/i18n/client";
 import { matchesQuery } from "@/lib/search";
 
@@ -218,7 +218,7 @@ const CaretakerPortfolioPage = () => {
                         <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                         <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
                           <span className="rounded-full bg-background/90 px-3 py-1 text-xs font-medium">
-                            {formatKES(p.price)}
+                            {formatMoney(p.price, p.currency)}
                             <T>{"/mo advertised property rate"}</T>
                           </span>
                           <Badge

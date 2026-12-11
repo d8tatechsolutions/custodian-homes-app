@@ -21,6 +21,8 @@ export interface Unit {
   status: UnitStatus;
   purpose?: PropertyPurpose | null;
   rent: number | null;
+  /** The property's currency (added by the list API); missing = KES. */
+  currency?: string;
   /** Bedsitter … 4 bedroom (homes), or null. */
   layout?: UnitLayout | null;
   beds: number;

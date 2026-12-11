@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { writeAuditEvent } from "@/lib/audit";
+import { type CurrencyCode, currencyOf } from "@/lib/currency";
 import type { ListingPublisherRole, ListingState } from "@/lib/domain-enums";
 import type { Lean } from "@/lib/lean";
 import { Listing, type ListingDocument } from "@/models/Listing";
@@ -81,6 +82,7 @@ export interface PublicListingProperty {
   neighborhood?: string;
   city?: string;
   description?: string;
+  currency?: string;
 }
 
 export interface PublicListingUnit {
@@ -104,6 +106,8 @@ export interface PublicListingProjection {
   headline: string;
   description: string;
   askingRent: number;
+  /** The property's currency (client decision 2026-12-11). */
+  currency: CurrencyCode;
   serviceCharge: number;
   depositMonths: number;
   availableFrom: Date | string;
@@ -160,6 +164,7 @@ export function toPublicListingProjection(
     headline: listing.headline,
     description: listing.description || "",
     askingRent: listing.askingRent,
+    currency: currencyOf(property.currency),
     serviceCharge: listing.serviceCharge ?? 0,
     depositMonths: listing.depositMonths ?? 1,
     availableFrom: listing.availableFrom,

@@ -3,13 +3,15 @@
 import { AlertTriangle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { T } from "@/components/i18n/T";
-import { formatDate, formatKES } from "@/lib/format";
+import { formatMoney } from "@/lib/currency";
+import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 
 interface Row {
   id: string;
   invoiceId: string;
   amount: number;
+  currency?: string;
   method: string;
   reference: string;
   paidOn: string;
@@ -62,8 +64,10 @@ export function PaymentsToReview({
               className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3 text-left text-sm hover:bg-muted/50"
             >
               <span>
-                <span className="font-medium tabular-nums">{formatKES(row.amount)}</span> ·{" "}
-                {t(row.method)} · {formatDate(row.paidOn)}
+                <span className="font-medium tabular-nums">
+                  {formatMoney(row.amount, row.currency)}
+                </span>{" "}
+                · {t(row.method)} · {formatDate(row.paidOn)}
                 {row.reference ? ` · ${row.reference}` : ""}
               </span>
               <span className="text-xs text-muted-foreground">

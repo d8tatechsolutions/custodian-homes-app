@@ -70,6 +70,8 @@ export interface Lease {
   ownerId: string;
   unitId?: string;
   rentAmount: number;
+  /** Missing = KES. */
+  currency?: string;
   frequency: "monthly";
   startDate: string;
   endDate?: string | null;

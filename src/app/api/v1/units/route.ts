@@ -2,6 +2,7 @@ import { isValidObjectId } from "mongoose";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { authenticateSession } from "@/lib/auth-scope";
+import { propertyCurrencies } from "@/lib/billing-currency";
 import { connectToDatabase } from "@/lib/mongoose";
 import { buildPaginationResult, parsePagination } from "@/lib/pagination";
 import { type Action, getStaffAssignmentScope } from "@/lib/permissions";
@@ -190,5 +191,11 @@ export async function GET(request: NextRequest) {
     Unit.countDocuments(filter),
   ]);
 
-  return NextResponse.json(buildPaginationResult(units, total, page, limit));
+  // Each unit's rent is in its property's currency (client decision 2026-12-11).
+  const currencies = await propertyCurrencies(units.map((u) => String(u.propertyId ?? "")));
+  const withCurrency = units.map((u) => ({
+    ...u,
+    currency: currencies.get(String(u.propertyId ?? "")) ?? "KES",
+  }));
+  return NextResponse.json(buildPaginationResult(withCurrency, total, page, limit));
 }

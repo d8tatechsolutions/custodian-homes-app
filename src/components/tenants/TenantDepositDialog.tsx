@@ -23,7 +23,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAuth } from "@/hooks/use-auth";
-import { formatDate, formatKES } from "@/lib/format";
+import { formatMoney, inCurrency } from "@/lib/currency";
+import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 import { useUploadThing } from "@/lib/uploadthing";
@@ -31,6 +32,8 @@ import { useUploadThing } from "@/lib/uploadthing";
 export interface DepositView {
   id: string;
   amount: number;
+  /** Missing = KES. */
+  currency?: string;
   paidAmount: number;
   status: "billed" | "held" | "proposed" | "disputed" | "settled";
   deductions: { kind: string; amount: number; description: string; photos: string[] }[];
@@ -91,6 +94,8 @@ export function TenantDepositDialog({
   const { user } = useAuth();
   const ownerSide = user?.role === "admin" || user?.role === "system-admin";
   const [rows, setRows] = useState<DepositView[] | null>(null);
+  // What a deposit recorded now is in (the property's currency).
+  const [newCurrency, setNewCurrency] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState({ amount: "", paidOn: "" });
   const [editing, setEditing] = useState<string>("");
@@ -119,6 +124,7 @@ export function TenantDepositDialog({
     const res = await fetch(url, { cache: "no-store" });
     const json = await res.json().catch(() => ({}));
     setRows(res.ok && Array.isArray(json.data) ? json.data : []);
+    setNewCurrency(typeof json.currency === "string" ? json.currency : undefined);
   }, [url]);
 
   useEffect(() => {
@@ -194,7 +200,7 @@ export function TenantDepositDialog({
                 <div key={d.id} className="space-y-3 rounded-xl border border-border p-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium tabular-nums">
-                      {formatKES(d.paidAmount)} / {formatKES(d.amount)}
+                      {formatMoney(d.paidAmount, d.currency)} / {formatMoney(d.amount, d.currency)}
                     </span>
                     <Badge variant="outline" className="rounded-full">
                       <T>{DEPOSIT_STATUS_WORD[d.status]}</T>
@@ -214,7 +220,7 @@ export function TenantDepositDialog({
                               </span>
                             )}
                           </span>
-                          <span className="tabular-nums">{formatKES(x.amount)}</span>
+                          <span className="tabular-nums">{formatMoney(x.amount, d.currency)}</span>
                         </li>
                       ))}
                     </ul>
@@ -232,8 +238,8 @@ export function TenantDepositDialog({
                   {d.status === "settled" ? (
                     <p className="text-xs text-muted-foreground">
                       {t("Unpaid rent covered {debt}. Refunded {refund}.", {
-                        debt: formatKES(d.debtCovered),
-                        refund: formatKES(d.refundedAmount),
+                        debt: formatMoney(d.debtCovered, d.currency),
+                        refund: formatMoney(d.refundedAmount, d.currency),
                       })}
                     </p>
                   ) : null}
@@ -274,7 +280,7 @@ export function TenantDepositDialog({
                             </SelectContent>
                           </Select>
                           <Input
-                            aria-label={t("Amount (KES)")}
+                            aria-label={inCurrency(t("Amount (KES)"), d.currency)}
                             type="number"
                             inputMode="decimal"
                             min={0}
@@ -468,7 +474,7 @@ export function TenantDepositDialog({
                 </h3>
                 <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                   <div className="space-y-1">
-                    <Label htmlFor="dep-amount">{t("Amount (KES)")}</Label>
+                    <Label htmlFor="dep-amount">{inCurrency(t("Amount (KES)"), newCurrency)}</Label>
                     <Input
                       id="dep-amount"
                       type="number"

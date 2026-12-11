@@ -13,6 +13,8 @@ export interface BidView {
   listingId: string;
   listingHeadline: string;
   askingRent: number;
+  /** The property's currency; missing = KES. */
+  currency?: string;
   propertyId: string;
   property: string;
   unitId: string;
@@ -36,6 +38,7 @@ export interface BrokerListingView {
   county: string;
   area: string;
   price: number;
+  currency?: string;
   serviceCharge: number;
   depositMonths: number;
   bedrooms: number;
@@ -75,6 +78,7 @@ export interface PublicBrokerListing {
   county: string;
   area: string;
   price: number;
+  currency?: string;
   serviceCharge: number;
   depositMonths: number;
   bedrooms: number;

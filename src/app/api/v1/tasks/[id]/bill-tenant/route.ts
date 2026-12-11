@@ -2,7 +2,6 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { readJsonBody } from "@/app/api/v1/_helpers";
 import { billingFieldsFromAccount, resolveBillingAccountForOwner } from "@/lib/billing-accounts";
-import { billingCurrency } from "@/lib/billing-currency";
 import { formatKES } from "@/lib/format";
 import { computeDueDate, currentPeriod } from "@/lib/invoicing";
 import { recordTaskActivity } from "@/lib/maintenance/activity";
@@ -151,8 +150,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     billingSnapshot: billing?.billingSnapshot,
     period,
     amountDue: amount,
-    // The property's currency (client decision 2026-12-11).
-    currency: await billingCurrency({ propertyId: task.propertyId }),
+    // Task costs are entered in KES (the cost card converts USD), so the
+    // bill is in KES whatever the property bills rent in.
+    currency: "KES",
     amountPaid: 0,
     status: "draft",
     dueDate: computeDueDate(period),

@@ -1,5 +1,6 @@
 import { BRAND } from "@/lib/brand";
-import { formatKES } from "@/lib/format";
+import { currencyOf, formatMoney } from "@/lib/currency";
+
 import type { Language } from "@/lib/i18n";
 import { translatorFor } from "@/lib/i18n";
 import { formatDateIn } from "@/lib/i18n/dates";
@@ -31,6 +32,8 @@ const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 
 export interface InvoiceForDocument {
   _id: unknown;
+  /** Missing = KES. */
+  currency?: string;
   invoiceNumber?: string;
   tenantId: string;
   propertyId: string;
@@ -128,11 +131,16 @@ export function invoiceLines(invoice: InvoiceForDocument, t: Translate) {
         total: String(invoice.partMonth.ofDays),
       })
     : t("Rent");
-  lines.push({ label: rentLabel, amount: formatKES(rent) });
-  if (service > 0) lines.push({ label: t("Service charge"), amount: formatKES(service) });
-  if (deposit > 0) lines.push({ label: t("Deposit"), amount: formatKES(deposit) });
+  lines.push({ label: rentLabel, amount: formatMoney(rent, invoice.currency) });
+  if (service > 0)
+    lines.push({ label: t("Service charge"), amount: formatMoney(service, invoice.currency) });
+  if (deposit > 0)
+    lines.push({ label: t("Deposit"), amount: formatMoney(deposit, invoice.currency) });
   for (const line of invoice.lines ?? []) {
-    lines.push({ label: t(LINE_WORD[line.kind] ?? line.label), amount: formatKES(line.amount) });
+    lines.push({
+      label: t(LINE_WORD[line.kind] ?? line.label),
+      amount: formatMoney(line.amount, invoice.currency),
+    });
   }
   return lines;
 }
@@ -148,12 +156,12 @@ export async function invoicePdf(invoice: InvoiceForDocument, language: Language
   ]);
   const paid = invoice.amountPaid ?? 0;
   const balance = Math.max(0, invoice.amountDue - paid);
-  const extra = [{ label: t("Paid so far"), value: formatKES(paid) }];
-  extra.push({ label: t("Balance"), value: formatKES(balance) });
+  const extra = [{ label: t("Paid so far"), value: formatMoney(paid, invoice.currency) }];
+  extra.push({ label: t("Balance"), value: formatMoney(balance, invoice.currency) });
   if ((invoice.broughtForward ?? 0) > 0) {
     extra.push({
       label: t("Still unpaid from earlier months"),
-      value: formatKES(invoice.broughtForward ?? 0),
+      value: formatMoney(invoice.broughtForward ?? 0, invoice.currency),
     });
   }
   const data: PdfDocumentData = {
@@ -165,7 +173,7 @@ export async function invoicePdf(invoice: InvoiceForDocument, language: Language
     homeLabel: home,
     dueDate: dayOf(language, invoice.dueDate),
     lines: invoiceLines(invoice, t),
-    total: { label: t("Total"), amount: formatKES(invoice.amountDue) },
+    total: { label: t("Total"), amount: formatMoney(invoice.amountDue, invoice.currency) },
     extra,
     note: t("Pay in the app under Payments, or as your landlord tells you. Thank you."),
   };
@@ -184,6 +192,7 @@ export async function receiptPdf(paymentId: string, language: Language) {
     paidOn: Date;
     status: string;
     receiptNumber?: string;
+    fx?: { paidCurrency: string; paidAmount: number; rate: number; at?: Date } | null;
   } | null;
   if (!payment || payment.status !== "recorded") return null;
   const invoice = (await Invoice.findById(payment.invoiceId).lean()) as InvoiceForDocument | null;
@@ -199,9 +208,24 @@ export async function receiptPdf(paymentId: string, language: Language) {
     { label: t("Paid by"), value: t(payment.method) },
   ];
   if (payment.reference) extra.push({ label: t("Reference"), value: payment.reference });
+  // Paid in another currency: what was paid and the rate, frozen at payment.
+  if (payment.fx?.paidCurrency) {
+    extra.push({
+      label: t("Paid in {currency}", { currency: payment.fx.paidCurrency }),
+      value: t("{amount} at 1 {from} = {rate} {to}", {
+        amount: formatMoney(payment.fx.paidAmount, payment.fx.paidCurrency),
+        from: currencyOf(invoice.currency),
+        rate: payment.fx.rate >= 1 ? payment.fx.rate.toFixed(4) : payment.fx.rate.toPrecision(4),
+        to: payment.fx.paidCurrency,
+      }),
+    });
+  }
   extra.push({
     label: t("Still to pay on this invoice"),
-    value: formatKES(Math.max(0, invoice.amountDue - (invoice.amountPaid ?? 0))),
+    value: formatMoney(
+      Math.max(0, invoice.amountDue - (invoice.amountPaid ?? 0)),
+      invoice.currency,
+    ),
   });
   const data: PdfDocumentData = {
     kind: "receipt",
@@ -210,8 +234,10 @@ export async function receiptPdf(paymentId: string, language: Language) {
     period: monthOf(language, invoice.period),
     tenantName: tenant?.name ?? "",
     homeLabel: home,
-    lines: [{ label: t("Payment received"), amount: formatKES(payment.amount) }],
-    total: { label: t("Received"), amount: formatKES(payment.amount) },
+    lines: [
+      { label: t("Payment received"), amount: formatMoney(payment.amount, invoice.currency) },
+    ],
+    total: { label: t("Received"), amount: formatMoney(payment.amount, invoice.currency) },
     extra,
     note: t("Thank you for your payment."),
   };

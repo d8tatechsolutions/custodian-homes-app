@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { T } from "@/components/i18n/T";
+import { useScopeCurrency } from "@/components/money/currency-scope";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -45,6 +46,7 @@ import {
   describeBuilding,
   type LevelGroup,
 } from "@/lib/building-generator";
+import { inCurrency } from "@/lib/currency";
 import {
   holdsUnits,
   PROPERTY_PURPOSES,
@@ -123,6 +125,7 @@ function GroupFields({
   uses?: readonly PropertyPurpose[];
   unitsLabel?: string;
 }) {
+  const currency = useScopeCurrency();
   const t = useT();
   const parking = !holdsUnits(group.use);
   const isHomes = group.use === "residential";
@@ -265,7 +268,7 @@ function GroupFields({
           </div>
           <div className="space-y-1">
             <Label htmlFor={`${id}-rent`}>
-              <T>{hostel ? "Rent per bed (KES)" : "Rent each (KES)"}</T>
+              {inCurrency(t(hostel ? "Rent per bed (KES)" : "Rent each (KES)"), currency)}
             </Label>
             <Input
               id={`${id}-rent`}
@@ -333,6 +336,7 @@ export function BulkGenerateDialog({
   onChange,
   disabled = false,
 }: BulkGenerateDialogProps) {
+  const currency = useScopeCurrency();
   const t = useT();
   const [spec, setSpec] = useState<BuildingSpec>(() => initialSpec(nextBlockName(blocks)));
   const [errors, setErrors] = useState<string[]>([]);
@@ -611,7 +615,7 @@ export function BulkGenerateDialog({
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="bulk-houses-rent">
-                    <T>{"Rent each (KES)"}</T>
+                    {inCurrency(t("Rent each (KES)"), currency)}
                   </Label>
                   <Input
                     id="bulk-houses-rent"

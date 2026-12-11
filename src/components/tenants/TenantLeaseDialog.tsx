@@ -25,7 +25,8 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { FREQUENCY_WORD, LEASE_FREQUENCIES, type LeaseFrequency } from "@/lib/billing-cycle";
-import { formatDate, formatKES } from "@/lib/format";
+import { formatMoney, inCurrency } from "@/lib/currency";
+import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 import { nextPeriod, type RentChangeView } from "@/lib/rent-period";
@@ -33,6 +34,8 @@ import { nextPeriod, type RentChangeView } from "@/lib/rent-period";
 interface LeaseView {
   id: string;
   rent: number;
+  /** Missing = KES. */
+  currency?: string;
   startDate: string | null;
   endDate: string | null;
   rentNoticeDays: number;
@@ -175,7 +178,7 @@ export function TenantLeaseDialog({
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="font-display text-lg font-semibold tabular-nums">
-                      {t("{amount} a month", { amount: formatKES(lease.rent) })}
+                      {t("{amount} a month", { amount: formatMoney(lease.rent, lease.currency) })}
                     </span>
                     <span className="text-xs text-muted-foreground">
                       {lease.endDate
@@ -217,7 +220,7 @@ export function TenantLeaseDialog({
                     <div className="space-y-2 rounded-xl border border-warning/40 bg-warning/10 p-3">
                       <p>
                         {t("Changes to {amount} from {month}.", {
-                          amount: formatKES(waiting.toAmount),
+                          amount: formatMoney(waiting.toAmount, lease.currency),
                           month: monthName(waiting.effectivePeriod),
                         })}
                       </p>
@@ -266,7 +269,9 @@ export function TenantLeaseDialog({
                     <div className="space-y-3 rounded-xl border border-border p-3">
                       <div className="grid gap-3 sm:grid-cols-2">
                         <div className="space-y-1">
-                          <Label htmlFor="rent-new">{t("New rent (KES a month)")}</Label>
+                          <Label htmlFor="rent-new">
+                            {inCurrency(t("New rent (KES a month)"), lease.currency)}
+                          </Label>
                           <Input
                             id="rent-new"
                             type="number"
@@ -359,8 +364,8 @@ export function TenantLeaseDialog({
                             >
                               <span className="tabular-nums">
                                 {t("{from} to {to}, from {month}", {
-                                  from: formatKES(c.fromAmount),
-                                  to: formatKES(c.toAmount),
+                                  from: formatMoney(c.fromAmount, lease.currency),
+                                  to: formatMoney(c.toAmount, lease.currency),
                                   month: monthName(c.effectivePeriod),
                                 })}
                               </span>

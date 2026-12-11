@@ -23,12 +23,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatDate, formatKES } from "@/lib/format";
+import { formatMoney, inCurrency } from "@/lib/currency";
+import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 
 interface Statement {
   period: string;
+  currency?: string;
+  unconverted?: boolean;
   rentTo: "owner" | "manager";
   feePercent: number;
   invoices: number;
@@ -43,6 +46,7 @@ interface Statement {
   remittances: {
     id: string;
     amount: number;
+    currency?: string;
     method: string;
     reference: string;
     note: string;
@@ -179,7 +183,7 @@ export function StatementDialog({
       <span className="text-muted-foreground">
         <T>{label}</T>
       </span>
-      <span className="tabular-nums">{formatKES(value)}</span>
+      <span className="tabular-nums">{formatMoney(value, statement?.currency)}</span>
     </div>
   );
 
@@ -238,6 +242,13 @@ export function StatementDialog({
               </T>
             </p>
 
+            {statement.unconverted && (
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  "Some amounts are in another currency and no rate was available, so they are shown as recorded.",
+                )}
+              </p>
+            )}
             {statement.rentTo === "manager" && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
@@ -255,7 +266,9 @@ export function StatementDialog({
                   <div className="space-y-3 rounded-xl border border-border p-3">
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div className="space-y-1">
-                        <Label htmlFor="rem-amount">{t("Amount (KES)")}</Label>
+                        <Label htmlFor="rem-amount">
+                          {inCurrency(t("Amount (KES)"), statement?.currency)}
+                        </Label>
                         <Input
                           id="rem-amount"
                           type="number"
@@ -331,7 +344,9 @@ export function StatementDialog({
                     {statement.remittances.map((r) => (
                       <li key={r.id} className="rounded-xl border border-border p-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-medium tabular-nums">{formatKES(r.amount)}</span>
+                          <span className="font-medium tabular-nums">
+                            {formatMoney(r.amount, r.currency)}
+                          </span>
                           <Badge
                             className={
                               r.status === "confirmed"

@@ -3,6 +3,7 @@
 import { DoorOpen, Plus, Trash2, Wand2 } from "lucide-react";
 import { useState } from "react";
 import { T } from "@/components/i18n/T";
+import { useScopeCurrency } from "@/components/money/currency-scope";
 import { BulkGenerateDialog } from "@/components/property/BulkGenerateDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ import {
   UNIT_LAYOUT_LABELS,
   type UnitLayout,
 } from "@/lib/building";
+import { formatMoney } from "@/lib/currency";
 import {
   holdsUnits,
   PROPERTY_PURPOSES,
@@ -51,7 +53,7 @@ import {
   type UpperFloorMode,
 } from "@/lib/duplex-layout";
 import { defaultFloorName, floorName, MAX_FLOOR_LEVEL, MIN_FLOOR_LEVEL } from "@/lib/floor-names";
-import { formatKES } from "@/lib/format";
+
 import { useT } from "@/lib/i18n/client";
 import { effectiveRent, MAX_UNITS_PER_PROPERTY, structureProblems } from "@/lib/schemas/structure";
 import { countPreviewUnits, previewBlock } from "@/lib/structure-preview";
@@ -1132,6 +1134,7 @@ export interface PropertyStructurePreviewProps {
  * is only revealed after the user clicks Edit.
  */
 export function PropertyStructurePreview({ blocks }: PropertyStructurePreviewProps) {
+  const currency = useScopeCurrency();
   if (blocks.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
@@ -1165,7 +1168,7 @@ export function PropertyStructurePreview({ blocks }: PropertyStructurePreviewPro
               )}
               {block.rentOverride != null && (
                 <Badge variant="secondary">
-                  <T>{"Rent"}</T> {formatKES(block.rentOverride)}
+                  <T>{"Rent"}</T> {formatMoney(block.rentOverride, currency)}
                 </Badge>
               )}
             </div>
@@ -1205,7 +1208,7 @@ export function PropertyStructurePreview({ blocks }: PropertyStructurePreviewPro
                         )}
                         {floor.rentOverride != null && (
                           <span className="ml-2 text-xs">
-                            <T>{"· rent"}</T> {formatKES(floor.rentOverride)}
+                            <T>{"· rent"}</T> {formatMoney(floor.rentOverride, currency)}
                           </span>
                         )}
                         {duplexCount > 0 && (

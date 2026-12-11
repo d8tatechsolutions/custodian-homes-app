@@ -26,8 +26,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useOpenedOnce } from "@/hooks/use-opened-once";
+import { formatMoney, inCurrency } from "@/lib/currency";
 import { formatDate } from "@/lib/format";
-import { formatCurrency } from "@/lib/fx-math";
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 import type { OwnerSaleListing } from "@/lib/sales";
@@ -209,7 +209,7 @@ export function OwnerSalesManager() {
                     {t(SALE_STATUS_LABEL[r.status] ?? r.status)}
                   </Badge>
                 </div>
-                <p className="mt-2 text-lg font-semibold">{formatCurrency(r.price, "KES")}</p>
+                <p className="mt-2 text-lg font-semibold">{formatMoney(r.price, r.currency)}</p>
                 <div className="mt-1 space-y-1 text-sm text-muted-foreground">
                   {live && r.expiresAt ? (
                     <p>{t("On the Marketplace until {date}", { date: formatDate(r.expiresAt) })}</p>
@@ -231,7 +231,7 @@ export function OwnerSalesManager() {
                   {r.status === "sold" && r.sold ? (
                     <p>
                       {t("Sold for {price}", {
-                        price: formatCurrency(r.sold.finalPrice ?? 0, "KES"),
+                        price: formatMoney(r.sold.finalPrice ?? 0, r.currency),
                       })}
                       {r.sold.viaBroker ? ` · ${t("buyer brought by the broker")}` : ""}
                     </p>
@@ -359,7 +359,7 @@ export function OwnerSalesManager() {
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="sale-final-price">
-                <T>{"Final sale price (KES)"}</T>
+                {inCurrency(t("Final sale price (KES)"), selling?.currency)}
               </Label>
               <Input
                 id="sale-final-price"
@@ -383,9 +383,9 @@ export function OwnerSalesManager() {
                     {t(
                       "Commission owed to the broker: {amount} ({rate} of the final price). You pay them directly and mark it paid here.",
                       {
-                        amount: formatCurrency(
-                          commissionFor(soldPrice, selling.broker.rateBps),
-                          "KES",
+                        amount: formatMoney(
+                          commissionFor(soldPrice, selling.broker.rateBps, selling.currency),
+                          selling.currency,
                         ),
                         rate: bpsLabel(selling.broker.rateBps),
                       },

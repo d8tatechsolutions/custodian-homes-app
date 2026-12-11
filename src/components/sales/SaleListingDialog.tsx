@@ -26,6 +26,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { useProperties } from "@/hooks/use-properties";
 import { useUnits } from "@/hooks/use-units";
+import { billingCurrenciesFor, type CurrencyCode, inCurrency } from "@/lib/currency";
 import { floorName } from "@/lib/floor-names";
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
@@ -46,6 +47,8 @@ interface Form {
   county: string;
   area: string;
   price: string;
+  /** "" = the home's country's own currency. */
+  currency: CurrencyCode | "";
   bedrooms: string;
   bathrooms: string;
   sizeSqm: string;
@@ -62,6 +65,7 @@ const EMPTY: Form = {
   county: "",
   area: "",
   price: "",
+  currency: "",
   bedrooms: "0",
   bathrooms: "0",
   sizeSqm: "0",
@@ -79,6 +83,7 @@ function fromListing(l: OwnerSaleListing): Form {
     county: l.county,
     area: l.area,
     price: String(l.price),
+    currency: l.currency,
     bedrooms: String(l.bedrooms),
     bathrooms: String(l.bathrooms),
     sizeSqm: String(l.sizeSqm),
@@ -128,6 +133,11 @@ export function SaleListingDialog({ open, editing, onClose, onSaved }: Props) {
     [properties, form.propertyId],
   );
 
+  // Priced in the home's country's currency or USD (client decision 2026-12-11).
+  const home = properties.find((p) => p._id === (editing?.propertyId || form.propertyId));
+  const currencies = billingCurrenciesFor(home?.country ?? "KE");
+  const shownCurrency = form.currency || currencies[0];
+
   // Fill in from the chosen home (creating only).
   const prefillProperty = (id: string) => {
     const p = properties.find((x) => x._id === id);
@@ -135,6 +145,7 @@ export function SaleListingDialog({ open, editing, onClose, onSaved }: Props) {
     setForm((f) => ({
       ...f,
       propertyId: id,
+      currency: "",
       unitId: "",
       title: f.scope === "property" ? p.title : f.title,
       description: p.description ?? "",
@@ -196,6 +207,7 @@ export function SaleListingDialog({ open, editing, onClose, onSaved }: Props) {
       county: form.county.trim(),
       area: form.area.trim(),
       price: Math.round(price),
+      ...(form.currency ? { currency: form.currency } : {}),
       bedrooms: Number(form.bedrooms) || 0,
       bathrooms: Number(form.bathrooms) || 0,
       sizeSqm: Number(form.sizeSqm) || 0,
@@ -348,16 +360,33 @@ export function SaleListingDialog({ open, editing, onClose, onSaved }: Props) {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="sale-price">
-                <T>{"Asking price (KES)"}</T>
+                {inCurrency(t("Asking price (KES)"), shownCurrency)}
               </Label>
-              <Input
-                id="sale-price"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                value={form.price}
-                onChange={(e) => set("price", e.target.value)}
-              />
+              <div className="flex gap-2">
+                <Input
+                  id="sale-price"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  value={form.price}
+                  onChange={(e) => set("price", e.target.value)}
+                />
+                <Select
+                  value={shownCurrency}
+                  onValueChange={(v) => set("currency", v as CurrencyCode)}
+                >
+                  <SelectTrigger aria-label={t("Currency")} className="w-24 shrink-0">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[...new Set<CurrencyCode>([...currencies, shownCurrency])].map((code) => (
+                      <SelectItem key={code} value={code}>
+                        {code}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="sale-type">

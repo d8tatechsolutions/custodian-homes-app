@@ -5,20 +5,27 @@ import { T } from "@/components/i18n/T";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useFxRate } from "@/hooks/use-fx";
-import { type Currency, convertAmount, formatCurrency, SUPPORTED_CURRENCIES } from "@/lib/fx-math";
+import type { CurrencyCode } from "@/lib/currency";
+import {
+  type Currency,
+  convertAmount,
+  formatCurrency,
+  isCurrency,
+  SUPPORTED_CURRENCIES,
+} from "@/lib/fx-math";
 import { cn } from "@/lib/utils";
 
-export interface MoneyValue {
+export interface MoneyValue<C extends CurrencyCode = Currency> {
   amount: number | "";
-  currency: Currency;
+  currency: C;
 }
 
-interface MoneyInputProps {
+interface MoneyInputProps<C extends CurrencyCode> {
   label: string;
-  value: MoneyValue;
-  onChange: (value: MoneyValue) => void;
+  value: MoneyValue<C>;
+  onChange: (value: MoneyValue<C>) => void;
   /** Lock the currency (e.g. tenant bills are KES only). */
-  currencies?: readonly Currency[];
+  currencies?: readonly C[];
   required?: boolean;
   disabled?: boolean;
   hint?: string;
@@ -31,24 +38,28 @@ interface MoneyInputProps {
  * Amount + KES/USD switch with a live "≈ other currency" line, so whoever
  * types the number sees both values before saving.
  */
-export function MoneyInput({
+export function MoneyInput<C extends CurrencyCode = Currency>({
   label,
   value,
   onChange,
-  currencies = SUPPORTED_CURRENCIES,
+  currencies = SUPPORTED_CURRENCIES as readonly string[] as readonly C[],
   required,
   disabled,
   hint,
   error,
   className,
   min = 0,
-}: MoneyInputProps) {
+}: MoneyInputProps<C>) {
   const id = useId();
   const canSwitch = currencies.length > 1;
-  const { quote } = useFxRate(canSwitch);
+  const { quote } = useFxRate(canSwitch && currencies.every(isCurrency));
   const other: Currency = value.currency === "KES" ? "USD" : "KES";
   const converted =
-    canSwitch && quote && typeof value.amount === "number" && value.amount > 0
+    canSwitch &&
+    isCurrency(value.currency) &&
+    quote &&
+    typeof value.amount === "number" &&
+    value.amount > 0
       ? convertAmount(value.amount, value.currency, other, quote.rate)
       : null;
 

@@ -472,7 +472,7 @@ function ReviewPanel({ status }: { status: "submitted" | "approved" }) {
                   <T>{"Price"}</T>
                 </dt>
                 <dd>
-                  <Money amount={row.price} />
+                  <Money amount={row.price} currency={row.currency} />
                 </dd>
               </div>
               <div className="flex justify-between gap-2">

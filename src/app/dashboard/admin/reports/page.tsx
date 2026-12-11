@@ -8,11 +8,11 @@ import { OwnerReportSectionGate } from "@/components/reports/OwnerReportSection"
 import { StatCard } from "@/components/StatCard";
 import { Button } from "@/components/ui/button";
 import { adminNav as nav } from "@/config/dashboardNav";
-import { useAmounts } from "@/hooks/use-amounts";
+import { moneyFigure, useAmounts } from "@/hooks/use-amounts";
 import { useProperties } from "@/hooks/use-properties";
 import { useTaskSummary } from "@/hooks/use-task-summary";
 import { useUnitSummary } from "@/hooks/use-unit-summary";
-import { formatKES, formatPeriod, toISODate } from "@/lib/format";
+import { formatPeriod, toISODate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { propertyTypeLabel } from "@/lib/property-types";
 
@@ -123,7 +123,7 @@ const AdminReportsPage = () => {
         />
         <StatCard
           label="Rent outstanding"
-          value={formatKES(outstanding)}
+          value={moneyFigure(amounts, "rentOutstanding")}
           icon={Clock}
           hint="Unpaid invoices this period"
         />

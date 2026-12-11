@@ -6,6 +6,7 @@ import { readJsonBody } from "@/app/api/v1/_helpers";
 import { auditActorFrom } from "@/lib/audit-actor";
 import { auditRequest, recordAudit } from "@/lib/audit-records";
 import { LEASE_FREQUENCIES } from "@/lib/billing-cycle";
+import { currencyOf } from "@/lib/currency";
 import { currentPeriod, PERIOD_REGEX } from "@/lib/invoicing";
 import { LeaseFrequencyError, setLeaseFrequency } from "@/lib/lease-frequency";
 import { LeaseTermError, setLeaseTerm } from "@/lib/lease-renewals";
@@ -52,6 +53,7 @@ interface LeaseRow {
   propertyId: string;
   unitId?: string;
   rentAmount: number;
+  currency?: string;
   startDate: Date;
   endDate?: Date | null;
   status: string;
@@ -79,7 +81,7 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
   if (tenant instanceof NextResponse) return tenant;
   const leases = (await Lease.find({ tenantId: id, status: "active", deletedAt: null })
     .select(
-      "_id propertyId unitId rentAmount startDate endDate status rentChanges renewals frequency billingFrom",
+      "_id propertyId unitId rentAmount currency startDate endDate status rentChanges renewals frequency billingFrom",
     )
     .sort({ startDate: -1 })
     .limit(20)
@@ -93,6 +95,7 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
         id: String(lease._id),
         unitId: lease.unitId ?? "",
         rent: rentForPeriod(lease, period),
+        currency: currencyOf(lease.currency),
         startDate: iso(lease.startDate),
         endDate: iso(lease.endDate),
         rentNoticeDays: noticeDays,

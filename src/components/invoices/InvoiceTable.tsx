@@ -13,7 +13,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDate, formatKES, formatPeriod } from "@/lib/format";
+import { formatMoney } from "@/lib/currency";
+import { formatDate, formatPeriod } from "@/lib/format";
 import { type DerivedInvoiceStatus, invoiceStatusLabel } from "@/lib/invoicing";
 import type { Invoice } from "@/types/invoicing";
 
@@ -81,10 +82,16 @@ export const InvoiceTable = ({ invoices, tenantNames, renderActions }: InvoiceTa
                           value: tenantNames?.[invoice.tenantId] ?? invoice.tenantId,
                         },
                         { label: "Status", value: invoiceStatusLabel(invoice.status) },
-                        { label: "Amount due", value: formatKES(invoice.amountDue) },
-                        { label: "Rent", value: formatKES(rentAmount) },
-                        { label: "Service charge", value: formatKES(serviceFeeAmount) },
-                        { label: "Paid", value: formatKES(amountPaid) },
+                        {
+                          label: "Amount due",
+                          value: formatMoney(invoice.amountDue, invoice.currency),
+                        },
+                        { label: "Rent", value: formatMoney(rentAmount, invoice.currency) },
+                        {
+                          label: "Service charge",
+                          value: formatMoney(serviceFeeAmount, invoice.currency),
+                        },
+                        { label: "Paid", value: formatMoney(amountPaid, invoice.currency) },
                         { label: "Due date", value: formatDate(invoice.dueDate) },
                         {
                           label: "Issued",
@@ -114,21 +121,21 @@ export const InvoiceTable = ({ invoices, tenantNames, renderActions }: InvoiceTa
                   <p className="text-xs text-muted-foreground">{formatPeriod(invoice.period)}</p>
                 </TableCell>
                 <TableCell className="font-medium">
-                  <div>{formatKES(invoice.amountDue)}</div>
+                  <div>{formatMoney(invoice.amountDue, invoice.currency)}</div>
                   {serviceFeeAmount > 0 && (
                     <div className="mt-1 space-y-0.5 text-[11px] font-normal text-muted-foreground">
                       <div>
-                        <T>{"Rent"}</T> {formatKES(rentAmount)}
+                        <T>{"Rent"}</T> {formatMoney(rentAmount, invoice.currency)}
                       </div>
                       <div>
-                        <T>{"Service fee"}</T> {formatKES(serviceFeeAmount)}
+                        <T>{"Service fee"}</T> {formatMoney(serviceFeeAmount, invoice.currency)}
                       </div>
                     </div>
                   )}
                   <InvoiceExtras invoice={invoice} />
                   {partial && (
                     <p className="text-xs font-normal text-muted-foreground">
-                      {formatKES(amountPaid)} <T>{"received"}</T>
+                      {formatMoney(amountPaid, invoice.currency)} <T>{"received"}</T>
                     </p>
                   )}
                 </TableCell>

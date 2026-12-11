@@ -15,7 +15,8 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
-import { formatDate, formatKES } from "@/lib/format";
+import { formatMoney } from "@/lib/currency";
+import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { isUserFacingError } from "@/lib/public-error";
 import type { Invoice } from "@/types/invoicing";
@@ -146,8 +147,8 @@ export function InvoicePaymentsDialog({
           <DialogDescription>
             {invoice.invoiceNumber} ·{" "}
             {t("{paid} of {due} paid", {
-              paid: formatKES(invoice.amountPaid ?? 0),
-              due: formatKES(invoice.amountDue),
+              paid: formatMoney(invoice.amountPaid ?? 0, invoice.currency),
+              due: formatMoney(invoice.amountDue, invoice.currency),
             })}
           </DialogDescription>
         </DialogHeader>
@@ -171,7 +172,9 @@ export function InvoicePaymentsDialog({
         ) : null}
         {canWaive && lateFee && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm">
-            <span>{t("Late fee {amount}", { amount: formatKES(lateFee.amount) })}</span>
+            <span>
+              {t("Late fee {amount}", { amount: formatMoney(lateFee.amount, invoice.currency) })}
+            </span>
             <Button
               size="sm"
               variant="outline"
@@ -196,7 +199,9 @@ export function InvoicePaymentsDialog({
             {rows.map((row) => (
               <li key={row.id} className="rounded-xl border border-border p-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium tabular-nums">{formatKES(row.amount)}</span>
+                  <span className="font-medium tabular-nums">
+                    {formatMoney(row.amount, invoice.currency)}
+                  </span>
                   <Badge variant="outline" className="rounded-full">
                     <T>{STATUS_WORD[row.status]}</T>
                   </Badge>
