@@ -302,7 +302,8 @@ re-implement them.
 - Top bar (decision 2026-12-05): `SiteHeader` is on every page, public and dashboard
   (`<SiteHeader inDashboard />` in `DashboardShell`): Home, Find a Home, Marketplace (behind
   its flag), Saved and Pricing, then, signed in, the bell and `AccountMenu` (Dashboard,
-  Settings, Sign out). Per-role links come from `lib/account-links`: Saved opens the
+  Settings, Sign out; inside a dashboard no Dashboard, as the menu's Overview opens that page,
+  decision 2026-12-12). Per-role links come from `lib/account-links`: Saved opens the
   account's Favourites for tenants and members, `/saved` (this device) for everyone else.
   Don't repeat these links in a dashboard menu; below 1024px they move into one menu, once
   (public pages: the `MobileNav` button; dashboards: the account menu, decision 2026-12-06).

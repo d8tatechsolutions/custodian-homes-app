@@ -33,9 +33,18 @@ function initial(user: AuthUser): string {
  * Inside a dashboard (`siteLinks` given), the site's own links (Home, Find a
  * Home, Marketplace, Saved, Pricing) are listed here below 1024px, where the
  * top bar hides them (decision 2026-12-06): the dashboard menu holds only
- * dashboard pages.
+ * dashboard pages. There Dashboard is left out too: the dashboard menu's
+ * Overview opens the same page (decision 2026-12-12).
  */
-export function AccountMenu({ user, siteLinks }: { user: AuthUser; siteLinks?: NavItem[] }) {
+export function AccountMenu({
+  user,
+  siteLinks,
+  inDashboard = false,
+}: {
+  user: AuthUser;
+  siteLinks?: NavItem[];
+  inDashboard?: boolean;
+}) {
   const { signOut } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -85,12 +94,14 @@ export function AccountMenu({ user, siteLinks }: { user: AuthUser; siteLinks?: N
           ) : null}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href={dashboardHrefFor(user.role)}>
-            <LayoutDashboard aria-hidden="true" />
-            {t("Dashboard")}
-          </Link>
-        </DropdownMenuItem>
+        {inDashboard ? null : (
+          <DropdownMenuItem asChild>
+            <Link href={dashboardHrefFor(user.role)}>
+              <LayoutDashboard aria-hidden="true" />
+              {t("Dashboard")}
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild>
           <Link href={settingsHrefFor(user.role)}>
             <Settings aria-hidden="true" />

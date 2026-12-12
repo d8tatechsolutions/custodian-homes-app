@@ -19,9 +19,9 @@ const user = {
   role: "caretaker",
 } as unknown as AuthUser;
 
-async function openMenu(siteLinks?: ReturnType<typeof publicMenuLinks>) {
+async function openMenu(siteLinks?: ReturnType<typeof publicMenuLinks>, inDashboard = false) {
   const actor = userEvent.setup();
-  render(<AccountMenu user={user} siteLinks={siteLinks} />);
+  render(<AccountMenu user={user} siteLinks={siteLinks} inDashboard={inDashboard} />);
   await actor.click(screen.getByRole("button", { name: "Account menu" }));
   return screen.findByRole("menu");
 }
@@ -45,6 +45,12 @@ describe("AccountMenu (decision 2026-12-06)", () => {
     }
     expect(screen.getByRole("menuitem", { name: "Saved" })).toHaveAttribute("href", "/saved");
     expect(screen.getByText("Custodian Homes").closest("div.lg\\:hidden")).not.toBeNull();
+  });
+
+  it("inside a dashboard leaves out Dashboard: Overview opens it (decision 2026-12-12)", async () => {
+    await openMenu(publicMenuLinks({ marketplace: true, role: "caretaker" }), true);
+    expect(screen.queryByRole("menuitem", { name: "Dashboard" })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: "Settings" })).toBeInTheDocument();
   });
 
   it("on public pages leaves the site's links to the page's own menu", async () => {
