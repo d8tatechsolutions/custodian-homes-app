@@ -92,6 +92,8 @@ export interface PropertyStructureEditorProps {
   /** The property's use: floors and blocks without their own use take it. */
   propertyPurpose?: PropertyPurpose | null;
   disabled?: boolean;
+  /** The block "Add block" makes (the property type's preset); default an empty building. */
+  newBlock?: (index: number) => BlockInputPayload;
 }
 
 /** What a floor's layout is, for "Add floor above" and "Copy to the floors above". */
@@ -283,6 +285,7 @@ export const PropertyStructureEditor = ({
   baseRent = 0,
   propertyPurpose = null,
   disabled = false,
+  newBlock,
 }: PropertyStructureEditorProps) => {
   const t = useT();
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -408,7 +411,7 @@ export const PropertyStructureEditor = ({
     }
   };
 
-  const addBlock = () => update([...blocks, emptyBlock(blocks.length)]);
+  const addBlock = () => update([...blocks, (newBlock ?? emptyBlock)(blocks.length)]);
   const removeBlock = (blockIndex: number) => update(blocks.filter((_, i) => i !== blockIndex));
   /** A new floor right above the top one, or a basement right below the lowest. */
   const addFloor = (blockIndex: number, where: "above" | "below" = "above") => {
@@ -521,7 +524,7 @@ export const PropertyStructureEditor = ({
           <div key={blockIndex} className="space-y-2 rounded-md border border-border/70 p-3">
             {/* Phones: name on its own row, rent + purpose side by side, then duplex
                 and remove. Wider screens: one row. */}
-            <div className="grid grid-cols-2 items-end gap-2 sm:flex">
+            <div className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
               <div className="col-span-2 space-y-1 sm:flex-1">
                 <Label htmlFor={`block-name-${blockIndex}`}>
                   <T>{"Block name"}</T>
@@ -608,7 +611,7 @@ export const PropertyStructureEditor = ({
             </div>
 
             {/* How this block's units are numbered: 1A / 101, with an optional prefix. */}
-            <div className="grid grid-cols-2 items-end gap-2 sm:flex">
+            <div className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
               <div className="col-span-2 min-w-0 space-y-1 sm:w-56">
                 <Label htmlFor={`block-kind-${blockIndex}`}>
                   <T>{"Block type"}</T>
@@ -714,7 +717,7 @@ export const PropertyStructureEditor = ({
                   >
                     {/* Phones: floor / label / units, then purpose + duplex, then the
                         unit names + remove. Wider screens: one row. */}
-                    <div className="grid grid-cols-3 items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_110px_70px_auto_auto]">
+                    <div className="grid grid-cols-3 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_110px_70px_auto_auto]">
                       <div className="space-y-1">
                         <Label htmlFor={`floor-level-${blockIndex}-${floorIndex}`}>
                           <T>{"Floor"}</T>
@@ -852,7 +855,7 @@ export const PropertyStructureEditor = ({
 
                     {/* What the units on this floor are, and (top floor only) Penthouse / Rooftop. */}
                     {(!parking || isTop) && (
-                      <div className="grid grid-cols-2 items-end gap-2 sm:flex">
+                      <div className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
                         {!parking && homes && (
                           <div className="min-w-0 space-y-1 sm:w-36">
                             <Label htmlFor={`floor-beds-${blockIndex}-${floorIndex}`}>
@@ -1354,7 +1357,7 @@ export const PropertyStructureEditor = ({
               })}
               {/* Above the top floor, or a basement below the lowest (down to Basement 5). */}
               {!houses && (
-                <div className="grid grid-cols-2 gap-2 sm:flex">
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                   <Button
                     type="button"
                     variant="outline"
@@ -1592,7 +1595,6 @@ interface HousesRowProps {
   onChange: (patch: Partial<FloorInputPayload>) => void;
 }
 
-/** A group of houses: how many, their style, storeys, bedrooms, size and DSQ. */
 /** A type's starting bedrooms and common bathrooms (0 when the home has no type). */
 function planDefaults(layout: UnitLayout | null | undefined): { beds: number; baths: number } {
   return layout ? UNIT_LAYOUT_DEFAULTS[layout] : { beds: 0, baths: 0 };
@@ -1640,6 +1642,7 @@ function PlanCount({
   );
 }
 
+/** A group of houses: how many, their style, storeys, bedrooms, size and DSQ. */
 function HousesRow({ blockIndex, floor, names, dsqCount, disabled, onChange }: HousesRowProps) {
   const t = useT();
   const id = (name: string) => `houses-${name}-${blockIndex}`;
