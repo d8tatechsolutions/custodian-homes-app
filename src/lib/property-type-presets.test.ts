@@ -1,7 +1,9 @@
 import { Types } from "mongoose";
 import { describe, expect, it } from "vitest";
 import { HOUSE_STYLE_STOREYS, HOUSE_STYLES } from "@/lib/building";
+import { buildingBlock, detailPlans } from "@/lib/building-generator";
 import {
+  bulkStartSpec,
   furnishEveryHome,
   isOneHouse,
   MAIN_HOUSE_NAME,
@@ -228,5 +230,89 @@ describe("serviced apartments: every home furnished", () => {
     expect(
       units.filter((u) => u.floorLevel === 2).every((u) => (u.features ?? []).length === 0),
     ).toBe(true);
+  });
+});
+
+describe("Bulk generate is up to date with the types (2026-12-12)", () => {
+  const start = (key: string, setup: Parameters<typeof typePreset>[1]) =>
+    bulkStartSpec(typePreset(key, setup), "Block B");
+
+  it("starts from the type's preset", () => {
+    expect(bulkStartSpec(null, "Block A")).toMatchObject({ numbering: "letters", upperFloors: 4 });
+    expect(start("apartment", "building").numbering).toBe("floor-letters");
+    expect(start("single-rooms", "building").upper.layout).toBe("single");
+    expect(start("bedsitters", "building").ground?.layout).toBe("bedsitter");
+    expect(start("hostel", "building").upper.bedsPerRoom).toBe(2);
+    expect(start("serviced-apartments", "building").upper.details).toEqual({
+      features: ["furnished"],
+    });
+    expect(start("office-block", "commercial")).toMatchObject({
+      ground: { use: "office" },
+      upper: { use: "office" },
+    });
+    expect(start("mixed-use", "commercial")).toMatchObject({
+      ground: { use: "commercial" },
+      upper: { use: "residential" },
+    });
+    expect(start("mansion", "house")).toMatchObject({
+      kind: "houses",
+      houses: { style: "mansion", storeys: 2 },
+    });
+    expect(start("estate", "estate").houses?.style).toBe("bungalow");
+  });
+
+  it("every generated home gets the group's bathrooms, kitchen and features", () => {
+    const spec = start("apartment", "building");
+    spec.ground = null;
+    spec.upperFloors = 2;
+    spec.upper = {
+      use: "residential",
+      units: 3,
+      layout: "3br",
+      details: { baths: 1, ensuites: 1, kitchen: "open", features: ["balcony", "bathtub"] },
+    };
+    const { units } = create([buildingBlock(spec)]);
+    expect(units.map((u) => u.name)).toEqual(["A1", "A2", "A3", "B1", "B2", "B3"]);
+    for (const unit of units) {
+      expect(unit).toMatchObject({
+        beds: 3,
+        baths: 2,
+        ensuites: 1,
+        kitchen: "open",
+        features: ["balcony", "bathtub"],
+      });
+    }
+  });
+
+  it("without details, homes keep their type's defaults (single rooms share)", () => {
+    const spec = start("single-rooms", "building");
+    spec.ground = null;
+    spec.upperFloors = 1;
+    const block = buildingBlock(spec);
+    expect(block.floors[0].unitPlans).toBeUndefined();
+    const { units } = create([block]);
+    expect(units[0]).toMatchObject({ baths: 0, features: ["shared_bathroom", "shared_toilet"] });
+  });
+
+  it("serviced apartments: generated homes are furnished; houses take details too", () => {
+    const spec = start("serviced-apartments", "building");
+    spec.upperFloors = 1;
+    const { units } = create([buildingBlock(spec)]);
+    expect(units.every((u) => (u.features ?? []).includes("furnished"))).toBe(true);
+
+    const estate = start("estate", "estate");
+    if (!estate.houses) throw new Error("houses expected");
+    estate.houses = { ...estate.houses, count: 2, details: { ensuites: 1, kitchen: "closed" } };
+    const houses = create([buildingBlock(estate)]).units;
+    expect(houses.map((u) => [u.name, u.baths, u.ensuites, u.kitchen])).toEqual([
+      ["House 1", 2, 1, "closed"],
+      ["House 2", 2, 1, "closed"],
+    ]);
+  });
+
+  it("plans are made only when a detail is set, one per home", () => {
+    expect(detailPlans(null, 3)).toBeUndefined();
+    expect(detailPlans({ baths: null, features: null }, 3)).toBeUndefined();
+    expect(detailPlans({ baths: 99 }, 2)).toEqual([{ baths: 20 }, { baths: 20 }]);
   });
 });

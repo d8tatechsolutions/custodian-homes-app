@@ -107,6 +107,14 @@ function stubFetch() {
           }),
         });
       }
+      if (href.includes("/api/v1/property-types")) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            data: [{ _id: "t1", key: "apartment", label: "Apartment", setup: "building" }],
+          }),
+        });
+      }
       if (href.includes("/api/v1/tenants")) {
         return Promise.resolve({ ok: true, json: async () => ({ data: [] }) });
       }
