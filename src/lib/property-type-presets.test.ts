@@ -38,10 +38,11 @@ function create(blocks: unknown, purpose: "residential" | "commercial" | "office
 }
 
 describe("property types (client decision 2026-12-12)", () => {
-  it("are the 14 approved types, keeping Apartment, Villa and Bungalow", () => {
+  it("are the 15 approved types (Single rooms and Bedsitters apart), keeping Apartment, Villa and Bungalow", () => {
     expect(SEED_PROPERTY_TYPES.map((t) => t.key)).toEqual([
       "apartment",
-      "rental-rooms",
+      "single-rooms",
+      "bedsitters",
       "serviced-apartments",
       "hostel",
       "bungalow",
@@ -110,7 +111,10 @@ describe("type presets (preset, can switch)", () => {
 
   it("new blocks: floor letters for flats, single rooms, hostel beds", () => {
     expect(presetBlock(typePreset("apartment", "building"), 0).numbering).toBe("floor-letters");
-    expect(presetBlock(typePreset("rental-rooms", "building"), 1)).toMatchObject({
+    expect(presetBlock(typePreset("bedsitters", "building"), 0).floors[0].unitLayout).toBe(
+      "bedsitter",
+    );
+    expect(presetBlock(typePreset("single-rooms", "building"), 1)).toMatchObject({
       name: "Block B",
       floors: [{ level: 0, unitLayout: "single" }],
     });

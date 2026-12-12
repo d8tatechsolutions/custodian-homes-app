@@ -62,7 +62,9 @@ export interface SeedPropertyType {
  */
 export const SEED_PROPERTY_TYPES: SeedPropertyType[] = [
   { key: "apartment", label: "Apartment", order: 0, setup: "building" },
-  { key: "rental-rooms", label: "Bedsitters & single rooms", order: 3, setup: "building" },
+  // Two types, not one (client 2026-12-12): a building of only single rooms or only bedsitters.
+  { key: "single-rooms", label: "Single rooms", order: 3, setup: "building" },
+  { key: "bedsitters", label: "Bedsitters", order: 14, setup: "building" },
   { key: "serviced-apartments", label: "Serviced apartments", order: 4, setup: "building" },
   { key: "hostel", label: "Hostel", order: 5, setup: "building" },
   { key: "bungalow", label: "Bungalow", order: 2, setup: "house" },

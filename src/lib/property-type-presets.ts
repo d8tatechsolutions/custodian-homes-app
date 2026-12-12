@@ -36,7 +36,8 @@ const HOUSE_STYLE_OF: Record<string, HouseStyle> = {
 
 const BUILTIN_PRESETS: Record<string, Omit<TypePreset, "setup">> = {
   apartment: { purpose: "residential", numbering: "floor-letters" },
-  "rental-rooms": { purpose: "residential", floor: { unitLayout: "single" } },
+  "single-rooms": { purpose: "residential", floor: { unitLayout: "single" } },
+  bedsitters: { purpose: "residential", floor: { unitLayout: "bedsitter" } },
   "serviced-apartments": { purpose: "residential", furnished: true },
   hostel: { purpose: "residential", floor: { bedsPerRoom: 2 } },
   commercial: { purpose: "commercial" },

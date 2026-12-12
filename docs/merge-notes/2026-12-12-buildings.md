@@ -81,9 +81,10 @@ a Home filters.
 The client asked for more types, and for each type to open the right tools, "preset, can
 switch". Their answers:
 
-- **14 types**, grouped in the type list:
-  - **Homes in a building** (floors builder): Apartment (floor letters A1, B1), Bedsitters
-    & single rooms (floors start as Single room), Serviced apartments ("Every home
+- **15 types**, grouped in the type list:
+  - **Homes in a building** (floors builder): Apartment (floor letters A1, B1), Single rooms
+    (floors start as Single room), Bedsitters (floors start as Bedsitter; kept apart from single
+    rooms so neither name misleads, client 2026-12-12; a building with both sets each floor), Serviced apartments ("Every home
     furnished" switch, on by default), Hostel (2 beds per room).
   - **Own-compound house** (one-house setup): Bungalow (1 storey), Maisonette (2), Villa
     (2), Townhouse (3), Mansion (a new house style, 2 storeys, up to 3).
