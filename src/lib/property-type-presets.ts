@@ -1,5 +1,6 @@
 import type { BlockInputPayload, FloorInputPayload } from "@/hooks/use-properties";
 import { HOUSE_STYLE_STOREYS, type HouseStyle, type UnitFeature } from "@/lib/building";
+import type { BuildingSpec, LevelGroup } from "@/lib/building-generator";
 import type { UnitPurpose } from "@/lib/domain-enums";
 import { floorUnitDetails } from "@/lib/floor-units";
 import type { PropertySetup } from "@/lib/property-types";
@@ -169,4 +170,69 @@ export function mainHouseSummary(
     baths: details.baths,
     area: details.area,
   };
+}
+
+const startGroup = (units: number): LevelGroup => ({ use: "residential", units, layout: null });
+
+/**
+ * Where Bulk generate starts for this type (same presets as "Add block"; the
+ * owner changes any of it): floor letters for flats, single rooms, bedsitters
+ * or hostel beds on the home floors, shops or offices, shops below homes for
+ * mixed use, furnished homes for serviced apartments, and a row of houses in
+ * the type's style for houses and estates.
+ */
+export function bulkStartSpec(preset: TypePreset | null, name: string): BuildingSpec {
+  const base: BuildingSpec = {
+    name,
+    numbering: preset?.numbering ?? "letters",
+    prefix: "",
+    basements: 0,
+    basement: { use: "parking", units: 0 },
+    ground: startGroup(2),
+    mezzanine: null,
+    upperFloors: 4,
+    upper: startGroup(4),
+    lowerUpper: null,
+    top: null,
+    duplex: false,
+    upperFloorMode: "keep",
+  };
+  if (!preset) return base;
+  if (preset.setup === "house" || preset.setup === "estate") {
+    const style = preset.houseStyle ?? "bungalow";
+    return {
+      ...base,
+      kind: "houses",
+      houses: {
+        count: 6,
+        style,
+        storeys: HOUSE_STYLE_STOREYS[style],
+        layout: "3br",
+        area: null,
+        rent: null,
+        dsq: "none",
+      },
+    };
+  }
+  const homes = (group: LevelGroup): LevelGroup => ({
+    ...group,
+    layout: preset.floor?.unitLayout ?? null,
+    ...(preset.floor?.bedsPerRoom ? { bedsPerRoom: preset.floor.bedsPerRoom } : {}),
+    ...(preset.furnished ? { details: { features: ["furnished"] } } : {}),
+  });
+  if (preset.mixed) {
+    return {
+      ...base,
+      ground: { use: "commercial", units: 2 },
+      upper: homes(base.upper),
+    };
+  }
+  if (preset.purpose !== "residential") {
+    return {
+      ...base,
+      ground: { use: preset.purpose, units: 2 },
+      upper: { use: preset.purpose, units: 4 },
+    };
+  }
+  return { ...base, ground: homes(base.ground as LevelGroup), upper: homes(base.upper) };
 }

@@ -6208,4 +6208,6 @@ export const SO: Readonly<Record<string, string>> = {
   "Setup of {name}": "Habaynta {name}",
   "New types become available to every property form across the platform. The setup decides the tools a new property of this type opens with: floors of homes, one house, a group of houses, or shops and offices.":
     "Noocyada cusub waxay u diyaar noqdaan foom kasta oo hanti ah ee madasha oo dhan. Habayntu waxay go'aamisaa qalabka hanti cusub oo noocan ah ay ku furanto: dabaqyo guryo, hal guri, koox guryo, ama dukaamo iyo xafiisyo.",
+  "Every home here starts with these. Change any home later in the floor's plan.":
+    "Guri kasta oo halkan ah wuxuu ku bilaabmaa kuwan. Mar dambe ka beddel guri kasta qorshaha dabaqa.",
 };

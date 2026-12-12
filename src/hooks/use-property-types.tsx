@@ -20,7 +20,7 @@ export function usePropertyTypes(options?: { all?: boolean }) {
         const json = await res.json();
         if (cancelled) return;
         if (res.ok) {
-          setTypes(json.data ?? []);
+          setTypes(Array.isArray(json.data) ? json.data : []);
           setError(null);
         } else {
           setError(json.error || "Failed to load property types");

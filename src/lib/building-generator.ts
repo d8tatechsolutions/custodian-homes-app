@@ -1,14 +1,19 @@
 import type { BlockInputPayload, FloorInputPayload } from "@/hooks/use-properties";
 import {
+  cleanFeatures,
   type DsqMode,
   type FloorSpecial,
   HOUSE_STYLE_LABELS,
   type HouseStyle,
+  isKitchenType,
+  type KitchenType,
   MAX_BEDS_PER_ROOM,
+  MAX_ENSUITES,
   MEZZANINE_LEVEL,
   type NumberingStyle,
   UNIT_LAYOUT_LABELS,
   UNIT_PREFIX_PATTERN,
+  type UnitFeature,
   type UnitLayout,
 } from "@/lib/building";
 import { holdsUnits, type PropertyPurpose, PURPOSE_LABELS } from "@/lib/domain-enums";
@@ -24,6 +29,19 @@ import { countPreviewUnits, previewBlock } from "@/lib/structure-preview";
  * floors. Produces one block for the structure editor, where any floor or unit
  * can still be changed.
  */
+/**
+ * What every home in a group has (client decisions 2026-12-12): common
+ * bathrooms and en-suite bedrooms (blank = the type's own), kitchen and
+ * features. Saved as the same plan for each home, changeable per home later.
+ */
+export interface HomeDetails {
+  baths?: number | null;
+  ensuites?: number | null;
+  kitchen?: KitchenType | null;
+  /** Unset = the type's own (a single room shares its bathroom and toilet). */
+  features?: UnitFeature[] | null;
+}
+
 export interface LevelGroup {
   use: PropertyPurpose;
   /** Units on each level of the group (ignored for parking). */
@@ -38,6 +56,8 @@ export interface LevelGroup {
   dsq?: DsqMode | null;
   /** Homes only: hostel rooms of this many beds, each bed let on its own (1 = not a hostel). */
   bedsPerRoom?: number | null;
+  /** Homes only (not hostels): each home's bathrooms, kitchen and features. */
+  details?: HomeDetails | null;
 }
 
 /** An estate or compound of houses (one unit each). */
@@ -49,6 +69,8 @@ export interface HousesSpec {
   area?: number | null;
   rent?: number | null;
   dsq?: DsqMode | null;
+  /** Each house's bathrooms, kitchen and features. */
+  details?: HomeDetails | null;
 }
 
 export interface BuildingSpec {
@@ -94,6 +116,33 @@ export function buildingCode(spec: BuildingSpec): string {
   return parts.join(" + ") || "—";
 }
 
+const planCount = (value: number | null | undefined) =>
+  typeof value === "number" && Number.isFinite(value)
+    ? Math.max(0, Math.min(MAX_ENSUITES, Math.floor(value)))
+    : null;
+
+/**
+ * One plan per home when the group sets any detail, so every home starts the
+ * same; none otherwise (the homes take their type's defaults, as before).
+ */
+export function detailPlans(
+  details: HomeDetails | null | undefined,
+  count: number,
+): FloorInputPayload["unitPlans"] {
+  if (!details || count <= 0) return undefined;
+  const plan = {
+    ...(planCount(details.baths) != null ? { baths: planCount(details.baths) } : {}),
+    ...(planCount(details.ensuites) != null ? { ensuites: planCount(details.ensuites) } : {}),
+    ...(isKitchenType(details.kitchen) ? { kitchen: details.kitchen } : {}),
+    ...(details.features != null ? { features: cleanFeatures(details.features) } : {}),
+  };
+  if (Object.keys(plan).length === 0) return undefined;
+  return Array.from({ length: Math.min(count, 200) }, () => ({
+    ...plan,
+    ...(plan.features ? { features: [...plan.features] } : {}),
+  }));
+}
+
 function floorFrom(
   level: number,
   group: LevelGroup,
@@ -102,10 +151,12 @@ function floorFrom(
   const parking = !holdsUnits(group.use);
   const homes = !parking && group.use === "residential";
   const beds = homes ? Math.max(1, Math.floor(group.bedsPerRoom ?? 1)) : 1;
+  const units = parking ? 0 : Math.max(0, Math.floor(group.units));
+  const plans = homes && beds === 1 ? detailPlans(group.details, units) : undefined;
   return {
     level,
     label: "",
-    unitsPerFloor: parking ? 0 : Math.max(0, Math.floor(group.units)),
+    unitsPerFloor: units,
     bedsPerRoom: beds,
     dsq: homes && beds === 1 ? (group.dsq ?? "none") : "none",
     unitNames: [],
@@ -115,6 +166,7 @@ function floorFrom(
     special,
     unitLayout: !homes || beds > 1 ? null : (group.layout ?? null),
     unitArea: parking ? null : (group.area ?? null),
+    ...(plans ? { unitPlans: plans } : {}),
   };
 }
 
@@ -221,6 +273,7 @@ export function buildingFloors(spec: BuildingSpec): FloorInputPayload[] {
 export function buildingBlock(spec: BuildingSpec): BlockInputPayload {
   if (isHouses(spec) && spec.houses) {
     const h = spec.houses;
+    const housePlans = detailPlans(h.details, Math.max(0, Math.floor(h.count)));
     return {
       name: spec.name.trim(),
       rentOverride: null,
@@ -245,6 +298,7 @@ export function buildingBlock(spec: BuildingSpec): BlockInputPayload {
           dsq: h.dsq ?? "none",
           houseStyle: h.style,
           houseStoreys: h.storeys,
+          ...(housePlans ? { unitPlans: housePlans } : {}),
         },
       ],
     };

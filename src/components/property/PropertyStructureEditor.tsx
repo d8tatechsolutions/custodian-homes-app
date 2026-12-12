@@ -67,6 +67,7 @@ import {
 import { defaultFloorName, floorName, MAX_FLOOR_LEVEL, MIN_FLOOR_LEVEL } from "@/lib/floor-names";
 
 import { useT } from "@/lib/i18n/client";
+import type { TypePreset } from "@/lib/property-type-presets";
 import {
   effectiveRent,
   layoutRentOf,
@@ -94,6 +95,8 @@ export interface PropertyStructureEditorProps {
   disabled?: boolean;
   /** The block "Add block" makes (the property type's preset); default an empty building. */
   newBlock?: (index: number) => BlockInputPayload;
+  /** The property type's preset, where Bulk generate starts. */
+  typePreset?: TypePreset | null;
 }
 
 /** What a floor's layout is, for "Add floor above" and "Copy to the floors above". */
@@ -286,6 +289,7 @@ export const PropertyStructureEditor = ({
   propertyPurpose = null,
   disabled = false,
   newBlock,
+  typePreset = null,
 }: PropertyStructureEditorProps) => {
   const t = useT();
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -1431,6 +1435,7 @@ export const PropertyStructureEditor = ({
         blocks={blocks}
         onChange={update}
         disabled={disabled}
+        preset={typePreset}
       />
 
       {errors.length > 0 && (

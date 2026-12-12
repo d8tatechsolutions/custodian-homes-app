@@ -6171,4 +6171,6 @@ export const SW: Readonly<Record<string, string>> = {
   "Setup of {name}": "Mpangilio wa {name}",
   "New types become available to every property form across the platform. The setup decides the tools a new property of this type opens with: floors of homes, one house, a group of houses, or shops and offices.":
     "Aina mpya zinapatikana kwenye kila fomu ya nyumba katika mfumo mzima. Mpangilio huamua zana ambazo nyumba mpya ya aina hii hufunguka nazo: ghorofa za makazi, nyumba moja, kundi la nyumba, au maduka na ofisi.",
+  "Every home here starts with these. Change any home later in the floor's plan.":
+    "Kila nyumba hapa huanza na haya. Badilisha nyumba yoyote baadaye kwenye mpango wa ghorofa.",
 };
