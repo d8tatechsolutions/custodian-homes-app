@@ -304,6 +304,50 @@ describe("PATCH /api/v1/units/[id]", () => {
     expect(unitPhotosChanged).toHaveBeenCalledTimes(1);
   });
 
+  it("saves en-suites inside the bathroom count, and refuses more en-suites than bedrooms", async () => {
+    user.findById.mockReturnValue(buildQuery(makeUser({ _id: OWNER_ID, role: "admin" })));
+    const doc = persistedUnit();
+    unit.findById.mockReturnValue(buildQuery(doc));
+    const ok = await PATCH(
+      buildRequest(`/api/v1/units/${UNIT_ID}`, {
+        method: "PATCH",
+        token: signToken(OWNER_ID),
+        body: { beds: 2, baths: 2, ensuites: 1, features: ["bathtub"] },
+      }),
+      withParams(UNIT_ID),
+    );
+    expect(ok.status).toBe(200);
+    const saved = doc as unknown as { baths: number; ensuites: number; features: string[] };
+    expect([saved.baths, saved.ensuites, saved.features]).toEqual([2, 1, ["bathtub"]]);
+
+    const again = persistedUnit();
+    unit.findById.mockReturnValue(buildQuery(again));
+    const bad = await PATCH(
+      buildRequest(`/api/v1/units/${UNIT_ID}`, {
+        method: "PATCH",
+        token: signToken(OWNER_ID),
+        body: { beds: 1, baths: 3, ensuites: 2 },
+      }),
+      withParams(UNIT_ID),
+    );
+    expect(bad.status).toBe(400);
+    expect(again.save).not.toHaveBeenCalled();
+  });
+
+  it("refuses the old en-suite switch (now a count)", async () => {
+    user.findById.mockReturnValue(buildQuery(makeUser({ _id: OWNER_ID, role: "admin" })));
+    unit.findById.mockReturnValue(buildQuery(persistedUnit()));
+    const res = await PATCH(
+      buildRequest(`/api/v1/units/${UNIT_ID}`, {
+        method: "PATCH",
+        token: signToken(OWNER_ID),
+        body: { features: ["ensuite"] },
+      }),
+      withParams(UNIT_ID),
+    );
+    expect(res.status).toBe(400);
+  });
+
   it("refuses photos that were not uploaded through the app", async () => {
     user.findById.mockReturnValue(buildQuery(makeUser({ _id: OWNER_ID, role: "admin" })));
     const doc = persistedUnit();

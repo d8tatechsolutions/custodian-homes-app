@@ -1,6 +1,12 @@
 import { Types } from "mongoose";
 import { describe, expect, it } from "vitest";
 import { buildRentLookup, resolveUnitRent } from "@/lib/amounts";
+import {
+  commonBaths,
+  UNIT_FEATURES,
+  UNIT_LAYOUT_DEFAULTS,
+  unitDetailLabels,
+} from "@/lib/building";
 import { defaultFloorName } from "@/lib/floor-names";
 import { planStructureUpdate } from "@/lib/property-structure";
 import {
@@ -281,5 +287,50 @@ describe("single rooms, bedsitters and studios on one floor (client 2026-12-12)"
       ["bedsitter", [], 1],
       ["studio", [], 1],
     ]);
+  });
+});
+
+describe("bathrooms and en-suites (client 2026-12-12)", () => {
+  it("homes start with 1 bathroom; a plan adds a master en-suite on top", () => {
+    const specs = propertyBlocksInput.parse([
+      {
+        name: "Main",
+        numbering: "floor-letters",
+        floors: [
+          {
+            level: 1,
+            purpose: "residential",
+            unitsPerFloor: 4,
+            unitLayout: "2br",
+            unitPlans: [
+              null,
+              { ensuites: 1 },
+              { layout: "3br", baths: 1, ensuites: 1 },
+              { layout: "1br", ensuites: 3 },
+            ],
+          },
+        ],
+      },
+    ]);
+    const units = buildUnitInserts("p", "o", persist(specs), specs, "residential");
+    expect(units.map((u) => [u.name, u.layout, u.beds, u.baths, u.ensuites])).toEqual([
+      ["A1", "2br", 2, 1, 0],
+      ["A2", "2br", 2, 2, 1],
+      ["A3", "3br", 3, 2, 1],
+      // Never more en-suites than bedrooms.
+      ["A4", "1br", 1, 2, 1],
+    ]);
+  });
+
+  it("describes en-suites and the bathtub in words, and has no old en-suite switch", () => {
+    expect(unitDetailLabels({ kitchen: "closed", ensuites: 1, features: ["bathtub"] })).toEqual([
+      "Closed kitchen",
+      "Master en-suite",
+      "Bathtub",
+    ]);
+    expect(unitDetailLabels({ ensuites: 2 })).toEqual(["2 en-suite bedrooms"]);
+    expect(commonBaths({ baths: 2, ensuites: 1 })).toBe(1);
+    expect((UNIT_FEATURES as readonly string[]).includes("ensuite")).toBe(false);
+    expect(UNIT_LAYOUT_DEFAULTS["3br"]).toEqual({ beds: 3, baths: 1 });
   });
 });
