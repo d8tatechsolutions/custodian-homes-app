@@ -11,6 +11,7 @@ import { CheckFindings } from "@/components/listing-check/CheckFindings";
 import { CurrencyScope } from "@/components/money/currency-scope";
 import { AmenityPicker } from "@/components/property/AmenityPicker";
 import { LayoutRentsEditor } from "@/components/property/LayoutRentsEditor";
+import { OneHouseSetup } from "@/components/property/OneHouseSetup";
 import { PropertyCurrencyDialog } from "@/components/property/PropertyCurrencyDialog";
 import { PropertyImageManager } from "@/components/property/PropertyImageManager";
 import {
@@ -31,7 +32,9 @@ import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -49,6 +52,7 @@ import {
   usePropertyMutations,
 } from "@/hooks/use-properties";
 import { usePropertyTypes } from "@/hooks/use-property-types";
+import { HOUSE_STYLE_STOREYS } from "@/lib/building";
 import {
   billingCurrenciesFor,
   CURRENCY_INFO,
@@ -61,7 +65,20 @@ import { PURPOSE_LABELS, UNIT_PURPOSES, type UnitPurpose } from "@/lib/domain-en
 import { HOME_COUNTRIES, HOME_COUNTRY_CODES, homeCountryCode } from "@/lib/home-countries";
 import { useT } from "@/lib/i18n/client";
 import { mergeImageUrls } from "@/lib/images";
-import { propertyTypeLabel } from "@/lib/property-types";
+import {
+  furnishEveryHome,
+  isOneHouse,
+  mainHouseBlock,
+  mainHouseSummary,
+  presetBlock,
+  typePreset,
+} from "@/lib/property-type-presets";
+import {
+  groupPropertyTypes,
+  PROPERTY_SETUP_LABELS,
+  propertyTypeLabel,
+  propertyTypeSetup,
+} from "@/lib/property-types";
 import { isUserFacingError } from "@/lib/public-error";
 import { statusLabel } from "@/lib/status-labels";
 import { useUploadThing } from "@/lib/uploadthing";
@@ -126,6 +143,13 @@ export const PropertyDialog = ({
   const { createProperty, updateProperty, pending } = usePropertyMutations();
   const { types } = usePropertyTypes();
   const [blocks, setBlocks] = useState<BlockInputPayload[]>([]);
+  // Property types open their own tools (client decision 2026-12-12): the
+  // one-house setup for a house, else the full editor. `autoBlocks` are the
+  // blocks a type made and the owner has not changed, so another type may
+  // replace them; anything the owner built is kept.
+  const [structureMode, setStructureMode] = useState<"house" | "editor">("editor");
+  const [autoBlocks, setAutoBlocks] = useState<BlockInputPayload[] | null>(null);
+  const [furnished, setFurnished] = useState(false);
   const [layoutRents, setLayoutRents] = useState<LayoutRent[]>(property?.layoutRents ?? []);
   const [structureError, setStructureError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -217,10 +241,20 @@ export const PropertyDialog = ({
   // Keep the current property's type selectable even if it has been
   // deactivated, so editing never silently drops the value.
   const typeOptions = useMemo(() => {
-    const options = types.map((t) => ({ key: t.key, label: t.label }));
+    const options = types.map((t) => ({
+      key: t.key,
+      label: t.label,
+      order: t.order,
+      setup: propertyTypeSetup(t.key, t.setup),
+    }));
     const current = property?.type;
     if (current && !options.some((o) => o.key === current)) {
-      options.push({ key: current, label: propertyTypeLabel(current) });
+      options.push({
+        key: current,
+        label: propertyTypeLabel(current),
+        order: 0,
+        setup: propertyTypeSetup(current),
+      });
     }
     return options;
   }, [types, property?.type]);
@@ -229,6 +263,65 @@ export const PropertyDialog = ({
   const selectedCustodianIds = watch("custodianIds");
   const selectedStatus = watch("status");
   const selectedType = watch("type");
+  const typeGroups = useMemo(() => groupPropertyTypes(typeOptions), [typeOptions]);
+  const presetOf = useCallback(
+    (key: string) =>
+      typePreset(
+        key,
+        typeOptions.find((option) => option.key === key)?.setup ?? propertyTypeSetup(key),
+      ),
+    [typeOptions],
+  );
+  const preset = useMemo(() => presetOf(selectedType), [presetOf, selectedType]);
+  const newBlock = useCallback((index: number) => presetBlock(preset, index), [preset]);
+
+  /** Choosing a type fills in its preset on a new property (the owner can change all of it). */
+  const chooseType = (key: string) => {
+    setValue("type", key as FormValues["type"]);
+    if (mode !== "create") return;
+    const next = presetOf(key);
+    setValue("purpose", next.purpose);
+    setFurnished(Boolean(next.furnished));
+    const untouched = blocks.length === 0 || blocks === autoBlocks;
+    if (next.setup === "house") {
+      const style = next.houseStyle ?? "bungalow";
+      if (untouched) {
+        const made = [mainHouseBlock(style)];
+        setBlocks(made);
+        setAutoBlocks(made);
+        setStructureMode("house");
+        syncHouseFields(made[0]);
+      } else if (isOneHouse(blocks)) {
+        const [block] = blocks;
+        const made = [
+          {
+            ...block,
+            floors: [
+              { ...block.floors[0], houseStyle: style, houseStoreys: HOUSE_STYLE_STOREYS[style] },
+            ],
+          },
+        ];
+        setBlocks(made);
+        if (blocks === autoBlocks) setAutoBlocks(made);
+      }
+      return;
+    }
+    if (untouched) {
+      const made = next.setup === "estate" ? [presetBlock(next, 0)] : [];
+      setBlocks(made);
+      setAutoBlocks(made.length > 0 ? made : null);
+    }
+    setStructureMode("editor");
+  };
+
+  /** The one house's bedrooms, bathrooms and size fill the property's own fields. */
+  const syncHouseFields = (block: BlockInputPayload) => {
+    const summary = mainHouseSummary(block);
+    if (!summary) return;
+    setValue("beds", summary.beds);
+    setValue("baths", summary.baths);
+    if (summary.area > 0) setValue("area", summary.area);
+  };
   const selectedPublished = watch("published");
 
   // The currency it bills in (client decision 2026-12-11): chosen on create
@@ -248,6 +341,9 @@ export const PropertyDialog = ({
     if (open) {
       reset(buildDefaults());
       setBlocks([]);
+      setAutoBlocks(null);
+      setStructureMode("editor");
+      setFurnished(false);
       setLayoutRents(property?.layoutRents ?? []);
       setStructureError(null);
       setCurrency(initialCurrency());
@@ -349,7 +445,10 @@ export const PropertyDialog = ({
       // One owner to choose from: theirs without asking.
       payload.targetOwnerId = chooseOwner ? values.targetOwnerId : (ownerChoices[0]?.id ?? "");
     }
-    if (mode === "create" && blocks.length > 0) payload.blocks = blocks;
+    if (mode === "create" && blocks.length > 0) {
+      payload.blocks =
+        furnished && preset.furnished ? furnishEveryHome(blocks, values.purpose) : blocks;
+    }
 
     try {
       if (mode === "create") {
@@ -433,18 +532,22 @@ export const PropertyDialog = ({
                 <Label>
                   <T>{"Type"}</T>
                 </Label>
-                <Select
-                  value={selectedType}
-                  onValueChange={(v) => setValue("type", v as FormValues["type"])}
-                >
-                  <SelectTrigger>
+                <Select value={selectedType} onValueChange={chooseType}>
+                  <SelectTrigger aria-label={t("Type")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {typeOptions.map((t) => (
-                      <SelectItem key={t.key} value={t.key}>
-                        <T>{t.label ?? ""}</T>
-                      </SelectItem>
+                    {typeGroups.map((group) => (
+                      <SelectGroup key={group.setup}>
+                        <SelectLabel>
+                          <T>{PROPERTY_SETUP_LABELS[group.setup]}</T>
+                        </SelectLabel>
+                        {group.types.map((option) => (
+                          <SelectItem key={option.key} value={option.key}>
+                            <T>{option.label ?? ""}</T>
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
                     ))}
                   </SelectContent>
                 </Select>
@@ -698,13 +801,53 @@ export const PropertyDialog = ({
 
             {mode === "create" && (
               <>
-                <PropertyStructureEditor
-                  blocks={blocks}
-                  onChange={setBlocks}
-                  baseRent={watch("price")}
-                  propertyPurpose={watch("purpose")}
-                  disabled={pending}
-                />
+                {preset.furnished ? (
+                  <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-3">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="property-furnished">
+                        <T>{"Every home furnished"}</T>
+                      </Label>
+                      <p className="text-xs text-muted-foreground">
+                        <T>
+                          {
+                            "Serviced apartments: each home is saved with Furnished ticked. Untick a home here or later in Units."
+                          }
+                        </T>
+                      </p>
+                    </div>
+                    <Switch
+                      id="property-furnished"
+                      checked={furnished}
+                      onCheckedChange={setFurnished}
+                      disabled={pending}
+                    />
+                  </div>
+                ) : null}
+                {structureMode === "house" && isOneHouse(blocks) ? (
+                  <OneHouseSetup
+                    block={blocks[0]}
+                    disabled={pending}
+                    onChange={(block) => {
+                      setBlocks([block]);
+                      syncHouseFields(block);
+                    }}
+                    onUseEditor={() => setStructureMode("editor")}
+                    onRemove={() => {
+                      setBlocks([]);
+                      setAutoBlocks(null);
+                      setStructureMode("editor");
+                    }}
+                  />
+                ) : (
+                  <PropertyStructureEditor
+                    blocks={blocks}
+                    onChange={setBlocks}
+                    baseRent={watch("price")}
+                    propertyPurpose={watch("purpose")}
+                    disabled={pending}
+                    newBlock={newBlock}
+                  />
+                )}
                 {structureError && <p className="text-xs text-destructive">{structureError}</p>}
               </>
             )}

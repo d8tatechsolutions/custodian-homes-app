@@ -223,13 +223,14 @@ export const DSQ_MODE_LABELS: Record<DsqMode, string> = {
 export const BLOCK_KINDS = ["building", "houses"] as const;
 export type BlockKind = (typeof BLOCK_KINDS)[number];
 
-export const HOUSE_STYLES = ["bungalow", "maisonette", "townhouse", "villa"] as const;
+export const HOUSE_STYLES = ["bungalow", "maisonette", "townhouse", "villa", "mansion"] as const;
 export type HouseStyle = (typeof HOUSE_STYLES)[number];
 export const HOUSE_STYLE_LABELS: Record<HouseStyle, string> = {
   bungalow: "Bungalow",
   maisonette: "Maisonette",
   townhouse: "Townhouse",
   villa: "Villa",
+  mansion: "Mansion",
 };
 /** Storeys each style usually has (the owner can change it, 1–3). */
 export const HOUSE_STYLE_STOREYS: Record<HouseStyle, number> = {
@@ -237,6 +238,8 @@ export const HOUSE_STYLE_STOREYS: Record<HouseStyle, number> = {
   maisonette: 2,
   townhouse: 3,
   villa: 2,
+  // A mansion starts at 2 storeys (client decision 2026-12-12).
+  mansion: 2,
 };
 
 /** Hostel rooms: beds per room that are let one by one. */

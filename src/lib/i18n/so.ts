@@ -1194,8 +1194,6 @@ export const SO: Readonly<Record<string, string>> = {
   "New recurring task": "Hawl soo noqnoqota oo cusub",
   "New set-password link": "Xiriiriye cusub oo lagu dejiyo furaha sirta",
   "New task": "Hawl cusub",
-  "New types become available to every property form across the platform.":
-    "Noocyada cusub waxay u diyaar noqdaan foom kasta oo hanti ah ee madasha oo dhan.",
   "New updates from the property team will show up here.":
     "Warbixinnada cusub ee kooxda hantida halkan ayay ka muuqan doonaan.",
   No: "Maya",
@@ -6176,4 +6174,37 @@ export const SO: Readonly<Record<string, string>> = {
   "Any kitchen": "Jikada kasta",
   "Balcony or not": "Balakoon leh ama aan lahayn",
   "With a balcony": "Balakoon leh",
+  // Property types and their setups (client decision 2026-12-12)
+  Maisonette: "Maisonette (guri laba dabaq ah)",
+  Bungalow: "Bungalow",
+  Hostel: "Hoyga ardayda",
+  "Serviced apartments": "Guryo adeeg leh",
+  "Bedsitters & single rooms": "Bedsitter iyo qolal keli ah",
+  "Gated estate / community": "Xaafad albaab leh / bulsho",
+  "Compound houses": "Guryo hal deyr ku wada jira",
+  "Commercial building": "Dhisme ganacsi",
+  "Office block": "Dhisme xafiisyo",
+  "Mixed-use building": "Dhisme isticmaal isku dhafan",
+  "Homes in a building": "Guryo dhisme ku jira",
+  "Own-compound house": "Guri deyr u gaar ah leh",
+  "Estate or compound": "Xaafad ama deyr guryo",
+  "Commercial & mixed": "Ganacsi iyo isku dhafan",
+  "The house": "Guriga",
+  "One house on its own compound, saved as one unit. Set it up the way it was built; you can change any of it later in Units.":
+    "Hal guri oo deyr u gaar ah leh, waxaa loo kaydiyaa hal unug. U dhig sidii loo dhisay; wax kasta waad beddeli kartaa mar dambe Qolal.",
+  Choose: "Dooro",
+  "Not said yet": "Weli lama sheegin",
+  "Units: {name} and {dsq}": "Unugyo: {name} iyo {dsq}",
+  "Unit: {name}": "Unug: {name}",
+  "Use the full editor (more houses or floors)":
+    "Isticmaal tafatiraha buuxa (guryo ama dabaqyo kale)",
+  "Set up units later": "Unugyada mar dambe dhig",
+  "Every home furnished": "Guri kasta alaab leh",
+  "Serviced apartments: each home is saved with Furnished ticked. Untick a home here or later in Units.":
+    'Guryo adeeg leh: guri kasta waxaa lagu kaydiyaa "Alaab leh" oo la calaamadeeyay. Calaamadda ka saar halkan ama mar dambe Qolal.',
+  Setup: "Habayn",
+  "Setup changed": "Habaynta waa la beddelay",
+  "Setup of {name}": "Habaynta {name}",
+  "New types become available to every property form across the platform. The setup decides the tools a new property of this type opens with: floors of homes, one house, a group of houses, or shops and offices.":
+    "Noocyada cusub waxay u diyaar noqdaan foom kasta oo hanti ah ee madasha oo dhan. Habayntu waxay go'aamisaa qalabka hanti cusub oo noocan ah ay ku furanto: dabaqyo guryo, hal guri, koox guryo, ama dukaamo iyo xafiisyo.",
 };
