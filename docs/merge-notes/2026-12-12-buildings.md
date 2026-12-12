@@ -75,3 +75,42 @@ a Home filters.
 - **Top floor marked duplex:** creating it is refused, as editing already was.
 - **Missing floor:** a warning in the editor (some buildings skip one on purpose).
   Lower/upper ground or a mezzanine with no ground floor: a warning too.
+
+## Property types decide the tools (client answers 2026-12-12)
+
+The client asked for more types, and for each type to open the right tools, "preset, can
+switch". Their answers:
+
+- **14 types**, grouped in the type list:
+  - **Homes in a building** (floors builder): Apartment (floor letters A1, B1), Bedsitters
+    & single rooms (floors start as Single room), Serviced apartments ("Every home
+    furnished" switch, on by default), Hostel (2 beds per room).
+  - **Own-compound house** (one-house setup): Bungalow (1 storey), Maisonette (2), Villa
+    (2), Townhouse (3), Mansion (a new house style, 2 storeys, up to 3).
+  - **Estate or compound** (houses generator): Gated estate / community, Compound houses.
+  - **Commercial & mixed** (floors builder): Commercial building (Shops), Office block
+    (Offices), Mixed-use building (ground floor Shops, Floor 1 Homes).
+- **One house** is one unit named **"Main house"** (its separate DSQ "Main house-DSQ"),
+  with style, storeys, bedrooms, common bathrooms, en-suites, kitchen, features, DSQ and
+  size. The owner can open the full editor (more houses or floors) or set up units later.
+  The house's bedrooms, bathrooms and size fill in the property's own fields.
+- **Every type can still add blocks of floors or houses**; each block can switch kind.
+- **The system admin picks each type's setup** (Property types page), also for types
+  they add.
+- **Developers** use the same types; a mixed estate is floors blocks plus houses blocks.
+- **Existing properties are not changed.** Apartment, Villa and Bungalow keep their keys
+  and labels.
+
+Technical:
+
+- `PropertyType.setup` (null = the built-in's own, else floors; `propertyTypeSetup`).
+  Built-ins (`SEED_PROPERTY_TYPES`) are added once per process when missing: an
+  insert-only upsert keyed on `key` (`ensureSeeded`), which also matches deleted records,
+  so a built-in the admin renamed, switched off or deleted stays that way.
+- Presets live in `lib/property-type-presets` (`typePreset`, `presetBlock`,
+  `mainHouseBlock`, `furnishEveryHome`). They only fill in the form and new blocks; units,
+  rent and saving work exactly as before (one-house = a houses block of 1 with a custom
+  name). On a new property, another type replaces only blocks the type itself made and
+  the owner has not changed.
+- Inside a dashboard the account menu no longer shows Dashboard: the menu's Overview opens
+  the same page (client 2026-12-12). Public pages keep it.

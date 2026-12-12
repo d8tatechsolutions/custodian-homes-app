@@ -146,6 +146,11 @@ re-implement them.
   `ensuites` the bedrooms with a bathroom inside (master en-suite = 1); homes start with
   1 bathroom. DSQ is mostly for houses; on building floors it opens on request.
   The block duplex switch only fills in where a duplex fits (`lib/duplex-layout`).
+- Property types (decision 2026-12-12): each type has a `setup` (`lib/property-types`:
+  floors of homes, one house, estate of houses, commercial & mixed) that picks the tools a
+  new property opens with; presets in `lib/property-type-presets` only fill in the form and
+  new blocks ("preset, can switch"). One house = one unit "Main house". Built-in types are
+  added insert-only (`ensureSeeded`); never overwrite the admin's renames or switches.
 - Rent of a unit: unit → floor → block → type (`Property.layoutRents`) → property price.
   Use `resolveUnitRent` / `unitRentAt` (`lib/amounts`) or `effectiveRent`; never
   `unit.rent ?? property.price`.
