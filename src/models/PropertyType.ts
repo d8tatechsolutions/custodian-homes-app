@@ -1,5 +1,6 @@
 import mongoose, { type InferSchemaType, model, Schema } from "mongoose";
 import { softDeletePlugin } from "@/lib/mongoose-soft-delete";
+import { PROPERTY_SETUPS } from "@/lib/property-types";
 
 /**
  * A single entry in the platform-wide property taxonomy. Records reference a
@@ -12,6 +13,9 @@ const propertyTypeSchema = new Schema(
     label: { type: String, required: true, trim: true },
     order: { type: Number, default: 0 },
     active: { type: Boolean, default: true },
+    // Which tools the type opens (decision 2026-12-12); null = the built-in's own
+    // or the floors builder (`propertyTypeSetup`).
+    setup: { type: String, enum: [...PROPERTY_SETUPS, null], default: null },
     // Set when the type is soft-deleted (hidden from reads, restorable).
     deletedAt: { type: Date, default: null },
   },

@@ -11,9 +11,22 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { usePropertyTypeMutations, usePropertyTypes } from "@/hooks/use-property-types";
 import { useT } from "@/lib/i18n/client";
+import {
+  PROPERTY_SETUP_LABELS,
+  PROPERTY_SETUPS,
+  type PropertySetup,
+  propertyTypeSetup,
+} from "@/lib/property-types";
 import { isUserFacingError } from "@/lib/public-error";
 import { matchesQuery } from "@/lib/search";
 
@@ -26,6 +39,7 @@ export const PropertyTypeManager = () => {
   const { createType, updateType, pending } = usePropertyTypeMutations();
 
   const [label, setLabel] = useState("");
+  const [setup, setSetup] = useState<PropertySetup>("building");
   const [query, setQuery] = useState("");
   const [editId, setEditId] = useState<string | null>(null);
   const [editLabel, setEditLabel] = useState("");
@@ -37,7 +51,7 @@ export const PropertyTypeManager = () => {
     const trimmed = label.trim();
     if (!trimmed) return;
     try {
-      await createType(trimmed);
+      await createType(trimmed, setup);
       toast.success(t("Property type added"), { description: trimmed });
       setLabel("");
       refetch();
@@ -57,6 +71,16 @@ export const PropertyTypeManager = () => {
       refetch();
     } catch (error) {
       toast.error(t("Could not rename property type"), { description: t(errorText(error)) });
+    }
+  };
+
+  const handleSetup = async (id: string, next: PropertySetup) => {
+    try {
+      await updateType(id, { setup: next });
+      toast.success(t("Setup changed"));
+      refetch();
+    } catch (error) {
+      toast.error(t("Could not update property type"), { description: t(errorText(error)) });
     }
   };
 
@@ -94,7 +118,11 @@ export const PropertyTypeManager = () => {
           <T>{"Add a property type"}</T>
         </h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          <T>{"New types become available to every property form across the platform."}</T>
+          <T>
+            {
+              "New types become available to every property form across the platform. The setup decides the tools a new property of this type opens with: floors of homes, one house, a group of houses, or shops and offices."
+            }
+          </T>
         </p>
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <div className="min-w-[220px] flex-1 space-y-2">
@@ -107,6 +135,23 @@ export const PropertyTypeManager = () => {
               onChange={(e) => setLabel(e.target.value)}
               placeholder={t("e.g. Townhouse")}
             />
+          </div>
+          <div className="w-full space-y-2 sm:w-56">
+            <Label htmlFor="new-property-type-setup">
+              <T>{"Setup"}</T>
+            </Label>
+            <Select value={setup} onValueChange={(val) => setSetup(val as PropertySetup)}>
+              <SelectTrigger id="new-property-type-setup">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PROPERTY_SETUPS.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    <T>{PROPERTY_SETUP_LABELS[option]}</T>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <Button type="submit" className="rounded-full" disabled={pending || !label.trim()}>
             {pending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -199,7 +244,26 @@ export const PropertyTypeManager = () => {
                     </div>
                   )}
                 </div>
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-4">
+                  <Select
+                    value={propertyTypeSetup(type.key, type.setup)}
+                    disabled={pending}
+                    onValueChange={(val) => handleSetup(type.id, val as PropertySetup)}
+                  >
+                    <SelectTrigger
+                      className="h-8 w-48"
+                      aria-label={t("Setup of {name}", { name: type.label })}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PROPERTY_SETUPS.map((option) => (
+                        <SelectItem key={option} value={option}>
+                          <T>{PROPERTY_SETUP_LABELS[option]}</T>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <Button
                     variant="ghost"
                     size="sm"

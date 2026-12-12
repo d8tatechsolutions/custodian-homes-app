@@ -7,6 +7,7 @@ import {
   listPropertyTypes,
   PropertyTypeError,
 } from "@/lib/property-type-store";
+import { PROPERTY_SETUPS } from "@/lib/property-types";
 
 export async function GET(request: NextRequest) {
   const includeInactive = request.nextUrl.searchParams.get("all") === "1";
@@ -28,6 +29,7 @@ export async function POST(request: NextRequest) {
     .object({
       label: z.string().trim().min(1),
       key: z.string().trim().optional(),
+      setup: z.enum(PROPERTY_SETUPS).optional(),
     })
     .safeParse(body);
   if (!parsed.success) {
