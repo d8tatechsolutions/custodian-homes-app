@@ -143,7 +143,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
           deletedAt: null,
         })
           .select(
-            "name letter floorId floorLevel floorLabel blockId blockName rent beds baths area status layout hasDsq houseStyle storeys spanFloors features photos",
+            "name letter floorId floorLevel floorLabel blockId blockName rent beds baths area status layout hasDsq houseStyle storeys spanFloors features photos kitchen ensuites",
           )
           .sort({ floorLevel: 1, name: 1 })
           .lean();

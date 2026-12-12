@@ -45,6 +45,7 @@ import {
   SHARED_ROOM_FEATURES,
   UNIT_FEATURE_LABELS,
   UNIT_FEATURES,
+  UNIT_LAYOUT_DEFAULTS,
   UNIT_LAYOUT_LABELS,
   type UnitFeature,
   type UnitLayout,
@@ -91,6 +92,8 @@ export interface PropertyStructureEditorProps {
   /** The property's use: floors and blocks without their own use take it. */
   propertyPurpose?: PropertyPurpose | null;
   disabled?: boolean;
+  /** The block "Add block" makes (the property type's preset); default an empty building. */
+  newBlock?: (index: number) => BlockInputPayload;
 }
 
 /** What a floor's layout is, for "Add floor above" and "Copy to the floors above". */
@@ -282,9 +285,13 @@ export const PropertyStructureEditor = ({
   baseRent = 0,
   propertyPurpose = null,
   disabled = false,
+  newBlock,
 }: PropertyStructureEditorProps) => {
   const t = useT();
   const [bulkOpen, setBulkOpen] = useState(false);
+  // Servant quarters are mostly in own-compound houses (client 2026-12-12): on a
+  // building's floors the choice opens on request, or when the floor has one.
+  const [dsqShown, setDsqShown] = useState<ReadonlySet<string>>(new Set());
   const update = (next: BlockInputPayload[]) => onChange(next);
 
   const updateBlock = (blockIndex: number, patch: Partial<BlockInputPayload>) => {
@@ -404,7 +411,7 @@ export const PropertyStructureEditor = ({
     }
   };
 
-  const addBlock = () => update([...blocks, emptyBlock(blocks.length)]);
+  const addBlock = () => update([...blocks, (newBlock ?? emptyBlock)(blocks.length)]);
   const removeBlock = (blockIndex: number) => update(blocks.filter((_, i) => i !== blockIndex));
   /** A new floor right above the top one, or a basement right below the lowest. */
   const addFloor = (blockIndex: number, where: "above" | "below" = "above") => {
@@ -456,7 +463,13 @@ export const PropertyStructureEditor = ({
     blockIndex: number,
     floorIndex: number,
     position: number,
-    patch: { layout?: UnitLayout | null; features?: UnitFeature[]; kitchen?: KitchenType | null },
+    patch: {
+      layout?: UnitLayout | null;
+      features?: UnitFeature[];
+      kitchen?: KitchenType | null;
+      baths?: number | null;
+      ensuites?: number | null;
+    },
   ) => {
     const floor = blocks[blockIndex].floors[floorIndex];
     const plans = [...(floor.unitPlans ?? [])];
@@ -511,7 +524,7 @@ export const PropertyStructureEditor = ({
           <div key={blockIndex} className="space-y-2 rounded-md border border-border/70 p-3">
             {/* Phones: name on its own row, rent + purpose side by side, then duplex
                 and remove. Wider screens: one row. */}
-            <div className="grid grid-cols-2 items-end gap-2 sm:flex">
+            <div className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
               <div className="col-span-2 space-y-1 sm:flex-1">
                 <Label htmlFor={`block-name-${blockIndex}`}>
                   <T>{"Block name"}</T>
@@ -598,7 +611,7 @@ export const PropertyStructureEditor = ({
             </div>
 
             {/* How this block's units are numbered: 1A / 101, with an optional prefix. */}
-            <div className="grid grid-cols-2 items-end gap-2 sm:flex">
+            <div className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
               <div className="col-span-2 min-w-0 space-y-1 sm:w-56">
                 <Label htmlFor={`block-kind-${blockIndex}`}>
                   <T>{"Block type"}</T>
@@ -700,11 +713,12 @@ export const PropertyStructureEditor = ({
                 return (
                   <div
                     key={floorIndex}
-                    className="space-y-2 rounded-md border border-dashed border-border/60 p-2"
+                    className="@container space-y-2 rounded-md border border-dashed border-border/60 p-2"
                   >
-                    {/* Phones: floor / label / units, then purpose + duplex, then the
-                        unit names + remove. Wider screens: one row. */}
-                    <div className="grid grid-cols-3 items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_110px_70px_auto_auto]">
+                    {/* Narrow (phones, the add-property dialog): floor / label / units,
+                        then purpose + duplex, then the unit names + remove. When the
+                        floor's own card is wide enough (672px): one row. */}
+                    <div className="grid grid-cols-3 items-end gap-2 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_110px_auto_minmax(0,auto)_auto]">
                       <div className="space-y-1">
                         <Label htmlFor={`floor-level-${blockIndex}-${floorIndex}`}>
                           <T>{"Floor"}</T>
@@ -767,7 +781,7 @@ export const PropertyStructureEditor = ({
                           }
                         />
                       </div>
-                      <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1">
+                      <div className="col-span-2 min-w-0 space-y-1 @2xl:col-span-1">
                         <Label>
                           <T>{"Use"}</T>
                         </Label>
@@ -818,7 +832,7 @@ export const PropertyStructureEditor = ({
                         <T>{"Duplex"}</T>
                       </span>
                       <span
-                        className="col-span-2 flex h-9 min-w-0 items-center truncate text-xs text-muted-foreground sm:col-span-1"
+                        className="col-span-2 flex h-9 min-w-0 items-center truncate text-xs text-muted-foreground @2xl:col-span-1"
                         title={names.join(", ")}
                       >
                         {names.length > 0
@@ -842,7 +856,7 @@ export const PropertyStructureEditor = ({
 
                     {/* What the units on this floor are, and (top floor only) Penthouse / Rooftop. */}
                     {(!parking || isTop) && (
-                      <div className="grid grid-cols-2 items-end gap-2 sm:flex">
+                      <div className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
                         {!parking && homes && (
                           <div className="min-w-0 space-y-1 sm:w-36">
                             <Label htmlFor={`floor-beds-${blockIndex}-${floorIndex}`}>
@@ -909,34 +923,60 @@ export const PropertyStructureEditor = ({
                             </Select>
                           </div>
                         )}
-                        {!parking && homes && !hostel && (
-                          <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1 sm:w-60">
-                            <Label htmlFor={`floor-dsq-${blockIndex}-${floorIndex}`}>
-                              <T>{"Servant quarter (DSQ)"}</T>
-                            </Label>
-                            <Select
-                              value={floor.dsq ?? "none"}
-                              disabled={disabled}
-                              onValueChange={(val) =>
-                                updateFloor(blockIndex, floorIndex, { dsq: val as DsqMode })
-                              }
-                            >
-                              <SelectTrigger
-                                id={`floor-dsq-${blockIndex}-${floorIndex}`}
-                                className="h-9"
+                        {!parking &&
+                          homes &&
+                          !hostel &&
+                          (floor.dsq ?? "none") === "none" &&
+                          !dsqShown.has(`${blockIndex}-${floorIndex}`) && (
+                            <div className="col-span-2 flex items-end sm:col-span-1">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-9 px-2 text-xs"
+                                disabled={disabled}
+                                onClick={() =>
+                                  setDsqShown((prev) =>
+                                    new Set(prev).add(`${blockIndex}-${floorIndex}`),
+                                  )
+                                }
                               >
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {DSQ_MODES.map((mode) => (
-                                  <SelectItem key={mode} value={mode}>
-                                    <T>{DSQ_MODE_LABELS[mode] ?? ""}</T>
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        )}
+                                <T>{"Add servant quarter (DSQ)"}</T>
+                              </Button>
+                            </div>
+                          )}
+                        {!parking &&
+                          homes &&
+                          !hostel &&
+                          ((floor.dsq ?? "none") !== "none" ||
+                            dsqShown.has(`${blockIndex}-${floorIndex}`)) && (
+                            <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1 sm:w-60">
+                              <Label htmlFor={`floor-dsq-${blockIndex}-${floorIndex}`}>
+                                <T>{"Servant quarter (DSQ)"}</T>
+                              </Label>
+                              <Select
+                                value={floor.dsq ?? "none"}
+                                disabled={disabled}
+                                onValueChange={(val) =>
+                                  updateFloor(blockIndex, floorIndex, { dsq: val as DsqMode })
+                                }
+                              >
+                                <SelectTrigger
+                                  id={`floor-dsq-${blockIndex}-${floorIndex}`}
+                                  className="h-9"
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {DSQ_MODES.map((mode) => (
+                                    <SelectItem key={mode} value={mode}>
+                                      <T>{DSQ_MODE_LABELS[mode] ?? ""}</T>
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          )}
                         {!parking && (
                           <div className="min-w-0 space-y-1 sm:w-32">
                             <Label htmlFor={`floor-area-${blockIndex}-${floorIndex}`}>
@@ -1181,6 +1221,28 @@ export const PropertyStructureEditor = ({
                                     ))}
                                   </SelectContent>
                                 </Select>
+                                <PlanCount
+                                  label={t("Bathrooms")}
+                                  ariaLabel={t("Common bathrooms of {name}", { name: homeName })}
+                                  value={plan?.baths ?? null}
+                                  placeholder={planDefaults(plan?.layout ?? floor.unitLayout).baths}
+                                  max={20}
+                                  disabled={disabled}
+                                  onChange={(baths) =>
+                                    updatePlan(blockIndex, floorIndex, position, { baths })
+                                  }
+                                />
+                                <PlanCount
+                                  label={t("En-suite")}
+                                  ariaLabel={t("En-suite bedrooms of {name}", { name: homeName })}
+                                  value={plan?.ensuites ?? null}
+                                  placeholder={0}
+                                  max={planDefaults(plan?.layout ?? floor.unitLayout).beds}
+                                  disabled={disabled}
+                                  onChange={(ensuites) =>
+                                    updatePlan(blockIndex, floorIndex, position, { ensuites })
+                                  }
+                                />
                                 <div className="flex flex-wrap gap-1">
                                   {UNIT_FEATURES.map((feature) => {
                                     const on = features.includes(feature);
@@ -1296,7 +1358,7 @@ export const PropertyStructureEditor = ({
               })}
               {/* Above the top floor, or a basement below the lowest (down to Basement 5). */}
               {!houses && (
-                <div className="grid grid-cols-2 gap-2 sm:flex">
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                   <Button
                     type="button"
                     variant="outline"
@@ -1532,6 +1594,53 @@ interface HousesRowProps {
   dsqCount: number;
   disabled: boolean;
   onChange: (patch: Partial<FloorInputPayload>) => void;
+}
+
+/** A type's starting bedrooms and common bathrooms (0 when the home has no type). */
+function planDefaults(layout: UnitLayout | null | undefined): { beds: number; baths: number } {
+  return layout ? UNIT_LAYOUT_DEFAULTS[layout] : { beds: 0, baths: 0 };
+}
+
+/** A small count box in a home's plan; empty = the type's default. */
+function PlanCount({
+  label,
+  ariaLabel,
+  value,
+  placeholder,
+  max,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  ariaLabel: string;
+  value: number | null;
+  placeholder: number;
+  max: number;
+  disabled?: boolean;
+  onChange: (value: number | null) => void;
+}) {
+  return (
+    <span className="flex items-center gap-1 text-muted-foreground">
+      <span>{label}</span>
+      <Input
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={max}
+        className="h-8 w-14 px-2"
+        aria-label={ariaLabel}
+        placeholder={String(placeholder)}
+        value={value ?? ""}
+        disabled={disabled}
+        onChange={(e) => {
+          const raw = e.target.value;
+          if (raw === "") return onChange(null);
+          const n = Math.floor(Number(raw));
+          onChange(Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : null);
+        }}
+      />
+    </span>
+  );
 }
 
 /** A group of houses: how many, their style, storeys, bedrooms, size and DSQ. */

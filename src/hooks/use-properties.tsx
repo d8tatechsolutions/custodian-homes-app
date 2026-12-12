@@ -43,6 +43,8 @@ export interface PropertyFloor {
     layout?: UnitLayout | null;
     features?: UnitFeature[];
     kitchen?: KitchenType | null;
+    baths?: number | null;
+    ensuites?: number | null;
   }[];
 }
 
@@ -95,6 +97,8 @@ export interface FloorInputPayload {
     layout?: UnitLayout | null;
     features?: UnitFeature[];
     kitchen?: KitchenType | null;
+    baths?: number | null;
+    ensuites?: number | null;
   } | null)[];
 }
 
@@ -312,6 +316,7 @@ export interface PropertyUnit {
   effectiveRent?: number;
   features?: UnitFeature[];
   kitchen?: KitchenType | null;
+  ensuites?: number;
   photos?: string[];
   /** The approved broker this unit is listed by (one per unit), if any. */
   broker?: { name: string; shareCode?: string } | null;

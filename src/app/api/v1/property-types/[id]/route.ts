@@ -4,11 +4,13 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePermission } from "@/lib/permissions";
 import { PropertyTypeError, updatePropertyType } from "@/lib/property-type-store";
+import { PROPERTY_SETUPS } from "@/lib/property-types";
 
 const propertyTypeUpdate = z.object({
   label: z.string().trim().min(1).optional(),
   order: z.coerce.number().int().optional(),
   active: z.boolean().optional(),
+  setup: z.enum(PROPERTY_SETUPS).optional(),
 });
 
 export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {

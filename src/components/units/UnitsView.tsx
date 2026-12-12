@@ -57,6 +57,7 @@ import { useTenantMutations } from "@/hooks/use-tenants";
 import { type Unit, type UnitStatus, useUnitMutations, useUnits } from "@/hooks/use-units";
 import { unitRentAt } from "@/lib/amounts";
 import {
+  commonBaths,
   type KitchenType,
   UNIT_LAYOUT_DEFAULTS,
   UNIT_LAYOUT_LABELS,
@@ -127,7 +128,9 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
     rent: "",
     layout: "none" as UnitLayout | "none",
     beds: "",
+    // Common bathrooms; en-suites are counted on top (baths = both).
     baths: "",
+    ensuites: "0",
     area: "",
     features: [] as UnitFeature[],
     kitchen: null as KitchenType | null,
@@ -183,7 +186,8 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
       rent: unit.rent === null || unit.rent === undefined ? "" : String(unit.rent),
       layout: unit.layout ?? "none",
       beds: String(unit.beds ?? 0),
-      baths: String(unit.baths ?? 0),
+      baths: String(commonBaths(unit)),
+      ensuites: String(unit.ensuites ?? 0),
       area: unit.area ? String(unit.area) : "",
       features: unit.features ?? [],
       kitchen: unit.kitchen ?? null,
@@ -201,7 +205,8 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
         rent: form.rent === "" ? null : Number(form.rent),
         layout: form.layout === "none" ? null : form.layout,
         beds: Number(form.beds) || 0,
-        baths: Number(form.baths) || 0,
+        baths: (Number(form.baths) || 0) + (Number(form.ensuites) || 0),
+        ensuites: Number(form.ensuites) || 0,
         area: Number(form.area) || 0,
         features: form.features,
         kitchen: form.kitchen,
@@ -699,7 +704,7 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="space-y-2">
                 <Label htmlFor="unit-beds">
                   <T>{"Bedrooms"}</T>
@@ -714,7 +719,7 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="unit-baths">
-                  <T>{"Bathrooms"}</T>
+                  <T>{"Common bathrooms"}</T>
                 </Label>
                 <Input
                   id="unit-baths"
@@ -722,6 +727,19 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                   min={0}
                   value={form.baths}
                   onChange={(e) => setForm((f) => ({ ...f, baths: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="unit-ensuites">
+                  <T>{"En-suite bedrooms"}</T>
+                </Label>
+                <Input
+                  id="unit-ensuites"
+                  type="number"
+                  min={0}
+                  max={Number(form.beds) || 0}
+                  value={form.ensuites}
+                  onChange={(e) => setForm((f) => ({ ...f, ensuites: e.target.value }))}
                 />
               </div>
               <div className="space-y-2">
@@ -737,6 +755,13 @@ export function UnitsView({ nav, roleName, canManage = true }: Props) {
                 />
               </div>
             </div>
+            <p className="-mt-1 text-xs text-muted-foreground">
+              <T>
+                {
+                  "Common bathrooms are shared by the home. En-suite bedrooms have a bathroom inside: 1 is the master en-suite."
+                }
+              </T>
+            </p>
             <UnitExtrasFields
               kitchen={form.kitchen}
               onKitchenChange={(kitchen) => setForm((f) => ({ ...f, kitchen }))}

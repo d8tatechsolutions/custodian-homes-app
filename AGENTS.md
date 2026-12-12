@@ -142,8 +142,15 @@ re-implement them.
   (`unitPlans`: type, features, kitchen). Homes carry `features`, `kitchen` and `photos`
   (`unitDetailLabels`); home photos go through the listing check (`unitPhotosChanged`).
   A single room starts with "Shared bathroom" and "Shared toilet" (`SHARED_ROOM_FEATURES`,
-  set in `floorUnitDetails`), changeable per home.
+  set in `floorUnitDetails`), changeable per home. Bathrooms: `baths` is the total and
+  `ensuites` the bedrooms with a bathroom inside (master en-suite = 1); homes start with
+  1 bathroom. DSQ is mostly for houses; on building floors it opens on request.
   The block duplex switch only fills in where a duplex fits (`lib/duplex-layout`).
+- Property types (decision 2026-12-12): each type has a `setup` (`lib/property-types`:
+  floors of homes, one house, estate of houses, commercial & mixed) that picks the tools a
+  new property opens with; presets in `lib/property-type-presets` only fill in the form and
+  new blocks ("preset, can switch"). One house = one unit "Main house". Built-in types are
+  added insert-only (`ensureSeeded`); never overwrite the admin's renames or switches.
 - Rent of a unit: unit → floor → block → type (`Property.layoutRents`) → property price.
   Use `resolveUnitRent` / `unitRentAt` (`lib/amounts`) or `effectiveRent`; never
   `unit.rent ?? property.price`.
@@ -300,7 +307,8 @@ re-implement them.
 - Top bar (decision 2026-12-05): `SiteHeader` is on every page, public and dashboard
   (`<SiteHeader inDashboard />` in `DashboardShell`): Home, Find a Home, Marketplace (behind
   its flag), Saved and Pricing, then, signed in, the bell and `AccountMenu` (Dashboard,
-  Settings, Sign out). Per-role links come from `lib/account-links`: Saved opens the
+  Settings, Sign out; inside a dashboard no Dashboard, as the menu's Overview opens that page,
+  decision 2026-12-12). Per-role links come from `lib/account-links`: Saved opens the
   account's Favourites for tenants and members, `/saved` (this device) for everyone else.
   Don't repeat these links in a dashboard menu; below 1024px they move into one menu, once
   (public pages: the `MobileNav` button; dashboards: the account menu, decision 2026-12-06).

@@ -13,6 +13,7 @@ import {
   isValidLevel,
   KITCHEN_TYPES,
   MAX_BEDS_PER_ROOM,
+  MAX_ENSUITES,
   NUMBERING_STYLES,
   type NumberingStyle,
   UNIT_FEATURES,
@@ -55,6 +56,9 @@ export const floorInput = z.object({
           layout: z.enum(UNIT_LAYOUTS).nullable().optional(),
           features: z.array(z.enum(UNIT_FEATURES)).max(UNIT_FEATURES.length).optional(),
           kitchen: z.enum(KITCHEN_TYPES).nullable().optional(),
+          // Common bathrooms and en-suite bedrooms (client 2026-12-12).
+          baths: z.coerce.number().int().min(0).max(MAX_ENSUITES).nullable().optional(),
+          ensuites: z.coerce.number().int().min(0).max(MAX_ENSUITES).nullable().optional(),
         })
         .nullable(),
     )
@@ -334,7 +338,13 @@ export interface PersistedFloor {
   houseStyle?: HouseStyle | null;
   houseStoreys?: number | null;
   unitCode?: string;
-  unitPlans?: { layout?: UnitLayout | null; features?: string[]; kitchen?: string | null }[];
+  unitPlans?: {
+    layout?: UnitLayout | null;
+    features?: string[];
+    kitchen?: string | null;
+    baths?: number | null;
+    ensuites?: number | null;
+  }[];
 }
 
 export interface PersistedBlock {
@@ -374,6 +384,8 @@ export interface UnitInsert {
   /** Balcony, en-suite… (client sketch 2026-12-11). */
   features?: string[];
   kitchen?: string | null;
+  /** Bedrooms with their own bathroom (counted in `baths`). */
+  ensuites?: number;
   /** Every floor above its own a duplex/triplex reaches. */
   spanFloorIds?: string[];
   /** Number of floors this unit spans (1 = normal, 2 = duplex). */

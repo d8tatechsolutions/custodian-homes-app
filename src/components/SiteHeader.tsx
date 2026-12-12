@@ -108,7 +108,11 @@ export const SiteHeader = ({ inDashboard = false }: { inDashboard?: boolean }) =
           {user ? (
             <>
               <NotificationsBell />
-              <AccountMenu user={user} siteLinks={inDashboard ? links : undefined} />
+              <AccountMenu
+                user={user}
+                siteLinks={inDashboard ? links : undefined}
+                inDashboard={inDashboard}
+              />
             </>
           ) : (
             <>

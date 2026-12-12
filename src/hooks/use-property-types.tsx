@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { PropertyTypeOption } from "@/lib/property-types";
+import type { PropertySetup, PropertyTypeOption } from "@/lib/property-types";
 import { isUserFacingError } from "@/lib/public-error";
 
 export function usePropertyTypes(options?: { all?: boolean }) {
@@ -45,26 +45,29 @@ export function usePropertyTypes(options?: { all?: boolean }) {
 export function usePropertyTypeMutations() {
   const [pending, setPending] = useState(false);
 
-  const createType = useCallback(async (label: string): Promise<PropertyTypeOption> => {
-    setPending(true);
-    try {
-      const res = await fetch("/api/v1/property-types", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ label }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Failed to create property type");
-      return json.data as PropertyTypeOption;
-    } finally {
-      setPending(false);
-    }
-  }, []);
+  const createType = useCallback(
+    async (label: string, setup?: PropertySetup): Promise<PropertyTypeOption> => {
+      setPending(true);
+      try {
+        const res = await fetch("/api/v1/property-types", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(setup ? { label, setup } : { label }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || "Failed to create property type");
+        return json.data as PropertyTypeOption;
+      } finally {
+        setPending(false);
+      }
+    },
+    [],
+  );
 
   const updateType = useCallback(
     async (
       id: string,
-      patch: { label?: string; active?: boolean; order?: number },
+      patch: { label?: string; active?: boolean; order?: number; setup?: PropertySetup },
     ): Promise<PropertyTypeOption> => {
       setPending(true);
       try {
