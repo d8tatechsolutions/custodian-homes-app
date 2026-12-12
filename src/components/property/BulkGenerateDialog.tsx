@@ -32,18 +32,29 @@ import {
   HOUSE_STYLE_STOREYS,
   HOUSE_STYLES,
   type HouseStyle,
+  KITCHEN_LABELS,
+  KITCHEN_TYPES,
+  type KitchenType,
   MAX_BEDS_PER_ROOM,
+  MAX_ENSUITES,
   NUMBERING_LABELS,
   NUMBERING_STYLES,
   type NumberingStyle,
+  SHARED_ROOM_FEATURES,
+  UNIT_FEATURE_LABELS,
+  UNIT_FEATURES,
+  UNIT_LAYOUT_DEFAULTS,
   UNIT_LAYOUT_LABELS,
+  type UnitFeature,
   type UnitLayout,
+  withSharedRoom,
 } from "@/lib/building";
 import {
   type BuildingSpec,
   buildingBlock,
   buildingSpecProblems,
   describeBuilding,
+  type HomeDetails,
   type LevelGroup,
 } from "@/lib/building-generator";
 import { inCurrency } from "@/lib/currency";
@@ -59,6 +70,7 @@ import {
   type UpperFloorMode,
 } from "@/lib/duplex-layout";
 import { useT } from "@/lib/i18n/client";
+import { bulkStartSpec, type TypePreset } from "@/lib/property-type-presets";
 import { MAX_UNITS_PER_PROPERTY, structureProblems } from "@/lib/schemas/structure";
 import { countPreviewUnits } from "@/lib/structure-preview";
 
@@ -68,6 +80,8 @@ interface BulkGenerateDialogProps {
   blocks: BlockInputPayload[];
   onChange: (blocks: BlockInputPayload[]) => void;
   disabled?: boolean;
+  /** The property type's preset: where the description starts (decision 2026-12-12). */
+  preset?: TypePreset | null;
 }
 
 /** First "Block X" name not already used on the property. */
@@ -90,21 +104,132 @@ const homes = (units: number, layout: UnitLayout | null = null): LevelGroup => (
   layout,
 });
 
-const initialSpec = (name: string): BuildingSpec => ({
-  name,
-  numbering: "letters",
-  prefix: "",
-  basements: 0,
-  basement: { use: "parking", units: 0 },
-  ground: homes(2),
-  mezzanine: null,
-  upperFloors: 4,
-  upper: homes(4),
-  lowerUpper: null,
-  top: null,
-  duplex: false,
-  upperFloorMode: "keep",
-});
+/** A home type changed: a single room starts sharing its bathroom and toilet, as in the editor. */
+const withLayout = (details: HomeDetails | null | undefined, layout: UnitLayout | null) =>
+  layout === "single" && details?.features != null
+    ? { ...details, features: withSharedRoom(details.features) }
+    : (details ?? null);
+
+/**
+ * Bathrooms, kitchen and features every home in a group starts with (client
+ * decisions 2026-12-12); each home can be changed later in the floor's plan.
+ */
+function HomeDetailsFields({
+  id,
+  layout,
+  details,
+  onChange,
+  disabled,
+}: {
+  id: string;
+  layout: UnitLayout | null | undefined;
+  details: HomeDetails | null | undefined;
+  onChange: (next: HomeDetails) => void;
+  disabled?: boolean;
+}) {
+  const t = useT();
+  const own = details ?? {};
+  const defaults = layout ? UNIT_LAYOUT_DEFAULTS[layout] : null;
+  const features: UnitFeature[] =
+    own.features ?? (layout === "single" ? [...SHARED_ROOM_FEATURES] : []);
+  const count = (raw: string, max: number) =>
+    raw === "" ? null : Math.max(0, Math.min(max, Math.floor(Number(raw)) || 0));
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="space-y-1">
+          <Label htmlFor={`${id}-baths`}>
+            <T>{"Common bathrooms"}</T>
+          </Label>
+          <Input
+            id={`${id}-baths`}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={MAX_ENSUITES}
+            disabled={disabled}
+            placeholder={defaults ? String(defaults.baths) : t("Optional")}
+            value={own.baths ?? ""}
+            onChange={(e) => onChange({ ...own, baths: count(e.target.value, MAX_ENSUITES) })}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor={`${id}-ensuites`}>
+            <T>{"En-suite bedrooms"}</T>
+          </Label>
+          <Input
+            id={`${id}-ensuites`}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={defaults?.beds ?? MAX_ENSUITES}
+            disabled={disabled || defaults?.beds === 0}
+            placeholder="0"
+            value={own.ensuites ?? ""}
+            onChange={(e) =>
+              onChange({ ...own, ensuites: count(e.target.value, defaults?.beds ?? MAX_ENSUITES) })
+            }
+          />
+        </div>
+        <div className="col-span-2 min-w-0 space-y-1">
+          <Label htmlFor={`${id}-kitchen`}>
+            <T>{"Kitchen"}</T>
+          </Label>
+          <Select
+            value={own.kitchen ?? "none"}
+            disabled={disabled}
+            onValueChange={(v) =>
+              onChange({ ...own, kitchen: v === "none" ? null : (v as KitchenType) })
+            }
+          >
+            <SelectTrigger id={`${id}-kitchen`} className="h-9">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">
+                <T>{"Kitchen not said"}</T>
+              </SelectItem>
+              {KITCHEN_TYPES.map((k) => (
+                <SelectItem key={k} value={k}>
+                  <T>{KITCHEN_LABELS[k]}</T>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-1.5 text-xs">
+        {UNIT_FEATURES.map((feature) => {
+          const on = features.includes(feature);
+          return (
+            <button
+              key={feature}
+              type="button"
+              disabled={disabled}
+              aria-pressed={on}
+              onClick={() =>
+                onChange({
+                  ...own,
+                  features: on ? features.filter((f) => f !== feature) : [...features, feature],
+                })
+              }
+              className={`rounded-md border px-2 py-1 transition-colors disabled:opacity-50 ${
+                on
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              <T>{UNIT_FEATURE_LABELS[feature]}</T>
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        <T>{"Every home here starts with these. Change any home later in the floor's plan."}</T>
+      </p>
+    </div>
+  );
+}
 
 const num = (value: string) => (value === "" ? 0 : Number(value));
 const optNum = (value: string) => (value === "" ? null : Number(value));
@@ -131,156 +256,185 @@ function GroupFields({
   const isHomes = group.use === "residential";
   const beds = isHomes ? (group.bedsPerRoom ?? 1) : 1;
   const hostel = beds > 1;
+  // A building's servant quarters open on request (client 2026-12-12: houses first).
+  const [dsqShown, setDsqShown] = useState(false);
+  const showDsq = dsqShown || (group.dsq ?? "none") !== "none";
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <div className="min-w-0 space-y-1">
-        <Label htmlFor={`${id}-use`}>
-          <T>{"Use"}</T>
-        </Label>
-        <Select
-          value={group.use}
-          disabled={disabled}
-          onValueChange={(v) => onChange({ ...group, use: v as PropertyPurpose })}
-        >
-          <SelectTrigger id={`${id}-use`} className="h-9">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {uses.map((p) => (
-              <SelectItem key={p} value={p}>
-                <T>{PURPOSE_LABELS[p] ?? ""}</T>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="min-w-0 space-y-1">
+          <Label htmlFor={`${id}-use`}>
+            <T>{"Use"}</T>
+          </Label>
+          <Select
+            value={group.use}
+            disabled={disabled}
+            onValueChange={(v) => onChange({ ...group, use: v as PropertyPurpose })}
+          >
+            <SelectTrigger id={`${id}-use`} className="h-9">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {uses.map((p) => (
+                <SelectItem key={p} value={p}>
+                  <T>{PURPOSE_LABELS[p] ?? ""}</T>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        {parking ? (
+          <p className="col-span-2 self-end pb-2 text-xs text-muted-foreground sm:col-span-3">
+            <T>{"Parking levels hold no units."}</T>
+          </p>
+        ) : (
+          <>
+            <div className="space-y-1">
+              <Label htmlFor={`${id}-units`}>{hostel ? "Bed spaces per level" : unitsLabel}</Label>
+              <Input
+                id={`${id}-units`}
+                type="number"
+                min={0}
+                max={200}
+                disabled={disabled}
+                value={group.units}
+                onChange={(e) => onChange({ ...group, units: num(e.target.value) })}
+              />
+            </div>
+            {isHomes && (
+              <div className="min-w-0 space-y-1">
+                <Label htmlFor={`${id}-beds`}>
+                  <T>{"Hostel rooms"}</T>
+                </Label>
+                <Select
+                  value={String(beds)}
+                  disabled={disabled}
+                  onValueChange={(v) =>
+                    onChange({
+                      ...group,
+                      bedsPerRoom: Number(v),
+                      ...(Number(v) > 1 ? { dsq: "none" as DsqMode, layout: null } : {}),
+                    })
+                  }
+                >
+                  <SelectTrigger id={`${id}-beds`} className="h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.from({ length: MAX_BEDS_PER_ROOM }, (_, i) => i + 1).map((n) => (
+                      <SelectItem key={n} value={String(n)}>
+                        {n === 1 ? "Not a hostel" : `${n} beds per room`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            {isHomes && !hostel && showDsq && (
+              <div className="min-w-0 space-y-1">
+                <Label htmlFor={`${id}-dsq`}>
+                  <T>{"Servant quarter"}</T>
+                </Label>
+                <Select
+                  value={group.dsq ?? "none"}
+                  disabled={disabled}
+                  onValueChange={(v) => onChange({ ...group, dsq: v as DsqMode })}
+                >
+                  <SelectTrigger id={`${id}-dsq`} className="h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DSQ_MODES.map((mode) => (
+                      <SelectItem key={mode} value={mode}>
+                        <T>{DSQ_MODE_LABELS[mode] ?? ""}</T>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            {isHomes && !hostel && (
+              <div className="min-w-0 space-y-1">
+                <Label htmlFor={`${id}-type`}>
+                  <T>{"Unit type"}</T>
+                </Label>
+                <Select
+                  value={group.layout ?? "none"}
+                  disabled={disabled}
+                  onValueChange={(v) => {
+                    const layout = v === "none" ? null : (v as UnitLayout);
+                    onChange({ ...group, layout, details: withLayout(group.details, layout) });
+                  }}
+                >
+                  <SelectTrigger id={`${id}-type`} className="h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">
+                      <T>{"Set per unit"}</T>
+                    </SelectItem>
+                    {HOME_LAYOUTS.map((l) => (
+                      <SelectItem key={l} value={l}>
+                        <T>{UNIT_LAYOUT_LABELS[l] ?? ""}</T>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="space-y-1">
+              <Label htmlFor={`${id}-area`}>
+                <T>{hostel ? "Room size (m²)" : "Size each (m²)"}</T>
+              </Label>
+              <Input
+                id={`${id}-area`}
+                type="number"
+                min={0}
+                disabled={disabled}
+                placeholder={t("Optional")}
+                value={group.area ?? ""}
+                onChange={(e) => onChange({ ...group, area: optNum(e.target.value) })}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={`${id}-rent`}>
+                {inCurrency(t(hostel ? "Rent per bed (KES)" : "Rent each (KES)"), currency)}
+              </Label>
+              <Input
+                id={`${id}-rent`}
+                type="number"
+                min={0}
+                disabled={disabled}
+                placeholder={t("Property rent")}
+                value={group.rent ?? ""}
+                onChange={(e) => onChange({ ...group, rent: optNum(e.target.value) })}
+              />
+            </div>
+            {isHomes && !hostel && !showDsq && (
+              <div className="col-span-2 flex items-end sm:col-span-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 px-2 text-xs"
+                  disabled={disabled}
+                  onClick={() => setDsqShown(true)}
+                >
+                  <T>{"Add servant quarter (DSQ)"}</T>
+                </Button>
+              </div>
+            )}
+          </>
+        )}
       </div>
-      {parking ? (
-        <p className="col-span-2 self-end pb-2 text-xs text-muted-foreground sm:col-span-3">
-          <T>{"Parking levels hold no units."}</T>
-        </p>
-      ) : (
-        <>
-          <div className="space-y-1">
-            <Label htmlFor={`${id}-units`}>{hostel ? "Bed spaces per level" : unitsLabel}</Label>
-            <Input
-              id={`${id}-units`}
-              type="number"
-              min={0}
-              max={200}
-              disabled={disabled}
-              value={group.units}
-              onChange={(e) => onChange({ ...group, units: num(e.target.value) })}
-            />
-          </div>
-          {isHomes && (
-            <div className="min-w-0 space-y-1">
-              <Label htmlFor={`${id}-beds`}>
-                <T>{"Hostel rooms"}</T>
-              </Label>
-              <Select
-                value={String(beds)}
-                disabled={disabled}
-                onValueChange={(v) =>
-                  onChange({
-                    ...group,
-                    bedsPerRoom: Number(v),
-                    ...(Number(v) > 1 ? { dsq: "none" as DsqMode, layout: null } : {}),
-                  })
-                }
-              >
-                <SelectTrigger id={`${id}-beds`} className="h-9">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Array.from({ length: MAX_BEDS_PER_ROOM }, (_, i) => i + 1).map((n) => (
-                    <SelectItem key={n} value={String(n)}>
-                      {n === 1 ? "Not a hostel" : `${n} beds per room`}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-          {isHomes && !hostel && (
-            <div className="min-w-0 space-y-1">
-              <Label htmlFor={`${id}-dsq`}>
-                <T>{"Servant quarter"}</T>
-              </Label>
-              <Select
-                value={group.dsq ?? "none"}
-                disabled={disabled}
-                onValueChange={(v) => onChange({ ...group, dsq: v as DsqMode })}
-              >
-                <SelectTrigger id={`${id}-dsq`} className="h-9">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {DSQ_MODES.map((mode) => (
-                    <SelectItem key={mode} value={mode}>
-                      <T>{DSQ_MODE_LABELS[mode] ?? ""}</T>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-          {isHomes && !hostel && (
-            <div className="min-w-0 space-y-1">
-              <Label htmlFor={`${id}-type`}>
-                <T>{"Unit type"}</T>
-              </Label>
-              <Select
-                value={group.layout ?? "none"}
-                disabled={disabled}
-                onValueChange={(v) =>
-                  onChange({ ...group, layout: v === "none" ? null : (v as UnitLayout) })
-                }
-              >
-                <SelectTrigger id={`${id}-type`} className="h-9">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">
-                    <T>{"Set per unit"}</T>
-                  </SelectItem>
-                  {HOME_LAYOUTS.map((l) => (
-                    <SelectItem key={l} value={l}>
-                      <T>{UNIT_LAYOUT_LABELS[l] ?? ""}</T>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-          <div className="space-y-1">
-            <Label htmlFor={`${id}-area`}>
-              <T>{hostel ? "Room size (m²)" : "Size each (m²)"}</T>
-            </Label>
-            <Input
-              id={`${id}-area`}
-              type="number"
-              min={0}
-              disabled={disabled}
-              placeholder={t("Optional")}
-              value={group.area ?? ""}
-              onChange={(e) => onChange({ ...group, area: optNum(e.target.value) })}
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor={`${id}-rent`}>
-              {inCurrency(t(hostel ? "Rent per bed (KES)" : "Rent each (KES)"), currency)}
-            </Label>
-            <Input
-              id={`${id}-rent`}
-              type="number"
-              min={0}
-              disabled={disabled}
-              placeholder={t("Property rent")}
-              value={group.rent ?? ""}
-              onChange={(e) => onChange({ ...group, rent: optNum(e.target.value) })}
-            />
-          </div>
-        </>
+      {isHomes && !hostel && (
+        <HomeDetailsFields
+          id={`${id}-home`}
+          layout={group.layout}
+          details={group.details}
+          disabled={disabled}
+          onChange={(details) => onChange({ ...group, details })}
+        />
       )}
     </div>
   );
@@ -335,10 +489,19 @@ export function BulkGenerateDialog({
   blocks,
   onChange,
   disabled = false,
+  preset = null,
 }: BulkGenerateDialogProps) {
   const currency = useScopeCurrency();
   const t = useT();
-  const [spec, setSpec] = useState<BuildingSpec>(() => initialSpec(nextBlockName(blocks)));
+  const [spec, setSpec] = useState<BuildingSpec>(() =>
+    bulkStartSpec(preset, nextBlockName(blocks)),
+  );
+  // Another property type: start again from its preset.
+  const presetKey = JSON.stringify(preset ?? null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: restart only when the type changes
+  useEffect(() => {
+    setSpec(bulkStartSpec(preset, nextBlockName(blocks)));
+  }, [presetKey]);
   const [errors, setErrors] = useState<string[]>([]);
   const set = (patch: Partial<BuildingSpec>) => setSpec((s) => ({ ...s, ...patch }));
 
@@ -386,8 +549,8 @@ export function BulkGenerateDialog({
   const houses = spec.kind === "houses";
   const h = spec.houses ?? {
     count: 6,
-    style: "bungalow" as HouseStyle,
-    storeys: 1,
+    style: (preset?.houseStyle ?? "bungalow") as HouseStyle,
+    storeys: HOUSE_STYLE_STOREYS[preset?.houseStyle ?? "bungalow"],
     layout: "3br" as UnitLayout,
     area: null,
     rent: null,
@@ -559,9 +722,10 @@ export function BulkGenerateDialog({
                   <Select
                     value={h.layout ?? "none"}
                     disabled={disabled}
-                    onValueChange={(v) =>
-                      setHouses({ layout: v === "none" ? null : (v as UnitLayout) })
-                    }
+                    onValueChange={(v) => {
+                      const layout = v === "none" ? null : (v as UnitLayout);
+                      setHouses({ layout, details: withLayout(h.details, layout) });
+                    }}
                   >
                     <SelectTrigger id="bulk-houses-type" className="h-9">
                       <SelectValue />
@@ -628,6 +792,13 @@ export function BulkGenerateDialog({
                   />
                 </div>
               </div>
+              <HomeDetailsFields
+                id="bulk-houses-home"
+                layout={h.layout}
+                details={h.details}
+                disabled={disabled}
+                onChange={(details) => setHouses({ details })}
+              />
             </Section>
           )}
 

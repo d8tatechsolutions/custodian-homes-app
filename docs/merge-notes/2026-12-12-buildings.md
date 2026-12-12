@@ -115,3 +115,27 @@ Technical:
   the owner has not changed.
 - Inside a dashboard the account menu no longer shows Dashboard: the menu's Overview opens
   the same page (client 2026-12-12). Public pages keep it.
+
+## Bulk generate follows the types (2026-12-12)
+
+The owner asked for Bulk generate to be brought up to date with the changes above. It now:
+
+- **Starts from the property's type** (`bulkStartSpec` in `lib/property-type-presets`):
+  Single rooms, Bedsitters, Hostel (2 beds per room) and the others start their floors with
+  the type's layout; Commercial and Office block start with Shops / Offices; Mixed-use starts
+  with ground-floor Shops and homes above; own-compound and estate types start with a houses
+  block in the type's house style and storeys. Everything stays changeable before generating.
+- **Gives every home in a group its details** (`HomeDetails`, `detailPlans` in
+  `lib/building-generator`): common bathrooms, en-suite bedrooms, kitchen and features. They
+  go into the floor's plan (`unitPlans`), so units, structure edits and the preview make the
+  same homes. Each home can still be changed later in the floor's plan. Hostel floors take
+  no home details. A single room with chosen features keeps "Shared bathroom" and
+  "Shared toilet" as well.
+- **Serviced apartments**: Bulk generate starts with every home Furnished, also when used
+  later in Manage structure (a plain "Add block" floor has no homes yet to furnish).
+- **DSQ** on floors of homes is behind an "Add servant quarter (DSQ)" button (it is mostly
+  for houses); houses still show it directly.
+- **Manage structure** uses the property's type for "Add block" and Bulk generate as well
+  (`PropertyStructureView` passes the preset).
+
+No rule about units, rent or saving changed: this only fills in the form.

@@ -846,6 +846,7 @@ export const PropertyDialog = ({
                     propertyPurpose={watch("purpose")}
                     disabled={pending}
                     newBlock={newBlock}
+                    typePreset={preset}
                   />
                 )}
                 {structureError && <p className="text-xs text-destructive">{structureError}</p>}

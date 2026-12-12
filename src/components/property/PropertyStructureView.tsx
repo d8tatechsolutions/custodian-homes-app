@@ -11,7 +11,7 @@ import {
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/DashboardShell";
 import { T } from "@/components/i18n/T";
@@ -37,9 +37,11 @@ import {
   toBlockPayloads,
   usePropertyMutations,
 } from "@/hooks/use-properties";
+import { usePropertyTypes } from "@/hooks/use-property-types";
 import { formatMoney } from "@/lib/currency";
-
 import { useT } from "@/lib/i18n/client";
+import { presetBlock, typePreset } from "@/lib/property-type-presets";
+import { propertyTypeSetup } from "@/lib/property-types";
 import { isUserFacingError } from "@/lib/public-error";
 
 interface Props {
@@ -86,6 +88,15 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
   const [editing, setEditing] = useState(false);
   const [unitsRefreshKey, setUnitsRefreshKey] = useState(0);
   const { user } = useAuth();
+  // The property type's preset for new blocks and Bulk generate (decision 2026-12-12).
+  const { types } = usePropertyTypes();
+  const preset = useMemo(() => {
+    const key = property?.type;
+    if (!key) return null;
+    const stored = types.find((option) => option.key === key)?.setup;
+    return typePreset(key, propertyTypeSetup(key, stored));
+  }, [property?.type, types]);
+  const newBlock = useCallback((index: number) => presetBlock(preset, index), [preset]);
   const [billingOpen, setBillingOpen] = useState(false);
   const [waterOpen, setWaterOpen] = useState(false);
   // Caretakers and agents only see what their privileges allow; the server checks again.
@@ -327,6 +338,8 @@ export function PropertyStructureView({ propertyId, nav, roleName, backHref }: P
                     baseRent={property?.price ?? 0}
                     propertyPurpose={property?.purpose ?? null}
                     disabled={pending}
+                    newBlock={newBlock}
+                    typePreset={preset}
                   />
                   <div className="flex flex-wrap items-center gap-3">
                     <Button onClick={handleSave} disabled={pending || errors.length > 0}>
