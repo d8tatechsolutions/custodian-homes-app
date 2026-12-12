@@ -713,11 +713,12 @@ export const PropertyStructureEditor = ({
                 return (
                   <div
                     key={floorIndex}
-                    className="space-y-2 rounded-md border border-dashed border-border/60 p-2"
+                    className="@container space-y-2 rounded-md border border-dashed border-border/60 p-2"
                   >
-                    {/* Phones: floor / label / units, then purpose + duplex, then the
-                        unit names + remove. Wider screens: one row. */}
-                    <div className="grid grid-cols-3 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_110px_70px_auto_auto]">
+                    {/* Narrow (phones, the add-property dialog): floor / label / units,
+                        then purpose + duplex, then the unit names + remove. When the
+                        floor's own card is wide enough (672px): one row. */}
+                    <div className="grid grid-cols-3 items-end gap-2 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_110px_auto_minmax(0,auto)_auto]">
                       <div className="space-y-1">
                         <Label htmlFor={`floor-level-${blockIndex}-${floorIndex}`}>
                           <T>{"Floor"}</T>
@@ -780,7 +781,7 @@ export const PropertyStructureEditor = ({
                           }
                         />
                       </div>
-                      <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1">
+                      <div className="col-span-2 min-w-0 space-y-1 @2xl:col-span-1">
                         <Label>
                           <T>{"Use"}</T>
                         </Label>
@@ -831,7 +832,7 @@ export const PropertyStructureEditor = ({
                         <T>{"Duplex"}</T>
                       </span>
                       <span
-                        className="col-span-2 flex h-9 min-w-0 items-center truncate text-xs text-muted-foreground sm:col-span-1"
+                        className="col-span-2 flex h-9 min-w-0 items-center truncate text-xs text-muted-foreground @2xl:col-span-1"
                         title={names.join(", ")}
                       >
                         {names.length > 0
