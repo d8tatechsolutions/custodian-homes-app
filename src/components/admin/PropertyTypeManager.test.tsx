@@ -69,7 +69,8 @@ describe("PropertyTypeManager", () => {
     await userEvent.type(input, "Townhouse");
     await userEvent.click(screen.getByRole("button", { name: "Add type" }));
 
-    expect(mocks.createType).toHaveBeenCalledWith("Townhouse");
+    // The setup chosen beside the name (floors of homes unless changed, decision 2026-12-12).
+    expect(mocks.createType).toHaveBeenCalledWith("Townhouse", "building");
     expect(mocks.toast.success).toHaveBeenCalledWith("Property type added", {
       description: "Townhouse",
     });
@@ -115,7 +116,7 @@ describe("PropertyTypeManager", () => {
     await userEvent.type(screen.getByLabelText("Name"), "Villa");
     await userEvent.click(screen.getByRole("button", { name: "Add type" }));
 
-    expect(mocks.createType).toHaveBeenCalledWith("Villa");
+    expect(mocks.createType).toHaveBeenCalledWith("Villa", "building");
     expect(mocks.toast.error).toHaveBeenCalledWith("Could not add property type", {
       description: "That type already exists",
     });
