@@ -1,12 +1,7 @@
 import { Types } from "mongoose";
 import { describe, expect, it } from "vitest";
 import { buildRentLookup, resolveUnitRent } from "@/lib/amounts";
-import {
-  commonBaths,
-  UNIT_FEATURES,
-  UNIT_LAYOUT_DEFAULTS,
-  unitDetailLabels,
-} from "@/lib/building";
+import { commonBaths, UNIT_FEATURES, UNIT_LAYOUT_DEFAULTS, unitDetailLabels } from "@/lib/building";
 import { defaultFloorName } from "@/lib/floor-names";
 import { planStructureUpdate } from "@/lib/property-structure";
 import {
