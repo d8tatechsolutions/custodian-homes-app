@@ -45,6 +45,7 @@ import {
   SHARED_ROOM_FEATURES,
   UNIT_FEATURE_LABELS,
   UNIT_FEATURES,
+  UNIT_LAYOUT_DEFAULTS,
   UNIT_LAYOUT_LABELS,
   type UnitFeature,
   type UnitLayout,
@@ -285,6 +286,9 @@ export const PropertyStructureEditor = ({
 }: PropertyStructureEditorProps) => {
   const t = useT();
   const [bulkOpen, setBulkOpen] = useState(false);
+  // Servant quarters are mostly in own-compound houses (client 2026-12-12): on a
+  // building's floors the choice opens on request, or when the floor has one.
+  const [dsqShown, setDsqShown] = useState<ReadonlySet<string>>(new Set());
   const update = (next: BlockInputPayload[]) => onChange(next);
 
   const updateBlock = (blockIndex: number, patch: Partial<BlockInputPayload>) => {
@@ -456,7 +460,13 @@ export const PropertyStructureEditor = ({
     blockIndex: number,
     floorIndex: number,
     position: number,
-    patch: { layout?: UnitLayout | null; features?: UnitFeature[]; kitchen?: KitchenType | null },
+    patch: {
+      layout?: UnitLayout | null;
+      features?: UnitFeature[];
+      kitchen?: KitchenType | null;
+      baths?: number | null;
+      ensuites?: number | null;
+    },
   ) => {
     const floor = blocks[blockIndex].floors[floorIndex];
     const plans = [...(floor.unitPlans ?? [])];
@@ -909,34 +919,60 @@ export const PropertyStructureEditor = ({
                             </Select>
                           </div>
                         )}
-                        {!parking && homes && !hostel && (
-                          <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1 sm:w-60">
-                            <Label htmlFor={`floor-dsq-${blockIndex}-${floorIndex}`}>
-                              <T>{"Servant quarter (DSQ)"}</T>
-                            </Label>
-                            <Select
-                              value={floor.dsq ?? "none"}
-                              disabled={disabled}
-                              onValueChange={(val) =>
-                                updateFloor(blockIndex, floorIndex, { dsq: val as DsqMode })
-                              }
-                            >
-                              <SelectTrigger
-                                id={`floor-dsq-${blockIndex}-${floorIndex}`}
-                                className="h-9"
+                        {!parking &&
+                          homes &&
+                          !hostel &&
+                          (floor.dsq ?? "none") === "none" &&
+                          !dsqShown.has(`${blockIndex}-${floorIndex}`) && (
+                            <div className="col-span-2 flex items-end sm:col-span-1">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-9 px-2 text-xs"
+                                disabled={disabled}
+                                onClick={() =>
+                                  setDsqShown((prev) =>
+                                    new Set(prev).add(`${blockIndex}-${floorIndex}`),
+                                  )
+                                }
                               >
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {DSQ_MODES.map((mode) => (
-                                  <SelectItem key={mode} value={mode}>
-                                    <T>{DSQ_MODE_LABELS[mode] ?? ""}</T>
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        )}
+                                <T>{"Add servant quarter (DSQ)"}</T>
+                              </Button>
+                            </div>
+                          )}
+                        {!parking &&
+                          homes &&
+                          !hostel &&
+                          ((floor.dsq ?? "none") !== "none" ||
+                            dsqShown.has(`${blockIndex}-${floorIndex}`)) && (
+                            <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1 sm:w-60">
+                              <Label htmlFor={`floor-dsq-${blockIndex}-${floorIndex}`}>
+                                <T>{"Servant quarter (DSQ)"}</T>
+                              </Label>
+                              <Select
+                                value={floor.dsq ?? "none"}
+                                disabled={disabled}
+                                onValueChange={(val) =>
+                                  updateFloor(blockIndex, floorIndex, { dsq: val as DsqMode })
+                                }
+                              >
+                                <SelectTrigger
+                                  id={`floor-dsq-${blockIndex}-${floorIndex}`}
+                                  className="h-9"
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {DSQ_MODES.map((mode) => (
+                                    <SelectItem key={mode} value={mode}>
+                                      <T>{DSQ_MODE_LABELS[mode] ?? ""}</T>
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          )}
                         {!parking && (
                           <div className="min-w-0 space-y-1 sm:w-32">
                             <Label htmlFor={`floor-area-${blockIndex}-${floorIndex}`}>
@@ -1181,6 +1217,28 @@ export const PropertyStructureEditor = ({
                                     ))}
                                   </SelectContent>
                                 </Select>
+                                <PlanCount
+                                  label={t("Bathrooms")}
+                                  ariaLabel={t("Common bathrooms of {name}", { name: homeName })}
+                                  value={plan?.baths ?? null}
+                                  placeholder={planDefaults(plan?.layout ?? floor.unitLayout).baths}
+                                  max={20}
+                                  disabled={disabled}
+                                  onChange={(baths) =>
+                                    updatePlan(blockIndex, floorIndex, position, { baths })
+                                  }
+                                />
+                                <PlanCount
+                                  label={t("En-suite")}
+                                  ariaLabel={t("En-suite bedrooms of {name}", { name: homeName })}
+                                  value={plan?.ensuites ?? null}
+                                  placeholder={0}
+                                  max={planDefaults(plan?.layout ?? floor.unitLayout).beds}
+                                  disabled={disabled}
+                                  onChange={(ensuites) =>
+                                    updatePlan(blockIndex, floorIndex, position, { ensuites })
+                                  }
+                                />
                                 <div className="flex flex-wrap gap-1">
                                   {UNIT_FEATURES.map((feature) => {
                                     const on = features.includes(feature);
@@ -1535,6 +1593,53 @@ interface HousesRowProps {
 }
 
 /** A group of houses: how many, their style, storeys, bedrooms, size and DSQ. */
+/** A type's starting bedrooms and common bathrooms (0 when the home has no type). */
+function planDefaults(layout: UnitLayout | null | undefined): { beds: number; baths: number } {
+  return layout ? UNIT_LAYOUT_DEFAULTS[layout] : { beds: 0, baths: 0 };
+}
+
+/** A small count box in a home's plan; empty = the type's default. */
+function PlanCount({
+  label,
+  ariaLabel,
+  value,
+  placeholder,
+  max,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  ariaLabel: string;
+  value: number | null;
+  placeholder: number;
+  max: number;
+  disabled?: boolean;
+  onChange: (value: number | null) => void;
+}) {
+  return (
+    <span className="flex items-center gap-1 text-muted-foreground">
+      <span>{label}</span>
+      <Input
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={max}
+        className="h-8 w-14 px-2"
+        aria-label={ariaLabel}
+        placeholder={String(placeholder)}
+        value={value ?? ""}
+        disabled={disabled}
+        onChange={(e) => {
+          const raw = e.target.value;
+          if (raw === "") return onChange(null);
+          const n = Math.floor(Number(raw));
+          onChange(Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : null);
+        }}
+      />
+    </span>
+  );
+}
+
 function HousesRow({ blockIndex, floor, names, dsqCount, disabled, onChange }: HousesRowProps) {
   const t = useT();
   const id = (name: string) => `houses-${name}-${blockIndex}`;
