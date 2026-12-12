@@ -142,7 +142,9 @@ re-implement them.
   (`unitPlans`: type, features, kitchen). Homes carry `features`, `kitchen` and `photos`
   (`unitDetailLabels`); home photos go through the listing check (`unitPhotosChanged`).
   A single room starts with "Shared bathroom" and "Shared toilet" (`SHARED_ROOM_FEATURES`,
-  set in `floorUnitDetails`), changeable per home.
+  set in `floorUnitDetails`), changeable per home. Bathrooms: `baths` is the total and
+  `ensuites` the bedrooms with a bathroom inside (master en-suite = 1); homes start with
+  1 bathroom. DSQ is mostly for houses; on building floors it opens on request.
   The block duplex switch only fills in where a duplex fits (`lib/duplex-layout`).
 - Rent of a unit: unit → floor → block → type (`Property.layoutRents`) → property price.
   Use `resolveUnitRent` / `unitRentAt` (`lib/amounts`) or `effectiveRent`; never

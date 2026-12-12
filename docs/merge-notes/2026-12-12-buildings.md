@@ -17,6 +17,13 @@ a Home filters.
   shares the bathroom and toilet: two ticks per home ("Shared bathroom", "Shared toilet"),
   on by default for a new single room and changeable on any home. No shared kitchen
   tick, and no Find a Home filter for it.
+- Bathrooms (later on 2026-12-12): not every home is self-contained. A home has common
+  bathrooms and en-suite bedrooms (a bedroom with a bathroom inside; 1 = the master
+  en-suite), set per home. New homes from 1 bedroom up start with 1 bathroom and no
+  en-suite; the owner adds en-suites. The "En-suite" switch is replaced by the count.
+  New feature: Bathtub. No new filter.
+- Servant quarters are mostly in own-compound homes: houses keep the DSQ choice; on a
+  building's floors it opens with "Add servant quarter (DSQ)" (or shows when set).
 
 ## What changed
 
@@ -31,8 +38,15 @@ a Home filters.
   features, kitchen). New units take their position's plan; a vacant unit follows
   when the plan changes; occupied units never change. "Add floor above" copies the
   floor below; "Copy this layout to the floors above" repeats it. (`lib/floor-units`)
-- **Home details.** `Unit.features` (balcony, en-suite, terrace, garden, parking
-  space, furnished, shared bathroom, shared toilet; a single room starts with the two
+- **Bathrooms.** `Unit.baths` stays the total; `Unit.ensuites` (0–20, never more than
+  bedrooms or bathrooms; the unit route refuses it with 400) is the part that is
+  en-suite. Plans carry `baths` (common) and `ensuites`; `floorUnitDetails` adds them.
+  `UNIT_LAYOUT_DEFAULTS`: 2–5+ bedroom start with 1 bathroom (was 2/2/3/4). Words:
+  `ensuiteLabel`, `commonBaths` (`lib/building`). The property page now also loads
+  each home's kitchen (it was missing from the select).
+- **Home details.** `Unit.features` (balcony, terrace, garden, parking
+  space, furnished, bathtub, shared bathroom, shared toilet; "ensuite" was removed, no
+  saved home used it; a single room starts with the two
   shared ticks, `SHARED_ROOM_FEATURES`, unless its own plan says what it has), `Unit.kitchen` (open/closed/null), `Unit.photos` (up to 8, upload
   host only). Shown on the property page and Find a Home; editable on the unit form.
 - **Home photos are checked.** They are part of the listing's photos in the
