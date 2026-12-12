@@ -45,22 +45,22 @@ export const FLOOR_CODE_PATTERN = /^[A-Za-z0-9-]{0,6}$/;
 /** What a home has (client sketch 2026-12-11: "with balcony" / "no balcony"). */
 export const UNIT_FEATURES = [
   "balcony",
-  "ensuite",
   "terrace",
   "garden",
   "parking",
   "furnished",
+  "bathtub",
   "shared_bathroom",
   "shared_toilet",
 ] as const;
 export type UnitFeature = (typeof UNIT_FEATURES)[number];
 export const UNIT_FEATURE_LABELS: Record<UnitFeature, string> = {
   balcony: "Balcony",
-  ensuite: "En-suite",
   terrace: "Terrace",
   garden: "Garden",
   parking: "Parking space",
   furnished: "Furnished",
+  bathtub: "Bathtub",
   shared_bathroom: "Shared bathroom",
   shared_toilet: "Shared toilet",
 };
@@ -89,13 +89,36 @@ export function isKitchenType(value: unknown): value is KitchenType {
   return typeof value === "string" && (KITCHEN_TYPES as readonly string[]).includes(value);
 }
 
-/** A home's kitchen and features in words: ["Open kitchen", "Balcony"]. */
+/**
+ * Bedrooms with a bathroom inside (client 2026-12-12). A home's `baths` is the
+ * total: its common bathrooms plus these. One is the master en-suite.
+ */
+export const MAX_ENSUITES = 20;
+export function ensuiteCount(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0
+    ? Math.min(MAX_ENSUITES, Math.floor(value))
+    : 0;
+}
+/** "Master en-suite", "2 en-suite bedrooms", or null when there are none. */
+export function ensuiteLabel(ensuites: unknown, t: Translate = plainText): string | null {
+  const count = ensuiteCount(ensuites);
+  if (count === 0) return null;
+  return count === 1 ? t("Master en-suite") : t("{count} en-suite bedrooms", { count });
+}
+/** Common bathrooms: the total less the en-suites (never below 0). */
+export function commonBaths(unit: { baths?: number | null; ensuites?: number | null }): number {
+  return Math.max(0, (unit.baths ?? 0) - ensuiteCount(unit.ensuites));
+}
+
+/** A home's kitchen, en-suites and features in words: ["Open kitchen", "Master en-suite", "Balcony"]. */
 export function unitDetailLabels(
-  unit: { kitchen?: string | null; features?: readonly string[] | null },
+  unit: { kitchen?: string | null; features?: readonly string[] | null; ensuites?: number | null },
   t: Translate = plainText,
 ): string[] {
   const out: string[] = [];
   if (isKitchenType(unit.kitchen)) out.push(t(KITCHEN_LABELS[unit.kitchen]));
+  const ensuites = ensuiteLabel(unit.ensuites, t);
+  if (ensuites) out.push(ensuites);
   for (const feature of cleanFeatures(unit.features)) out.push(t(UNIT_FEATURE_LABELS[feature]));
   return out;
 }
@@ -129,17 +152,21 @@ export const UNIT_LAYOUT_LABELS: Record<UnitLayout, string> = {
   bedspace: "Hostel bed",
   dsq: "Servant quarter (DSQ)",
 };
-/** Beds and baths a new unit of each layout starts with (editable per unit). */
+/**
+ * Beds and common baths a new unit of each layout starts with (editable per
+ * unit). Every home from 1 bedroom up starts with 1 bathroom and no en-suite;
+ * the owner adds en-suites (client 2026-12-12: not every home is self-contained).
+ */
 export const UNIT_LAYOUT_DEFAULTS: Record<UnitLayout, { beds: number; baths: number }> = {
   // Single room: shared bathroom.
   single: { beds: 0, baths: 0 },
   bedsitter: { beds: 0, baths: 1 },
   studio: { beds: 0, baths: 1 },
   "1br": { beds: 1, baths: 1 },
-  "2br": { beds: 2, baths: 2 },
-  "3br": { beds: 3, baths: 2 },
-  "4br": { beds: 4, baths: 3 },
-  "5br": { beds: 5, baths: 4 },
+  "2br": { beds: 2, baths: 1 },
+  "3br": { beds: 3, baths: 1 },
+  "4br": { beds: 4, baths: 1 },
+  "5br": { beds: 5, baths: 1 },
   bedspace: { beds: 1, baths: 0 },
   dsq: { beds: 1, baths: 1 },
 };

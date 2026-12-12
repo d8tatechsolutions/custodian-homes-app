@@ -56,6 +56,7 @@ export interface VacantUnit {
   spanFloors: number;
   features?: UnitFeature[];
   kitchen?: KitchenType | null;
+  ensuites?: number;
   /** The home's own first photo, if it has one. */
   photo?: string | null;
   property: { id: string; title: string; location: string; type: string; image: string | null };

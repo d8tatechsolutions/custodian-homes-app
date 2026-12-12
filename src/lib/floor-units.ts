@@ -8,6 +8,7 @@ import {
   isKitchenType,
   isUnitLayout,
   type KitchenType,
+  MAX_ENSUITES,
   type NumberingStyle,
   SHARED_ROOM_FEATURES,
   UNIT_LAYOUT_DEFAULTS,
@@ -35,6 +36,17 @@ export interface UnitPlan {
   layout?: UnitLayout | null;
   features?: string[] | null;
   kitchen?: string | null;
+  /** Common bathrooms (null = the type's default). */
+  baths?: number | null;
+  /** Bedrooms with a bathroom inside (master en-suite = 1). */
+  ensuites?: number | null;
+}
+
+/** A plan's bathroom count: a whole number 0–20, or null when not given. */
+function planCount(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? Math.min(MAX_ENSUITES, Math.floor(value))
+    : null;
 }
 
 export interface FloorUnitSource {
@@ -73,6 +85,8 @@ export interface UnitDetails {
   storeys: number | null;
   features: UnitFeature[];
   kitchen: KitchenType | null;
+  /** Bedrooms with their own bathroom; counted in `baths`. */
+  ensuites: number;
 }
 
 /**
@@ -96,16 +110,19 @@ export function floorUnitDetails(
   const defaults = layout ? UNIT_LAYOUT_DEFAULTS[layout] : { beds: 0, baths: 0 };
   const houses = block.kind === "houses";
   const style = houses ? (floor.houseStyle ?? null) : null;
+  // Common bathrooms plus en-suite bedrooms (never more en-suites than bedrooms).
+  const ensuites = Math.min(planCount(plan?.ensuites) ?? 0, defaults.beds);
   return {
     layout,
     beds: defaults.beds,
-    baths: defaults.baths,
+    baths: (planCount(plan?.baths) ?? defaults.baths) + ensuites,
     area: typeof floor.unitArea === "number" && floor.unitArea > 0 ? floor.unitArea : 0,
     hasDsq: !hostel && floor.dsq === "included",
     houseStyle: style,
     storeys: houses ? (floor.houseStoreys ?? (style ? HOUSE_STYLE_STOREYS[style] : 1)) : null,
     features: startFeatures(layout, plan),
     kitchen: isKitchenType(plan?.kitchen) ? plan.kitchen : null,
+    ensuites,
   };
 }
 
@@ -124,13 +141,22 @@ function startFeatures(layout: UnitLayout | null, plan: UnitPlan | null): UnitFe
 export function normalizeUnitPlans(
   plans: (UnitPlan | null | undefined)[] | null | undefined,
   count: number,
-): { layout: UnitLayout | null; features: UnitFeature[]; kitchen: KitchenType | null }[] {
+): {
+  layout: UnitLayout | null;
+  features: UnitFeature[];
+  kitchen: KitchenType | null;
+  baths: number | null;
+  ensuites: number | null;
+}[] {
   const out = (plans ?? []).slice(0, Math.max(0, count)).map((plan) => ({
     layout: isUnitLayout(plan?.layout) ? plan.layout : null,
     features: cleanFeatures(plan?.features),
     kitchen: isKitchenType(plan?.kitchen) ? plan.kitchen : null,
+    baths: planCount(plan?.baths),
+    ensuites: planCount(plan?.ensuites),
   }));
-  const empty = (p: (typeof out)[number]) => !p.layout && !p.kitchen && p.features.length === 0;
+  const empty = (p: (typeof out)[number]) =>
+    !p.layout && !p.kitchen && p.features.length === 0 && p.baths == null && p.ensuites == null;
   while (out.length > 0 && empty(out[out.length - 1])) out.pop();
   return out;
 }

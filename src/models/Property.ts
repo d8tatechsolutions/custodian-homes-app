@@ -63,6 +63,9 @@ const floorSchema = new Schema(
             layout: { type: String, enum: [...UNIT_LAYOUTS, null], default: null },
             features: { type: [{ type: String, enum: [...UNIT_FEATURES] }], default: [] },
             kitchen: { type: String, enum: [...KITCHEN_TYPES, null], default: null },
+            // Common bathrooms and en-suite bedrooms (null = the type's default / none).
+            baths: { type: Number, min: 0, max: 20, default: null },
+            ensuites: { type: Number, min: 0, max: 20, default: null },
           },
           { _id: false },
         ),

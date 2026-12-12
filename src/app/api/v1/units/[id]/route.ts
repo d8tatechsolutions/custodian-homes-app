@@ -134,6 +134,14 @@ export async function PATCH(request: NextRequest, ctx: RouteContext) {
     unit.serviceChargeSharePercent = updates.serviceChargeSharePercent;
   if (updates.beds !== undefined) unit.beds = updates.beds;
   if (updates.baths !== undefined) unit.baths = updates.baths;
+  if (updates.ensuites !== undefined) unit.ensuites = updates.ensuites;
+  // En-suites are part of the bathroom count and need a bedroom each.
+  if ((unit.ensuites ?? 0) > (unit.baths ?? 0) || (unit.ensuites ?? 0) > (unit.beds ?? 0)) {
+    return NextResponse.json(
+      { error: "En-suite bedrooms can't be more than the bedrooms or the bathrooms." },
+      { status: 400 },
+    );
+  }
   if (updates.area !== undefined) unit.area = updates.area;
   if (updates.layout !== undefined) unit.layout = updates.layout;
   if (updates.features !== undefined) unit.features = cleanFeatures(updates.features);

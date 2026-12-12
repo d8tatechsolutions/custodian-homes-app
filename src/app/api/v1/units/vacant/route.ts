@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { cleanFeatures, isKitchenType, isUnitLayout } from "@/lib/building";
+import { cleanFeatures, ensuiteCount, isKitchenType, isUnitLayout } from "@/lib/building";
 import { convertMoney, currencyOf } from "@/lib/currency";
 import { PUBLIC_EDGE_CACHE } from "@/lib/edge-cache";
 import { isBrokerBidsEnabled } from "@/lib/feature-flags";
@@ -100,7 +100,7 @@ export async function GET(request: NextRequest) {
   const start = (page - 1) * limit;
   const query = Unit.find(unitFilter)
     .select(
-      "_id propertyId name blockId blockName floorId floorLevel floorLabel rent beds baths area purpose layout hasDsq houseStyle storeys spanFloors features photos kitchen",
+      "_id propertyId name blockId blockName floorId floorLevel floorLabel rent beds baths area purpose layout hasDsq houseStyle storeys spanFloors features photos kitchen ensuites",
     )
     .sort({ propertyId: 1, floorLevel: 1, name: 1, _id: 1 });
   const [units, counted] = await Promise.all([
@@ -153,6 +153,7 @@ export async function GET(request: NextRequest) {
         spanFloors: unit.spanFloors ?? 1,
         features: cleanFeatures(unit.features),
         kitchen: isKitchenType(unit.kitchen) ? unit.kitchen : null,
+        ensuites: ensuiteCount(unit.ensuites),
         // The home's own first photo, else the property's.
         photo: (Array.isArray(unit.photos) ? unit.photos[0] : null) ?? null,
         // The rent's currency: the property's (client decision 2026-12-11).

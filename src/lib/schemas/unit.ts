@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { KITCHEN_TYPES, MAX_UNIT_PHOTOS, UNIT_FEATURES, UNIT_LAYOUTS } from "@/lib/building";
+import {
+  KITCHEN_TYPES,
+  MAX_ENSUITES,
+  MAX_UNIT_PHOTOS,
+  UNIT_FEATURES,
+  UNIT_LAYOUTS,
+} from "@/lib/building";
 import { UNIT_PURPOSES, UNIT_STATUSES } from "@/lib/domain-enums";
 import { isPropertyImageUrl, PROPERTY_IMAGE_ERROR } from "@/lib/upload-rules";
 
@@ -15,6 +21,8 @@ export const unitUpdateInput = z
     serviceChargeSharePercent: z.coerce.number().int().min(0).max(100).optional(),
     beds: z.coerce.number().int().nonnegative().optional(),
     baths: z.coerce.number().int().nonnegative().optional(),
+    // Bedrooms with a bathroom inside, counted in baths (client 2026-12-12).
+    ensuites: z.coerce.number().int().min(0).max(MAX_ENSUITES).optional(),
     area: z.coerce.number().nonnegative().optional(),
     // Bedsitter … 4 bedroom (homes); null for shops, offices and store rooms.
     layout: z.enum(UNIT_LAYOUTS).nullable().optional(),

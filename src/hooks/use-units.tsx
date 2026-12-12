@@ -33,6 +33,8 @@ export interface Unit {
   /** The home's own photos. */
   photos?: string[];
   kitchen?: KitchenType | null;
+  /** Bedrooms with a bathroom inside, counted in baths. */
+  ensuites?: number;
   tenantId: string[];
   /** Comes with a servant quarter. */
   hasDsq?: boolean;
@@ -83,6 +85,8 @@ export interface UnitInput {
   features?: UnitFeature[];
   photos?: string[];
   kitchen?: KitchenType | null;
+  /** Bedrooms with a bathroom inside, counted in baths. */
+  ensuites?: number;
 }
 
 export function useUnits(filters?: UnitFilters, options?: UseUnitsOptions) {

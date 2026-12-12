@@ -62,7 +62,10 @@ const unitSchema = new Schema(
     storeys: { type: Number, min: 1, max: 3, default: null },
     // Open or closed kitchen (null = not said; client request 2026-12-12).
     kitchen: { type: String, enum: [...KITCHEN_TYPES, null], default: null },
-    // Balcony, en-suite… (client sketch 2026-12-11).
+    // Bedrooms with a bathroom inside (master en-suite = 1), counted in `baths`
+    // (client 2026-12-12).
+    ensuites: { type: Number, min: 0, max: 20, default: 0 },
+    // Balcony, bathtub… (client sketch 2026-12-11).
     features: { type: [{ type: String, enum: [...UNIT_FEATURES] }], default: [] },
     // The home's own photos (upload host only, lib/upload-rules); the property's show otherwise.
     photos: {
