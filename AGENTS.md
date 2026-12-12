@@ -149,7 +149,8 @@ re-implement them.
 - Property types (decision 2026-12-12): each type has a `setup` (`lib/property-types`:
   floors of homes, one house, estate of houses, commercial & mixed) that picks the tools a
   new property opens with; presets in `lib/property-type-presets` only fill in the form and
-  new blocks ("preset, can switch"). One house = one unit "Main house". Built-in types are
+  new blocks ("preset, can switch"), and Bulk generate starts from them (`bulkStartSpec`;
+  per-group home details become `unitPlans` via `detailPlans`). One house = one unit "Main house". Built-in types are
   added insert-only (`ensureSeeded`); never overwrite the admin's renames or switches.
 - Rent of a unit: unit → floor → block → type (`Property.layoutRents`) → property price.
   Use `resolveUnitRent` / `unitRentAt` (`lib/amounts`) or `effectiveRent`; never
